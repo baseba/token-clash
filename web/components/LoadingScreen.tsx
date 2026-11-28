@@ -19,9 +19,9 @@ export function loadingTextFor(path: string): string {
   return SECTION_TEXT.find(([prefix]) => path.startsWith(prefix))?.[1] ?? PAGE_TEXT[path] ?? 'Cargando…';
 }
 
-export function LoadingScreen(props: { text: string }) {
+export function LoadingScreen(props: { text: string; compact?: boolean }) {
   return (
-    <div class="loading-screen" role="status" aria-live="polite">
+    <div class={`loading-screen${props.compact ? ' compact' : ''}`} role="status" aria-live="polite">
       <span class="loading-ball">
         <img src={served('/icons/token-ball.svg')} alt="" draggable="false" />
       </span>

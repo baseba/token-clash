@@ -2,9 +2,11 @@ import type * as CreatureModule from '../shared/creature.js';
 import type * as GlyphsModule from '../public/glyphs.js';
 import type * as MusicModule from '../shared/music.js';
 import type * as NotifyModule from '../public/notify.js';
+import type * as OverworldModule from '../public/overworld.js';
 import type * as RadioModule from '../shared/radio.js';
 import type * as RadioStationModule from '../public/radio-station.js';
 import type * as SavestoreModule from '../public/savestore.js';
+import type * as ShopModule from '../shared/shop.js';
 import type * as TowerCastModule from '../shared/tower-cast.js';
 import type * as TrainerSpritesModule from '../shared/trainer-sprites.js';
 import type * as TypesModule from '../shared/types.js';
@@ -18,14 +20,16 @@ export const served = (path: string): string => `${path}${deployQuery}`;
 
 export const importServed = <Module>(path: string): Promise<Module> => import(served(path));
 
-export const [creature, glyphs, music, notify, radio, radioStation, savestore, towerCast, trainerSprites, types, upstream] = await Promise.all([
+export const [creature, glyphs, music, notify, overworld, radio, radioStation, savestore, shop, towerCast, trainerSprites, types, upstream] = await Promise.all([
   importServed<typeof CreatureModule>('/shared/creature.js'),
   importServed<typeof GlyphsModule>('/glyphs.js'),
   importServed<typeof MusicModule>('/shared/music.js'),
   importServed<typeof NotifyModule>('/notify.js'),
+  importServed<typeof OverworldModule>('/overworld.js'),
   importServed<typeof RadioModule>('/shared/radio.js'),
   importServed<typeof RadioStationModule>('/radio-station.js'),
   importServed<typeof SavestoreModule>('/savestore.js'),
+  importServed<typeof ShopModule>('/shared/shop.js'),
   importServed<typeof TowerCastModule>('/shared/tower-cast.js'),
   importServed<typeof TrainerSpritesModule>('/shared/trainer-sprites.js'),
   importServed<typeof TypesModule>('/shared/types.js'),

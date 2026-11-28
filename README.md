@@ -106,7 +106,9 @@ El frontend migra por partes a Solid 2.0. `web/` (Solid, `@solidjs/router` y Vit
 página y sus bundles con hash, que el servidor busca antes que `public/`. Su router es dueño de la URL y le pasa las
 rutas que aún no migran a `public/app.js` por el puente de `web/legacy/`, que se borra cuando migre la última.
 Solid ya es dueño del shell (cabecera, sonido, radio, toasts, tooltips), de la sesión y de los manifests de sprites, y
-se los pasa a `app.js` con `connectShell`. Las rutas migradas viven en `web/pages/` (por ahora `/`, en `web/pages/home/`, y `/pokedex`, en `web/pages/pokedex/`).
+se los pasa a `app.js` con `connectShell`. Las rutas migradas viven en `web/pages/`: por ahora `/`, en
+`web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, y `/stats` y el perfil público `/entrenador/:id`, en
+`web/pages/stats/`.
 `<main id="app">` tiene un dueño a la vez: una ruta de Solid dibuja ahí, y `LegacyHost` se lo presta a `app.js` con
 `renderRoute` y se lo quita con `leaveRoute`, que limpia la página legacy y deja de escribir en él. `web/` no
 empaqueta los módulos de `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor

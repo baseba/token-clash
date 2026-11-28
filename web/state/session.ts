@@ -33,6 +33,8 @@ export { me, setMe, token };
 
 export const signedOut = (): boolean => !token() || (checked() && !me());
 
+export const sessionKnown = (): boolean => Boolean(me()) || signedOut();
+
 export function rememberSession(sessionToken: string): void {
   setToken(sessionToken);
 }
