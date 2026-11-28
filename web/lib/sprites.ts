@@ -1,3 +1,5 @@
+import { upstream } from '../served.ts';
+
 export const SPRITE_CANVAS = 96;
 
 export interface SpriteSize {
@@ -19,4 +21,9 @@ export function measureSprite(img: HTMLImageElement): SpriteSize {
   };
   spriteSizes.set(img.getAttribute('src') ?? '', size);
   return size;
+}
+
+export function fallBackToRaw(img: HTMLImageElement): void {
+  const fallback = upstream.rawFallback(img.src);
+  if (fallback) img.src = fallback;
 }
