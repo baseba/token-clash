@@ -1,21 +1,43 @@
-import { afterEach, beforeAll, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { cleanup, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { creature, upstream } from '../served.ts';
+import { loadSprites, spritesReady } from '../state/sprites.ts';
 import { Sprite } from './Sprite.tsx';
 
 const PIKACHU = { sprite: '25', shiny: false, rarity: 'common' as const };
+let manifestsArrived!: () => void;
+const manifestsArrive = new Promise<void>((resolve) => (manifestsArrived = resolve));
 
-beforeAll(async () => {
-  vi.stubGlobal('fetch', async (url: string) =>
-    new Response(JSON.stringify(url.startsWith('/animated/') ? { sprites: { 6: ['charizard-front.png', 'charizard-front-shiny.png', 'charizard-back.png', 'charizard-back-shiny.png'] } } : { 'sprites/pokemon/': { 25: ['25.png', 'shiny/25.png', 'back/25.png', 'back/shiny/25.png'] } })),
+beforeAll(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      await manifestsArrive;
+      return new Response(JSON.stringify(url.startsWith('/animated/') ? { sprites: { 6: ['charizard-front.png', 'charizard-front-shiny.png', 'charizard-back.png', 'charizard-back-shiny.png'] } } : { 'sprites/pokemon/': { 25: ['25.png', 'shiny/25.png', 'back/25.png', 'back/shiny/25.png'] } }));
+    }),
   );
-  await creature.loadSprites();
-  vi.unstubAllGlobals();
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(cleanup);
 
 const imageOf = (view: { container: HTMLElement }) => view.container.querySelector<HTMLImageElement>('.creature > img')!;
+
+test('a sprite drawn before the manifests arrive has no image, and gets its pinned image and animated class as soon as they load, once for every caller', async () => {
+  const view = render(() => <Sprite mon={PIKACHU} />);
+  const animatedView = render(() => <Sprite mon={{ sprite: '6', shiny: false }} />);
+  expect(spritesReady()).toBe(false);
+  expect(imageOf(view).getAttribute('src')).toBe('');
+  expect(animatedView.container.firstElementChild!.className).toBe('creature');
+  const loads = [loadSprites(), loadSprites()];
+  manifestsArrived();
+  await Promise.all(loads);
+  flush();
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url).split('?')[0])).toEqual(['/upstream/sprites.json', '/animated/index.json']);
+  expect(spritesReady()).toBe(true);
+  expect(imageOf(view).getAttribute('src')).toMatch(/\/sprites\/pokemon\/25\.png$/);
+  expect(animatedView.container.firstElementChild!.className).toBe('creature animated');
+});
 
 test('a sprite is the creature box of the legacy markup, with the pinned upstream image loaded lazily', () => {
   const view = render(() => <Sprite mon={PIKACHU} />);

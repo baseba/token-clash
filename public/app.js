@@ -1,8 +1,8 @@
-import { creatureHTML, loadSprites, preloadSprites, spritesLoaded, spriteURL } from '../shared/creature.js?v=dev';
+import { creatureHTML, preloadSprites, spritesLoaded, spriteURL } from '../shared/creature.js?v=dev';
 import { TYPES, typeLabel, effectiveness } from '../shared/types.js?v=dev';
 import { sceneFor, sceneNamed } from './backgrounds.js?v=dev';
 import { overworldSprite, preloadOverworlds } from './overworld.js?v=dev';
-import { PARTY_LIMIT, PROFESSOR, PROFESSOR_LINES, RECRUIT_LINE, ROOMS, sceneMusic, STOP_PEOPLE, TOWER_LENGTHS, TWISTS } from '../shared/tower-cast.js?v=dev';
+import { PARTY_LIMIT, PROFESSOR, PROFESSOR_LINES, RECRUIT_LINE, ROOMS, sceneMusic, STOP_PEOPLE, TWISTS } from '../shared/tower-cast.js?v=dev';
 import { forkExits, preloadTiles, towerMap, ZONES } from './tower-map.js?v=dev';
 import { createFx, moveShape } from './fx.js?v=dev';
 import { ballFxBare, ballFxNote, ballSounds } from './ball-fx.js?v=dev';
@@ -54,7 +54,6 @@ function h(tag, attrs, ...kids) {
 const searchField = (attrs) => h('label', { class: 'search-field' }, glyph('search'), h('input', { type: 'search', ...attrs }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MANIFEST_WAIT_MS = 1000;
-const spritesLoading = loadSprites();
 function playClass(el, cls, ms = 600) {
   if (!el) return;
   el.classList.remove(cls);
@@ -664,15 +663,16 @@ let rememberSession = null;
 let forgetSession = null;
 let faceOf = null;
 let loadingTextFor = null;
+let loadSprites = null;
 let $app = null;
 let appSwap = null;
 let firstPaint = null;
 
 export function connectShell(shell) {
-  ({ navigate: navigateTo, api, wsURL, toast, music, notifier, faceOf, loadingTextFor, app: $app } = shell);
+  ({ navigate: navigateTo, api, wsURL, toast, music, notifier, faceOf, loadingTextFor, loadSprites, app: $app } = shell);
   ({ token, me, setMe, loadMe, rememberSession, forgetSession } = shell.session);
   appSwap = smoothContainer($app);
-  const manifests = Promise.all([spritesLoading, shell.facesLoaded]);
+  const manifests = Promise.all([loadSprites(), shell.facesLoaded]);
   firstPaint = location.pathname.startsWith('/b/') ? manifests : Promise.race([manifests, sleep(MANIFEST_WAIT_MS)]);
 }
 
@@ -705,17 +705,19 @@ function smoothContainer(el) {
   let loaderTimer = null;
   let ghost = null;
   let release = null;
+  let shown = [];
+  let attached = false;
   el.classList.add('smooth-host');
   const showsLoader = () => Boolean(el.querySelector(':scope > .loading-screen'));
 
   function crossfade(nodes) {
     ghost?.remove();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.childNodes.length) return replace(...nodes);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.childNodes.length) return show(nodes);
     clearTimeout(release);
     el.style.minHeight = `${el.offsetHeight}px`;
     const leaving = h('div', { class: 'page-ghost', 'aria-hidden': 'true', inert: true, style: { padding: getComputedStyle(el).padding } });
     leaving.append(...[...el.childNodes].map((node) => node.cloneNode(true)));
-    replace(...nodes);
+    show(nodes);
     el.append(leaving);
     ghost = leaving;
     playClass(el, 'page-swap', PAGE_SWAP_MS);
@@ -723,7 +725,13 @@ function smoothContainer(el) {
     release = setTimeout(() => (el.style.minHeight = ''), PAGE_SWAP_MS);
   }
 
+  function show(nodes) {
+    shown = nodes;
+    replace(...nodes);
+  }
+
   el.replaceChildren = (...nodes) => {
+    if (!attached) return;
     clearTimeout(loaderTimer);
     if (isLoader(nodes) && armed && el.childNodes.length && !showsLoader()) {
       loaderTimer = setTimeout(() => crossfade(nodes), LOADER_DELAY_MS);
@@ -731,7 +739,7 @@ function smoothContainer(el) {
     }
     if (!armed) {
       ghost?.remove();
-      return replace(...nodes);
+      return show(nodes);
     }
     if (!isLoader(nodes)) {
       armed = false;
@@ -745,6 +753,20 @@ function smoothContainer(el) {
     arm(after = null) {
       armed = true;
       onSwap = after;
+    },
+    attach() {
+      attached = true;
+    },
+    detach() {
+      attached = false;
+      armed = false;
+      onSwap = null;
+      clearTimeout(loaderTimer);
+      clearTimeout(release);
+      ghost?.remove();
+      el.style.minHeight = '';
+      for (const node of shown) node.remove();
+      shown = [];
     },
   };
 }
@@ -768,7 +790,6 @@ window.addEventListener('beforeunload', (e) => {
   if (unsaved?.()) e.preventDefault();
 });
 window.addEventListener('pagehide', () => {
-  closeRoomsFeed();
   cleanup?.();
   cleanup = null;
 });
@@ -810,10 +831,11 @@ function retrySprites() {
     .then(() => spritesLoaded() && !unsaved?.() && !enteredBattle() && route(), () => {});
 }
 
+let mounted = false;
+
 function route() {
-  document.body.classList.remove('signed-out');
+  if (!mounted) return;
   retrySprites();
-  closeRoomsFeed();
   cleanup?.();
   cleanup = null;
   unsaved = null;
@@ -837,7 +859,7 @@ function route() {
   if (t) return tournamentPage(t[1], seq);
   const trainer = /^\/entrenador\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (trainer) return trainerPage(trainer[1], seq);
-  return homePage(seq);
+  redirectTo('/');
 }
 
 const PASSWORD_MIN_LENGTH = 8;
@@ -851,51 +873,6 @@ function passwordProblem(password, repeated = password) {
 function textField(id, label, attrs) {
   const input = h('input', { id, type: 'text', autocapitalize: 'none', spellcheck: 'false', ...attrs });
   return { input, field: h('div', { class: 'field' }, h('label', { for: id }, label), input) };
-}
-
-function loginCard({ onDone } = {}) {
-  const err = h('p', { class: 'error', hidden: true });
-  const user = textField('luser', 'Nombre de entrenador', { maxlength: 24, autocomplete: 'username', required: true });
-  const pass = textField('lpass', 'Contraseña', { type: 'password', autocomplete: 'current-password', required: true });
-  const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Entrar');
-  return h(
-    'form',
-    { class: 'card', onsubmit: async (e) => {
-      e.preventDefault();
-      err.hidden = true;
-      submit.disabled = true;
-      try {
-        const data = await api('/api/login', { method: 'POST', body: { name: user.input.value, password: pass.input.value } });
-        rememberSession(data.token);
-        setMe(data.me);
-        toast(`Hola de nuevo, ${me().name}`);
-        onDone?.();
-      } catch (problem) {
-        err.textContent = problem.message;
-        err.hidden = false;
-        submit.disabled = false;
-        pass.input.select();
-      }
-    } },
-    h('h2', null, 'Entra a tu cuenta'),
-    user.field,
-    pass.field,
-    submit,
-    err,
-    h('p', { class: 'muted small' }, 'Tu nombre de entrenador y la contraseña que elegiste al crear tu cuenta o en tu perfil.'),
-  );
-}
-
-function accessCard({ onDone } = {}) {
-  let mode = isPhone() ? 'login' : 'create';
-  const slot = h('div');
-  const tabs = h('div', { class: 'segmented access-tabs', role: 'group', 'aria-label': 'Cómo entrar' });
-  function paint() {
-    tabs.replaceChildren(...[['create', 'Crear cuenta'], ['login', 'Iniciar sesión']].map(([value, text]) => h('button', { type: 'button', class: 'seg-item', 'aria-pressed': String(value === mode), onclick: () => { mode = value; paint(); } }, text)));
-    slot.replaceChildren(...(mode === 'create' ? [...(isPhone() ? [phoneSaveNote()] : []), importCard({ onDone })] : [loginCard({ onDone })]));
-  }
-  paint();
-  return h('div', { class: 'access' }, tabs, slot);
 }
 
 function accountCard() {
@@ -1071,29 +1048,6 @@ function poketokenbarGen9Card() {
   );
 }
 
-function freshStartCard() {
-  return h(
-    'div',
-    { class: 'card' },
-    h('h2', null, 'Parte de cero con PokeTokenBar'),
-    h('p', null, 'PokeTokenBar vive en la barra de menú de tu Mac: cada token que gastas en Claude Code, Codex y otras herramientas de IA incuba un huevo y hace crecer a su Pokémon. La versión de Token Clash cría las nueve generaciones, de Kanto a Paldea, animadas como aquí.'),
-    h(
-      'ol',
-      { class: 'steps' },
-      xcodeToolsStep(),
-      h('li', null, 'Pega esto en la Terminal. Baja PokeTokenBar 2.5.7, le aplica el parche de Token Clash, lo compila y lo deja en Aplicaciones en unos minutos:'),
-    ),
-    poketokenbarInstallRow(),
-    h(
-      'ol',
-      { class: 'steps', start: 3 },
-      h('li', null, 'Sigue trabajando como siempre: tu primer huevo eclosiona a los 5 M de tokens.'),
-      h('li', null, 'Cuando tengas tus primeros Pokémon, vuelve aquí y crea tu cuenta con el save y una contraseña.'),
-      h('li', null, 'En PokeTokenBar → Ajustes → Token Clash, inicia sesión: desde ahí tu save se sube solo.'),
-    ),
-  );
-}
-
 const isPhone = () => matchMedia('(max-width: 640px)').matches;
 const phoneSaveNote = () => h('div', { class: 'phone-save-note' }, glyph('laptop'), h('p', null, h('b', null, 'El save se sube desde el computador. '), 'PokeTokenBar guarda tu save en el Mac: abre Token Clash ahí para subirlo o actualizarlo. Desde el celular puedes entrar con tu nombre y contraseña y jugar con el save que ya subiste.'));
 
@@ -1251,7 +1205,7 @@ async function profilePage(seq) {
   document.title = 'Perfil · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  if (!me()) return renderLanding();
+  if (!me()) return;
   $app.replaceChildren(loadingScreen('Abriendo tu perfil…'));
   let shop;
   try {
@@ -1690,7 +1644,7 @@ async function recyclingPage(seq) {
   document.title = 'Reciclaje · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  if (!me()) return renderLanding();
+  if (!me()) return;
   $app.replaceChildren(loadingScreen('Buscando repetidos en tu save…'));
   let data;
   try {
@@ -1931,248 +1885,11 @@ async function recyclingPage(seq) {
   );
 }
 
-async function homePage(seq) {
-  document.title = 'Token Clash';
-  await loadMe();
-  if (stale(seq)) return;
-  if (!me()) return renderLanding();
-  renderHome();
-  loadAchievements();
-}
-
-function demoMon(i) {
-  return { sprite: ['4', '7', '1'][i], rarity: 'rare' };
-}
-
-function freshStartToggle() {
-  const card = h('div', { class: 'fresh-start', hidden: true }, freshStartCard());
-  const button = h('button', { class: 'btn ghost', type: 'button', 'aria-expanded': 'false', onclick: () => {
-    card.hidden = !card.hidden;
-    button.setAttribute('aria-expanded', String(!card.hidden));
-  } }, glyph('sparkle'), ' ¿Aún no tienes PokeTokenBar? Parte de cero');
-  return h('div', null, button, card);
-}
-
-function renderLanding() {
-  document.body.classList.add('signed-out');
-  $app.replaceChildren(
-    ...[installNudge()].filter(Boolean),
-    h(
-      'div',
-      { class: 'hero' },
-      h(
-        'div',
-        null,
-        h('h1', null, 'Tus tokens criaron Pokémon. Ahora a pelear.'),
-        h('p', { class: 'lead' }, 'Sube el save de PokeTokenBar, arma tu equipo y desafía a otro jugador con un link, o pelea contra la IA. Cada especie pelea con su tipo real, sus golpes y stats según el nivel que le diste a punta de tokens.'),
-        h('div', { class: 'hero-mons' }, [0, 1, 2].map((i) => h('div', { html: creatureHTML(demoMon(i)) }))),
-        freshStartToggle(),
-      ),
-      accessCard({ onDone: route }),
-    ),
-  );
-}
-
-let installPrompt = null;
-let installNudgeClosed = false;
-const installRepaints = new Set();
-const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  installPrompt = e;
-  installRepaints.forEach((paint) => paint());
-});
-addEventListener('appinstalled', () => {
-  installNudgeClosed = true;
-  document.querySelectorAll('.install-nudge').forEach((nudge) => nudge.remove());
-});
-
-function installNudge() {
-  if (!isPhone() || isInstalled() || installNudgeClosed) return null;
-  const card = h('section', { class: 'card install-nudge' });
-  const install = async () => {
-    installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
-    installPrompt = null;
-    if (outcome === 'accepted') card.remove();
-    else paint();
-  };
-  const howTo = () => {
-    if (installPrompt) return h('button', { class: 'btn primary sm', type: 'button', onclick: install }, glyph('download'), ' Instalar');
-    if (isAppleMobile()) return h('p', { class: 'install-how' }, 'En Safari toca ', h('b', null, 'Compartir'), ' y luego ', h('b', null, 'Agregar a inicio'), '.');
-    return h('p', { class: 'install-how' }, 'Abre el menú ', h('b', null, '⋮'), ' del navegador y elige ', h('b', null, 'Instalar app'), ' o ', h('b', null, 'Agregar a la pantalla principal'), '.');
-  };
-  function paint() {
-    if (!card.isConnected && card.childElementCount) return installRepaints.delete(paint);
-    card.replaceChildren(
-      h('img', { class: 'install-icon', src: '/icons/token-ball-192.png?v=dev', alt: '' }),
-      h('div', { class: 'install-text' }, h('b', null, 'Instala Token Clash'), h('small', null, 'Ábrela desde tu pantalla de inicio, a pantalla completa y sin la barra del navegador.'), howTo()),
-      h('button', { class: 'install-close', type: 'button', 'aria-label': 'Ahora no', onclick: () => { installNudgeClosed = true; installRepaints.delete(paint); card.remove(); } }, '✕'),
-    );
-  }
-  paint();
-  installRepaints.add(paint);
-  return card;
-}
-
-function credentialsNudge() {
-  if (me().hasPassword || ls.get('tc_credentials_later') === me().id) return null;
-  const nudge = h(
-    'section',
-    { class: 'card credentials-nudge' },
-    h('p', null, h('b', null, glyph('key'), ' Tu cuenta solo vive en este navegador. '), 'Agrega una contraseña para entrar con tu nombre de entrenador y el mismo save desde otro dispositivo, y no perder la cuenta si borras los datos del navegador.'),
-    h('div', { class: 'row' },
-      h('a', { class: 'btn sm primary', href: '/perfil#cuenta', 'data-link': true }, 'Agregar contraseña'),
-      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { ls.set('tc_credentials_later', me().id); nudge.remove(); } }, 'Ahora no'),
-    ),
-  );
-  return nudge;
-}
-
-function renderHome() {
-  const byId = new Map(me().roster.map((f) => [f.uid, f]));
-  const team = me().team.map((id) => byId.get(id)).filter(Boolean);
-  let mode = 'team';
-  let rival = new URLSearchParams(location.search).get('rival') === 'torre' ? 'tower' : 'friend';
-  let towerLength = 25;
-  let climb = null;
-  let visibility = 'public';
-  let size = 8;
-  let aiLevel = 'mid';
-
-  async function createChallenge(btn) {
-    if (rival === 'tower' && climb) return nav('/torre');
-    btn.disabled = true;
-    try {
-      if (rival === 'tower') {
-        await api('/api/tower', { method: 'POST', body: { difficulty: aiLevel, length: towerLength } });
-        return nav('/torre');
-      }
-      if (rival === 'tournament') {
-        const { tournament, joined } = await api('/api/tournaments', { method: 'POST', body: { mode, size, visibility } });
-        if (joined) toast('Te uniste a un torneo abierto');
-        return nav(`/t/${tournament.id}`);
-      }
-      const { challenge, joined } = await api('/api/challenges', { method: 'POST', body: { mode, ...(rival === 'ai' ? { ai: aiLevel } : { visibility }) } });
-      if (joined) toast(`Te uniste a la sala de ${challenge.host.name}`);
-      nav(`/b/${challenge.id}`);
-    } catch (e) {
-      toast(e.message);
-      btn.disabled = false;
-    }
-  }
-
-  function choice(kind, options, current, onPick) {
-    const items = options.map((o) =>
-      h(
-        'button',
-        { type: 'button', class: `${kind}-item`, 'aria-pressed': String(o.value === current), onclick: () => { items.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i].value === o.value))); onPick(o.value); } },
-        o.icon ? h('span', { class: `${kind}-icon`, 'aria-hidden': 'true' }, glyph(o.icon)) : null,
-        o.desc ? h('span', { class: `${kind}-text` }, h('b', null, o.label), h('small', null, o.desc)) : o.label,
-      ),
-    );
-    return items;
-  }
-  const field = (label, control, ...rest) => h('div', { class: 'nb-field' }, h('span', { class: 'nb-label' }, label), control, ...rest);
-
-  const aiNote = h('p', { class: 'nb-note' });
-  const towerLengthField = field('Pisos', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Pisos de la torre' }, choice('seg', TOWER_LENGTHS.map((value) => ({ value, label: lengthLabel(value) })), towerLength, (v) => { towerLength = v; paint(); })), h('p', { class: 'nb-note' }, 'Un gimnasio cada 5 pisos; cada 25, el Alto Mando y el campeón. La infinita sigue hasta que caigas.'));
-  const climbNote = h('div', { class: 'nb-climb' });
-  const climbField = field('En curso', climbNote);
-  const modeField = field('Modo', h('div', { class: 'cards2', role: 'group', 'aria-label': 'Modo de juego' }, choice('pick', [
-    { value: 'team', icon: MODE_ICON.team, label: MODE_LABEL.team, desc: `Los ${PARTY_SIZE} que armaste.` },
-    { value: 'random', icon: MODE_ICON.random, label: MODE_LABEL.random, desc: `Los dados sortean ${PARTY_SIZE} de tu colección, con movimientos y habilidad al azar.` },
-  ], mode, (v) => { mode = v; paint(); })));
-  const startBtn = h('button', { class: 'btn primary nb-start', onclick: (e) => createChallenge(e.currentTarget) });
-  const aiField = field('Dificultad', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Dificultad de la IA' }, choice('seg', AI_ORDER.filter((k) => (me().aiLevels ?? AI_ORDER).includes(k)).map((k) => ({ value: k, label: AI_LABEL[k] })), aiLevel, (v) => { aiLevel = v; paint(); })), aiNote);
-  const roomNote = h('p', { class: 'nb-note' });
-  const roomField = field('Sala', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Tipo de sala' }, choice('seg', [{ value: 'public', icon: 'globe', label: 'Pública' }, { value: 'private', icon: 'lock', label: 'Privada' }], visibility, (v) => { visibility = v; paint(); })), roomNote);
-  const sizeField = field('Jugadores', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Jugadores del torneo' }, choice('seg', TOURNAMENT_SIZES.map((n) => ({ value: n, label: String(n) })), size, (v) => { size = v; paint(); })), h('p', { class: 'nb-note' }, 'Llaves de eliminación directa. El dueño puede rellenar los asientos libres con IAs.'));
-  function paint() {
-    const tour = rival === 'tournament';
-    const tower = rival === 'tower';
-    modeField.classList.toggle('is-hidden', tower);
-    aiField.classList.toggle('is-hidden', !(rival === 'ai' || (tower && !climb)));
-    towerLengthField.classList.toggle('is-hidden', !tower || !!climb);
-    climbField.classList.toggle('is-hidden', !tower || !climb);
-    roomField.classList.toggle('is-hidden', rival === 'ai' || tower);
-    sizeField.classList.toggle('is-hidden', !tour);
-    aiNote.textContent = tower ? TOWER_NOTES[aiLevel] : AI_NOTES[aiLevel][mode];
-    if (tower) {
-      const [icon, text] = climb ? ['flag', `Continuar subida · piso ${climb.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel]} · ${lengthLabel(towerLength)}`];
-      startBtn.replaceChildren(glyph(icon), ` ${text}`);
-      return;
-    }
-    roomNote.textContent = visibility === 'public'
-      ? tour ? 'Si ya hay un torneo abierto con este modo y tamaño, entras a ese. Si no, abrimos el tuyo y aparece en Salas abiertas.' : 'Si ya hay una sala abierta con este modo, entras a esa. Si no, abrimos la tuya y aparece en Salas abiertas.'
-      : 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
-    const [startIcon, startText] = rival === 'ai' ? ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel]}`] : tour ? (visibility === 'public' ? ['trophy', `Buscar torneo de ${size}`] : ['lock', `Crear torneo privado de ${size}`]) : visibility === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
-    startBtn.replaceChildren(glyph(startIcon), ` ${startText}`);
-  }
-  const battleForm = h(
-    'div',
-    { class: 'nb-form' },
-    field('Juego', h('div', { class: 'cards4', role: 'group', 'aria-label': 'Tipo de juego' }, choice('pick', [
-      { value: 'friend', icon: 'users', label: 'Contra otro jugador', desc: 'Entras a una sala abierta o abres una nueva.' },
-      { value: 'ai', icon: 'robot', label: 'La IA', desc: 'Peleas ahora mismo, con Pokémon de la 1.ª a la 9.ª generación.' },
-      { value: 'tournament', icon: 'trophy', label: 'Torneo', desc: 'De 4, 8 o 16 jugadores, con IAs para rellenar.' },
-      { value: 'tower', icon: 'flag', label: 'La Torre', desc: 'Sube piso a piso desde el nivel 5 con tu colección. Se guarda entre pisos.' },
-    ], rival, (v) => { rival = v; paint(); }))),
-    modeField,
-    sizeField,
-    roomField,
-    aiField,
-    towerLengthField,
-    climbField,
-    startBtn,
-  );
-  api('/api/tower').then((data) => {
-    climb = data.run;
-    if (climb) climbNote.replaceChildren(glyph('flag'), h('span', null, h('b', null, `Subida en curso · piso ${climb.floor}${climb.length ? ` de ${climb.length}` : ''}`), h('small', null, ` ${AI_LABEL[climb.difficulty]} · ${climb.party.length} Pokémon · ${climb.cleared} ${climb.cleared === 1 ? 'piso superado' : 'pisos superados'}`)));
-    paint();
-  }, () => {});
-  paint();
-
-  $app.replaceChildren(
-    h(
-      'section',
-      null,
-      h('div', { class: 'row between' }, h('h1', null, `Hola, ${me().name}`), h('div', { class: 'row' }, h('span', { class: 'chip' }, glyph('ball'), ` ${me().rosterSize} Pokémon`), h('span', { class: 'chip' }, glyph('sparkle'), ` ${me().shinies} shiny`), h('span', { class: 'chip', tabindex: 0, 'data-tip': 'Tokens totales según PokeTokenBar' }, glyph('coin'), ` ${compact(me().totalTokens)} tokens`))),
-    ),
-    ...[credentialsNudge() ?? installNudge()].filter(Boolean),
-    h(
-      'section',
-      null,
-      h('div', { class: 'team-head' }, h('h2', null, 'Tu equipo ', h('span', { class: 'party-count' }, `${team.length}/${PARTY_SIZE}`)), h('a', { class: 'btn sm primary', href: '/coleccion', 'data-link': true }, glyph('pencil'), ' Editar en Colección')),
-      h('div', { class: 'party-board' }, partyRow(team), h('p', { class: 'hint' }, `En cada pelea eliges ${BATTLE_SIZE} de estos ${PARTY_SIZE}. Toca uno para editar sus movimientos y su habilidad en Colección.`)),
-    ),
-    h(
-      'section',
-      null,
-      h(
-        'div',
-        { class: 'card' },
-        h('div', { class: 'nb-head' }, h('h2', null, 'Nueva batalla'), h('p', { class: 'muted small' }, `Cada uno ve los ${PARTY_SIZE} del otro y elige ${BATTLE_SIZE} · turnos de 60 s`)),
-        battleForm,
-      ),
-    ),
-    ...openRoomsCard().map((card) => h('section', null, card)),
-  );
-}
-
 const FLOOR_KIND = {
   trainer: { label: 'Ruta', icon: 'swords' },
   gym: { label: 'Gimnasio', icon: 'shield' },
   elite: { label: 'Alto Mando', icon: 'star' },
   champion: { label: 'Campeón', icon: 'crown' },
-};
-const TOWER_NOTES = {
-  easy: 'Rivales unos niveles bajo la curva y una IA que ataca casi sin pensar. Para conocer la torre.',
-  mid: 'Rivales a tu nivel. La IA evita lo inútil y busca el KO, como un entrenador normal.',
-  hard: 'Rivales a tu nivel, entrenados. La IA prefiere el mayor daño, se prepara y a veces cambia.',
-  veryhard: 'Rivales sobre la curva, entrenados. La IA calcula velocidad y daño y prevé tu respuesta.',
-  skynet: 'Rivales sobre la curva. Jev, un modelo de decisiones, juega cada turno del rival.',
 };
 const TIER_LABEL = { common: 'Común', rare: 'Rara', epic: 'Épica' };
 const VITAMINS = { hp: 'hp_up', atk: 'protein', def: 'iron', satk: 'calcium', sdef: 'zinc', spd: 'carbos' };
@@ -2290,7 +2007,7 @@ async function towerPage(seq) {
   preloadTiles();
   await loadMe();
   if (stale(seq)) return;
-  if (!me()) return renderLanding();
+  if (!me()) return;
   try {
     towerData = await api('/api/tower');
   } catch (e) {
@@ -3083,126 +2800,6 @@ function towerClimb(run) {
         h('div', { class: 'card tw-desk-only' }, h('h2', null, 'La torre'), towerFloors(run, { ahead: 5 }))))));
 }
 
-let roomsFeed = null;
-function closeRoomsFeed() {
-  roomsFeed?.();
-  roomsFeed = null;
-}
-
-function openRoomsCard() {
-  closeRoomsFeed();
-  const list = h('div', { class: 'list' }, h('p', { class: 'muted' }, 'Buscando salas…'));
-  const count = h('span', { class: 'chip', hidden: true });
-  const live = h('span', { class: 'live-dot', 'data-tip': 'Se actualiza solo' });
-  const card = h('div', { class: 'card rooms-card' }, h('div', { class: 'nb-head' }, h('h2', null, 'Salas abiertas ', count), h('p', { class: 'muted small' }, live, 'Jugadores esperando rival ahora mismo')), list);
-  const liveList = h('div', { class: 'list' }, h('p', { class: 'muted' }, 'Buscando peleas…'));
-  const liveCount = h('span', { class: 'chip', hidden: true });
-  const liveCard = h('div', { class: 'card rooms-card' }, h('div', { class: 'nb-head' }, h('h2', null, 'Juegos en vivo ', liveCount), h('p', { class: 'muted small' }, 'Peleas que se están jugando ahora: entra a mirar')), liveList);
-  let battles = [];
-  const rows = new Map();
-  let first = true;
-  let rooms = [];
-  let ws = null;
-  let retry = 0;
-  let closed = false;
-  async function join(r, btn) {
-    btn.disabled = true;
-    btn.textContent = 'Entrando…';
-    try {
-      if (r.kind === 'tournament') {
-        await api(`/api/tournaments/${r.id}/join`, { method: 'POST' });
-        return nav(`/t/${r.id}`);
-      }
-      await api(`/api/challenges/${r.id}/accept`, { method: 'POST' });
-      nav(`/b/${r.id}`);
-    } catch (e) {
-      toast(e.message);
-      rows.get(key(r))?.classList.add('room-gone');
-      btn.textContent = 'No disponible';
-    }
-  }
-  const meta = (r) => [...(r.kind === 'tournament' ? [glyph('trophy'), ` Torneo de ${r.size} · ${r.filled}/${r.size} · `] : []), modeGlyph(r.mode), ` ${MODE_LABEL[r.mode] ?? MODE_LABEL.team} · ${ago(r.createdAt)}`];
-  const key = (r) => `${r.kind}:${r.id}:${r.filled ?? ''}:${r.mine}`;
-  function row(r) {
-    const tour = r.kind === 'tournament';
-    const href = tour ? `/t/${r.id}` : `/b/${r.id}`;
-    const title = tour ? (r.mine ? 'Tu torneo' : `Torneo de ${r.host.name}`) : r.mine ? 'Tu sala' : r.host.name;
-    return h(
-      'div',
-      { class: `item room${tour ? ' is-tour' : ''}${r.mine ? ' is-me' : ''}${first ? '' : ' room-new'}` },
-      h('span', { class: 'room-who' }, h('b', null, r.host.avatar ? avatarPic(r.host.avatar, 'md', r.host.frame) : null, ' ', title), r.mine ? null : [' ', record(r.host)], h('span', { class: 'muted small room-meta' }, meta(r))),
-      r.mine ? h('a', { class: 'btn sm', href, 'data-link': true }, 'Ver') : h('button', { class: 'btn sm primary', onclick: (e) => join(r, e.currentTarget) }, 'Entrar'),
-    );
-  }
-  function paint(next) {
-    rooms = next;
-    count.hidden = !rooms.length;
-    count.textContent = String(rooms.length);
-    const keep = new Set(rooms.map(key));
-    for (const k of rows.keys()) if (!keep.has(k)) rows.delete(k);
-    for (const r of rooms) if (!rows.has(key(r))) rows.set(key(r), row(r));
-    list.replaceChildren(...(rooms.length ? rooms.map((r) => rows.get(key(r))) : [h('p', { class: 'muted' }, 'No hay salas abiertas. Busca rival y la tuya aparecerá aquí para los demás.')]));
-    first = false;
-  }
-  const liveMeta = (b) => [...(b.tournament ? [glyph('trophy'), ` Torneo de ${b.tournament.size} · `] : []), modeGlyph(b.mode), ` ${MODE_LABEL[b.mode] ?? MODE_LABEL.team} · `, ...(b.sides.some((s) => s.ai) ? [glyph('robot'), ' Contra la IA · '] : []), `empezó ${ago(b.startedAt)}`];
-  function liveRow(b) {
-    return h(
-      'div',
-      { class: 'item room' },
-      h('span', { class: 'room-who' }, h('b', null, avatarPic(b.sides[0].avatar, 'md', b.sides[0].frame), ` ${trainerShort(b.sides[0].name)} vs ${trainerShort(b.sides[1].name)} `, avatarPic(b.sides[1].avatar, 'md', b.sides[1].frame)), h('span', { class: 'muted small room-meta' }, liveMeta(b))),
-      h('a', { class: 'btn sm', href: `/b/${b.id}`, 'data-link': true }, glyph('eye'), ' Mirar'),
-    );
-  }
-  function paintLive(next) {
-    battles = next;
-    liveCount.hidden = !battles.length;
-    liveCount.textContent = String(battles.length);
-    liveList.replaceChildren(...(battles.length ? battles.map(liveRow) : [h('p', { class: 'muted' }, 'No hay peleas en vivo ahora mismo.')]));
-  }
-  function refreshAges() {
-    for (const r of rooms) rows.get(key(r))?.querySelector('.room-meta')?.replaceChildren(...meta(r));
-    paintLive(battles);
-  }
-  function connect() {
-    if (closed) return;
-    ws = new WebSocket(wsURL());
-    ws.onopen = () => {
-      retry = 0;
-      live.classList.add('on');
-      ws.send(JSON.stringify({ t: 'lobby', token: token() }));
-    };
-    ws.onmessage = (e) => {
-      const msg = JSON.parse(e.data);
-      if (msg.t === 'rooms') {
-        paint(msg.rooms);
-        paintLive(msg.live ?? []);
-      }
-    };
-    ws.onclose = () => {
-      live.classList.remove('on');
-      if (closed) return;
-      if (!card.isConnected && !first) return stop();
-      retry += 1;
-      setTimeout(connect, Math.min(8000, 500 * 2 ** retry));
-    };
-  }
-  const ageTimer = setInterval(() => {
-    if (!card.isConnected && !first) return stop();
-    refreshAges();
-  }, 20_000);
-  function stop() {
-    closed = true;
-    clearInterval(ageTimer);
-    if (ws) {
-      ws.onclose = null;
-      ws.close();
-    }
-  }
-  roomsFeed = stop;
-  connect();
-  return [card, liveCard];
-}
-
 const HISTORY_PAGE = 6;
 function myChallengesCard() {
   const list = h('div', { class: 'list history-list' }, loadingScreen('Cargando…', { compact: true }));
@@ -3845,8 +3442,6 @@ const PARTY_SIZE = 6;
 const MODE_ICON = { team: 'bag', random: 'dice' };
 const modeGlyph = (mode) => glyph(MODE_ICON[mode] ?? MODE_ICON.team, { label: MODE_LABEL[mode] ?? MODE_LABEL.team });
 const MODE_LABEL = { team: 'Batalla con tu equipo', random: 'Batalla aleatoria' };
-const AI_ORDER = ['easy', 'mid', 'hard', 'veryhard', 'skynet'];
-const TOURNAMENT_SIZES = [4, 8, 16];
 const AI_LABEL = { easy: 'Fácil', mid: 'Media', hard: 'Difícil', veryhard: 'Muy difícil', skynet: 'Skynet' };
 const AI_TITLE = / - (fácil|media|difícil|muy difícil|skynet)$/i;
 const trainerShort = (name) => String(name ?? '').replace(AI_TITLE, '');
@@ -3880,29 +3475,6 @@ function trainerName(name, attrs = {}, avatar = null) {
   if (!title) return h('b', { ...attrs, class: [attrs.class, nameSize(name)].filter(Boolean).join(' ') || null }, name);
   return h('span', { ...attrs, class: `trainer-name${attrs.class ? ` ${attrs.class}` : ''}` }, h('b', { class: nameSize(name) }, trainerShort(name)), title);
 }
-const AI_NOTES = {
-  easy: {
-    team: 'Los dados sortean sus 6 entre todos los Pokémon evolucionados de la 1.ª a la 9.ª generación, con movimientos al azar. Ataca casi sin pensar, como un Pokémon salvaje.',
-    random: 'Sus 6 también salen de los dados, solo entre Pokémon evolucionados. Ataca casi sin pensar, como un Pokémon salvaje.',
-  },
-  mid: {
-    team: 'Sus 6 salen del 80 % más fuerte de los evolucionados, con movimientos al azar. Como un entrenador normal: evita movimientos inútiles y busca el KO, pero no cambia de Pokémon.',
-    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados. Como un entrenador normal: evita movimientos inútiles y busca el KO, pero no cambia de Pokémon.',
-  },
-  hard: {
-    team: 'Sus 6 salen del 60 % más fuerte, entrenados: movimientos con STAB y cobertura, naturaleza y EVs a su favor. Prefiere el mayor daño, se prepara el primer turno y a veces cambia si va perdiendo.',
-    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados. Prefiere el mayor daño, se prepara el primer turno, elige bien quién entra y a veces cambia si va perdiendo.',
-  },
-  veryhard: {
-    team: 'Sus 6 salen del 50 % más fuerte, entrenados y llevando a los mejores. Calcula la carrera de velocidad y los KO en dos golpes, prevé tu respuesta y cambia cuando le conviene, sin errores.',
-    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados, pero calcula velocidad y daño, prevé tu respuesta y cambia cuando le conviene.',
-  },
-  skynet: {
-    team: 'Sus 6 salen del 40 % más fuerte, entrenados. En cada turno Jev, un modelo de decisiones, elige qué ataque usar o a quién sacar.',
-    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados. En cada turno Jev, un modelo de decisiones, elige qué ataque usar o a quién sacar.',
-  },
-};
-
 function addToParty(ids, uid) {
   const byId = new Map(me().roster.map((f) => [f.uid, f]));
   const f = byId.get(uid);
@@ -3946,25 +3518,6 @@ function partyOf() {
 
 async function savePartyIds(ids) {
   setMe((await api('/api/me', { method: 'PUT', body: { team: ids } })).me);
-}
-
-function partyRow(team) {
-  return h(
-    'div',
-    { class: 'party-row' },
-    Array.from({ length: PARTY_SIZE }, (_, i) => {
-      const f = team[i];
-      if (!f) return h('a', { class: 'party-cell empty', href: '/coleccion', 'data-link': true, 'aria-label': 'Agregar un Pokémon' }, ballFrame(null), h('div', { class: 'name-plate' }, h('b', null, '???')));
-      return h(
-        'a',
-        { class: 'party-cell', href: `/coleccion?p=${f.uid}`, 'data-sfx': 'none', 'aria-label': `Editar a ${f.name}`, onclick: (e) => { e.preventDefault(); nav(`/coleccion?p=${f.uid}`); } },
-        h('span', { class: 'slot-num' }, i + 1),
-        i === 0 ? h('span', { class: 'lead-tag' }, 'Líder') : null,
-        ballFrame(f),
-        h('div', { class: 'name-plate' }, h('b', null, ...shinyName(f), genderMark(f.gender)), h('small', null, `Nv ${f.level}`), typeChips(f.types)),
-      );
-    }),
-  );
 }
 
 function ballFrame(f, { size = 'md', label = null } = {}) {
@@ -7174,5 +6727,18 @@ const paintRoute = () => {
   if (loadedPath === null || currentURL() !== shownPath) route();
 };
 export function renderRoute() {
+  mounted = true;
+  appSwap.attach();
   firstPaint.then(paintRoute, paintRoute);
+}
+export function leaveRoute() {
+  mounted = false;
+  routeSeq += 1;
+  cleanup?.();
+  cleanup = null;
+  unsaved = null;
+  loadedPath = null;
+  appSwap.detach();
+  if (scrollOnSwap) window.scrollTo(0, 0);
+  scrollOnSwap = false;
 }

@@ -60,7 +60,7 @@ test('the trainer bar appears on sign in with name, avatar and record, follows c
   const { view } = await mountHeaderAt('/');
   const who = () => view.container.querySelector('#who')!;
   expect(who().children.length).toBe(0);
-  setMe({ id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: 'gold', wins: 3, losses: 1, hasPassword: false, rosterSize: 6 });
+  setMe({ id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: 'gold', wins: 3, losses: 1, hasPassword: false, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] });
   await settle();
   const chip = who().querySelector<HTMLAnchorElement>('a.who-chip')!;
   expect(chip.getAttribute('href')).toBe('/perfil');
@@ -68,7 +68,7 @@ test('the trainer bar appears on sign in with name, avatar and record, follows c
   expect(chip.textContent).toBe('Ash');
   expect(chip.querySelector('.avatar.avatar-sm.ring-gold img.trainer-img')?.getAttribute('src')).toBe('/trainers/youngster_m.png?v=test');
   expect(who().querySelector('.chip:not(.who-chip)')?.textContent).toBe('3V · 1D');
-  setMe({ id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: null, wins: 4, losses: 1, hasPassword: false, rosterSize: 6 });
+  setMe({ id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: null, wins: 4, losses: 1, hasPassword: false, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] });
   await settle();
   expect(who().querySelector('.chip .w')?.textContent).toBe('4V');
   forgetSession();

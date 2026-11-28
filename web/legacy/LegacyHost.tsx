@@ -1,11 +1,12 @@
-import { createEffect } from 'solid-js';
+import { createEffect, onCleanup, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { api, wsURL } from '../api/client.ts';
-import { loadingTextFor } from '../components/LoadingScreen.tsx';
+import { LoadingScreen, loadingTextFor } from '../components/LoadingScreen.tsx';
 import { music, notifier } from '../state/audio.ts';
 import { faceOf, facesLoaded } from '../state/faces.ts';
 import { forgetSession, loadMe, me, rememberSession, setMe, token } from '../state/session.ts';
+import { loadSprites } from '../state/sprites.ts';
 import { toast } from '../state/toast.ts';
 
 export type LegacyNavigate = (path: string, options?: { replace?: boolean }) => void;
@@ -21,12 +22,14 @@ export interface ShellServices {
   session: { token: typeof token; me: typeof me; setMe: typeof setMe; loadMe: typeof loadMe; rememberSession: typeof rememberSession; forgetSession: typeof forgetSession };
   faceOf: typeof faceOf;
   facesLoaded: Promise<void>;
+  loadSprites: typeof loadSprites;
   loadingTextFor: typeof loadingTextFor;
 }
 
 export interface LegacyApp {
   connectShell(services: ShellServices): void;
   renderRoute(): void;
+  leaveRoute(): void;
   canLeave(): boolean;
 }
 
@@ -51,6 +54,7 @@ export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; child
     session: { token, me, setMe, loadMe, rememberSession, forgetSession },
     faceOf,
     facesLoaded,
+    loadSprites,
     loadingTextFor,
   });
   useBeforeLeave((event) => {
@@ -67,5 +71,6 @@ export function LegacyHost(props: { legacy: LegacyApp }) {
       props.legacy.renderRoute();
     },
   );
-  return null;
+  onCleanup(() => props.legacy.leaveRoute());
+  return <LoadingScreen text={untrack(() => loadingTextFor(location.pathname))} />;
 }

@@ -5,7 +5,7 @@ import { forgetSession, setMe } from '../../state/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { UpdateSavePanel } from './UpdateSavePanel.tsx';
 
-const ASH = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: false, rosterSize: 6 };
+const ASH = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: false, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] };
 const onScreen = (phone: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query === '(max-width: 640px)' }));
 
 beforeEach(() => {

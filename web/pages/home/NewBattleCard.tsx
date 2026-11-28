@@ -1,0 +1,250 @@
+import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { useLocation, useNavigate } from '@solidjs/router';
+import { api } from '../../api/client.ts';
+import { Glyph } from '../../components/Glyph.tsx';
+import { AI_LABEL, AI_ORDER, BATTLE_SIZE, MODE_ICON, MODE_LABEL, PARTY_SIZE, type AiLevel, type BattleMode } from '../../lib/battle.ts';
+import { towerCast } from '../../served.ts';
+import type { Me } from '../../state/session.ts';
+import { toast } from '../../state/toast.ts';
+
+type Rival = 'friend' | 'ai' | 'tournament' | 'tower';
+type Visibility = 'public' | 'private';
+type TowerLength = number | null;
+
+interface Climb {
+  floor: number;
+  length: TowerLength;
+  difficulty: AiLevel;
+  party: unknown[];
+  cleared: number;
+}
+
+interface Choice<Value> {
+  value: Value;
+  label: string;
+  icon?: string;
+  desc?: string;
+}
+
+const TOURNAMENT_SIZES: Choice<number>[] = [4, 8, 16].map((players) => ({ value: players, label: String(players) }));
+
+const AI_NOTES: Record<AiLevel, Record<BattleMode, string>> = {
+  easy: {
+    team: 'Los dados sortean sus 6 entre todos los Pokémon evolucionados de la 1.ª a la 9.ª generación, con movimientos al azar. Ataca casi sin pensar, como un Pokémon salvaje.',
+    random: 'Sus 6 también salen de los dados, solo entre Pokémon evolucionados. Ataca casi sin pensar, como un Pokémon salvaje.',
+  },
+  mid: {
+    team: 'Sus 6 salen del 80 % más fuerte de los evolucionados, con movimientos al azar. Como un entrenador normal: evita movimientos inútiles y busca el KO, pero no cambia de Pokémon.',
+    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados. Como un entrenador normal: evita movimientos inútiles y busca el KO, pero no cambia de Pokémon.',
+  },
+  hard: {
+    team: 'Sus 6 salen del 60 % más fuerte, entrenados: movimientos con STAB y cobertura, naturaleza y EVs a su favor. Prefiere el mayor daño, se prepara el primer turno y a veces cambia si va perdiendo.',
+    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados. Prefiere el mayor daño, se prepara el primer turno, elige bien quién entra y a veces cambia si va perdiendo.',
+  },
+  veryhard: {
+    team: 'Sus 6 salen del 50 % más fuerte, entrenados y llevando a los mejores. Calcula la carrera de velocidad y los KO en dos golpes, prevé tu respuesta y cambia cuando le conviene, sin errores.',
+    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados, pero calcula velocidad y daño, prevé tu respuesta y cambia cuando le conviene.',
+  },
+  skynet: {
+    team: 'Sus 6 salen del 40 % más fuerte, entrenados. En cada turno Jev, un modelo de decisiones, elige qué ataque usar o a quién sacar.',
+    random: 'Sus 6 salen de los dados, solo entre Pokémon evolucionados. En cada turno Jev, un modelo de decisiones, elige qué ataque usar o a quién sacar.',
+  },
+};
+
+const TOWER_NOTES: Record<AiLevel, string> = {
+  easy: 'Rivales unos niveles bajo la curva y una IA que ataca casi sin pensar. Para conocer la torre.',
+  mid: 'Rivales a tu nivel. La IA evita lo inútil y busca el KO, como un entrenador normal.',
+  hard: 'Rivales a tu nivel, entrenados. La IA prefiere el mayor daño, se prepara y a veces cambia.',
+  veryhard: 'Rivales sobre la curva, entrenados. La IA calcula velocidad y daño y prevé tu respuesta.',
+  skynet: 'Rivales sobre la curva. Jev, un modelo de decisiones, juega cada turno del rival.',
+};
+
+const RIVALS: Choice<Rival>[] = [
+  { value: 'friend', icon: 'users', label: 'Contra otro jugador', desc: 'Entras a una sala abierta o abres una nueva.' },
+  { value: 'ai', icon: 'robot', label: 'La IA', desc: 'Peleas ahora mismo, con Pokémon de la 1.ª a la 9.ª generación.' },
+  { value: 'tournament', icon: 'trophy', label: 'Torneo', desc: 'De 4, 8 o 16 jugadores, con IAs para rellenar.' },
+  { value: 'tower', icon: 'flag', label: 'La Torre', desc: 'Sube piso a piso desde el nivel 5 con tu colección. Se guarda entre pisos.' },
+];
+
+const MODES: Choice<BattleMode>[] = [
+  { value: 'team', icon: MODE_ICON.team, label: MODE_LABEL.team, desc: `Los ${PARTY_SIZE} que armaste.` },
+  { value: 'random', icon: MODE_ICON.random, label: MODE_LABEL.random, desc: `Los dados sortean ${PARTY_SIZE} de tu colección, con movimientos y habilidad al azar.` },
+];
+
+const VISIBILITIES: Choice<Visibility>[] = [
+  { value: 'public', icon: 'globe', label: 'Pública' },
+  { value: 'private', icon: 'lock', label: 'Privada' },
+];
+
+const lengthLabel = (length: TowerLength) => (length ? `${length} pisos` : 'Infinita');
+const TOWER_LENGTHS: Choice<TowerLength>[] = towerCast.TOWER_LENGTHS.map((length: TowerLength) => ({ value: length, label: lengthLabel(length) }));
+const plural = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
+
+function ChoiceItems<Value>(props: { kind: 'pick' | 'seg'; options: Choice<Value>[]; current: Value; onPick: (value: Value) => void }) {
+  return (
+    <For each={props.options} keyed={(option) => option.value}>
+      {(option) => (
+        <button type="button" class={`${props.kind}-item`} aria-pressed={option().value === props.current ? 'true' : 'false'} onClick={() => props.onPick(option().value)}>
+          <Show when={option().icon}>
+            {(icon) => (
+              <span class={`${props.kind}-icon`} aria-hidden="true">
+                <Glyph name={icon()} />
+              </span>
+            )}
+          </Show>
+          <Show when={option().desc} fallback={option().label}>
+            <span class={`${props.kind}-text`}>
+              <b>{option().label}</b>
+              <small>{option().desc}</small>
+            </span>
+          </Show>
+        </button>
+      )}
+    </For>
+  );
+}
+
+function Field(props: { label: string; hidden?: boolean; children: JSX.Element }) {
+  return (
+    <div class={`nb-field${props.hidden ? ' is-hidden' : ''}`}>
+      <span class="nb-label">{props.label}</span>
+      {props.children}
+    </div>
+  );
+}
+
+const rivalFromSearch = (search: string): Rival => (new URLSearchParams(search).get('rival') === 'torre' ? 'tower' : 'friend');
+
+export function NewBattleCard(props: { me: Me }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [rival, setRival] = createSignal<Rival>(rivalFromSearch(untrack(() => location.search)));
+  createEffect(
+    () => location.search,
+    (search) => {
+      setRival(rivalFromSearch(search));
+    },
+  );
+  const [mode, setMode] = createSignal<BattleMode>('team');
+  const [visibility, setVisibility] = createSignal<Visibility>('public');
+  const [size, setSize] = createSignal(8);
+  const [aiLevel, setAiLevel] = createSignal<AiLevel>('mid');
+  const [towerLength, setTowerLength] = createSignal<TowerLength>(25);
+  const [climb, setClimb] = createSignal<Climb | null>(null);
+  const [starting, setStarting] = createSignal(false);
+  api<{ run: Climb | null }>('/api/tower').then(
+    (data) => setClimb(data.run),
+    () => undefined,
+  );
+
+  const tower = () => rival() === 'tower';
+  const tournament = () => rival() === 'tournament';
+  const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
+  const roomNote = () => {
+    if (visibility() === 'private') return 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
+    return tournament()
+      ? 'Si ya hay un torneo abierto con este modo y tamaño, entras a ese. Si no, abrimos el tuyo y aparece en Salas abiertas.'
+      : 'Si ya hay una sala abierta con este modo, entras a esa. Si no, abrimos la tuya y aparece en Salas abiertas.';
+  };
+  const start = (): [icon: string, text: string] => {
+    const running = climb();
+    if (tower()) return running ? ['flag', `Continuar subida · piso ${running.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel()]} · ${lengthLabel(towerLength())}`];
+    if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}`];
+    if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}`] : ['lock', `Crear torneo privado de ${size()}`];
+    return visibility() === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
+  };
+
+  const createBattle = async () => {
+    if (tower() && climb()) return navigate('/torre');
+    setStarting(true);
+    try {
+      if (tower()) {
+        await api('/api/tower', { method: 'POST', body: { difficulty: aiLevel(), length: towerLength() } });
+        return navigate('/torre');
+      }
+      if (tournament()) {
+        const { tournament: created, joined } = await api<{ tournament: { id: string }; joined: boolean }>('/api/tournaments', { method: 'POST', body: { mode: mode(), size: size(), visibility: visibility() } });
+        if (joined) toast('Te uniste a un torneo abierto');
+        return navigate(`/t/${created.id}`);
+      }
+      const opponent = rival() === 'ai' ? { ai: aiLevel() } : { visibility: visibility() };
+      const { challenge, joined } = await api<{ challenge: { id: string; host: { name: string } }; joined: boolean }>('/api/challenges', { method: 'POST', body: { mode: mode(), ...opponent } });
+      if (joined) toast(`Te uniste a la sala de ${challenge.host.name}`);
+      navigate(`/b/${challenge.id}`);
+    } catch (failure) {
+      toast((failure as Error).message);
+      setStarting(false);
+    }
+  };
+
+  return (
+    <div class="card">
+      <div class="nb-head">
+        <h2>Nueva batalla</h2>
+        <p class="muted small">
+          Cada uno ve los {PARTY_SIZE} del otro y elige {BATTLE_SIZE} · turnos de 60 s
+        </p>
+      </div>
+      <div class="nb-form">
+        <Field label="Juego">
+          <div class="cards4" role="group" aria-label="Tipo de juego">
+            <ChoiceItems kind="pick" options={RIVALS} current={rival()} onPick={setRival} />
+          </div>
+        </Field>
+        <Field label="Modo" hidden={tower()}>
+          <div class="cards2" role="group" aria-label="Modo de juego">
+            <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
+          </div>
+        </Field>
+        <Field label="Jugadores" hidden={!tournament()}>
+          <div class="segmented" role="group" aria-label="Jugadores del torneo">
+            <ChoiceItems kind="seg" options={TOURNAMENT_SIZES} current={size()} onPick={setSize} />
+          </div>
+          <p class="nb-note">Llaves de eliminación directa. El dueño puede rellenar los asientos libres con IAs.</p>
+        </Field>
+        <Field label="Sala" hidden={rival() === 'ai' || tower()}>
+          <div class="segmented" role="group" aria-label="Tipo de sala">
+            <ChoiceItems kind="seg" options={VISIBILITIES} current={visibility()} onPick={setVisibility} />
+          </div>
+          <p class="nb-note">{roomNote()}</p>
+        </Field>
+        <Field label="Dificultad" hidden={!(rival() === 'ai' || (tower() && !climb()))}>
+          <div class="segmented" role="group" aria-label="Dificultad de la IA">
+            <ChoiceItems kind="seg" options={aiLevels()} current={aiLevel()} onPick={setAiLevel} />
+          </div>
+          <p class="nb-note">{tower() ? TOWER_NOTES[aiLevel()] : AI_NOTES[aiLevel()][mode()]}</p>
+        </Field>
+        <Field label="Pisos" hidden={!tower() || Boolean(climb())}>
+          <div class="segmented" role="group" aria-label="Pisos de la torre">
+            <ChoiceItems kind="seg" options={TOWER_LENGTHS} current={towerLength()} onPick={setTowerLength} />
+          </div>
+          <p class="nb-note">Un gimnasio cada 5 pisos; cada 25, el Alto Mando y el campeón. La infinita sigue hasta que caigas.</p>
+        </Field>
+        <Field label="En curso" hidden={!tower() || !climb()}>
+          <div class="nb-climb">
+            <Show when={climb()}>
+              {(running) => (
+                <>
+                  <Glyph name="flag" />
+                  <span>
+                    <b>
+                      Subida en curso · piso {running().floor}
+                      {running().length ? ` de ${running().length}` : ''}
+                    </b>
+                    <small>
+                      {` ${AI_LABEL[running().difficulty]} · ${running().party.length} Pokémon · ${plural(running().cleared, 'piso superado', 'pisos superados')}`}
+                    </small>
+                  </span>
+                </>
+              )}
+            </Show>
+          </div>
+        </Field>
+        <button class="btn primary nb-start" disabled={starting()} onClick={createBattle}>
+          <Glyph name={start()[0]} /> {start()[1]}
+        </button>
+      </div>
+    </div>
+  );
+}

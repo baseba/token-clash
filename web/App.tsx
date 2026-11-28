@@ -1,7 +1,12 @@
-import { untrack } from 'solid-js';
+import { Show, untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.tsx';
+import { HomePage } from './pages/home/HomePage.tsx';
+import { Landing } from './pages/home/Landing.tsx';
 import { Shell } from './shell/Shell.tsx';
+import { signedOut } from './state/session.ts';
+
+const SIGNED_IN_ONLY = new Set(['/perfil', '/reciclaje', '/torre']);
 
 function Redirect(props: { to: string }) {
   const navigate = useNavigate();
@@ -10,12 +15,22 @@ function Redirect(props: { to: string }) {
   return null;
 }
 
+function LegacyRoute(props: { legacy: LegacyApp }) {
+  const location = useLocation();
+  return (
+    <Show when={SIGNED_IN_ONLY.has(location.pathname) && signedOut()} fallback={<LegacyHost legacy={props.legacy} />}>
+      <Landing />
+    </Show>
+  );
+}
+
 export function App(props: { legacy: LegacyApp }) {
   const Router = createRouter({
     routes: [
+      { path: '/', component: HomePage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
-      { path: '*path', component: () => <LegacyHost legacy={props.legacy} /> },
+      { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },
     ],
     explicitLinks: true,
     scrollRestoration: false,

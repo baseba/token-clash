@@ -1,3 +1,4 @@
+import { untrack } from 'solid-js';
 import { createLive } from '../state/live.ts';
 import { storage } from '../state/storage.ts';
 
@@ -29,7 +30,7 @@ export interface ApiRequest {
 export async function api<Response = unknown>(path: string, { method = 'GET', body }: ApiRequest = {}): Promise<Response> {
   const headers: Record<string, string> = {};
   if (body) headers['Content-Type'] = 'application/json';
-  const bearer = token();
+  const bearer = untrack(token);
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));

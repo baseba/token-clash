@@ -5,7 +5,7 @@ import { forgetSession, me, token } from '../../state/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { LoginCard } from './LoginCard.tsx';
 
-const ASH = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: true, rosterSize: 6 };
+const ASH = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: true, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] };
 const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
 
 function answering(status: number, body: unknown) {

@@ -1,8 +1,8 @@
-import { createEffect, onCleanup, untrack } from 'solid-js';
-import type { JSX } from '@solidjs/web';
+import { createEffect, onCleanup } from 'solid-js';
+import { insert, type JSX } from '@solidjs/web';
 import { useLocation } from '@solidjs/router';
-import { LoadingScreen, loadingTextFor } from '../components/LoadingScreen.tsx';
 import { listenForAudio, music, musicFor } from '../state/audio.ts';
+import { loadSprites } from '../state/sprites.ts';
 import { createTooltips } from '../state/tooltip.ts';
 import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
@@ -16,6 +16,7 @@ export function Shell(props: { children: (main: HTMLElement) => JSX.Element }) {
   createEffect(
     () => location.pathname,
     (pathname) => {
+      loadSprites();
       const track = musicFor(pathname);
       if (track) music.play(track);
     },
@@ -24,18 +25,14 @@ export function Shell(props: { children: (main: HTMLElement) => JSX.Element }) {
     () => location.pathname + location.search + location.hash,
     () => tooltips.hide(),
   );
-  const main = (
-    <main id="app">
-      <LoadingScreen text={untrack(() => loadingTextFor(location.pathname))} />
-    </main>
-  ) as HTMLElement;
+  const main = (<main id="app" />) as HTMLElement;
+  insert(main, () => props.children(main));
   return (
     <>
       <Header />
       {main}
       <Footer />
       <Toast />
-      {props.children(main)}
     </>
   );
 }

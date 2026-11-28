@@ -3,8 +3,8 @@ import type { BoostKey, FighterView, MajorStatus, MoveCategory, MoveView, Nature
 
 export const compact = (amount: number | null | undefined): string => new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 }).format(amount || 0);
 
-export function ago(timestamp: number): string {
-  const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
+export function ago(timestamp: number, now = Date.now()): string {
+  const seconds = Math.max(0, Math.round((now - timestamp) / 1000));
   if (seconds < 60) return 'recién';
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `hace ${minutes} min`;
