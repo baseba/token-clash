@@ -4,13 +4,15 @@ import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.ts
 import { HomePage } from './pages/home/HomePage.tsx';
 import { Landing } from './pages/home/Landing.tsx';
 import { PokedexPage } from './pages/pokedex/PokedexPage.tsx';
+import { ProfilePage } from './pages/profile/ProfilePage.tsx';
+import { RecyclingPage } from './pages/recycling/RecyclingPage.tsx';
 import { StatsPage } from './pages/stats/StatsPage.tsx';
 import { TRAINER_ID } from './pages/stats/stats.ts';
 import { TrainerPage } from './pages/stats/TrainerPage.tsx';
 import { Shell } from './shell/Shell.tsx';
 import { signedOut } from './state/session.ts';
 
-const SIGNED_IN_ONLY = new Set(['/perfil', '/reciclaje', '/torre']);
+const SIGNED_IN_ONLY = new Set(['/torre']);
 
 function Redirect(props: { to: string }) {
   const navigate = useNavigate();
@@ -35,6 +37,8 @@ export function App(props: { legacy: LegacyApp }) {
       { path: '/pokedex', component: PokedexPage },
       { path: '/stats', component: StatsPage },
       { path: '/entrenador/:id', matchFilters: { id: TRAINER_ID }, component: TrainerPage },
+      { path: '/perfil', component: ProfilePage },
+      { path: '/reciclaje', component: RecyclingPage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
       { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },
