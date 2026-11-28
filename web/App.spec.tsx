@@ -17,13 +17,15 @@ const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   flush();
 };
-const poppedBack = async () => {
-  const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
-  window.history.back();
-  await popped;
+const popped = async (move: () => void) => {
+  const done = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+  move();
+  await done;
   await settle();
   await settle();
 };
+const poppedBack = () => popped(() => window.history.back());
+const poppedForward = () => popped(() => window.history.forward());
 
 function fakeLegacy({ unsaved = false, paints = false } = {}) {
   const rendered: string[] = [];
@@ -231,10 +233,7 @@ test('coming back to / makes the legacy app leave first, so main holds only the 
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
   expect(app.rendered).toEqual(['/stats', '/stats']);
-  const forward = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
-  window.history.forward();
-  await forward;
-  await settle();
+  await poppedForward();
   expect(currentURL()).toBe('/');
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > .hero')).not.toBeNull();
@@ -284,15 +283,13 @@ test('swapping from one landing to another across logout, back and forward keeps
   expect(document.title).toBe('Token Clash');
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
 
-  history.back();
-  await settle();
+  await poppedBack();
   expect(currentURL()).toBe('/perfil');
   expect(document.body.classList.contains('signed-out')).toBe(true);
   expect(document.title).toBe('Token Clash');
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
 
-  history.forward();
-  await settle();
+  await poppedForward();
   expect(currentURL()).toBe('/');
   expect(document.body.classList.contains('signed-out')).toBe(true);
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
