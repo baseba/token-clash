@@ -4,28 +4,17 @@ import { sceneFor, sceneNamed } from './backgrounds.js?v=dev';
 import { overworldSprite, preloadOverworlds } from './overworld.js?v=dev';
 import { PARTY_LIMIT, PROFESSOR, PROFESSOR_LINES, RECRUIT_LINE, ROOMS, sceneMusic, STOP_PEOPLE, TOWER_LENGTHS, TWISTS } from '../shared/tower-cast.js?v=dev';
 import { forkExits, preloadTiles, towerMap, ZONES } from './tower-map.js?v=dev';
-import { createPlayer } from '../shared/music.js?v=dev';
 import { createFx, moveShape } from './fx.js?v=dev';
 import { ballFxBare, ballFxNote, ballSounds } from './ball-fx.js?v=dev';
 import { chargeAnim, COMMON_PRELOAD, hpTweenMs, moveLands } from '../shared/battle-anims.js?v=dev';
 import { rememberSave, storedSave } from './savestore.js?v=dev';
 import { FEMALE_OF, MALE_OF, TRAINER_SPRITES, TRAINER_VARIANTS, trainerSpriteFor, variantColorName } from '../shared/trainer-sprites.js?v=dev';
-import { RADIO_KINDS, RADIO_REGIONS, RADIO_TRACKS, radioTrack } from '../shared/radio.js?v=dev';
-import { createStationFeed, myStationPanel, stationsPanel } from './radio-station.js?v=dev';
-import { createNotifier } from './notify.js?v=dev';
 import { RARITIES, SHOP_KINDS } from '../shared/shop.js?v=dev';
 import { fallBackToRaw, UPSTREAM, upstreamURLs } from '../shared/upstream.js?v=dev';
 import { glyph } from './glyphs.js?v=dev';
 import { evTotal, MAX_EV, MAX_EV_TOTAL, STAT_KEYS, statValue } from '../shared/stat-formula.js?v=dev';
 import { hiddenPowerType } from '../shared/natures.js?v=dev';
 import { duelInvite, tournamentInvite } from './share-message.js?v=dev';
-
-const NAV_GLYPH = { home: 'home', collection: 'ball', pokedex: 'dex', profile: 'cap', stats: 'chart', recycling: 'recycle' };
-document.querySelectorAll('.nav a[data-nav]').forEach((link) => link.replaceChildren(glyph(NAV_GLYPH[link.dataset.nav])));
-
-const $app = document.getElementById('app');
-const $who = document.getElementById('who');
-const $toast = document.getElementById('toast');
 
 const ls = {
   get: (k) => {
@@ -36,15 +25,6 @@ const ls = {
   },
 };
 
-if (location.hash.startsWith('#key=')) {
-  const k = location.hash.slice(5);
-  if (/^[A-Za-z0-9_-]{20,100}$/.test(k)) ls.set('tc_token', k);
-  history.replaceState(null, '', location.pathname + location.search);
-}
-
-let token = ls.get('tc_token');
-const notifier = createNotifier();
-let me = null;
 let cleanup = null;
 
 function h(tag, attrs, ...kids) {
@@ -73,6 +53,8 @@ function h(tag, attrs, ...kids) {
 }
 const searchField = (attrs) => h('label', { class: 'search-field' }, glyph('search'), h('input', { type: 'search', ...attrs }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MANIFEST_WAIT_MS = 1000;
+const spritesLoading = loadSprites();
 function playClass(el, cls, ms = 600) {
   if (!el) return;
   el.classList.remove(cls);
@@ -84,28 +66,6 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const compact = (n) => new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const SPRITE_CANVAS = 96;
 const RARITY = { common: 'Común', uncommon: 'Poco común', rare: 'Rara', legendary: 'Legendaria' };
-
-let toastTimer;
-function toast(msg) {
-  const layer = document.querySelector('dialog[open]') ?? document.body;
-  if ($toast.parentElement !== layer) layer.append($toast);
-  $toast.replaceChildren(...[msg].flat());
-  $toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $toast.classList.remove('show'), 2600);
-}
-
-const wsURL = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
-
-async function api(path, { method = 'GET', body } = {}) {
-  const headers = {};
-  if (body) headers['Content-Type'] = 'application/json';
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || `Error ${res.status}`), { status: res.status });
-  return data;
-}
 
 function copyWithSelection(text, html) {
   const area = h('textarea', { readonly: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '0', left: '0', opacity: '0' } }, text);
@@ -641,13 +601,10 @@ const trainerURL = (key) => `/trainers/${key}.png?v=dev`;
 function trainerImg(key, cls = '') {
   return h('img', { class: `trainer-img${cls ? ` ${cls}` : ''}`, src: trainerURL(key), alt: '', draggable: 'false', loading: 'lazy' });
 }
-let FACES = {};
-const loadFaces = () => fetch('/trainers/faces.json?v=dev').then((res) => (res.ok ? res.json() : {})).then((faces) => { FACES = faces; }).catch(() => {});
-const FACE_SHARE = 52;
 function avatarPic(key, size = 'sm', frame = null) {
   if (!key) return null;
-  const face = FACES[VARIANTS_BY_KEY.get(key)?.base ?? key];
-  const style = face ? { '--fx': String(face[0]), '--fy': String(face[1]), '--zoom': String(Math.round(FACE_SHARE / face[2])) } : null;
+  const face = faceOf(key);
+  const style = face ? { '--fx': String(face.fx), '--fy': String(face.fy), '--zoom': String(face.zoom) } : null;
   return h('span', { class: `avatar avatar-${size}${face ? ' has-face' : ''}${frame ? ` ring-${frame}` : ''}`, style, 'aria-hidden': 'true' }, h('span', { class: 'avatar-clip' }, trainerImg(key)));
 }
 const VARIANTS_BY_KEY = new Map(TRAINER_VARIANTS.map((variant) => [variant.key, variant]));
@@ -661,14 +618,14 @@ const baseTrainerLabel = (key) => key.replace(/_([mf])(?=$|_)/, (_, g) => (g ===
 const TRAINER_GROUPS = { '': 'Todas las categorías', unlocked: 'Desbloqueados', locked: 'Bloqueados', class: 'Clases de entrenador', shop: 'En venta', variant: 'Variantes de colores', gym: 'Líderes de gimnasio', elite: 'Alto Mando', champion: 'Campeones', villain: 'Villanos', special: 'Especiales' };
 
 async function loadAchievements() {
-  if (!me) return null;
+  if (!me()) return null;
   let sprites;
   try {
     sprites = (await api('/api/me/achievements')).sprites;
   } catch {
     return null;
   }
-  const storeKey = `tc_unlocked_${me.id}`;
+  const storeKey = `tc_unlocked_${me().id}`;
   const unlocked = sprites.filter((p) => p.unlocked && p.group !== 'starter').map((p) => p.key);
   const known = ls.get(storeKey);
   if (known !== null) {
@@ -678,12 +635,6 @@ async function loadAchievements() {
   }
   ls.set(storeKey, unlocked.join(','));
   return sprites;
-}
-
-function renderWho() {
-  $who.replaceChildren();
-  if (!me) return;
-  $who.append(h('a', { class: 'chip who-chip', href: '/perfil', 'data-link': true, 'data-tip': 'Tu perfil' }, avatarPic(me.avatar, 'sm', me.frame), me.name), h('span', { class: 'chip' }, h('span', { class: 'w' }, `${me.wins}V`), ' · ', h('span', { class: 'l' }, `${me.losses}D`)));
 }
 
 let routeSeq = 0;
@@ -700,8 +651,29 @@ export function canLeave() {
 const stale = (seq) => seq !== routeSeq;
 
 let navigateTo = null;
-export function connectRouter(navigate) {
-  navigateTo = navigate;
+let api = null;
+let wsURL = null;
+let toast = null;
+let music = null;
+let notifier = null;
+let token = null;
+let me = null;
+let setMe = null;
+let loadMe = null;
+let rememberSession = null;
+let forgetSession = null;
+let faceOf = null;
+let loadingTextFor = null;
+let $app = null;
+let appSwap = null;
+let firstPaint = null;
+
+export function connectShell(shell) {
+  ({ navigate: navigateTo, api, wsURL, toast, music, notifier, faceOf, loadingTextFor, app: $app } = shell);
+  ({ token, me, setMe, loadMe, rememberSession, forgetSession } = shell.session);
+  appSwap = smoothContainer($app);
+  const manifests = Promise.all([spritesLoading, shell.facesLoaded]);
+  firstPaint = location.pathname.startsWith('/b/') ? manifests : Promise.race([manifests, sleep(MANIFEST_WAIT_MS)]);
 }
 
 function nav(path) {
@@ -778,7 +750,6 @@ function smoothContainer(el) {
 }
 
 let scrollOnSwap = false;
-const appSwap = smoothContainer($app);
 
 function loadingScreen(text = 'Cargando…', { compact = false } = {}) {
   return h('div', { class: `loading-screen${compact ? ' compact' : ''}`, role: 'status', 'aria-live': 'polite' },
@@ -787,19 +758,6 @@ function loadingScreen(text = 'Cargando…', { compact = false } = {}) {
   );
 }
 
-function loadingTextFor(path) {
-  if (path.startsWith('/b/')) return 'Preparando la batalla…';
-  if (path.startsWith('/t/')) return 'Cargando el torneo…';
-  if (path.startsWith('/entrenador/')) return 'Buscando al entrenador…';
-  return {
-    '/coleccion': 'Abriendo tu colección…',
-    '/pokedex': 'Abriendo la Pokédex…',
-    '/stats': 'Cargando las stats…',
-    '/perfil': 'Abriendo tu perfil…',
-    '/reciclaje': 'Buscando repetidos en tu save…',
-    '/torre': 'Subiendo a la torre…',
-  }[path] ?? 'Cargando…';
-}
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[data-link]');
   if (!a || a.origin !== location.origin || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -818,53 +776,6 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted) route();
 });
 
-const $tip = h('div', { class: 'tip', role: 'tooltip', hidden: true });
-document.body.append($tip);
-let tipTarget = null;
-function showTip(el) {
-  tipTarget = el;
-  const layer = el.closest('dialog[open]') ?? document.body;
-  if ($tip.parentElement !== layer) layer.append($tip);
-  $tip.replaceChildren(el.dataset.tip, ...(el.dataset.tipNote ? [h('span', { class: 'tip-note' }, el.dataset.tipNote)] : []));
-  $tip.hidden = false;
-  const r = el.getBoundingClientRect();
-  const t = $tip.getBoundingClientRect();
-  const gap = 8;
-  const left = Math.min(Math.max(16, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 16);
-  const above = r.top - t.height - gap >= 8;
-  $tip.style.left = `${left}px`;
-  $tip.style.top = `${above ? r.top - t.height - gap : r.bottom + gap}px`;
-  $tip.style.setProperty('--arrow-x', `${r.left + r.width / 2 - left}px`);
-  $tip.classList.toggle('below', !above);
-  requestAnimationFrame(() => $tip.classList.add('show'));
-}
-function hideTip() {
-  tipTarget = null;
-  $tip.classList.remove('show');
-  $tip.hidden = true;
-}
-let lastPointer = 'mouse';
-document.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; }, true);
-document.addEventListener('keydown', () => { lastPointer = 'keyboard'; }, true);
-document.addEventListener('mouseover', (e) => {
-  if (lastPointer === 'touch') return;
-  if (tipTarget && !tipTarget.isConnected) hideTip();
-  const el = e.target.closest?.('[data-tip]');
-  if (el === tipTarget) return;
-  el ? showTip(el) : hideTip();
-});
-document.addEventListener('focusin', (e) => {
-  if (lastPointer === 'touch') return;
-  const el = e.target.closest?.('[data-tip]');
-  el ? showTip(el) : hideTip();
-});
-document.addEventListener('focusout', hideTip);
-document.addEventListener('click', (e) => {
-  const el = lastPointer === 'touch' ? e.target.closest?.('[data-tip]') : null;
-  if (el && el !== tipTarget && !el.closest('button, a[href], input, select, label, [role="button"]')) showTip(el);
-  else hideTip();
-}, true);
-addEventListener('scroll', hideTip, { passive: true, capture: true });
 const spriteSizes = new Map();
 function fitSprite(img) {
   const size = spriteSizes.get(img.getAttribute('src'));
@@ -889,227 +800,6 @@ document.addEventListener(
   true,
 );
 
-function markNav() {
-  const current = { '/stats': 'stats', '/': 'home', '/coleccion': 'collection', '/pokedex': 'pokedex', '/perfil': 'profile', '/reciclaje': 'recycling' }[location.pathname] ?? null;
-  for (const a of document.querySelectorAll('[data-nav]')) {
-    if (a.dataset.nav === current) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  }
-}
-
-const TAB_MUSIC = { '/': 'tab:home', '/coleccion': 'tab:collection', '/pokedex': 'tab:pokedex', '/stats': 'tab:stats', '/perfil': 'tab:shop', '/reciclaje': 'tab:recycling' };
-const music = createPlayer({
-  storage: {
-    getItem: (k) => ls.get(k),
-    setItem: (k, v) => ls.set(k, v),
-  },
-});
-['pointerdown', 'keydown'].forEach((type) => document.addEventListener(type, () => music.unlock(), { capture: true }));
-
-const CLICKABLE = 'button, a[href], [role="button"], [role="tab"], summary';
-const CLOSES = '.info-close, .dex-close, .seat-x, .cell-remove';
-
-function clickSound(el) {
-  if (el.dataset.sfx) return el.dataset.sfx === 'none' ? null : el.dataset.sfx;
-  if (el.disabled || el.getAttribute('aria-disabled') === 'true') return null;
-  if (el.matches('.danger')) return 'danger';
-  if (el.matches(CLOSES)) return 'back';
-  if (el.hasAttribute('aria-expanded')) return el.getAttribute('aria-expanded') === 'true' ? 'back' : 'open';
-  if (el.hasAttribute('aria-haspopup')) return 'open';
-  if (el.matches('.primary')) return 'confirm';
-  return 'select';
-}
-
-document.addEventListener('click', (e) => {
-  const el = e.target.closest?.(CLICKABLE);
-  const kind = el && clickSound(el);
-  if (kind) music.ui(kind);
-}, { capture: true });
-
-const RADIO_TABS = { tracks: 'Pistas', stations: 'Estaciones', mine: 'Mi estación' };
-
-function radioButton() {
-  let kind = '';
-  let region = '';
-  let query = '';
-  let tab = 'tracks';
-  const btn = h('button', { class: 'sound-btn radio-btn', type: 'button', 'aria-label': 'Radio', 'aria-haspopup': 'dialog', 'data-tip': 'Radio' }, glyph('radio'));
-  const now = h('div', { class: 'radio-now' });
-  const count = h('span', { class: 'muted small' });
-  const list = h('div', { class: 'radio-list', role: 'listbox', 'aria-label': 'Canciones' });
-  const dlg = h('dialog', { class: 'info-dlg radio-dlg', onclick: (e) => e.target === e.currentTarget && e.currentTarget.close() });
-  const feed = createStationFeed({
-    open: () => new WebSocket(wsURL()),
-    storage: { getItem: (k) => ls.get(k), setItem: (k, v) => ls.set(k, v) },
-    onFrame: (frame) => {
-      music.tuneStation(frame);
-      stations.update(frame?.station ?? null);
-      mine.update(frame?.station ?? null);
-      paint();
-    },
-  });
-  const stations = stationsPanel({ h, api, toast, feed });
-  const mine = myStationPanel({ h, api, toast, feed, session: () => me, onChange: () => paint() });
-  const shown = () => {
-    const words = query.toLowerCase();
-    return RADIO_TRACKS.filter((t) => (!kind || t.kind === kind) && (!region || t.region === region) && (!words || `${t.title} ${RADIO_REGIONS[t.region]}`.toLowerCase().includes(words)));
-  };
-  const tune = (id) => {
-    if (id) feed.tune(null);
-    music.setRadio(id);
-    paint();
-  };
-  const filters = h('div', { class: 'radio-filters' },
-    searchField({ placeholder: 'Buscar canción…', 'aria-label': 'Buscar canción', oninput: (event) => { query = event.target.value.trim(); paint(); } }),
-    h('select', { 'aria-label': 'Tipo de canción', onchange: (event) => { kind = event.target.value; paint(); } }, h('option', { value: '' }, 'Batalla y otras'), Object.entries(RADIO_KINDS).map(([value, label]) => h('option', { value }, label))),
-    h('select', { 'aria-label': 'Región o generación', onchange: (event) => { region = event.target.value; paint(); } }, h('option', { value: '' }, 'Todas las regiones'), Object.entries(RADIO_REGIONS).map(([value, label]) => h('option', { value }, label))),
-    count,
-  );
-  const tabs = h('div', { class: 'segmented radio-tabs', role: 'group', 'aria-label': 'Radio' }, Object.entries(RADIO_TABS).map(([value, label]) => h('button', { type: 'button', class: 'seg-item', 'data-tab': value, onclick: () => show(value) }, label)));
-  const tracksPane = h('div', { class: 'radio-tab' }, now, filters, list);
-  const minePicker = h('div', { class: 'radio-tab' }, h('b', { class: 'small' }, 'Agregar canciones'));
-  const minePane = h('div', { class: 'radio-tab' }, mine.root, minePicker);
-  const panes = { tracks: tracksPane, stations: stations.root, mine: minePane };
-  function show(next) {
-    tab = next;
-    const picker = tab === 'mine' ? minePicker : tracksPane;
-    if (filters.parentNode !== picker) picker.append(filters, list);
-    if (tab === 'stations') stations.load();
-    if (tab === 'mine') mine.load();
-    paint();
-  }
-  const trackTags = (track) => h('span', { class: 'radio-tags' }, h('span', { class: `chip radio-kind ${track.kind}` }, RADIO_KINDS[track.kind]), h('span', { class: 'chip' }, RADIO_REGIONS[track.region]));
-  const trackItem = (track) => {
-    if (tab === 'mine') return h('button', { type: 'button', class: 'radio-item', onclick: () => mine.add(track.id) }, h('span', { class: 'radio-title' }, '＋ ', track.title), trackTags(track));
-    const on = !feed.tuned && music.radio === track.id;
-    return h('button', { type: 'button', class: `radio-item${on ? ' is-on' : ''}`, role: 'option', 'aria-selected': String(on), onclick: () => tune(track.id) }, h('span', { class: 'radio-title' }, on ? '▶ ' : '', track.title), trackTags(track));
-  };
-  function paintButton() {
-    const station = feed.tuned ? feed.station : null;
-    const on = radioTrack(music.radio);
-    btn.classList.toggle('on', !!feed.tuned || !!on);
-    btn.dataset.tip = feed.tuned ? `Escuchando: ${station?.name ?? 'una estación'}` : on ? `Radio: ${on.title}` : 'Radio';
-  }
-  function paintTracksNow() {
-    const on = radioTrack(music.radio);
-    const station = feed.tuned ? feed.station : null;
-    now.replaceChildren(
-      feed.tuned
-        ? h('p', null, h('span', { class: 'live-dot on' }), ' Escuchas la estación ', h('b', null, station?.name ?? '…'), h('span', { class: 'muted' }, '. Elegir una canción deja de escucharla.'))
-        : on
-          ? h('p', null, h('span', { class: 'live-dot on' }), ' Sonando ', h('b', null, on.title), h('span', { class: 'muted' }, ` · ${RADIO_REGIONS[on.region]}`))
-          : h('p', { class: 'muted' }, 'Apagada: suena la música de cada pantalla. Elige una canción para que suene en todo el sitio.'),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn sm', type: 'button', onclick: () => { const pool = shown(); if (pool.length) tune(pool[Math.floor(Math.random() * pool.length)].id); } }, glyph('shuffle'), ' Al azar'),
-        on && !feed.tuned ? h('button', { class: 'btn sm danger', type: 'button', onclick: () => tune(null) }, glyph('stop'), ' Apagar radio') : null,
-      ),
-    );
-  }
-  let listKey = null;
-  function paintList() {
-    const key = `${tab}|${query}|${kind}|${region}|${feed.tuned ? '' : music.radio}`;
-    if (key === listKey) return;
-    listKey = key;
-    const tracks = shown();
-    count.textContent = `${tracks.length} canciones`;
-    list.replaceChildren(...(tracks.length ? tracks.map(trackItem) : [h('p', { class: 'muted' }, 'Ninguna canción coincide con el filtro.')]));
-  }
-  function paint() {
-    paintButton();
-    if (!dlg.open) return;
-    for (const item of tabs.children) item.setAttribute('aria-pressed', String(item.dataset.tab === tab));
-    paintList();
-    for (const [name, pane] of Object.entries(panes)) pane.hidden = name !== tab;
-    if (tab === 'tracks') paintTracksNow();
-    else if (tab === 'stations') stations.paint();
-    else minePicker.hidden = !mine.open;
-  }
-  dlg.append(h('div', { class: 'radio-body' },
-    h('div', { class: 'row between' }, h('h2', null, glyph('radio'), ' Radio'), h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': 'Cerrar', onclick: () => dlg.close() }, '✕')),
-    tabs,
-    tracksPane,
-    stations.root,
-    minePane,
-  ));
-  btn.addEventListener('click', () => {
-    if (!dlg.open) dlg.showModal();
-    show(tab);
-  });
-  paint();
-  return [btn, dlg];
-}
-
-function renderSound() {
-  const host = document.getElementById('sound');
-  if (!host) return;
-  const silent = () => music.muted || (music.volume('music') === 0 && music.volume('sfx') === 0);
-  const icon = () => glyph(silent() ? 'mute' : 'sound');
-  const btn = h('button', { class: 'sound-btn', type: 'button', 'data-sfx': 'none', 'aria-label': 'Mezclador de sonido', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, icon());
-  const muteBox = h('input', { type: 'checkbox', checked: music.muted ? true : null });
-  const notifyBox = h('input', { type: 'checkbox', checked: notifier.enabled ? true : null });
-  const notifyNote = h('p', { class: 'muted small', hidden: true });
-  const paintNotify = () => {
-    const blocked = notifier.enabled && notifier.permission() === 'denied';
-    const unsupported = notifier.enabled && notifier.permission() === 'unsupported';
-    notifyNote.hidden = !blocked && !unsupported;
-    notifyNote.textContent = blocked ? 'El navegador bloqueó los avisos: solo parpadeará la pestaña.' : unsupported ? 'Este navegador no tiene avisos: solo parpadeará la pestaña.' : '';
-  };
-  notifyBox.addEventListener('change', async () => {
-    await notifier.setEnabled(notifyBox.checked);
-    paintNotify();
-  });
-  paintNotify();
-  const sliders = [];
-  const channel = (kind, label, icon) => {
-    const value = h('span', { class: 'mix-value' }, `${Math.round(music.volume(kind) * 100)}%`);
-    const slider = h('input', { type: 'range', min: 0, max: 100, value: Math.round(music.volume(kind) * 100), 'aria-label': `Volumen de ${label.toLowerCase()}` });
-    slider.addEventListener('input', () => {
-      music.setVolume(kind, Number(slider.value) / 100);
-      if (music.muted && Number(slider.value) > 0) {
-        music.setMuted(false);
-        muteBox.checked = false;
-      }
-      value.textContent = `${slider.value}%`;
-      paint();
-    });
-    sliders.push(slider);
-    return h('label', { class: 'mix-row' }, h('span', { class: 'mix-label' }, icon, ' ', label), slider, value);
-  };
-  const panel = h(
-    'div',
-    { class: 'mixer', hidden: true, role: 'group', 'aria-label': 'Mezclador de sonido' },
-    h('b', { class: 'mix-title' }, 'Sonido'),
-    channel('music', 'Música de fondo', glyph('note')),
-    channel('sfx', 'Combate', glyph('burst')),
-    h('label', { class: 'mix-mute' }, muteBox, ' Silenciar todo'),
-    h('label', { class: 'mix-mute', 'data-tip': 'Te avisa cuando se llena tu sala, cuando solo faltas tú por estar listo y cuando te toca en una pelea, si estás en otra pestaña.' }, notifyBox, ' ', glyph('bell'), ' Avisos'),
-    notifyNote,
-  );
-  const paint = () => {
-    btn.replaceChildren(icon());
-    sliders.forEach((sl) => (sl.disabled = music.muted));
-  };
-  muteBox.addEventListener('change', () => {
-    music.setMuted(muteBox.checked);
-    paint();
-  });
-  const close = () => {
-    panel.hidden = true;
-    btn.setAttribute('aria-expanded', 'false');
-  };
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    panel.hidden = !panel.hidden;
-    btn.setAttribute('aria-expanded', String(!panel.hidden));
-  });
-  panel.addEventListener('click', (e) => e.stopPropagation());
-  document.addEventListener('click', close);
-  document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
-  paint();
-  host.replaceChildren(...radioButton(), btn, panel);
-}
-renderSound();
-
 let spritesRetry = null;
 function retrySprites() {
   if (spritesLoaded() || spritesRetry) return;
@@ -1122,12 +812,7 @@ function retrySprites() {
 
 function route() {
   document.body.classList.remove('signed-out');
-  hideTip();
   retrySprites();
-  if (TAB_MUSIC[location.pathname]) music.play(TAB_MUSIC[location.pathname]);
-  else if (location.pathname.startsWith('/t/')) music.play('tab:home');
-  else if (location.pathname.startsWith('/b/')) music.play('prep');
-  else if (location.pathname.startsWith('/entrenador/')) music.play('tab:stats');
   closeRoomsFeed();
   cleanup?.();
   cleanup = null;
@@ -1140,7 +825,6 @@ function route() {
   if (location.pathname !== loadedPath) $app.replaceChildren(loadingScreen(loadingTextFor(location.pathname)));
   loadedPath = location.pathname;
   const seq = ++routeSeq;
-  markNav();
   const m = /^\/b\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (m) return battlePage(m[1], seq);
   if (location.pathname === '/coleccion') return teamPage(seq);
@@ -1154,26 +838,6 @@ function route() {
   const trainer = /^\/entrenador\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (trainer) return trainerPage(trainer[1], seq);
   return homePage(seq);
-}
-
-function rememberSession(sessionToken) {
-  token = sessionToken;
-  ls.set('tc_token', token);
-}
-
-function forgetSession() {
-  token = null;
-  me = null;
-  ls.set('tc_token', null);
-}
-
-async function loadMe() {
-  if (!token) return;
-  try {
-    me = (await api('/api/me')).me;
-  } catch (e) {
-    if (e.status === 401) forgetSession();
-  }
 }
 
 const PASSWORD_MIN_LENGTH = 8;
@@ -1203,9 +867,8 @@ function loginCard({ onDone } = {}) {
       try {
         const data = await api('/api/login', { method: 'POST', body: { name: user.input.value, password: pass.input.value } });
         rememberSession(data.token);
-        me = data.me;
-        renderWho();
-        toast(`Hola de nuevo, ${me.name}`);
+        setMe(data.me);
+        toast(`Hola de nuevo, ${me().name}`);
         onDone?.();
       } catch (problem) {
         err.textContent = problem.message;
@@ -1241,7 +904,7 @@ function accountCard() {
 
   function passwordForm({ withCurrent }) {
     const err = h('p', { class: 'error', hidden: true });
-    const user = h('input', { type: 'text', autocomplete: 'username', value: me.name, hidden: true, readonly: true });
+    const user = h('input', { type: 'text', autocomplete: 'username', value: me().name, hidden: true, readonly: true });
     const current = withCurrent ? textField('acur', 'Contraseña actual', { type: 'password', autocomplete: 'current-password', required: true }) : null;
     const pass = textField('apass', withCurrent ? 'Contraseña nueva' : 'Contraseña', { type: 'password', autocomplete: 'new-password', minlength: PASSWORD_MIN_LENGTH, placeholder: `Al menos ${PASSWORD_MIN_LENGTH} caracteres`, required: true });
     const repeat = textField('apass2', 'Repítela', { type: 'password', autocomplete: 'new-password', required: true });
@@ -1255,7 +918,7 @@ function accountCard() {
         if (problem) return (err.textContent = problem);
         submit.disabled = true;
         try {
-          me = (await api('/api/me/password', { method: 'PUT', body: { password: pass.input.value, ...(withCurrent ? { currentPassword: current.input.value } : {}) } })).me;
+          setMe((await api('/api/me/password', { method: 'PUT', body: { password: pass.input.value, ...(withCurrent ? { currentPassword: current.input.value } : {}) } })).me);
           open = false;
           toast(withCurrent ? 'Listo, cambiaste tu contraseña' : 'Listo: ya puedes entrar desde cualquier dispositivo');
           paint();
@@ -1282,25 +945,24 @@ function accountCard() {
       return toast(failure.message);
     }
     forgetSession();
-    renderWho();
     toast('Cerraste sesión en este dispositivo');
     nav('/');
   }
 
   function paint() {
-    const toggle = (label) => h('button', { class: `btn sm${me.hasPassword ? '' : ' primary'}`, type: 'button', 'aria-expanded': String(open), onclick: () => { open = !open; paint(); } }, open ? 'Cancelar' : label);
-    const head = me.hasPassword
+    const toggle = (label) => h('button', { class: `btn sm${me().hasPassword ? '' : ' primary'}`, type: 'button', 'aria-expanded': String(open), onclick: () => { open = !open; paint(); } }, open ? 'Cancelar' : label);
+    const head = me().hasPassword
       ? [
           h('span', { class: 'account-icon', 'aria-hidden': 'true' }, glyph('key')),
-          h('div', { class: 'account-text' }, h('b', null, 'Entras como ', me.name, ' desde cualquier dispositivo'), h('small', null, 'Con tu nombre de entrenador y tu contraseña. Si te cambias el nombre, entras con el nuevo.')),
+          h('div', { class: 'account-text' }, h('b', null, 'Entras como ', me().name, ' desde cualquier dispositivo'), h('small', null, 'Con tu nombre de entrenador y tu contraseña. Si te cambias el nombre, entras con el nuevo.')),
           h('div', { class: 'account-actions' }, toggle('Cambiar contraseña'), h('button', { class: 'btn sm ghost', type: 'button', onclick: (e) => logOut(e.currentTarget) }, 'Cerrar sesión')),
         ]
       : [
           h('span', { class: 'account-icon', 'aria-hidden': 'true' }, glyph('phone')),
-          h('div', { class: 'account-text' }, h('b', null, 'Juega desde cualquier dispositivo'), h('small', null, `Tu cuenta solo vive en este navegador. Con una contraseña entras como ${me.name} desde cualquier lado, con el mismo save, y no la pierdes si borras los datos del navegador.`)),
+          h('div', { class: 'account-text' }, h('b', null, 'Juega desde cualquier dispositivo'), h('small', null, `Tu cuenta solo vive en este navegador. Con una contraseña entras como ${me().name} desde cualquier lado, con el mismo save, y no la pierdes si borras los datos del navegador.`)),
           h('div', { class: 'account-actions' }, toggle('Agregar contraseña')),
         ];
-    card.replaceChildren(h('div', { class: 'account-head' }, ...head), ...(open ? [passwordForm({ withCurrent: me.hasPassword })] : []));
+    card.replaceChildren(h('div', { class: 'account-head' }, ...head), ...(open ? [passwordForm({ withCurrent: me().hasPassword })] : []));
   }
   paint();
   return card;
@@ -1308,8 +970,8 @@ function accountCard() {
 
 function importCard({ onDone, compact: small = false } = {}) {
   const err = h('p', { class: 'error', hidden: true });
-  const nameInput = h('input', { type: 'text', id: 'tname', maxlength: 24, placeholder: 'Ej: Seba', value: me?.name || '', autocomplete: 'nickname' });
-  const pass = me ? null : textField('tpass', 'Contraseña', { type: 'password', autocomplete: 'new-password', minlength: PASSWORD_MIN_LENGTH, placeholder: `Al menos ${PASSWORD_MIN_LENGTH} caracteres` });
+  const nameInput = h('input', { type: 'text', id: 'tname', maxlength: 24, placeholder: 'Ej: Seba', value: me()?.name || '', autocomplete: 'nickname' });
+  const pass = me() ? null : textField('tpass', 'Contraseña', { type: 'password', autocomplete: 'new-password', minlength: PASSWORD_MIN_LENGTH, placeholder: `Al menos ${PASSWORD_MIN_LENGTH} caracteres` });
   const fileInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
   const dropText = h('span', { class: 'muted small' }, 'o haz clic para elegirlo');
   const drop = h('div', { class: 'drop', tabindex: 0, role: 'button' }, h('strong', null, glyph('box'), ' Arrastra aquí tu save de PokeTokenBar'), dropText);
@@ -1318,13 +980,13 @@ function importCard({ onDone, compact: small = false } = {}) {
     err.hidden = true;
     if (!file) return;
     const name = nameInput.value.trim();
-    if (!me && !name) {
+    if (!me() && !name) {
       err.textContent = 'Primero ponte un nombre de entrenador.';
       err.hidden = false;
       nameInput.focus();
       return;
     }
-    const passwordError = me ? null : passwordProblem(pass.input.value);
+    const passwordError = me() ? null : passwordProblem(pass.input.value);
     if (passwordError) {
       err.textContent = passwordError;
       err.hidden = false;
@@ -1339,12 +1001,11 @@ function importCard({ onDone, compact: small = false } = {}) {
     dropText.textContent = 'Leyendo…';
     try {
       const save = await file.text();
-      const data = await api('/api/import', { method: 'POST', body: { name, save, ...(me ? {} : { password: pass.input.value }) } });
+      const data = await api('/api/import', { method: 'POST', body: { name, save, ...(me() ? {} : { password: pass.input.value }) } });
       await rememberSave(save);
       if (data.token) rememberSession(data.token);
-      me = data.me;
-      renderWho();
-      toast(`¡Listo! ${me.rosterSize} Pokémon importados`);
+      setMe(data.me);
+      toast(`¡Listo! ${me().rosterSize} Pokémon importados`);
       onDone?.();
     } catch (e) {
       err.textContent = e.message;
@@ -1363,8 +1024,8 @@ function importCard({ onDone, compact: small = false } = {}) {
   return h(
     'div',
     { class: 'card' },
-    small ? null : h('h2', null, me ? 'Actualizar tu save' : 'Trae tu equipo'),
-    h('div', { class: 'field' }, h('label', { for: 'tname' }, 'Nombre de entrenador'), nameInput, me ? null : h('small', { class: 'muted' }, 'Es único: con él y tu contraseña entras desde otro dispositivo.')),
+    small ? null : h('h2', null, me() ? 'Actualizar tu save' : 'Trae tu equipo'),
+    h('div', { class: 'field' }, h('label', { for: 'tname' }, 'Nombre de entrenador'), nameInput, me() ? null : h('small', { class: 'muted' }, 'Es único: con él y tu contraseña entras desde otro dispositivo.')),
     pass?.field,
     drop,
     fileInput,
@@ -1443,7 +1104,7 @@ function updateSavePanel({ onDone } = {}) {
   const tabs = h('div', { class: 'segmented update-save-tabs', role: 'group', 'aria-label': 'Cómo actualizar tu save' });
   function paint() {
     const fileTab = h('button', { type: 'button', class: 'seg-item', 'aria-pressed': String(mode === 'file'), onclick: () => { mode = 'file'; paint(); } }, glyph('box'), ' Subir archivo');
-    const hackerTab = me.hasPassword
+    const hackerTab = me().hasPassword
       ? h('button', { type: 'button', class: 'seg-item hacker-tab', 'aria-pressed': String(mode === 'hacker'), onclick: () => { mode = 'hacker'; paint(); } }, '>_ Modo hacker')
       : h('button', { type: 'button', class: 'seg-item hacker-tab is-locked', 'aria-pressed': 'false', 'aria-disabled': 'true', 'data-tip': 'Primero agrega una contraseña en tu perfil', 'data-tip-note': 'El save automático entra con tu nombre de entrenador y tu contraseña.', onclick: () => toast('Primero agrega una contraseña en tu perfil') }, glyph('lock'), ' Modo hacker');
     tabs.replaceChildren(fileTab, hackerTab);
@@ -1582,7 +1243,7 @@ const BARE_FX_NOTE = 'Por ser mítica, la pantalla tiembla y todo se oscurece mi
 function shopPreview(item) {
   if (item.kind === 'ball') return h('span', { class: 'shop-ball' }, h('img', { src: `/anims/ui/${item.key}.png?v=dev`, alt: '', draggable: 'false' }), h('img', { src: `/anims/ui/${item.key}_open.png?v=dev`, alt: '', draggable: 'false' }));
   if (item.kind === 'window') return h('span', { class: `say-sample${item.key ? ` win-theme win-${item.key}` : ''}` }, h('b', null, '¿Qué hará tu Pokémon?'), h('small', null, 'Tu Pikachu usó Impactrueno.'));
-  if (item.kind === 'frame') return avatarPic(me.avatar, 'lg', item.key);
+  if (item.kind === 'frame') return avatarPic(me().avatar, 'lg', item.key);
   return h('span', { class: 'trainer-frame' }, trainerImg(item.key));
 }
 
@@ -1590,8 +1251,7 @@ async function profilePage(seq) {
   document.title = 'Perfil · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
-  if (!me) return renderLanding();
+  if (!me()) return renderLanding();
   $app.replaceChildren(loadingScreen('Abriendo tu perfil…'));
   let shop;
   try {
@@ -1616,16 +1276,16 @@ async function profilePage(seq) {
     h('select', { 'aria-label': 'Filtrar por categoría', onchange: (e) => { group = e.target.value; paint(); } }, Object.entries(TRAINER_GROUPS).filter(([value]) => !['unlocked', 'locked'].includes(value)).map(([value, text]) => h('option', { value }, text))),
     h('select', { 'aria-label': 'Filtrar por género', onchange: (e) => { gender = e.target.value; paint(); } }, h('option', { value: '' }, 'Ambos géneros'), h('option', { value: '♂' }, '♂ Hombres'), h('option', { value: '♀' }, '♀ Mujeres')),
   );
-  const nameInput = h('input', { id: 'account-name-input', type: 'text', maxlength: 24, value: me.name, autocomplete: 'nickname' });
+  const nameInput = h('input', { id: 'account-name-input', type: 'text', maxlength: 24, value: me().name, autocomplete: 'nickname' });
   const saveName = h('button', { class: 'btn sm primary', type: 'submit' }, 'Guardar');
   const nameForm = h('form', { class: 'account-name', onsubmit: async (e) => {
       e.preventDefault();
       const name = nameInput.value.trim();
-      if (!name || name === me.name) {
-        nameInput.value = me.name;
+      if (!name || name === me().name) {
+        nameInput.value = me().name;
         return;
       }
-      if (me.hasPassword) return askRename(name);
+      if (me().hasPassword) return askRename(name);
       saveName.disabled = true;
       await rename(name);
       saveName.disabled = false;
@@ -1635,18 +1295,17 @@ async function profilePage(seq) {
   let account = accountCard();
   const accountDlg = h('dialog', { class: 'info-dlg account-dlg', 'aria-label': 'Tu cuenta', onclick: (e) => e.target === e.currentTarget && e.currentTarget.close() },
     h('div', { class: 'account-dlg-body' }, h('button', { class: 'info-close', type: 'button', 'aria-label': 'Cerrar', onclick: () => accountDlg.close() }, '×'), h('h2', null, glyph('gear'), ' Tu cuenta'), nameForm, account));
-  const accountBtn = h('button', { type: 'button', class: `btn sm ghost account-open${me.hasPassword ? '' : ' needs-password'}`, 'aria-label': 'Tu cuenta', 'data-tip': me.hasPassword ? 'Nombre, contraseña y sesión' : 'Agrega una contraseña para entrar desde otros dispositivos', onclick: () => accountDlg.showModal() }, glyph('gear'), h('span', { class: 'account-open-label' }, ' Cuenta, nombre y contraseña'));
-  accountDlg.addEventListener('close', () => accountBtn.classList.toggle('needs-password', !me.hasPassword));
+  const accountBtn = h('button', { type: 'button', class: `btn sm ghost account-open${me().hasPassword ? '' : ' needs-password'}`, 'aria-label': 'Tu cuenta', 'data-tip': me().hasPassword ? 'Nombre, contraseña y sesión' : 'Agrega una contraseña para entrar desde otros dispositivos', onclick: () => accountDlg.showModal() }, glyph('gear'), h('span', { class: 'account-open-label' }, ' Cuenta, nombre y contraseña'));
+  accountDlg.addEventListener('close', () => accountBtn.classList.toggle('needs-password', !me().hasPassword));
   async function rename(name) {
-    const oldName = me.name;
+    const oldName = me().name;
     try {
-      me = { ...me, ...(await api('/api/me', { method: 'PUT', body: { name } })).me };
+      setMe({ ...me(), ...(await api('/api/me', { method: 'PUT', body: { name } })).me });
     } catch (err) {
       toast(err.message);
       return false;
     }
-    nameInput.value = me.name;
-    renderWho();
+    nameInput.value = me().name;
     paintIdentity();
     const fresh = accountCard();
     account.replaceWith(fresh);
@@ -1660,9 +1319,9 @@ async function profilePage(seq) {
       const oldName = await rename(name);
       if (!oldName) return (go.disabled = false);
       confirmDlg.replaceChildren(h('div', { class: 'confirm-body rename-confirm' },
-        h('h2', null, `Ahora eres ${me.name}`),
+        h('h2', null, `Ahora eres ${me().name}`),
         h('p', null, 'Si activaste el save automático, corre esto en la Terminal de tu Mac. Te pide tu contraseña.'),
-        commandBlock(syncRenameCommand(oldName, me.name)),
+        commandBlock(syncRenameCommand(oldName, me().name)),
         h('div', { class: 'row confirm-actions' }, h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: () => confirmDlg.close() }, 'Listo')),
       ));
     } }, 'Cambiar nombre');
@@ -1675,13 +1334,13 @@ async function profilePage(seq) {
     if (!confirmDlg.open) confirmDlg.showModal();
   }
   function paintIdentity() {
-    const nameLine = h('div', { class: 'profile-name-line' }, h('h1', null, me.name));
+    const nameLine = h('div', { class: 'profile-name-line' }, h('h1', null, me().name));
     identity.replaceChildren(
-      ...[avatarPic(me.avatar, 'lg', me.frame)].filter(Boolean),
-      h('div', { class: 'profile-who' }, nameLine, h('div', { class: 'row profile-meta' }, skinTitle(me.avatar, 'span'), h('span', { class: 'chip' }, h('span', { class: 'w' }, `${me.wins}V`), ' · ', h('span', { class: 'l' }, `${me.losses}D`)))),
+      ...[avatarPic(me().avatar, 'lg', me().frame)].filter(Boolean),
+      h('div', { class: 'profile-who' }, nameLine, h('div', { class: 'row profile-meta' }, skinTitle(me().avatar, 'span'), h('span', { class: 'chip' }, h('span', { class: 'w' }, `${me().wins}V`), ' · ', h('span', { class: 'l' }, `${me().losses}D`)))),
     );
   }
-  const usable = (key) => key === me.avatar || progress.get(key)?.unlocked !== false;
+  const usable = (key) => key === me().avatar || progress.get(key)?.unlocked !== false;
   const goalState = (g) => (g.need === 1 ? (g.have >= 1 ? 'listo' : 'pendiente') : `${g.have.toLocaleString('es')}/${g.need.toLocaleString('es')}`);
   function unlockTip(key) {
     const p = progress.get(key);
@@ -1768,14 +1427,11 @@ const STATE_GLYPH = { equipped: 'star', owned: 'check', locked: 'lock', buy: 'co
     return { id: `trainer:${key}`, kind: 'trainer', key, name: trainerLabel(key), rarity: null, price: 0, desc: p?.title ?? 'Disponible desde el inicio', owned: open, free: true, locked: !open, tag: p?.title ?? 'Gratis', group: p?.group ?? 'starter' };
   }
   const confirmDlg = h('dialog', { class: 'info-dlg confirm-dlg', onclick: (e) => e.target === e.currentTarget && e.currentTarget.close() });
-  const isEquipped = (item) => (item.kind === 'trainer' ? me.avatar === item.key : (shop.equipped[item.kind] ?? null) === item.key);
+  const isEquipped = (item) => (item.kind === 'trainer' ? me().avatar === item.key : (shop.equipped[item.kind] ?? null) === item.key);
   const label = (item) => (item.kind === 'trainer' ? trainerLabel(item.key) : item.name);
   const refresh = (next) => {
     shop = next;
-    me.shop = { balance: next.balance, earned: next.earned, spent: next.spent, owned: next.owned, equipped: next.equipped };
-    me.frame = next.equipped.frame;
-    me.avatar = next.avatar;
-    renderWho();
+    setMe({ ...me(), shop: { balance: next.balance, earned: next.earned, spent: next.spent, owned: next.owned, equipped: next.equipped }, frame: next.equipped.frame, avatar: next.avatar });
     paintIdentity();
     paint(shownCount);
     if (openBase && confirmDlg.open) openFamily(openBase, focusKey);
@@ -1783,8 +1439,7 @@ const STATE_GLYPH = { equipped: 'star', owned: 'check', locked: 'lock', buy: 'co
   async function equip(item) {
     try {
       if (item.kind === 'trainer') {
-        me.avatar = (await api('/api/me/look', { method: 'PUT', body: { avatar: item.key } })).avatar;
-        refresh({ ...shop, avatar: me.avatar });
+        refresh({ ...shop, avatar: (await api('/api/me/look', { method: 'PUT', body: { avatar: item.key } })).avatar });
       } else refresh((await api('/api/me/equip', { method: 'PUT', body: { kind: item.kind, key: item.free ? null : item.key } })).shop);
       toast(`Equipaste ${label(item)}`);
     } catch (e) {
@@ -2018,11 +1673,10 @@ const SHRED_STRIPS = 9;
 async function rescanSave() {
   const stored = await storedSave();
   if (!stored?.text) return;
-  const mark = `${me.id}:${stored.savedAt}`;
+  const mark = `${me().id}:${stored.savedAt}`;
   if (ls.get('tc_rescanned') === mark) return;
   try {
-    me = (await api('/api/import', { method: 'POST', body: { save: stored.text } })).me;
-    renderWho();
+    setMe((await api('/api/import', { method: 'POST', body: { save: stored.text } })).me);
   } catch {
     return;
   }
@@ -2036,8 +1690,7 @@ async function recyclingPage(seq) {
   document.title = 'Reciclaje · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
-  if (!me) return renderLanding();
+  if (!me()) return renderLanding();
   $app.replaceChildren(loadingScreen('Buscando repetidos en tu save…'));
   let data;
   try {
@@ -2241,7 +1894,7 @@ async function recyclingPage(seq) {
     await Promise.all(strips);
     machine.classList.remove('is-running');
     data = result.recycling;
-    if (me.shop) me.shop.balance = data.balance;
+    if (me().shop) setMe({ ...me(), shop: { ...me().shop, balance: data.balance } });
     countTo(data.balance);
     paintPile();
     paintHistory();
@@ -2282,39 +1935,13 @@ async function homePage(seq) {
   document.title = 'Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
-  if (!me) return renderLanding();
+  if (!me()) return renderLanding();
   renderHome();
   loadAchievements();
 }
 
 function demoMon(i) {
   return { sprite: ['4', '7', '1'][i], rarity: 'rare' };
-}
-
-const FIRST_PR_GUIDE_URL = 'https://github.com/baseba/token-clash/blob/main/README.md#tu-primer-pr';
-
-function feedbackButton() {
-  const dialog = h(
-    'dialog',
-    { class: 'feedback-dialog', 'aria-label': '¿Encontraste un bug o quieres proponer una mejora?' },
-    h('img', { src: '/hazlo-tu.png', alt: 'Hazlo tú HDTPM, que aquí nadie es tu empleado', width: 498, height: 491 }),
-    h(
-      'p',
-      { class: 'feedback-guide' },
-      'El código es público. ',
-      h(
-        'a',
-        { href: FIRST_PR_GUIDE_URL, target: '_blank', rel: 'noopener' },
-        'Aprende a hacer un fork y subir tu PR',
-        h('span', { 'aria-hidden': 'true' }, ' →'),
-      ),
-    ),
-    h('button', { class: 'btn sm', autofocus: true, onclick: () => dialog.close() }, 'Ok'),
-  );
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-  const btn = h('button', { class: 'feedback-btn', onclick: () => dialog.showModal() }, h('span', { class: 'feedback-icon', 'aria-hidden': 'true' }, '?'), '¿Encontraste un bug o quieres proponer una mejora?');
-  return h('section', { class: 'feedback' }, btn, dialog);
 }
 
 function freshStartToggle() {
@@ -2390,22 +2017,22 @@ function installNudge() {
 }
 
 function credentialsNudge() {
-  if (me.hasPassword || ls.get('tc_credentials_later') === me.id) return null;
+  if (me().hasPassword || ls.get('tc_credentials_later') === me().id) return null;
   const nudge = h(
     'section',
     { class: 'card credentials-nudge' },
     h('p', null, h('b', null, glyph('key'), ' Tu cuenta solo vive en este navegador. '), 'Agrega una contraseña para entrar con tu nombre de entrenador y el mismo save desde otro dispositivo, y no perder la cuenta si borras los datos del navegador.'),
     h('div', { class: 'row' },
       h('a', { class: 'btn sm primary', href: '/perfil#cuenta', 'data-link': true }, 'Agregar contraseña'),
-      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { ls.set('tc_credentials_later', me.id); nudge.remove(); } }, 'Ahora no'),
+      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { ls.set('tc_credentials_later', me().id); nudge.remove(); } }, 'Ahora no'),
     ),
   );
   return nudge;
 }
 
 function renderHome() {
-  const byId = new Map(me.roster.map((f) => [f.uid, f]));
-  const team = me.team.map((id) => byId.get(id)).filter(Boolean);
+  const byId = new Map(me().roster.map((f) => [f.uid, f]));
+  const team = me().team.map((id) => byId.get(id)).filter(Boolean);
   let mode = 'team';
   let rival = new URLSearchParams(location.search).get('rival') === 'torre' ? 'tower' : 'friend';
   let towerLength = 25;
@@ -2458,7 +2085,7 @@ function renderHome() {
     { value: 'random', icon: MODE_ICON.random, label: MODE_LABEL.random, desc: `Los dados sortean ${PARTY_SIZE} de tu colección, con movimientos y habilidad al azar.` },
   ], mode, (v) => { mode = v; paint(); })));
   const startBtn = h('button', { class: 'btn primary nb-start', onclick: (e) => createChallenge(e.currentTarget) });
-  const aiField = field('Dificultad', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Dificultad de la IA' }, choice('seg', AI_ORDER.filter((k) => (me.aiLevels ?? AI_ORDER).includes(k)).map((k) => ({ value: k, label: AI_LABEL[k] })), aiLevel, (v) => { aiLevel = v; paint(); })), aiNote);
+  const aiField = field('Dificultad', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Dificultad de la IA' }, choice('seg', AI_ORDER.filter((k) => (me().aiLevels ?? AI_ORDER).includes(k)).map((k) => ({ value: k, label: AI_LABEL[k] })), aiLevel, (v) => { aiLevel = v; paint(); })), aiNote);
   const roomNote = h('p', { class: 'nb-note' });
   const roomField = field('Sala', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Tipo de sala' }, choice('seg', [{ value: 'public', icon: 'globe', label: 'Pública' }, { value: 'private', icon: 'lock', label: 'Privada' }], visibility, (v) => { visibility = v; paint(); })), roomNote);
   const sizeField = field('Jugadores', h('div', { class: 'segmented', role: 'group', 'aria-label': 'Jugadores del torneo' }, choice('seg', TOURNAMENT_SIZES.map((n) => ({ value: n, label: String(n) })), size, (v) => { size = v; paint(); })), h('p', { class: 'nb-note' }, 'Llaves de eliminación directa. El dueño puede rellenar los asientos libres con IAs.'));
@@ -2511,7 +2138,7 @@ function renderHome() {
     h(
       'section',
       null,
-      h('div', { class: 'row between' }, h('h1', null, `Hola, ${me.name}`), h('div', { class: 'row' }, h('span', { class: 'chip' }, glyph('ball'), ` ${me.rosterSize} Pokémon`), h('span', { class: 'chip' }, glyph('sparkle'), ` ${me.shinies} shiny`), h('span', { class: 'chip', tabindex: 0, 'data-tip': 'Tokens totales según PokeTokenBar' }, glyph('coin'), ` ${compact(me.totalTokens)} tokens`))),
+      h('div', { class: 'row between' }, h('h1', null, `Hola, ${me().name}`), h('div', { class: 'row' }, h('span', { class: 'chip' }, glyph('ball'), ` ${me().rosterSize} Pokémon`), h('span', { class: 'chip' }, glyph('sparkle'), ` ${me().shinies} shiny`), h('span', { class: 'chip', tabindex: 0, 'data-tip': 'Tokens totales según PokeTokenBar' }, glyph('coin'), ` ${compact(me().totalTokens)} tokens`))),
     ),
     ...[credentialsNudge() ?? installNudge()].filter(Boolean),
     h(
@@ -2595,7 +2222,7 @@ const REWARD_INFO = {
   egg: { name: () => 'Huevo Suerte', icon: () => 'lucky_egg', text: () => 'Trae a un Pokémon más de tu colección para reclutar.' },
 };
 
-const playerOverworld = () => me?.avatar || 'player_m';
+const playerOverworld = () => me()?.avatar || 'player_m';
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isDesk = () => matchMedia('(min-width: 900px)').matches;
@@ -2663,8 +2290,7 @@ async function towerPage(seq) {
   preloadTiles();
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
-  if (!me) return renderLanding();
+  if (!me()) return renderLanding();
   try {
     towerData = await api('/api/tower');
   } catch (e) {
@@ -3543,7 +3169,7 @@ function openRoomsCard() {
     ws.onopen = () => {
       retry = 0;
       live.classList.add('on');
-      ws.send(JSON.stringify({ t: 'lobby', token }));
+      ws.send(JSON.stringify({ t: 'lobby', token: token() }));
     };
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
@@ -3650,7 +3276,7 @@ function ago(ts) {
   return `hace ${Math.round(hr / 24)} días`;
 }
 
-const isMe = (t) => !!me && t.id === me.id;
+const isMe = (t) => !!me() && t.id === me().id;
 const trainerLink = (id, name) => (id ? h('a', { class: 'trainer-link', href: `/entrenador/${encodeURIComponent(id)}`, 'data-link': true }, name) : name);
 const record = (t) => h('span', { class: 'record' }, h('span', { class: 'w' }, `${t.wins}V`), ' ', h('span', { class: 'l' }, `${t.losses}D`));
 const rateBar = (t) => h('span', { class: 'rate', 'data-tip': t.games ? `${t.wins} de ${t.games} batallas ganadas` : 'Sin batallas todavía' }, h('span', { class: 'rate-bar' }, h('i', { style: { width: percent(t.winRate ?? 0) } })), h('span', { class: 'rate-num' }, percent(t.winRate)));
@@ -3722,7 +3348,7 @@ function towerStatsCard(records) {
   const list = h('div', { class: 'list rank-list' });
   const paint = () => {
     tabs.replaceChildren(...levels.map((level) => h('button', { type: 'button', class: 'seg-item', 'aria-pressed': String(level === shown), onclick: () => { shown = level; paint(); } }, AI_LABEL[level], h('small', null, ` ×${DIFFICULTY_MULTIPLIER[level]}`))));
-    list.replaceChildren(...records.filter((record) => record.difficulty === shown).slice(0, 15).map((record, i) => h('button', { type: 'button', class: `item tw-rank-item${me && record.trainerId === me.id ? ' is-me' : ''}`, onclick: () => towerScoreSheet(record) },
+    list.replaceChildren(...records.filter((record) => record.difficulty === shown).slice(0, 15).map((record, i) => h('button', { type: 'button', class: `item tw-rank-item${me() && record.trainerId === me().id ? ' is-me' : ''}`, onclick: () => towerScoreSheet(record) },
       h('span', { class: 'row' }, h('span', { class: 'rank' }, `#${i + 1}`), overworldSprite(record.avatar || 'player_m', { facing: 'down', scale: 1 }),
         h('span', { class: 'rank-who' }, h('strong', null, record.name), h('small', { class: 'muted' }, record.finished ? `Completó ${lengthLabel(record.length)}` : `Piso ${record.cleared} · ${lengthLabel(record.length)}`))),
       h('span', { class: 'chip' }, glyph('trophy'), ` ${pointsText(record.points)}`))));
@@ -3738,7 +3364,7 @@ function tournamentStatsSection({ totals, ranking, recent }) {
     'div',
     { class: 'list rank-list' },
     ranking.slice(0, 10).map((t, i) =>
-      h('div', { class: `item${me && t.id === me.id ? ' is-me' : ''}` }, h('span', { class: 'row' }, h('span', { class: 'rank' }, `#${i + 1}`), h('span', { class: 'rank-who' }, h('strong', null, trainerLink(t.id, t.name)), h('small', { class: 'muted' }, `${plural(t.played, 'torneo', 'torneos')} · ${plural(t.finals, 'final', 'finales')}`))), h('span', { class: 'row rank-right' }, h('span', { class: 'chip' }, glyph('trophy'), ` ${t.titles}`), record(t))),
+      h('div', { class: `item${me() && t.id === me().id ? ' is-me' : ''}` }, h('span', { class: 'row' }, h('span', { class: 'rank' }, `#${i + 1}`), h('span', { class: 'rank-who' }, h('strong', null, trainerLink(t.id, t.name)), h('small', { class: 'muted' }, `${plural(t.played, 'torneo', 'torneos')} · ${plural(t.finals, 'final', 'finales')}`))), h('span', { class: 'row rank-right' }, h('span', { class: 'chip' }, glyph('trophy'), ` ${t.titles}`), record(t))),
     ),
   );
   const last = h(
@@ -3816,7 +3442,6 @@ async function statsPage(seq) {
   document.title = 'Stats · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
   $app.replaceChildren(loadingScreen('Cargando…'));
   let data;
   let climbs = [];
@@ -3849,7 +3474,7 @@ async function statsPage(seq) {
       ),
     ),
     h('section', null, trainerSearch()),
-    me ? h('section', null, myChallengesCard()) : '',
+    me() ? h('section', null, myChallengesCard()) : '',
     h('section', null, rankingCard(ranking)),
     h('section', { class: 'grid2' }, recentCard(recent), numbersCard(totals)),
     tournaments ? tournamentStatsSection(tournaments) : '',
@@ -3939,7 +3564,6 @@ async function trainerPage(id, seq) {
   document.title = 'Entrenador · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
   let profile;
   let climbs = [];
   try {
@@ -3951,7 +3575,7 @@ async function trainerPage(id, seq) {
   }
   if (stale(seq)) return;
   document.title = `${profile.name} · Token Clash`;
-  const mine = !!me && me.id === profile.id;
+  const mine = !!me() && me().id === profile.id;
   const { record: rec, collection, vsAi, tournaments } = profile;
   const towerBest = Object.keys(AI_LABEL)
     .map((level) => climbs.filter((climb) => climb.trainerId === profile.id && climb.difficulty === level).sort((a, b) => b.points - a.points)[0])
@@ -4072,8 +3696,7 @@ async function pokedexPage(seq) {
   document.title = 'Pokédex · Token Clash';
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
-  if (!me) {
+  if (!me()) {
     $app.replaceChildren(h('section', { class: 'card banner' }, h('h2', null, 'Tu Pokédex'), h('p', { class: 'muted' }, 'Importa tu save para ver qué Pokémon tienes registrados.')), importCard({ onDone: () => route() }));
     return;
   }
@@ -4281,7 +3904,7 @@ const AI_NOTES = {
 };
 
 function addToParty(ids, uid) {
-  const byId = new Map(me.roster.map((f) => [f.uid, f]));
+  const byId = new Map(me().roster.map((f) => [f.uid, f]));
   const f = byId.get(uid);
   const twin = ids.findIndex((id) => byId.get(id)?.speciesId === f.speciesId);
   if (twin < 0) return { ids: [...ids, uid], swapped: null };
@@ -4317,12 +3940,12 @@ function tweenNumber(el, to, ms = 350) {
 const natureLabel = (nature) => (nature.up ? `${nature.name} (+${STAT_NAME[nature.up]}, −${STAT_NAME[nature.down]})` : `${nature.name} (neutra)`);
 
 function partyOf() {
-  const byId = new Map(me.roster.map((f) => [f.uid, f]));
-  return me.team.map((id) => byId.get(id)).filter(Boolean);
+  const byId = new Map(me().roster.map((f) => [f.uid, f]));
+  return me().team.map((id) => byId.get(id)).filter(Boolean);
 }
 
 async function savePartyIds(ids) {
-  me = (await api('/api/me', { method: 'PUT', body: { team: ids } })).me;
+  setMe((await api('/api/me', { method: 'PUT', body: { team: ids } })).me);
 }
 
 function partyRow(team) {
@@ -4356,11 +3979,10 @@ function typeTint(type) {
 async function teamPage(seq) {
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
-  if (!me) return nav('/');
+  if (!me()) return nav('/');
   document.title = 'Colección · Token Clash';
   const params = new URLSearchParams(location.search);
-  let selected = params.get('p') || me.team[0] || me.roster[0]?.uid;
+  let selected = params.get('p') || me().team[0] || me().roster[0]?.uid;
   let dragFrom = null;
   let editor = null;
 
@@ -4383,7 +4005,7 @@ async function teamPage(seq) {
     }
   }
   function toggle(uid) {
-    const ids = me.team.slice();
+    const ids = me().team.slice();
     const i = ids.indexOf(uid);
     if (i >= 0) {
       if (ids.length === 1) return toast('Tu equipo necesita al menos un Pokémon.');
@@ -4392,7 +4014,7 @@ async function teamPage(seq) {
     }
     const added = addToParty(ids, uid);
     if (added.swapped) {
-      toast(swapNote(added.swapped, me.roster.find((f) => f.uid === uid)));
+      toast(swapNote(added.swapped, me().roster.find((f) => f.uid === uid)));
       return setParty(added.ids, { pop: uid });
     }
     if (ids.length >= PARTY_SIZE) {
@@ -4402,7 +4024,7 @@ async function teamPage(seq) {
     return setParty(added.ids, { pop: uid });
   }
   function cry(uid) {
-    const picked = me.roster.find((f) => f.uid === uid);
+    const picked = me().roster.find((f) => f.uid === uid);
     if (picked) music.sfx('cry', { sprite: picked.sprite });
   }
   function select(uid) {
@@ -4424,17 +4046,17 @@ async function teamPage(seq) {
   }
 
   function paintSheetBar() {
-    const at = me.team.indexOf(selected);
-    const mon = me.roster.find((f) => f.uid === selected);
-    const goTo = (index) => select(me.team[index]);
+    const at = me().team.indexOf(selected);
+    const mon = me().roster.find((f) => f.uid === selected);
+    const goTo = (index) => select(me().team[index]);
     sheetBar.replaceChildren(
       h('button', { type: 'button', class: 'btn sm ghost sheet-back', onclick: closeSheet }, '← Volver'),
       h('b', { class: 'sheet-title' }, mon?.name ?? ''),
       at >= 0
         ? h('div', { class: 'sheet-pager', role: 'group', 'aria-label': 'Tu equipo' },
             h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': 'Anterior del equipo', disabled: at === 0, onclick: () => goTo(at - 1) }, '‹'),
-            h('span', null, `${at + 1} de ${me.team.length}`),
-            h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': 'Siguiente del equipo', disabled: at === me.team.length - 1, onclick: () => goTo(at + 1) }, '›'))
+            h('span', null, `${at + 1} de ${me().team.length}`),
+            h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': 'Siguiente del equipo', disabled: at === me().team.length - 1, onclick: () => goTo(at + 1) }, '›'))
         : h('span'),
       ...(at > 0 ? [h('button', { type: 'button', class: 'btn sm sheet-lead', onclick: () => move(at, 0) }, glyph('crown'), ' Hacer líder · sale primero a pelear')] : []),
     );
@@ -4488,7 +4110,7 @@ async function teamPage(seq) {
     );
   }
   function move(from, to) {
-    const ids = me.team.slice();
+    const ids = me().team.slice();
     const [id] = ids.splice(from, 1);
     ids.splice(to, 0, id);
     setParty(ids);
@@ -4498,7 +4120,7 @@ async function teamPage(seq) {
     const n = window.prompt(`Apodo para ${f.speciesName} (vacío para quitarlo)`, f.nickname || '');
     if (n === null) return;
     try {
-      me = (await api('/api/me', { method: 'PUT', body: { nickname: { id: f.uid, name: n } } })).me;
+      setMe((await api('/api/me', { method: 'PUT', body: { nickname: { id: f.uid, name: n } } })).me);
       paintParty();
       paintCollection();
     } catch (e) {
@@ -4508,12 +4130,12 @@ async function teamPage(seq) {
 
   function paintCollection() {
     collectionCards.clear();
-    const list = me.roster.filter(filters.match);
-    shownCount(collCount, list.length, me.roster.length);
+    const list = me().roster.filter(filters.match);
+    shownCount(collCount, list.length, me().roster.length);
     grid.replaceChildren(
       ...(list.length
         ? list.map((f) => {
-            const inParty = me.team.includes(f.uid);
+            const inParty = me().team.includes(f.uid);
             const card = monCard(f, {
               stats: true,
               badge: `#${f.speciesId}`,
@@ -4539,7 +4161,7 @@ async function teamPage(seq) {
     editor = null;
     editor = await monPanel(selected, panel, {
       isCurrent: () => want === selected && !stale(seq),
-      inParty: () => me.team.includes(selected),
+      inParty: () => me().team.includes(selected),
       toggleParty: () => toggle(selected),
       onSaved: () => {
         paintParty();
@@ -4562,14 +4184,14 @@ async function teamPage(seq) {
     gen9Btn.setAttribute('aria-expanded', String(!gen9.hidden));
   } });
   $app.replaceChildren(
-    h('div', { class: 'coll-page-head' }, h('div', null, h('h1', null, 'Colección'), h('div', { class: 'row' }, h('span', { class: 'chip' }, glyph('ball'), ` ${me.rosterSize} Pokémon`), h('span', { class: 'chip' }, glyph('sparkle'), ` ${me.shinies} shiny`), h('span', { class: 'chip', tabindex: 0, 'data-tip': 'Tokens totales según PokeTokenBar' }, glyph('coin'), ` ${compact(me.totalTokens)} tokens`))), h('div', { class: 'tools' }, gen9Btn, reimportBtn)),
+    h('div', { class: 'coll-page-head' }, h('div', null, h('h1', null, 'Colección'), h('div', { class: 'row' }, h('span', { class: 'chip' }, glyph('ball'), ` ${me().rosterSize} Pokémon`), h('span', { class: 'chip' }, glyph('sparkle'), ` ${me().shinies} shiny`), h('span', { class: 'chip', tabindex: 0, 'data-tip': 'Tokens totales según PokeTokenBar' }, glyph('coin'), ` ${compact(me().totalTokens)} tokens`))), h('div', { class: 'tools' }, gen9Btn, reimportBtn)),
     reimport,
     gen9,
     h('div', { class: 'team-head' }, h('h2', null, 'Tu equipo ', countEl)),
     h('section', { class: 'party-board' }, partyEl, h('p', { class: 'hint' }, `Arrastra para ordenar · el líder abre la pelea · antes de cada combate eliges ${BATTLE_SIZE} de estos ${PARTY_SIZE}`)),
     sheet,
     h('section', { class: 'collection-board' }, h('div', { class: 'coll-head' }, h('h2', null, 'Tus Pokémon')), collectionBar(filters, collCount), grid),
-    ...(me.hasPassword ? [] : [h('section', null, h('p', { class: 'muted small' }, 'Tu cuenta solo vive en este navegador. ', h('a', { href: '/perfil#cuenta', 'data-link': true }, 'Agrega una contraseña'), ' para jugar con el mismo save desde otro dispositivo.'))]),
+    ...(me().hasPassword ? [] : [h('section', null, h('p', { class: 'muted small' }, 'Tu cuenta solo vive en este navegador. ', h('a', { href: '/perfil#cuenta', 'data-link': true }, 'Agrega una contraseña'), ' para jugar con el mismo save desde otro dispositivo.'))]),
   );
   unsaved = () => !!editor?.dirty();
   paintParty();
@@ -4694,7 +4316,7 @@ async function monPanel(uid, panel, { isCurrent, inParty, toggleParty, onSaved }
     btn.disabled = true;
     try {
       mon = (await api(`/api/me/mons/${uid}`, { method: 'PUT', body: { ...(moves.length ? { moves } : {}), ...(ability ? { ability } : {}), ...(nature !== original.nature ? { nature } : {}), ...(sameSpread(evs, original.evs) ? {} : { evs }) } })).mon;
-      me = (await api('/api/me')).me;
+      setMe((await api('/api/me')).me);
       original.moves = moves.slice();
       original.ability = ability;
       original.nature = nature;
@@ -4873,7 +4495,6 @@ async function monPanel(uid, panel, { isCurrent, inParty, toggleParty, onSaved }
 async function battlePage(id, seq) {
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
   let c;
   try {
     c = (await api(`/api/challenges/${id}`)).challenge;
@@ -4885,7 +4506,7 @@ async function battlePage(id, seq) {
   if (stale(seq)) return;
   document.title = `${c.host.name} desafía · Token Clash`;
 
-  if (c.status === 'cancelled') return roomClosedBanner(c, me && c.host.id === me.id);
+  if (c.status === 'cancelled') return roomClosedBanner(c, me() && c.host.id === me().id);
   if (c.status === 'expired') return expiredRoomBanner();
   if (c.status === 'abandoned') {
     $app.replaceChildren(h('div', { class: 'card banner' }, h('h2', null, 'Esta batalla se cortó'), h('p', { class: 'muted' }, 'El servidor se reinició a mitad de la pelea. Busca rival de nuevo desde el inicio.'), h('a', { class: 'btn primary', href: '/', 'data-link': true }, 'Ir al inicio')));
@@ -4921,7 +4542,7 @@ async function battlePage(id, seq) {
     ws = new WebSocket(wsURL());
     ws.onopen = () => {
       retry = 0;
-      ws.send(JSON.stringify({ t: 'hello', room: id, token }));
+      ws.send(JSON.stringify({ t: 'hello', room: id, token: token() }));
     };
     ws.onmessage = (e) => {
       if (closed) return;
@@ -4935,7 +4556,7 @@ async function battlePage(id, seq) {
       if (msg.t === 'closed') {
         cleanup?.();
         cleanup = null;
-        return msg.reason === 'expired' ? expiredRoomBanner() : roomClosedBanner(c, me && c.host.id === me.id);
+        return msg.reason === 'expired' ? expiredRoomBanner() : roomClosedBanner(c, me() && c.host.id === me().id);
       }
       if (msg.t === 'reopened') {
         if (!msg.host) return void nav('/');
@@ -4989,7 +4610,7 @@ async function battlePage(id, seq) {
   }
 
   if (c.status === 'finished') {
-    const you = me ? c.final.sides.findIndex((s) => s.trainerId === me.id) : -1;
+    const you = me() ? c.final.sides.findIndex((s) => s.trainerId === me().id) : -1;
     bar.update(you === -1 ? null : you, c.final.sides);
     battle = battleUI(c, () => {}, undefined, null, bar);
     music.play(battleMusicFor(c));
@@ -5018,7 +4639,7 @@ function roomClosedBanner(c, mine) {
 }
 
 function renderLobby(c, { onAccepted }) {
-  const mine = me && c.host.id === me.id;
+  const mine = me() && c.host.id === me().id;
   const open = c.visibility === 'public';
   const link = `${location.origin}/b/${c.id}`;
   const random = c.mode === 'random';
@@ -5068,19 +4689,19 @@ function renderLobby(c, { onAccepted }) {
   };
 
   const myTeam = () => {
-    const byId = new Map(me.roster.map((f) => [f.uid, f]));
-    return me.team.map((id) => byId.get(id)).filter(Boolean);
+    const byId = new Map(me().roster.map((f) => [f.uid, f]));
+    return me().team.map((id) => byId.get(id)).filter(Boolean);
   };
-  const right = me && random
+  const right = me() && random
     ? h(
         'div',
         { class: 'card' },
         h('h2', null, 'Tu equipo saldrá de los dados'),
-        diceTeam(Math.min(PARTY_SIZE, me.rosterSize)),
+        diceTeam(Math.min(PARTY_SIZE, me().rosterSize)),
         randomHint,
         h('button', { class: 'btn primary', onclick: (e) => accept(e.currentTarget) }, glyph('dice'), ' Aceptar y lanzar los dados'),
       )
-    : me
+    : me()
     ? h(
         'div',
         { class: 'card' },
@@ -5261,7 +4882,7 @@ function roomBar(c, requestWatchers) {
     const tour = c.tournament;
     el.hidden = false;
     document.body.classList.add('in-room');
-    const windowSkin = !watching && me?.shop?.equipped?.window;
+    const windowSkin = !watching && me()?.shop?.equipped?.window;
     el.className = `room-bar ${watching ? 'is-watching' : 'is-playing'}${status ? ' is-battle' : ''}${windowSkin ? ` win-bar win-${windowSkin}` : ''}`;
     el.replaceChildren(
       menuBtn,
@@ -5305,7 +4926,7 @@ function tournamentFeed(id, onFrame, chat = null, onWatch = null) {
     ws = new WebSocket(wsURL());
     ws.onopen = () => {
       retry = 0;
-      ws.send(JSON.stringify({ t: 'tour', id, token }));
+      ws.send(JSON.stringify({ t: 'tour', id, token: token() }));
     };
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
@@ -5362,7 +4983,6 @@ function followTournament(c, seq, getBattle) {
 async function tournamentPage(id, seq) {
   await loadMe();
   if (stale(seq)) return;
-  renderWho();
   let T;
   try {
     T = (await api(`/api/tournaments/${id}`)).tournament;
@@ -5489,11 +5109,11 @@ function tournamentUI(id, justPlayed = null) {
         h(
           'div',
           { class: 'row center tour-actions' },
-          seated ? readyButton(T.seats[T.you].ready, (ready) => act('/ready', { body: { ready } })) : me ? h('button', { class: 'btn primary', disabled: !free, onclick: () => act('/join') }, ...(free ? [glyph('swords'), ' Entrar al torneo'] : ['Torneo lleno'])) : null,
+          seated ? readyButton(T.seats[T.you].ready, (ready) => act('/ready', { body: { ready } })) : me() ? h('button', { class: 'btn primary', disabled: !free, onclick: () => act('/join') }, ...(free ? [glyph('swords'), ' Entrar al torneo'] : ['Torneo lleno'])) : null,
           T.host ? h('button', { class: 'btn danger', onclick: () => act('', { method: 'DELETE' }, () => nav('/')) }, 'Cerrar torneo') : seated ? h('button', { class: 'btn', onclick: () => act('/leave', {}, () => nav('/')) }, 'Salir del torneo') : null,
         ),
       ),
-      me ? null : h('section', null, importCard({ onDone: () => route() })),
+      me() ? null : h('section', null, importCard({ onDone: () => route() })),
     ];
   }
 
@@ -5754,7 +5374,7 @@ function countdownUI(c) {
       caption.textContent = waiting
         ? `Esperando a ${waiting.length > 2 ? `${waiting.slice(0, 2).join(', ')} y ${waiting.length - 2} más` : waiting.join(' y ')}…`
         : tour ? `Pelea ${tour.number} de ${tour.total} · parte en…` : 'La preparación parte en…';
-      late.hidden = !watching || !me || !!tour;
+      late.hidden = !watching || !me() || !!tour;
       cards.replaceChildren(player(msg.players[0], 0, msg.you === 0), h('div', { class: 'match-center' }, h('div', { class: 'vs-mark' }, 'VS'), number), player(msg.players[1], 1, msg.you === 1));
       if (!root.isConnected) $app.replaceChildren(root);
       shown = null;
@@ -6215,7 +5835,7 @@ function chatPanel(send) {
   const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': 'Mensajes del chat' });
   const empty = h('p', { class: 'chat-empty muted small' }, 'Nadie ha escrito todavía.');
   const input = h('input', { type: 'text', maxlength: 200, placeholder: 'Escribe algo…', 'aria-label': 'Mensaje para el chat', autocomplete: 'off' });
-  const form = me
+  const form = me()
     ? h('form', { class: 'chat-form', onsubmit: (e) => {
         e.preventDefault();
         const text = input.value.trim();
@@ -6225,7 +5845,7 @@ function chatPanel(send) {
         input.value = '';
       } }, input, h('button', { class: 'btn sm', type: 'submit' }, 'Enviar'))
     : h('p', { class: 'chat-login muted small' }, 'Importa tu save para escribir en el chat.');
-  const isMine = (m) => !!me && m.trainerId === me.id;
+  const isMine = (m) => !!me() && m.trainerId === me().id;
   const line = (m) => {
     const watcher = (m.role ?? (m.side == null ? 'watcher' : 'player')) === 'watcher';
     return h(
@@ -6378,7 +5998,7 @@ function battleUI(c, sendAction, sendSeen = () => {}, chat = null, bar = null, s
       h('div', { class: 'forfeit-actions' }, stay, give)));
     if (!els.forfeitDlg.open) els.forfeitDlg.showModal();
   }
-  const windowSkin = me?.shop?.equipped?.window;
+  const windowSkin = me()?.shop?.equipped?.window;
   const skinClass = windowSkin ? ` win-theme win-${windowSkin}` : '';
   els.say.className += skinClass;
   els.controls.className += windowSkin ? ` win-moves win-${windowSkin}` : '';
@@ -6837,7 +6457,7 @@ function battleUI(c, sendAction, sendSeen = () => {}, chat = null, bar = null, s
       const outcome = st.winner === null ? 'draw' : you === null ? 'watch' : won ? 'win' : 'lose';
       const title = st.winner === null ? 'Empate' : you === null ? `¡Gana ${trainerShort(st.sides[st.winner].name)}!` : won ? '¡Ganaste!' : 'Perdiste…';
       const icon = { draw: 'draw', watch: 'trophy', win: 'trophy', lose: 'skull' }[outcome];
-      const rematch = me && !c.tournament && !c.staging
+      const rematch = me() && !c.tournament && !c.staging
         ? h('button', {
             type: 'button',
             class: 'btn primary',
@@ -6865,7 +6485,7 @@ function battleUI(c, sendAction, sendSeen = () => {}, chat = null, bar = null, s
             rematch,
             c.tournament ? h('a', { class: 'btn primary', href: `/t/${c.tournament.id}`, 'data-link': true }, glyph('trophy'), ' Ver llaves') : null,
             c.staging && you !== null ? h('a', { class: 'btn primary', href: c.staging.returnTo, 'data-link': true }, glyph('flag'), won ? ' Volver a la torre' : ' Ver tu subida') : null,
-            me && !c.tournament && !c.staging ? h('a', { class: 'btn', href: '/coleccion', 'data-link': true }, glyph('ball'), ' Ajustar equipo') : null,
+            me() && !c.tournament && !c.staging ? h('a', { class: 'btn', href: '/coleccion', 'data-link': true }, glyph('ball'), ' Ajustar equipo') : null,
             h('a', { class: 'btn ghost', href: '/', 'data-link': true }, glyph('home'), ' Inicio'))),
       );
       return;
@@ -7550,10 +7170,6 @@ function battleUI(c, sendAction, sendSeen = () => {}, chat = null, bar = null, s
 }
 
 fallBackToRaw(document);
-document.querySelector('footer.credits')?.append(feedbackButton());
-const MANIFEST_WAIT_MS = 1000;
-const manifests = Promise.all([loadSprites(), loadFaces().then(renderWho)]);
-const firstPaint = location.pathname.startsWith('/b/') ? manifests : Promise.race([manifests, sleep(MANIFEST_WAIT_MS)]);
 const paintRoute = () => {
   if (loadedPath === null || currentURL() !== shownPath) route();
 };

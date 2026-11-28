@@ -106,7 +106,7 @@ const PATHS = {
 
 const NS = 'http://www.w3.org/2000/svg';
 
-export function glyph(name, { label = null } = {}) {
+export function glyph(name, { label } = {}) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', `glyph g-${name}`);

@@ -1,6 +1,7 @@
 import { untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.tsx';
+import { Shell } from './shell/Shell.tsx';
 
 function Redirect(props: { to: string }) {
   const navigate = useNavigate();
@@ -19,5 +20,17 @@ export function App(props: { legacy: LegacyApp }) {
     explicitLinks: true,
     scrollRestoration: false,
   });
-  return <Router>{(route) => <LegacyBridge legacy={props.legacy}>{route.children}</LegacyBridge>}</Router>;
+  return (
+    <Router>
+      {(route) => (
+        <Shell>
+          {(app) => (
+            <LegacyBridge legacy={props.legacy} app={app}>
+              {route.children}
+            </LegacyBridge>
+          )}
+        </Shell>
+      )}
+    </Router>
+  );
 }

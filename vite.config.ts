@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
 
 const NEST = 'http://127.0.0.1:8080';
-const SERVED_BY_NEST = ['/api', '/og', '/healthz', '/shared', '/style.css', '/icons', '/upstream', '/trainers', '/animated', '/overworlds', '/tiles', '/anims', '/backgrounds', '/poketokenbar', '/sprites', '/cries', '/sfx', '/music', '/manifest.webmanifest', '/hazlo-tu.png', '^/[\\w-]+\\.js(?:\\?|$)'];
+const SERVED_BY_NEST = ['^/api/(?!.*\\.tsx?(?:\\?|$))', '/og', '/healthz', '/shared', '/style.css', '/icons', '/upstream', '/trainers', '/animated', '/overworlds', '/tiles', '/anims', '/backgrounds', '/poketokenbar', '/sprites', '/cries', '/sfx', '/music', '/manifest.webmanifest', '/hazlo-tu.png', '^/[\\w-]+\\.js(?:\\?|$)'];
 
 export default defineConfig({
   root: 'web',
