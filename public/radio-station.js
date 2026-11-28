@@ -3,7 +3,7 @@ import { glyph } from './glyphs.js?v=dev';
 
 const STATION_KEY = 'tc_station';
 
-export function createStationFeed({ open, storage = null, onFrame, retryIn = (ms, retry) => setTimeout(retry, ms) }) {
+export function createStationFeed({ open, storage, onFrame, retryIn = (ms, retry) => setTimeout(retry, ms) }) {
   const read = () => {
     try {
       return storage?.getItem(STATION_KEY) || null;

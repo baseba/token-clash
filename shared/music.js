@@ -130,7 +130,7 @@ export function stationPosition({ startedAt, serverNow, sinceFrameMs }, { durati
   return loopFrom + ((elapsed - loopFrom) % (duration - loopFrom));
 }
 
-export function createPlayer({ storage = null } = {}) {
+export function createPlayer({ storage } = {}) {
   let ctx = null;
   let sfxGain = null;
   let master = null;

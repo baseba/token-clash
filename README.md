@@ -105,6 +105,9 @@ importa como `../shared/<archivo>.js?v=dev`.
 El frontend migra por partes a Solid 2.0. `web/` (Solid, `@solidjs/router` y Vite) se compila a `dist/web/`: la
 página y sus bundles con hash, que el servidor busca antes que `public/`. Su router es dueño de la URL y le pasa las
 rutas que aún no migran a `public/app.js` por el puente de `web/legacy/`, que se borra cuando migre la última.
+Solid ya es dueño del shell (cabecera, sonido, radio, toasts, tooltips) y de la sesión, y se los pasa a `app.js` con
+`connectShell`. `web/` no empaqueta los módulos de `shared/` ni de `public/`: los carga desde la URL versionada que
+sirve el servidor (`web/served.ts`), la misma que importa `app.js`, así el navegador tiene una sola copia de cada uno.
 
 ### ¿Por qué no se ve como la guía de Nest?
 

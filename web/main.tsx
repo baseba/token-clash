@@ -1,10 +1,12 @@
 import { render } from '@solidjs/web';
 import { App } from './App.tsx';
 import type { LegacyApp } from './legacy/LegacyHost.tsx';
+import { importServed } from './served.ts';
+import { takeKeyFromFragment } from './state/session.ts';
 
-const legacyEntry = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href^="/app.js"]');
-if (!legacyEntry) throw new Error('index.html no precarga /app.js');
-const legacy: LegacyApp = await import(legacyEntry.href);
+takeKeyFromFragment();
+const legacy = await importServed<LegacyApp>('/app.js');
 const root = document.getElementById('solid-root');
 if (!root) throw new Error('index.html no tiene #solid-root');
+root.replaceChildren();
 render(() => <App legacy={legacy} />, root);

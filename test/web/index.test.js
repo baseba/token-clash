@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { duelPreview, withLinkPreview } from '../../dist/src/web/link-preview.js';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -8,6 +8,9 @@ const PUBLIC = new URL('public/', ROOT);
 const PAGE = 'https://token-clash.test/';
 const LEGACY_ENTRY = '/app.js?v=dev';
 const html = readFileSync(new URL('dist/web/index.html', ROOT), 'utf8');
+const BUNDLE_DIR = new URL('dist/web/assets/', ROOT);
+const bundle = readdirSync(BUNDLE_DIR).filter((name) => name.endsWith('.js')).map((name) => readFileSync(new URL(name, BUNDLE_DIR), 'utf8')).join('\n');
+const servedByBundle = [...new Set([...bundle.matchAll(/[`'"](\/(?:shared\/)?[\w-]+\.js)[`'"]/g)].map((match) => `${match[1]}?v=dev`))];
 const linkHrefs = (rel) => [...html.matchAll(new RegExp(`<link rel="${rel}"[^>]*href="([^"]+)"`, 'g'))].map((match) => match[1]);
 const fileServedAt = (path) => new URL(`.${path}`, path.startsWith('/shared/') ? ROOT : PUBLIC);
 
@@ -32,10 +35,21 @@ test('the built page loads its Solid bundle as an external module and keeps no i
   assert.doesNotMatch(html, /<style\b|\sstyle="/);
 });
 
-test('the built page preloads the legacy app and every module it imports, from public/ or shared/, at the URL the browser asks for, and nothing else', () => {
+test('the built page mounts Solid on #solid-root', () => {
+  assert.match(html, /<body>\s*<div id="solid-root">/);
+});
+
+test('the Solid bundle loads public/ and shared/ modules from the URL the server versions, never a copy baked into the immutable bundle', () => {
+  assert.ok(servedByBundle.includes(LEGACY_ENTRY));
+  assert.ok(servedByBundle.includes('/shared/music.js?v=dev'));
+  assert.doesNotMatch(bundle, /\?v=dev/);
+  assert.doesNotMatch(bundle, /cdn\.jsdelivr\.net/);
+});
+
+test('the built page preloads every module the bundle loads from public/ or shared/ and every module they import, at the URL the browser asks for, and nothing else', () => {
   const preloaded = linkHrefs('modulepreload').filter((href) => !href.startsWith('/assets/'));
   assert.ok(preloaded.includes('/shared/upstream.js?v=dev'));
-  assert.deepEqual(preloaded.toSorted(), [LEGACY_ENTRY, ...importGraph(LEGACY_ENTRY)].toSorted());
+  assert.deepEqual(preloaded.toSorted(), [...new Set(servedByBundle.flatMap((entry) => [entry, ...importGraph(entry)]))].toSorted());
 });
 
 test('the built page preloads the manifests the first paint waits for, at the URLs that fetch them', async () => {
@@ -51,8 +65,7 @@ test('the built page preloads the manifests the first paint waits for, at the UR
   } finally {
     globalThis.fetch = realFetch;
   }
-  const app = readFileSync(new URL('app.js', PUBLIC), 'utf8');
-  assert.match(app, /fetch\('\/trainers\/faces\.json\?v=dev'\)/, 'app.js fetches the faces at the preloaded URL');
+  assert.match(bundle, /fetch\([\w$]+\([`'"]\/trainers\/faces\.json[`'"]\)\)/, 'the bundle fetches the faces at their served URL, the one the page preloads');
   assert.deepEqual(linkHrefs('preload'), [...requested, '/trainers/faces.json?v=dev']);
 });
 
