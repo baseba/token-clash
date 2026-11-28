@@ -17,16 +17,19 @@ const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   flush();
 };
-const poppedBack = async () => {
-  const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
-  window.history.back();
-  await popped;
+const popped = async (move: () => void) => {
+  const done = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+  move();
+  await done;
   await settle();
   await settle();
 };
+const poppedBack = () => popped(() => window.history.back());
+const poppedForward = () => popped(() => window.history.forward());
 
 function fakeLegacy({ unsaved = false, paints = false } = {}) {
   const rendered: string[] = [];
+  const renderScrolls: boolean[] = [];
   const left: string[] = [];
   const guarded: string[] = [];
   let page: HTMLElement | null = null;
@@ -49,8 +52,9 @@ function fakeLegacy({ unsaved = false, paints = false } = {}) {
       shell = services;
       document.addEventListener('click', followLinks);
     },
-    renderRoute: () => {
+    renderRoute: (options) => {
       rendered.push(currentURL());
+      renderScrolls.push(Boolean(options?.scroll));
       if (!paints) return;
       page = Object.assign(document.createElement('div'), { className: 'legacy-page', textContent: currentURL() });
       shell!.app.replaceChildren(page);
@@ -65,6 +69,7 @@ function fakeLegacy({ unsaved = false, paints = false } = {}) {
   return {
     legacy,
     rendered,
+    renderScrolls,
     left,
     guarded,
     shell: () => shell!,
@@ -102,10 +107,10 @@ test('an unmigrated route renders through the legacy app once, at the URL the br
 });
 
 test('the shell hands the legacy app the main element it renders into, with the loading screen for the route', async () => {
-  const app = await mountAt('/pokedex');
+  const app = await mountAt('/stats');
   const main = app.view.container.querySelector('main#app');
   expect(app.shell().app).toBe(main);
-  expect(main?.querySelector('.loading-screen .loading-text')?.textContent).toBe('Abriendo la Pokédex…');
+  expect(main?.querySelector('.loading-screen .loading-text')?.textContent).toBe('Cargando las stats…');
   expect(app.view.container.querySelector('header.top + main#app + footer.credits')).not.toBeNull();
 });
 
@@ -127,11 +132,11 @@ test('/tienda redirects to /perfil keeping the query', async () => {
 test('a legacy navigation goes through the router: one history entry and one legacy render, without asking the guard again', async () => {
   const app = await mountAt('/stats');
   const before = window.history.length;
-  app.navigate('/pokedex');
+  app.navigate('/coleccion');
   await settle();
-  expect(currentURL()).toBe('/pokedex');
+  expect(currentURL()).toBe('/coleccion');
   expect(window.history.length).toBe(before + 1);
-  expect(app.rendered).toEqual(['/stats', '/pokedex']);
+  expect(app.rendered).toEqual(['/stats', '/coleccion']);
   expect(app.guarded).toEqual([]);
 });
 
@@ -176,12 +181,12 @@ test('a header tab with unsaved changes asks once, then navigates, marks the tab
   const app = await mountAt('/coleccion', fakeLegacy({ unsaved: true }));
   const tab = (nav: string) => app.view.container.querySelector<HTMLAnchorElement>(`.nav a[data-nav="${nav}"]`)!;
   expect(tab('collection').getAttribute('aria-current')).toBe('page');
-  fireEvent.click(tab('pokedex'));
+  fireEvent.click(tab('stats'));
   await settle();
   expect(confirm).toHaveBeenCalledTimes(1);
-  expect(currentURL()).toBe('/pokedex');
-  expect(app.rendered).toEqual(['/coleccion', '/pokedex']);
-  expect(tab('pokedex').getAttribute('aria-current')).toBe('page');
+  expect(currentURL()).toBe('/stats');
+  expect(app.rendered).toEqual(['/coleccion', '/stats']);
+  expect(tab('stats').getAttribute('aria-current')).toBe('page');
   expect(tab('collection').hasAttribute('aria-current')).toBe(false);
 });
 
@@ -209,13 +214,13 @@ test('/ is the Solid home page: the landing renders inside main#app, marks the b
 
 test('leaving the landing for a legacy route removes the landing and its signed-out mark before the legacy app paints into main alone', async () => {
   const app = await mountAt('/', fakeLegacy({ paints: true }));
-  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="pokedex"]')!);
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="stats"]')!);
   await settle();
   const main = mainOf(app.view);
-  expect(currentURL()).toBe('/pokedex');
+  expect(currentURL()).toBe('/stats');
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/pokedex']);
+  expect(app.rendered).toEqual(['/stats']);
 });
 
 test('coming back to / makes the legacy app leave first, so main holds only the Solid page, and Back and Forward swap them again', async () => {
@@ -231,10 +236,7 @@ test('coming back to / makes the legacy app leave first, so main holds only the 
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
   expect(app.rendered).toEqual(['/stats', '/stats']);
-  const forward = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
-  window.history.forward();
-  await forward;
-  await settle();
+  await poppedForward();
   expect(currentURL()).toBe('/');
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > .hero')).not.toBeNull();
@@ -284,16 +286,107 @@ test('swapping from one landing to another across logout, back and forward keeps
   expect(document.title).toBe('Token Clash');
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
 
-  history.back();
-  await settle();
+  await poppedBack();
   expect(currentURL()).toBe('/perfil');
   expect(document.body.classList.contains('signed-out')).toBe(true);
   expect(document.title).toBe('Token Clash');
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
 
-  history.forward();
-  await settle();
+  await poppedForward();
   expect(currentURL()).toBe('/');
   expect(document.body.classList.contains('signed-out')).toBe(true);
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
+});
+
+const POKEDEX = { total: 3, generations: [[1, 3]], registered: 1, shinies: 0, entries: [{ id: 1, name: 'Bulbasaur', types: ['grass'], stats: [45, 49, 49, 65, 65, 45], genus: null, entry: null, height: null, weight: null, genderRate: null, abilities: [], owned: 1, shiny: false, levels: [5], family: [] }] };
+
+const pokedexServer = () =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) => {
+      if (path === '/api/me') return new Response(JSON.stringify({ me: ASH }));
+      if (path === '/api/pokedex') return new Response(JSON.stringify({ pokedex: POKEDEX }));
+      return new Response(JSON.stringify({ error: 'No encontrado' }), { status: 404 });
+    }),
+  );
+
+test('/pokedex is a Solid page: the legacy app never renders it, and / and /pokedex swap with Back and Forward', async () => {
+  const app = await mountAt('/', fakeLegacy({ paints: true }));
+  const main = mainOf(app.view);
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="pokedex"]')!);
+  await settle();
+  expect(currentURL()).toBe('/pokedex');
+  expect(document.title).toBe('Pokédex · Token Clash');
+  expect(document.body.classList.contains('signed-out')).toBe(false);
+  expect(main.querySelector(':scope > section.card.banner h2')?.textContent).toBe('Tu Pokédex');
+  expect(main.querySelector('.hero')).toBeNull();
+  await poppedBack();
+  expect(currentURL()).toBe('/');
+  expect(main.querySelector('.card.banner')).toBeNull();
+  expect(main.querySelector(':scope > .hero')).not.toBeNull();
+  expect(document.body.classList.contains('signed-out')).toBe(true);
+  await poppedForward();
+  expect(currentURL()).toBe('/pokedex');
+  expect(main.querySelector(':scope > section.card.banner h2')?.textContent).toBe('Tu Pokédex');
+  expect(app.rendered).toEqual([]);
+  expect(app.left).toEqual([]);
+});
+
+test('going from /pokedex to a legacy route and back hands main#app over cleanly each way', async () => {
+  pokedexServer();
+  signIn();
+  const app = await mountAt('/pokedex', fakeLegacy({ paints: true }));
+  await settle();
+  const main = mainOf(app.view);
+  expect(main.querySelector('.dex-grid .dex-tile.is-known .dex-name')?.textContent).toBe('Bulbasaur');
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="stats"]')!);
+  await settle();
+  expect(currentURL()).toBe('/stats');
+  expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
+  expect(app.rendered).toEqual(['/stats']);
+  await poppedBack();
+  expect(currentURL()).toBe('/pokedex');
+  expect(app.left).toEqual(['/stats']);
+  expect(main.querySelector('.legacy-page')).toBeNull();
+  expect(main.querySelector(':scope > .dex-shell h1')?.textContent).toBe('Pokédex');
+  expect(main.querySelector('.dex-grid .dex-tile.is-known .dex-name')?.textContent).toBe('Bulbasaur');
+  await poppedForward();
+  expect(currentURL()).toBe('/stats');
+  expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
+  expect(app.rendered).toEqual(['/stats', '/stats']);
+});
+
+test('clicking a nav link scrolls to the top across Solid and legacy routes without leaking the flag to browser back', async () => {
+  pokedexServer();
+  signIn();
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  const app = await mountAt('/pokedex', fakeLegacy({ paints: true }));
+  await settle();
+  scrollTo.mockClear();
+
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="home"]')!);
+  await settle();
+  expect(currentURL()).toBe('/');
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+  scrollTo.mockClear();
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="stats"]')!);
+  await settle();
+  expect(currentURL()).toBe('/stats');
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(app.renderScrolls).toEqual([true]);
+
+  scrollTo.mockClear();
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="pokedex"]')!);
+  await settle();
+  expect(currentURL()).toBe('/pokedex');
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+  scrollTo.mockClear();
+  await poppedBack();
+  expect(currentURL()).toBe('/stats');
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(app.renderScrolls).toEqual([true, false]);
 });

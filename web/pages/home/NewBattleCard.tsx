@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../components/Glyph.tsx';
 import { AI_LABEL, AI_ORDER, BATTLE_SIZE, MODE_ICON, MODE_LABEL, PARTY_SIZE, type AiLevel, type BattleMode } from '../../lib/battle.ts';
+import { plural } from '../../lib/format.ts';
 import { towerCast } from '../../served.ts';
 import type { Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
@@ -79,7 +80,6 @@ const VISIBILITIES: Choice<Visibility>[] = [
 
 const lengthLabel = (length: TowerLength) => (length ? `${length} pisos` : 'Infinita');
 const TOWER_LENGTHS: Choice<TowerLength>[] = towerCast.TOWER_LENGTHS.map((length: TowerLength) => ({ value: length, label: lengthLabel(length) }));
-const plural = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
 
 function ChoiceItems<Value>(props: { kind: 'pick' | 'seg'; options: Choice<Value>[]; current: Value; onPick: (value: Value) => void }) {
   return (

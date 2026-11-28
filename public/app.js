@@ -678,9 +678,15 @@ export function connectShell(shell) {
 
 function nav(path) {
   if (!canLeave()) return;
-  scrollOnSwap = true;
-  if (path === currentURL()) return route();
-  navigateTo(path);
+  if (path === currentURL()) {
+    if (!mounted) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    scrollOnSwap = true;
+    return route();
+  }
+  navigateTo(path, { scroll: true });
 }
 
 function redirectTo(path) {
@@ -850,7 +856,6 @@ function route() {
   const m = /^\/b\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (m) return battlePage(m[1], seq);
   if (location.pathname === '/coleccion') return teamPage(seq);
-  if (location.pathname === '/pokedex') return pokedexPage(seq);
   if (location.pathname === '/stats') return statsPage(seq);
   if (location.pathname === '/perfil') return profilePage(seq);
   if (location.pathname === '/reciclaje') return recyclingPage(seq);
@@ -3257,185 +3262,6 @@ function foldSections(root, openByDefault) {
     title.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle()));
     setOpen(saved[key] ?? openByDefault.has(key));
   }
-}
-
-const GEN_LABELS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-const DEX_STATS = ['PS', 'Ataque', 'Defensa', 'At. esp.', 'Def. esp.', 'Velocidad'];
-function genderText(rate) {
-  if (rate == null) return '—';
-  if (rate === -1) return 'Sin género';
-  const female = (rate / 8) * 100;
-  return `♂ ${(100 - female).toLocaleString('es')}% · ♀ ${female.toLocaleString('es')}%`;
-}
-const dexNumber = (id) => `N.º ${String(id).padStart(4, '0')}`;
-const dexShiny = (() => {
-  let set = new Set();
-  try {
-    set = new Set(JSON.parse(ls.get('tc_dex_shiny') || '[]'));
-  } catch {}
-  return {
-    has: (id) => set.has(id),
-    toggle(id, on) {
-      if (on) set.add(id);
-      else set.delete(id);
-      ls.set('tc_dex_shiny', JSON.stringify([...set]));
-    },
-  };
-})();
-
-function shinySwitch(entry, onChange) {
-  const can = entry.shiny;
-  const input = h('input', { type: 'checkbox', role: 'switch', checked: can && dexShiny.has(entry.id) ? true : null, disabled: !can || null, 'aria-label': `Ver a ${entry.name} shiny`, onclick: (e) => e.stopPropagation(), onchange: (e) => { dexShiny.toggle(entry.id, e.target.checked); onChange(e.target.checked); } });
-  return h('label', { class: `dex-switch${can ? '' : ' is-off'}`, 'data-tip': can ? 'Ver shiny' : 'Aún no tienes este shiny', onclick: (e) => e.stopPropagation() }, input, h('span', { class: 'dex-track', 'aria-hidden': 'true' }, h('i')), h('span', { class: 'dex-switch-label' }, glyph('sparkle')));
-}
-
-async function pokedexPage(seq) {
-  document.title = 'Pokédex · Token Clash';
-  await loadMe();
-  if (stale(seq)) return;
-  if (!me()) {
-    $app.replaceChildren(h('section', { class: 'card banner' }, h('h2', null, 'Tu Pokédex'), h('p', { class: 'muted' }, 'Importa tu save para ver qué Pokémon tienes registrados.')), importCard({ onDone: () => route() }));
-    return;
-  }
-  $app.replaceChildren(loadingScreen('Abriendo la Pokédex…'));
-  let dex;
-  try {
-    dex = (await api('/api/pokedex')).pokedex;
-  } catch (e) {
-    if (stale(seq)) return;
-    $app.replaceChildren(h('div', { class: 'card banner' }, h('h2', null, 'No pude abrir la Pokédex'), h('p', { class: 'muted' }, e.message)));
-    return;
-  }
-  if (stale(seq)) return;
-  const byId = new Map(dex.entries.map((e) => [e.id, e]));
-  const genOf = (id) => dex.generations.findIndex(([a, b]) => id >= a && id <= b);
-  const firstGen = Math.max(0, genOf(dex.entries[0]?.id ?? 1));
-  let gen = Number(ls.get('tc_dex_gen') ?? firstGen);
-  if (!(gen >= -1 && gen < dex.generations.length)) gen = 0;
-  let show = 'all';
-  let query = '';
-  const grid = h('div', { class: 'dex-grid' });
-  const countEl = h('span', { class: 'muted small' });
-  const dialog = h('dialog', { class: 'dex-dlg', onclick: (e) => e.target === e.currentTarget && e.currentTarget.close() });
-
-  const sprite = (id, shiny, cls = 'dex-sprite') => h('img', { class: cls, src: spriteURL({ sprite: String(id), shiny }), alt: '', loading: 'lazy', draggable: 'false' });
-
-  function tile(id) {
-    const e = byId.get(id);
-    if (!e) return h('div', { class: 'dex-tile is-unknown', 'aria-label': `${dexNumber(id)}: sin registrar` }, h('span', { class: 'dex-num' }, dexNumber(id)), h('div', { class: 'dex-ball', 'aria-hidden': 'true' }), h('b', { class: 'dex-name' }, '???'));
-    const img = sprite(id, e.shiny && dexShiny.has(id));
-    const el = h(
-      'button',
-      { type: 'button', class: `dex-tile is-known${e.owned ? '' : ' by-evolution'}${e.shiny && dexShiny.has(id) ? ' is-shiny' : ''}`, onclick: () => openEntry(id), 'aria-label': `${dexNumber(id)} ${e.name}` },
-      h('span', { class: 'dex-num' }, dexNumber(id)),
-      e.shiny ? h('span', { class: 'dex-shiny-badge', 'data-tip': 'Lo tienes shiny' }, glyph('sparkle')) : null,
-      h('div', { class: 'dex-pic' }, img),
-      h('b', { class: 'dex-name' }, e.name),
-      h('span', { class: 'dex-types' }, e.types.map((t) => h('i', { class: 'dex-type', style: { background: TYPES[t]?.color ?? '#9099a1' }, 'data-tip': typeLabel(t) }))),
-      h('div', { class: 'dex-foot' }, h('small', { class: 'muted dex-have', 'data-tip': e.owned ? `Tienes ${e.owned}` : 'Registrado porque uno de tus Pokémon evolucionó de esta especie' }, e.owned ? `×${e.owned}` : 'Evolución'), shinySwitch(e, (on) => {
-        img.src = spriteURL({ sprite: String(id), shiny: on });
-        el.classList.toggle('is-shiny', on);
-      })),
-    );
-    return el;
-  }
-
-  function openEntry(id) {
-    const e = byId.get(id);
-    if (!e) return;
-    const big = sprite(id, e.shiny && dexShiny.has(id), 'dex-big');
-    const stage = h('div', { class: `dex-stage${e.shiny && dexShiny.has(id) ? ' is-shiny' : ''}` }, big);
-    const total = e.stats.reduce((a, b) => a + b, 0);
-    dialog.replaceChildren(
-      h(
-        'div',
-        { class: 'dex-detail' },
-        h('button', { class: 'dex-close', type: 'button', 'aria-label': 'Cerrar', onclick: () => dialog.close() }, '✕'),
-        h('div', { class: 'dex-detail-top' }, h('span', { class: 'dex-num' }, dexNumber(id)), h('h2', null, e.name), e.genus ? h('span', { class: 'dex-genus' }, e.genus) : null, typeChips(e.types)),
-        stage,
-        h('div', { class: 'row center' }, shinySwitch(e, (on) => {
-          big.src = spriteURL({ sprite: String(id), shiny: on });
-          stage.classList.toggle('is-shiny', on);
-          paintGrid();
-        }), h('span', { class: 'muted small' }, e.shiny ? 'Ver shiny' : 'Aún no lo tienes shiny')),
-        e.entry ? h('blockquote', { class: 'dex-entry' }, e.entry) : null,
-        h(
-          'dl',
-          { class: 'dex-facts' },
-          h('div', null, h('dt', null, 'Altura'), h('dd', null, e.height != null ? `${e.height.toLocaleString('es')} m` : '—')),
-          h('div', null, h('dt', null, 'Peso'), h('dd', null, e.weight != null ? `${e.weight.toLocaleString('es')} kg` : '—')),
-          h('div', null, h('dt', null, 'Género'), h('dd', null, genderText(e.genderRate))),
-          h('div', { class: 'wide' }, h('dt', null, 'Habilidades'), h('dd', null, e.abilities.map((a, i) => [i ? ' · ' : '', a.name, a.hidden ? h('small', { class: 'muted' }, ' (oculta)') : null]))),
-        ),
-        h('p', { class: 'dex-owned' }, e.owned ? `Tienes ${plural(e.owned, 'ejemplar', 'ejemplares')} · ${e.levels.map((l) => `Nv ${l}`).join(', ')}` : 'Registrado porque uno de tus Pokémon evolucionó de esta especie.'),
-        h('h3', null, 'Stats base'),
-        h('div', { class: 'stat-bars' }, e.stats.map((v, i) => h('div', { class: 'stat-row' }, h('span', null, DEX_STATS[i]), h('b', null, v), h('i', { style: { width: `${Math.min(100, (v / 200) * 100)}%` } }))), h('div', { class: 'stat-row total' }, h('span', null, 'Total'), h('b', null, total), h('span'))),
-        e.family.length > 1
-          ? [
-              h('h3', null, 'Línea evolutiva'),
-              h('div', { class: 'dex-family' }, [...new Set(e.family.map((f) => f.stage))].map((stage, i) => [
-                i ? h('span', { class: 'dex-arrow', 'aria-hidden': 'true' }, '→') : null,
-                h('div', { class: 'dex-stage-group' }, e.family.filter((f) => f.stage === stage).map((f) => h(f.name ? 'button' : 'div', { type: f.name ? 'button' : null, class: `dex-fam${f.name ? '' : ' is-unknown'}${f.id === id ? ' is-current' : ''}`, onclick: f.name && f.id !== id ? () => openEntry(f.id) : null }, f.name ? sprite(f.id, byId.get(f.id)?.shiny && dexShiny.has(f.id), 'dex-fam-pic') : h('div', { class: 'dex-ball small' }), h('small', null, f.name ?? '???')))),
-              ])),
-            ]
-          : null,
-      ),
-    );
-    if (!dialog.open) dialog.showModal();
-  }
-
-  function paintGrid() {
-    const ids = (gen === -1 ? [[1, dex.total]] : [dex.generations[gen]]).flatMap(([a, b]) => Array.from({ length: Math.min(b, dex.total) - a + 1 }, (_, i) => a + i));
-    const q = query.trim().toLowerCase();
-    const list = ids.filter((id) => {
-      const e = byId.get(id);
-      if (show === 'have' && !e) return false;
-      if (show === 'missing' && e) return false;
-      if (show === 'shiny' && !e?.shiny) return false;
-      if (q && !(String(id).includes(q.replace(/^#|^n\.?º?\s*/i, '')) || e?.name.toLowerCase().includes(q))) return false;
-      return true;
-    });
-    const have = ids.filter((id) => byId.has(id)).length;
-    countEl.textContent = `${have} de ${ids.length} registrados en ${gen === -1 ? 'total' : `la generación ${GEN_LABELS[gen]}`}`;
-    grid.replaceChildren(...(list.length ? list.map(tile) : [h('p', { class: 'muted' }, 'Nada coincide con el filtro.')]));
-  }
-
-  const genTabs = h(
-    'div',
-    { class: 'dex-gens', role: 'tablist', 'aria-label': 'Generación' },
-    [...dex.generations.map((range, i) => ({ i, range })), { i: -1, range: [1, dex.total] }].map(({ i, range: [a, b] }) => {
-      const have = dex.entries.filter((e) => e.id >= a && e.id <= b).length;
-      const size = Math.min(b, dex.total) - a + 1;
-      return h(
-        'button',
-        { type: 'button', role: 'tab', class: 'dex-gen', 'aria-selected': String(i === gen), onclick: (e) => { gen = i; ls.set('tc_dex_gen', String(i)); genTabs.querySelectorAll('.dex-gen').forEach((b) => b.setAttribute('aria-selected', 'false')); e.currentTarget.setAttribute('aria-selected', 'true'); paintGrid(); } },
-        h('b', null, i === -1 ? 'Todas' : `Gen ${GEN_LABELS[i]}`),
-        h('small', null, `${have}/${size}`),
-        h('i', { class: 'dex-gen-bar', style: { width: `${(have / size) * 100}%` } }),
-      );
-    }),
-  );
-  const pct = Math.round((dex.registered / dex.total) * 1000) / 10;
-  $app.replaceChildren(
-    h(
-      'section',
-      { class: 'dex-shell' },
-      h('div', { class: 'dex-lights', 'aria-hidden': 'true' }, h('i', { class: 'big' }), h('i', { class: 'r' }), h('i', { class: 'y' }), h('i', { class: 'g' })),
-      h('div', { class: 'dex-head' }, h('h1', null, 'Pokédex'), h('p', null, h('b', null, dex.registered), ` de ${dex.total} registrados · ${pct}%`, h('span', { class: 'dex-sep' }, '·'), h('span', { class: 'nowrap' }, glyph('sparkle'), ` ${plural(dex.shinies, 'shiny', 'shinies')}`))),
-      h('div', { class: 'dex-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': dex.total, 'aria-valuenow': dex.registered }, h('i', { style: { width: `${Math.max(pct, 0.5)}%` } })),
-    ),
-    h('section', null, genTabs),
-    h(
-      'div',
-      { class: 'coll-bar dex-bar' },
-      searchField({ placeholder: 'Buscar por nombre o número…', 'aria-label': 'Buscar en la Pokédex', oninput: (e) => { query = e.target.value; paintGrid(); } }),
-      h('select', { 'aria-label': 'Mostrar', onchange: (e) => { show = e.target.value; paintGrid(); } }, h('option', { value: 'all' }, 'Todos'), h('option', { value: 'have' }, 'Registrados'), h('option', { value: 'missing' }, 'Me faltan'), h('option', { value: 'shiny' }, 'Shiny')),
-      countEl,
-    ),
-    grid,
-    dialog,
-  );
-  paintGrid();
 }
 
 const PARTY_SIZE = 6;
@@ -6726,8 +6552,9 @@ fallBackToRaw(document);
 const paintRoute = () => {
   if (loadedPath === null || currentURL() !== shownPath) route();
 };
-export function renderRoute() {
+export function renderRoute(options = {}) {
   mounted = true;
+  if (options?.scroll) scrollOnSwap = true;
   appSwap.attach();
   firstPaint.then(paintRoute, paintRoute);
 }
@@ -6739,6 +6566,5 @@ export function leaveRoute() {
   unsaved = null;
   loadedPath = null;
   appSwap.detach();
-  if (scrollOnSwap) window.scrollTo(0, 0);
   scrollOnSwap = false;
 }

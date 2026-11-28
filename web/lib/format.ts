@@ -15,6 +15,8 @@ export function ago(timestamp: number, now = Date.now()): string {
 
 export const signed = (amount: number): string => `${amount > 0 ? '+' : ''}${amount}`;
 
+export const plural = (amount: number, one: string, many: string): string => `${amount} ${amount === 1 ? one : many}`;
+
 export const RARITY: Record<Rarity, string> = { common: 'Común', uncommon: 'Poco común', rare: 'Rara', legendary: 'Legendaria' };
 export const GENDER = { male: { sym: '♂', name: 'Macho' }, female: { sym: '♀', name: 'Hembra' } } as const;
 export const CATEGORY: Record<MoveCategory, string> = { physical: 'Físico', special: 'Especial', status: 'Estado' };

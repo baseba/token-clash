@@ -9,7 +9,7 @@ import { forgetSession, loadMe, me, rememberSession, setMe, token } from '../sta
 import { loadSprites } from '../state/sprites.ts';
 import { toast } from '../state/toast.ts';
 
-export type LegacyNavigate = (path: string, options?: { replace?: boolean }) => void;
+export type LegacyNavigate = (path: string, options?: { replace?: boolean; scroll?: boolean }) => void;
 
 export interface ShellServices {
   app: HTMLElement;
@@ -28,17 +28,28 @@ export interface ShellServices {
 
 export interface LegacyApp {
   connectShell(services: ShellServices): void;
-  renderRoute(): void;
+  renderRoute(options?: { scroll?: boolean }): void;
   leaveRoute(): void;
   canLeave(): boolean;
 }
 
+let legacyMounted = 0;
+let pendingScroll = false;
+
+const takePendingScroll = (): boolean => {
+  const scroll = pendingScroll;
+  pendingScroll = false;
+  return scroll;
+};
+
 export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; children?: JSX.Element }) {
   const navigate = useNavigate();
+  const location = useLocation();
   let legacyNavigating = false;
   props.legacy.connectShell({
     app: props.app,
     navigate: (path, options) => {
+      pendingScroll = options?.scroll ?? !options?.replace;
       legacyNavigating = true;
       try {
         navigate(path, { replace: options?.replace, scroll: false });
@@ -57,20 +68,33 @@ export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; child
     loadSprites,
     loadingTextFor,
   });
+  createEffect(
+    () => location.pathname + location.search + location.hash,
+    () => {
+      if (legacyMounted === 0 && takePendingScroll()) window.scrollTo(0, 0);
+    },
+  );
   useBeforeLeave((event) => {
     if (!legacyNavigating && !props.legacy.canLeave()) event.preventDefault();
+  });
+  onCleanup(() => {
+    pendingScroll = false;
   });
   return props.children;
 }
 
 export function LegacyHost(props: { legacy: LegacyApp }) {
   const location = useLocation();
+  legacyMounted += 1;
   createEffect(
     () => location.pathname + location.search + location.hash,
     () => {
-      props.legacy.renderRoute();
+      props.legacy.renderRoute({ scroll: takePendingScroll() });
     },
   );
-  onCleanup(() => props.legacy.leaveRoute());
+  onCleanup(() => {
+    legacyMounted -= 1;
+    props.legacy.leaveRoute();
+  });
   return <LoadingScreen text={untrack(() => loadingTextFor(location.pathname))} />;
 }
