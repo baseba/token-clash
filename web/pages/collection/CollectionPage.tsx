@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, Show, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, flush, Show, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
@@ -13,7 +13,7 @@ import { loadMe, me, setMe, signedOut, type Me, type RosterMon } from '../../sta
 import { toast } from '../../state/toast.ts';
 import { CollectionGrid } from './CollectionGrid.tsx';
 import { addToParty, COLLECTION_PATH, moveSlot, partyOf, playClass, swapNote, UNSAVED_MSG } from './collection.ts';
-import { MonEditorPanel } from './MonEditor.tsx';
+import { MonEditorPanel, type EditorHandle } from './MonEditor.tsx';
 import { PartyBoard } from './PartyBoard.tsx';
 import { PokeTokenBarGen9Card } from './PokeTokenBarGen9Card.tsx';
 
@@ -108,11 +108,18 @@ function Collection(props: { user: Me }) {
   const [reimportOpen, setReimportOpen] = createSignal(false);
   const selected = () => opened()?.uid ?? null;
   const party = createMemo(() => partyOf(props.user.roster, props.user.team));
+  const idleEditor: EditorHandle = { dirty: () => false, discard: () => undefined };
   let partyRow: HTMLElement | undefined;
   let panel: HTMLElement | undefined;
-  let editorDirty: () => boolean = () => false;
-  const dirty = () => editorDirty();
-  const keepChanges = () => dirty() && !window.confirm(UNSAVED_MSG);
+  let editorHandle: EditorHandle = idleEditor;
+  const dirty = () => editorHandle.dirty();
+  function discardConfirmed(): boolean {
+    if (!dirty()) return true;
+    if (!window.confirm(UNSAVED_MSG)) return false;
+    editorHandle.discard();
+    flush();
+    return true;
+  }
 
   const spriteOf = (uid: string) => props.user.roster.find((mon) => mon.uid === uid)?.sprite;
   const cry = (sprite: string | undefined) => sprite && music.sfx('cry', { sprite });
@@ -152,7 +159,7 @@ function Collection(props: { user: Me }) {
   const move = (from: number, to: number) => setParty(moveSlot(props.user.team, from, to));
 
   function select(uid: string) {
-    if (keepChanges()) return;
+    if (!discardConfirmed()) return;
     cry(spriteOf(uid));
     setOpened({ uid });
     navigate(`${COLLECTION_PATH}?p=${uid}`, { replace: true, scroll: false });
@@ -160,7 +167,7 @@ function Collection(props: { user: Me }) {
   }
 
   function closeSheet() {
-    if (keepChanges()) return;
+    if (!discardConfirmed()) return;
     setSheetOpen(false);
     navigate(COLLECTION_PATH, { replace: true, scroll: false });
   }
@@ -177,8 +184,9 @@ function Collection(props: { user: Me }) {
 
   function reloadAfterImport() {
     setReimportOpen(false);
-    const uid = selected();
-    if (uid) setOpened({ uid });
+    const current = selected();
+    const uid = current && props.user.roster.some((mon) => mon.uid === current) ? current : props.user.team[0] || props.user.roster[0]?.uid || null;
+    setOpened(uid ? { uid } : null);
   }
 
   createEffect(
@@ -202,8 +210,12 @@ function Collection(props: { user: Me }) {
   );
   useBeforeLeave((event) => {
     if (event.defaultPrevented) return;
-    if (typeof event.to === 'string' && new URL(event.to, window.location.href).pathname === COLLECTION_PATH) return;
-    if (keepChanges()) event.preventDefault();
+    if (typeof event.to === 'string') {
+      const next = new URL(event.to, window.location.href);
+      const nextPick = next.searchParams.get('p');
+      if (next.pathname === COLLECTION_PATH && (!nextPick || nextPick === untrack(selected))) return;
+    }
+    if (!discardConfirmed()) event.preventDefault();
   });
   createEffect(
     () => undefined,
@@ -236,10 +248,10 @@ function Collection(props: { user: Me }) {
                 uid={shown.uid}
                 panel={() => panel}
                 party={{ inParty: () => props.user.team.includes(shown.uid), toggle: () => toggle(shown.uid) }}
-                onEditor={(isDirty) => {
-                  editorDirty = isDirty;
+                onEditor={(handle) => {
+                  editorHandle = handle;
                   return () => {
-                    if (editorDirty === isDirty) editorDirty = () => false;
+                    if (editorHandle === handle) editorHandle = idleEditor;
                   };
                 }}
               />

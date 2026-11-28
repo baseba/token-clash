@@ -3,10 +3,9 @@ import { SearchField } from '../../components/SearchField.tsx';
 import { typeColor } from '../../components/TypeChips.tsx';
 import { CATEGORY, MOVE_ORIGIN, MOVE_ORIGIN_FILTER, moveDesc } from '../../lib/format.ts';
 import { types } from '../../served.ts';
-import { playClass, shownMoves, type MoveOption, type MoveOrigin } from './collection.ts';
+import { HIDDEN_POWER, playClass, shownMoves, type MoveOption, type MoveOrigin } from './collection.ts';
 import type { MonEditor } from './editor.ts';
 
-const HIDDEN_POWER = 'hidden-power';
 const TYPE_SHIFT_MS = 800;
 
 function TypeBadge(props: { type: string }) {

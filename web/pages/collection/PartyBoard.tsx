@@ -36,7 +36,10 @@ function PartyCell(props: { mon: RosterMon; slot: number; size: number; actions:
         if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
         setDragging(true);
       }}
-      onDragEnd={() => setDragging(false)}
+      onDragEnd={() => {
+        props.drag.from = null;
+        setDragging(false);
+      }}
       onDragOver={(event) => {
         event.preventDefault();
         setDropTarget(true);
@@ -65,6 +68,7 @@ function PartyCell(props: { mon: RosterMon; slot: number; size: number; actions:
           event.stopPropagation();
           props.actions.remove(uid());
         }}
+        onKeyDown={(event) => event.stopPropagation()}
       >
         ✕
       </button>

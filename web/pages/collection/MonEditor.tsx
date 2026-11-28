@@ -37,15 +37,20 @@ function SaveBar(props: { editor: MonEditor; party: PartyToggle }) {
   );
 }
 
+export interface EditorHandle {
+  dirty: () => boolean;
+  discard: () => void;
+}
+
 interface EditorHost {
   panel: () => HTMLElement | undefined;
   party: PartyToggle;
-  onEditor: (dirty: () => boolean) => () => void;
+  onEditor: (handle: EditorHandle) => () => void;
 }
 
 function EditorView(props: { detail: MonDetail; host: EditorHost }) {
   const editor = createMonEditor(props.detail, props.host.panel);
-  onCleanup(props.host.onEditor(editor.dirty));
+  onCleanup(props.host.onEditor({ dirty: editor.dirty, discard: editor.discard }));
   const mon = () => editor.mon();
   return (
     <>

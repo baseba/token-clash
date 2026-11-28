@@ -4,6 +4,7 @@ import type { RosterMon } from '../../state/session.ts';
 import { statFormula } from '../../served.ts';
 
 export const COLLECTION_PATH = '/coleccion';
+export const HIDDEN_POWER = 'hidden-power';
 export const UNSAVED_MSG = 'Tienes cambios sin guardar. ¿Descartarlos?';
 
 export type MoveOrigin = 'level' | 'machine' | 'tutor' | 'egg' | 'other';

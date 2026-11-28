@@ -342,13 +342,24 @@ test('with unsaved changes, picking the same Pokémon again and confirming reloa
   expect(main.querySelector('.save-bar .sb-status')?.textContent).toBe('✓ Todo guardado');
 });
 
-test('with unsaved changes, ← Volver asks first and keeps the sheet open when told to', async () => {
+test('with unsaved changes, ← Volver asks first, keeps the sheet open when told to, and discards once confirmed so nothing asks twice', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  const { main } = await dirtyCharizard();
+  const { main, navigate } = await dirtyCharizard();
   await click(button(main.querySelector('.mon-sheet-bar')!, '← Volver'));
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(main.querySelector('.mon-sheet.is-open')).not.toBeNull();
   expect(currentURL()).toBe('/coleccion?p=6');
+  confirm.mockReturnValue(true);
+  await click(button(main.querySelector('.mon-sheet-bar')!, '← Volver'));
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(main.querySelector('.mon-sheet')?.classList.contains('is-open')).toBe(false);
+  expect(currentURL()).toBe('/coleccion');
+  expect(main.querySelector('.save-bar.dirty')).toBeNull();
+  await click(card(main, 'Squirtle'));
+  navigate('/stats');
+  await settle();
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(currentURL()).toBe('/stats');
 });
 
 test('with unsaved changes, leaving for another page asks first and stays when told to, while ?p= and #hash changes never ask', async () => {

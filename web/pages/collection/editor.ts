@@ -1,10 +1,10 @@
-import { createMemo, createSignal, untrack } from 'solid-js';
+import { createMemo, createSignal, onCleanup, untrack } from 'solid-js';
 import { api } from '../../api/client.ts';
 import type { StatKey, Stats } from '../../lib/mon.ts';
 import { natures } from '../../served.ts';
 import { setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
-import { buildChanges, playClass, sameBuild, savedBuild, spread, statsWith, withEv, type MonBuild, type MonDetail, type MoveOption, type MoveOrigin } from './collection.ts';
+import { buildChanges, HIDDEN_POWER, playClass, sameBuild, savedBuild, spread, statsWith, withEv, type MonBuild, type MonDetail, type MoveOption, type MoveOrigin } from './collection.ts';
 
 export interface HiddenPowerShift {
   from: string;
@@ -28,8 +28,10 @@ export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | un
   const [filter, setFilter] = createSignal<MoveFilter>({ query: '', origin: 'all', onlyUsable: true });
   const dirty = createMemo(() => !sameBuild(build(), saved()));
   const edit = (change: Partial<MonBuild>) => setBuild((current) => ({ ...current, ...change }));
+  let alive = true;
+  onCleanup(() => (alive = false));
   const hiddenPower = createMemo(() => natures.hiddenPowerType(build().nature));
-  const movepool = createMemo((): MoveOption[] => mon().movepool.map((move) => (move.key === 'hidden-power' ? { ...move, type: hiddenPower() } : move)));
+  const movepool = createMemo((): MoveOption[] => mon().movepool.map((move) => (move.key === HIDDEN_POWER ? { ...move, type: hiddenPower() } : move)));
   const moveByKey = createMemo(() => new Map(movepool().map((move) => [move.key, move])));
   const stats = createMemo(() => statsWith(mon(), build().nature, mon().ivs, build().evs));
   const savedStats = createMemo(() => statsWith(mon(), saved().nature, mon().ivs, saved().evs));
@@ -40,7 +42,7 @@ export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | un
     if (key === current) return;
     const before = natures.hiddenPowerType(current);
     edit({ nature: key });
-    if (untrack(mon).movepool.some((move) => move.key === 'hidden-power') && natures.hiddenPowerType(key) !== before) setShift({ from: before, serial: (untrack(shift)?.serial ?? 0) + 1 });
+    if (untrack(mon).movepool.some((move) => move.key === HIDDEN_POWER) && natures.hiddenPowerType(key) !== before) setShift({ from: before, serial: (untrack(shift)?.serial ?? 0) + 1 });
   }
 
   function toggleMove(key: string, slots: HTMLElement | undefined) {
@@ -63,12 +65,12 @@ export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | un
     try {
       const next = (await api<{ mon: MonDetail }>(`/api/me/mons/${detail.uid}`, { method: 'PUT', body: buildChanges(sent, untrack(saved)) })).mon;
       setMon(next);
-      setMe((await api<{ me: Me }>('/api/me')).me);
       setSaved({ ...sent, moves: sent.moves.slice(), evs: { ...sent.evs } });
-      playClass(panel(), 'saved', 900);
+      setMe((await api<{ me: Me }>('/api/me')).me);
+      if (alive) playClass(panel(), 'saved', 900);
       toast(`${next.name} quedó listo para pelear.`);
     } catch (failure) {
-      playClass(panel(), 'shake');
+      if (alive) playClass(panel(), 'shake');
       toast((failure as Error).message);
     } finally {
       setSaving(false);

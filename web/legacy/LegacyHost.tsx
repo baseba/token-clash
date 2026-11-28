@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { useLocation, useNavigate } from '@solidjs/router';
+import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { api, wsURL } from '../api/client.ts';
 import { LoadingScreen, loadingTextFor } from '../components/LoadingScreen.tsx';
 import { music, notifier } from '../state/audio.ts';
@@ -44,11 +44,19 @@ const takePendingScroll = (): boolean => {
 export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; children?: JSX.Element }) {
   const navigate = useNavigate();
   const location = useLocation();
+  let leaveEvent: { defaultPrevented: boolean } | null = null;
+  const leavePrevented = (): boolean => Boolean(leaveEvent?.defaultPrevented);
+  useBeforeLeave((event) => {
+    leaveEvent = event;
+  });
   props.legacy.connectShell({
     app: props.app,
     navigate: (path, options) => {
       pendingScroll = options?.scroll ?? !options?.replace;
+      leaveEvent = null;
       navigate(path, { replace: options?.replace, scroll: false });
+      if (leavePrevented()) pendingScroll = false;
+      leaveEvent = null;
     },
     api,
     wsURL,

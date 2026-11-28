@@ -219,10 +219,9 @@ test('going back onto a redirect with unsaved changes asks only once, not again 
   collectionServer({ me: collector() });
   signIn(collector());
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  const app = await mountAt('/equipo?p=25');
-  app.navigate('/coleccion?p=6');
-  await settle();
-  await settle();
+  window.history.replaceState(null, '', '/equipo?p=25');
+  window.history.pushState(null, '', '/coleccion?p=6');
+  const app = await mountAt('/coleccion?p=6');
   await makeDirty(mainOf(app.view));
   await poppedBack();
   expect(confirm).toHaveBeenCalledTimes(1);
@@ -272,18 +271,26 @@ test('coming back to / makes the legacy app leave first, so main holds only the 
   expect(app.left).toEqual(['/t/abcd', '/t/abcd']);
 });
 
-test('the home tab from a collection with unsaved changes asks first and stays put when told to', async () => {
+test('the home tab from a collection with unsaved changes asks first, stays put when told to, and does not leak scroll-to-top onto the next selection', async () => {
   collectionServer({ me: collector() });
   signIn(collector());
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const scrollTo = vi.spyOn(window, 'scrollTo');
   const app = await mountAt('/coleccion?p=6', fakeLegacy({ paints: true }));
   await makeDirty(mainOf(app.view));
+  scrollTo.mockClear();
   fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="home"]')!);
   await settle();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(currentURL()).toBe('/coleccion?p=6');
   expect(mainOf(app.view).querySelector('.hero, .home')).toBeNull();
   expect(mainOf(app.view).querySelector('.save-bar.dirty')).not.toBeNull();
+  confirm.mockReturnValue(true);
+  fireEvent.click(mainOf(app.view).querySelector<HTMLElement>('.coll-card[aria-label="Editar a Squirtle"]')!);
+  await settle();
+  await settle();
+  expect(currentURL()).toBe('/coleccion?p=7');
+  expect(scrollTo).not.toHaveBeenCalled();
 });
 
 test('signed out, the collection tab sends the landing back home without asking the legacy app', async () => {

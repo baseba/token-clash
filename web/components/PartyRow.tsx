@@ -7,11 +7,11 @@ import { Glyph } from './Glyph.tsx';
 import { Sprite } from './Sprite.tsx';
 import { TypeChips } from './TypeChips.tsx';
 
-export function BallFrame(props: { mon: SpriteView | null; size?: 'sm' | 'md' | 'lg'; label?: string }) {
+export function BallFrame(props: { mon: SpriteView | null; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <div class={`ball-frame ${props.size ?? 'md'}${props.mon ? '' : ' empty'}`}>
       <span class="ball-band" />
-      <Show when={props.mon} fallback={<span class="ball-plus">{props.label ?? '+'}</span>}>
+      <Show when={props.mon} fallback={<span class="ball-plus">+</span>}>
         {(mon) => (
           <div class="ball-mon">
             <Sprite mon={mon()} />
