@@ -1,0 +1,139 @@
+import { For, Show } from 'solid-js';
+import { TypeChips } from '../../components/TypeChips.tsx';
+import { plural } from '../../lib/format.ts';
+import { DEX_STATS, dexNumber, genderText, type PokedexEntry } from './pokedex.ts';
+import { DexPic, ShinySwitch, type ShinyView } from './ShinySwitch.tsx';
+
+const STAT_BAR_MAX = 200;
+
+const measure = (amount: number | null, unit: string) => (amount != null ? `${amount.toLocaleString('es')} ${unit}` : '—');
+
+function EvolutionLine(props: { entry: PokedexEntry; byId: Map<number, PokedexEntry>; shiny: ShinyView; onOpen: (id: number) => void }) {
+  const stages = [...new Set(props.entry.family.map((member) => member.stage))];
+  return (
+    <>
+      <h3>Línea evolutiva</h3>
+      <div class="dex-family">
+        <For each={stages}>
+          {(stage, index) => (
+            <>
+              <Show when={index() > 0}>
+                <span class="dex-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Show>
+              <div class="dex-stage-group">
+                <For each={props.entry.family.filter((member) => member.stage === stage)}>
+                  {(member) => (
+                    <Show
+                      when={member.name}
+                      fallback={
+                        <div class="dex-fam is-unknown">
+                          <div class="dex-ball small" />
+                          <small>???</small>
+                        </div>
+                      }
+                    >
+                      <button
+                        type="button"
+                        class={`dex-fam${member.id === props.entry.id ? ' is-current' : ''}`}
+                        onClick={member.id === props.entry.id ? undefined : () => props.onOpen(member.id)}
+                      >
+                        <DexPic id={member.id} shiny={props.shiny.shows(props.byId.get(member.id))} class="dex-fam-pic" />
+                        <small>{member.name}</small>
+                      </button>
+                    </Show>
+                  )}
+                </For>
+              </div>
+            </>
+          )}
+        </For>
+      </div>
+    </>
+  );
+}
+
+export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, PokedexEntry>; shiny: ShinyView; onOpen: (id: number) => void; onClose: () => void }) {
+  const total = () => props.entry.stats.reduce((sum, stat) => sum + stat, 0);
+  return (
+    <div class="dex-detail">
+      <button class="dex-close" type="button" aria-label="Cerrar" onClick={() => props.onClose()}>
+        ✕
+      </button>
+      <div class="dex-detail-top">
+        <span class="dex-num">{dexNumber(props.entry.id)}</span>
+        <h2>{props.entry.name}</h2>
+        <Show when={props.entry.genus}>
+          <span class="dex-genus">{props.entry.genus}</span>
+        </Show>
+        <TypeChips types={props.entry.types} />
+      </div>
+      <div class={`dex-stage${props.shiny.shows(props.entry) ? ' is-shiny' : ''}`}>
+        <DexPic id={props.entry.id} shiny={props.shiny.shows(props.entry)} class="dex-big" />
+      </div>
+      <div class="row center">
+        <ShinySwitch entry={props.entry} shiny={props.shiny} />
+        <span class="muted small">{props.entry.shiny ? 'Ver shiny' : 'Aún no lo tienes shiny'}</span>
+      </div>
+      <Show when={props.entry.entry}>
+        <blockquote class="dex-entry">{props.entry.entry}</blockquote>
+      </Show>
+      <dl class="dex-facts">
+        <div>
+          <dt>Altura</dt>
+          <dd>{measure(props.entry.height, 'm')}</dd>
+        </div>
+        <div>
+          <dt>Peso</dt>
+          <dd>{measure(props.entry.weight, 'kg')}</dd>
+        </div>
+        <div>
+          <dt>Género</dt>
+          <dd>{genderText(props.entry.genderRate)}</dd>
+        </div>
+        <div class="wide">
+          <dt>Habilidades</dt>
+          <dd>
+            <For each={props.entry.abilities}>
+              {(ability, index) => (
+                <>
+                  {index() > 0 ? ' · ' : ''}
+                  {ability.name}
+                  <Show when={ability.hidden}>
+                    <small class="muted"> (oculta)</small>
+                  </Show>
+                </>
+              )}
+            </For>
+          </dd>
+        </div>
+      </dl>
+      <p class="dex-owned">
+        {props.entry.owned
+          ? `Tienes ${plural(props.entry.owned, 'ejemplar', 'ejemplares')} · ${props.entry.levels.map((level) => `Nv ${level}`).join(', ')}`
+          : 'Registrado porque uno de tus Pokémon evolucionó de esta especie.'}
+      </p>
+      <h3>Stats base</h3>
+      <div class="stat-bars">
+        <For each={props.entry.stats}>
+          {(stat, index) => (
+            <div class="stat-row">
+              <span>{DEX_STATS[index()]}</span>
+              <b>{stat}</b>
+              <i style={{ width: `${Math.min(100, (stat / STAT_BAR_MAX) * 100)}%` }} />
+            </div>
+          )}
+        </For>
+        <div class="stat-row total">
+          <span>Total</span>
+          <b>{total()}</b>
+          <span />
+        </div>
+      </div>
+      <Show when={props.entry.family.length > 1}>
+        <EvolutionLine entry={props.entry} byId={props.byId} shiny={props.shiny} onOpen={props.onOpen} />
+      </Show>
+    </div>
+  );
+}

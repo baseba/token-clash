@@ -3,11 +3,13 @@ import { types } from '../served.ts';
 
 const UNKNOWN_TYPE_COLOR = '#9099a1';
 
+export const typeColor = (type: string): string => types.TYPES[type as keyof typeof types.TYPES]?.color ?? UNKNOWN_TYPE_COLOR;
+
 export function TypeChip(props: { type: string | null | undefined }) {
   return (
     <Show when={props.type}>
       {(type) => (
-        <span class="el" style={{ background: types.TYPES[type() as keyof typeof types.TYPES]?.color ?? UNKNOWN_TYPE_COLOR }}>
+        <span class="el" style={{ background: typeColor(type()) }}>
           {types.typeLabel(type())}
         </span>
       )}

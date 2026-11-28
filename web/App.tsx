@@ -3,6 +3,7 @@ import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
 import { Landing } from './pages/home/Landing.tsx';
+import { PokedexPage } from './pages/pokedex/PokedexPage.tsx';
 import { Shell } from './shell/Shell.tsx';
 import { signedOut } from './state/session.ts';
 
@@ -28,6 +29,7 @@ export function App(props: { legacy: LegacyApp }) {
   const Router = createRouter({
     routes: [
       { path: '/', component: HomePage },
+      { path: '/pokedex', component: PokedexPage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
       { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },
