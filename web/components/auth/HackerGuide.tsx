@@ -5,6 +5,15 @@ const SYNC_LABEL = 'com.token-clash.sync';
 const SYNC_DIR = '~/Library/Application\\ Support/TokenClash';
 const POKETOKENBAR_ANCHOR = 'poketokenbar';
 
+const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`;
+
+export function syncRenameCommand(oldName: string, newName: string): string {
+  return `security delete-generic-password -s token-clash -a ${shellQuote(oldName)} >/dev/null 2>&1
+USUARIO=${shellQuote(newName)}
+printf '%s' "$USUARIO" > ${SYNC_DIR}/usuario
+security add-generic-password -U -s token-clash -a "$USUARIO" -w`;
+}
+
 function syncScript(server: string, httpsOnly: boolean): string {
   return `#!/bin/bash
 set -uo pipefail
@@ -40,7 +49,7 @@ function syncPlist(): string {
 </plist>`;
 }
 
-function CommandBlock(props: { text: string }) {
+export function CommandBlock(props: { text: string }) {
   return (
     <div class="hk-code">
       <pre>

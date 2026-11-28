@@ -13,6 +13,8 @@ export function ago(timestamp: number, now = Date.now()): string {
   return `hace ${Math.round(hours / 24)} días`;
 }
 
+export const tokensM = (amount: number): string => `${Math.floor(amount / 1_000_000).toLocaleString('es')} M`;
+
 export const signed = (amount: number): string => `${amount > 0 ? '+' : ''}${amount}`;
 
 export const plural = (amount: number, one: string, many: string): string => `${amount} ${amount === 1 ? one : many}`;

@@ -1,12 +1,14 @@
 import { trainerSprites } from '../served.ts';
 
-interface TrainerVariant {
+export interface TrainerVariant {
   key: string;
   base: string;
   name?: string;
 }
 
 const VARIANTS_BY_KEY = new Map<string, TrainerVariant>(trainerSprites.TRAINER_VARIANTS.map((variant: TrainerVariant) => [variant.key, variant]));
+
+export const trainerVariant = (key: string): TrainerVariant | undefined => VARIANTS_BY_KEY.get(key);
 
 const baseTrainerLabel = (key: string): string =>
   key

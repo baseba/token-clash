@@ -2,6 +2,7 @@ import { Show, untrack, type Accessor } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Glyph } from '../../components/Glyph.tsx';
 import { PartyRow } from '../../components/PartyRow.tsx';
+import { loadAchievements } from '../../lib/achievements.ts';
 import { BATTLE_SIZE, PARTY_SIZE } from '../../lib/battle.ts';
 import { compact } from '../../lib/format.ts';
 import type { Me, RosterMon } from '../../state/session.ts';
@@ -9,7 +10,6 @@ import { CredentialsNudge, credentialsNudgeWanted } from './CredentialsNudge.tsx
 import { InstallNudge } from './InstallNudge.tsx';
 import { NewBattleCard } from './NewBattleCard.tsx';
 import { OpenRoomsCard } from './OpenRoomsCard.tsx';
-import { announceUnlocks } from './unlocks.ts';
 
 export function Home(props: { me: Accessor<Me> }) {
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ export function Home(props: { me: Accessor<Me> }) {
     return props.me().team.flatMap((uid) => byId.get(uid) ?? []);
   };
   const askForCredentials = untrack(() => credentialsNudgeWanted(props.me()));
-  announceUnlocks(untrack(props.me));
+  loadAchievements(untrack(props.me));
   return (
     <>
       <section>

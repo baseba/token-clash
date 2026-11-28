@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { App } from './App.tsx';
 import type { LegacyApp, ShellServices } from './legacy/LegacyHost.tsx';
+import { profileServer } from './pages/profile/profile.setup.tsx';
+import { recyclingRoutes } from './pages/recycling/recycling.setup.tsx';
 import { statsServer } from './pages/stats/stats.setup.tsx';
 import { forgetSession, rememberSession, setMe, type Me } from './state/session.ts';
 
@@ -123,11 +125,14 @@ test('/equipo redirects to /coleccion keeping the query, replacing the history e
   expect(app.rendered).toEqual(['/coleccion?p=42']);
 });
 
-test('/tienda redirects to /perfil keeping the query', async () => {
+test('/tienda redirects to /perfil keeping the query, and the Solid profile renders there without the legacy app', async () => {
+  profileServer();
   signIn();
   const app = await mountAt('/tienda?compra=marco');
+  await settle();
   expect(currentURL()).toBe('/perfil?compra=marco');
-  expect(app.rendered).toEqual(['/perfil?compra=marco']);
+  expect(app.rendered).toEqual([]);
+  expect(app.view.container.querySelector('main#app > section.card.shop-section')).not.toBeNull();
 });
 
 test('a legacy navigation goes through the router: one history entry and one legacy render, without asking the guard again', async () => {
@@ -159,11 +164,11 @@ test('a hash change renders the legacy route again', async () => {
 test('the browser back button renders the previous legacy route once', async () => {
   signIn();
   const app = await mountAt('/t/abcd');
-  app.navigate('/perfil');
+  app.navigate('/torre');
   await settle();
   await poppedBack();
   expect(currentURL()).toBe('/t/abcd');
-  expect(app.rendered).toEqual(['/t/abcd', '/perfil', '/t/abcd']);
+  expect(app.rendered).toEqual(['/t/abcd', '/torre', '/t/abcd']);
 });
 
 test('the browser back button asks the legacy app first and stays put when it has unsaved changes', async () => {
@@ -177,17 +182,19 @@ test('the browser back button asks the legacy app first and stays put when it ha
   expect(app.rendered).toEqual(['/t/abcd', '/coleccion?p=3']);
 });
 
-test('a header tab with unsaved changes asks once, then navigates, marks the tab and renders the page once', async () => {
+test('a header tab with unsaved changes asks once, then navigates, marks the tab and hands main to the page once', async () => {
+  profileServer({ routes: recyclingRoutes() });
   signIn();
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  const app = await mountAt('/coleccion', fakeLegacy({ unsaved: true }));
+  const app = await mountAt('/coleccion', fakeLegacy({ unsaved: true, paints: true }));
   const tab = (nav: string) => app.view.container.querySelector<HTMLAnchorElement>(`.nav a[data-nav="${nav}"]`)!;
   expect(tab('collection').getAttribute('aria-current')).toBe('page');
   fireEvent.click(tab('recycling'));
   await settle();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(currentURL()).toBe('/reciclaje');
-  expect(app.rendered).toEqual(['/coleccion', '/reciclaje']);
+  expect(app.rendered).toEqual(['/coleccion']);
+  expect(app.left).toEqual(['/coleccion']);
   expect(tab('recycling').getAttribute('aria-current')).toBe('page');
   expect(tab('collection').hasAttribute('aria-current')).toBe(false);
 });
@@ -257,14 +264,14 @@ test('the home tab from a legacy page with unsaved changes asks the legacy app f
 });
 
 test('a page that needs a session shows the landing without asking the legacy app, and signing in hands that same page to it', async () => {
-  const app = await mountAt('/perfil?compra=marco', fakeLegacy({ paints: true }));
+  const app = await mountAt('/torre?piso=3', fakeLegacy({ paints: true }));
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
   expect(app.rendered).toEqual([]);
   signIn();
   await settle();
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect(mainOf(app.view).querySelector('.hero')).toBeNull();
-  expect(app.rendered).toEqual(['/perfil?compra=marco']);
+  expect(app.rendered).toEqual(['/torre?piso=3']);
 });
 
 test('signing out on a page that needs a session makes the legacy app leave and shows the landing there', async () => {
@@ -279,8 +286,8 @@ test('signing out on a page that needs a session makes the legacy app leave and 
 
 test('swapping from one landing to another across logout, back and forward keeps body.signed-out and resets the title', async () => {
   signIn();
-  const app = await mountAt('/perfil', fakeLegacy({ paints: true }));
-  document.title = 'Perfil · Token Clash';
+  const app = await mountAt('/torre', fakeLegacy({ paints: true }));
+  document.title = 'La Torre · Token Clash';
   forgetSession();
   app.navigate('/');
   await settle();
@@ -289,7 +296,7 @@ test('swapping from one landing to another across logout, back and forward keeps
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
 
   await poppedBack();
-  expect(currentURL()).toBe('/perfil');
+  expect(currentURL()).toBe('/torre');
   expect(document.body.classList.contains('signed-out')).toBe(true);
   expect(document.title).toBe('Token Clash');
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
@@ -497,4 +504,55 @@ test('a link from the stats page to a profile scrolls to the top, as does leavin
 test('a trainer id outside the pattern is still handed to the legacy app, which sends it home as before', async () => {
   const app = await mountAt('/entrenador/ab');
   expect(app.rendered).toEqual(['/entrenador/ab']);
+});
+
+test('/perfil and /reciclaje are Solid pages: signed out each shows the landing, signing in shows the page itself, and the legacy app never renders them', async () => {
+  profileServer({ routes: recyclingRoutes() });
+  const app = await mountAt('/perfil', fakeLegacy({ paints: true }));
+  const main = mainOf(app.view);
+  expect(main.querySelector(':scope > .hero')).not.toBeNull();
+  expect(document.title).toBe('Token Clash');
+  signIn();
+  await settle();
+  await settle();
+  expect(document.title).toBe('Perfil · Token Clash');
+  expect(document.body.classList.contains('signed-out')).toBe(false);
+  expect(main.querySelector(':scope > section.card.profile-head h1')?.textContent).toBe('Ash');
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="recycling"]')!);
+  await settle();
+  await settle();
+  expect(currentURL()).toBe('/reciclaje');
+  expect(document.title).toBe('Reciclaje · Token Clash');
+  expect(main.querySelector(':scope > section.card.recycle-stage .shredder')).not.toBeNull();
+  forgetSession();
+  await settle();
+  expect(main.querySelector(':scope > .hero')).not.toBeNull();
+  expect(main.querySelector('.recycle-stage')).toBeNull();
+  await poppedBack();
+  expect(currentURL()).toBe('/perfil');
+  expect(main.querySelector(':scope > .hero')).not.toBeNull();
+  expect(app.rendered).toEqual([]);
+  expect(app.left).toEqual([]);
+});
+
+test('nav links between /, /perfil and /reciclaje scroll to the top, and browser back does not', async () => {
+  profileServer({ routes: { ...recyclingRoutes(), 'GET /api/me/achievements': () => ({ sprites: [] }), 'GET /api/tower': () => ({ run: null }), 'GET /api/challenges': () => ({ challenges: [] }) } });
+  signIn();
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  const app = await mountAt('/', fakeLegacy({ paints: true }));
+  await settle();
+  const nav = (name: string) => app.view.container.querySelector<HTMLAnchorElement>(`.nav a[data-nav="${name}"]`)!;
+  for (const [name, path] of [['profile', '/perfil'], ['recycling', '/reciclaje'], ['home', '/']]) {
+    scrollTo.mockClear();
+    fireEvent.click(nav(name));
+    await settle();
+    expect(currentURL()).toBe(path);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  }
+  scrollTo.mockClear();
+  await poppedBack();
+  expect(currentURL()).toBe('/reciclaje');
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(app.rendered).toEqual([]);
 });

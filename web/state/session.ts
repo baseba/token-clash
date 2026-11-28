@@ -7,6 +7,19 @@ export interface RosterMon extends MonView {
   uid: string;
 }
 
+export type EquipKind = 'ball' | 'window' | 'frame';
+
+export interface ShopSummary {
+  balance: number;
+  earned: number;
+  spent: number;
+  recycled?: number;
+  total?: number;
+  updatedAt?: number | null;
+  owned: string[];
+  equipped: Record<EquipKind, string | null>;
+}
+
 export interface Me {
   id: string;
   name: string;
@@ -21,6 +34,7 @@ export interface Me {
   team: string[];
   aiLevels: string[];
   roster: RosterMon[];
+  shop?: ShopSummary;
 }
 
 const KEY_FRAGMENT = '#key=';

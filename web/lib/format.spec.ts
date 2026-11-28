@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { ago, compact, conditionsOf, moveDesc, moveEffects, multText, RARITY, stageMult, STAT_NAME, statBreakdown } from './format.ts';
+import { ago, compact, conditionsOf, moveDesc, moveEffects, multText, RARITY, stageMult, STAT_NAME, statBreakdown, tokensM } from './format.ts';
 import type { MoveView } from './mon.ts';
 
 const TACKLE: MoveView = { key: 'tackle', name: 'Placaje', desc: 'Un golpe.', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35, priority: 0, kind: 'attack', contact: true };
@@ -10,6 +10,12 @@ test('compact writes token counts the way the legacy app does, and treats nothin
   expect(compact(1234)).toBe(new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 }).format(1234));
   expect(compact(null)).toBe('0');
   expect(compact(undefined)).toBe('0');
+});
+
+test('tokensM rounds tokens down to whole millions, as the shop and the recycler show them', () => {
+  expect(tokensM(29_999_999)).toBe('29 M');
+  expect(tokensM(0)).toBe('0 M');
+  expect(tokensM(2_500_000_000)).toBe(`${(2500).toLocaleString('es')} M`);
 });
 
 test('ago says how long ago in minutes, hours, then days', () => {
