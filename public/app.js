@@ -692,7 +692,11 @@ const currentURL = () => location.pathname + location.search + location.hash;
 let shownPath = currentURL();
 let unsaved = null;
 const UNSAVED_MSG = 'Tienes cambios sin guardar. ¿Descartarlos?';
-export const canLeave = () => !unsaved?.() || window.confirm(UNSAVED_MSG);
+export function canLeave() {
+  if (unsaved?.() && !window.confirm(UNSAVED_MSG)) return false;
+  unsaved = null;
+  return true;
+}
 const stale = (seq) => seq !== routeSeq;
 
 let navigateTo = null;
@@ -702,7 +706,6 @@ export function connectRouter(navigate) {
 
 function nav(path) {
   if (!canLeave()) return;
-  unsaved = null;
   scrollOnSwap = true;
   if (path === currentURL()) return route();
   navigateTo(path);
