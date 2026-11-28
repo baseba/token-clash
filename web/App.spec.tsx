@@ -3,6 +3,13 @@ import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { App } from './App.tsx';
 import type { LegacyApp, ShellServices } from './legacy/LegacyHost.tsx';
+import { forgetSession, rememberSession, setMe, type Me } from './state/session.ts';
+
+const signIn = () => {
+  rememberSession('abcdefghijklmnopqrstuvwxyz012345');
+  setMe(ASH);
+};
+const ASH: Me = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: true, rosterSize: 6, shinies: 1, totalTokens: 9_000_000, team: [], aiLevels: ['easy', 'mid'], roster: [] };
 
 const currentURL = () => window.location.pathname + window.location.search + window.location.hash;
 const settle = async () => {
@@ -18,9 +25,11 @@ const poppedBack = async () => {
   await settle();
 };
 
-function fakeLegacy({ unsaved = false } = {}) {
+function fakeLegacy({ unsaved = false, paints = false } = {}) {
   const rendered: string[] = [];
+  const left: string[] = [];
   const guarded: string[] = [];
+  let page: HTMLElement | null = null;
   let shell: ShellServices | null = null;
   let changes = unsaved;
   const canLeave = () => {
@@ -40,12 +49,23 @@ function fakeLegacy({ unsaved = false } = {}) {
       shell = services;
       document.addEventListener('click', followLinks);
     },
-    renderRoute: () => rendered.push(currentURL()),
+    renderRoute: () => {
+      rendered.push(currentURL());
+      if (!paints) return;
+      page = Object.assign(document.createElement('div'), { className: 'legacy-page', textContent: currentURL() });
+      shell!.app.replaceChildren(page);
+    },
+    leaveRoute: () => {
+      left.push(page?.textContent ?? '');
+      page?.remove();
+      page = null;
+    },
     canLeave,
   };
   return {
     legacy,
     rendered,
+    left,
     guarded,
     shell: () => shell!,
     navigate: (path: string, options?: { replace?: boolean }) => shell!.navigate(path, options),
@@ -63,12 +83,17 @@ async function mountAt(url: string, app = fakeLegacy()) {
   return { ...app, view };
 }
 
-beforeEach(() => window.history.replaceState(null, '', '/'));
+beforeEach(() => {
+  forgetSession();
+  window.history.replaceState(null, '', '/');
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+});
 afterEach(() => {
   mounted?.dispose();
   mounted = null;
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 test('an unmigrated route renders through the legacy app once, at the URL the browser shows', async () => {
@@ -93,19 +118,20 @@ test('/equipo redirects to /coleccion keeping the query, replacing the history e
 });
 
 test('/tienda redirects to /perfil keeping the query', async () => {
+  signIn();
   const app = await mountAt('/tienda?compra=marco');
   expect(currentURL()).toBe('/perfil?compra=marco');
   expect(app.rendered).toEqual(['/perfil?compra=marco']);
 });
 
 test('a legacy navigation goes through the router: one history entry and one legacy render, without asking the guard again', async () => {
-  const app = await mountAt('/');
+  const app = await mountAt('/stats');
   const before = window.history.length;
   app.navigate('/pokedex');
   await settle();
   expect(currentURL()).toBe('/pokedex');
   expect(window.history.length).toBe(before + 1);
-  expect(app.rendered).toEqual(['/', '/pokedex']);
+  expect(app.rendered).toEqual(['/stats', '/pokedex']);
   expect(app.guarded).toEqual([]);
 });
 
@@ -125,6 +151,7 @@ test('a hash change renders the legacy route again', async () => {
 });
 
 test('the browser back button renders the previous legacy route once', async () => {
+  signIn();
   const app = await mountAt('/stats');
   app.navigate('/perfil');
   await settle();
@@ -167,4 +194,81 @@ test('going back onto a redirect with unsaved changes asks only once, not again 
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(currentURL()).toBe('/coleccion?p=1');
   expect(app.rendered).toEqual(['/coleccion?p=2', '/coleccion?p=1']);
+});
+
+const mainOf = (view: { container: HTMLElement }) => view.container.querySelector<HTMLElement>('main#app')!;
+
+test('/ is the Solid home page: the landing renders inside main#app, marks the body signed out, and the legacy app never renders it', async () => {
+  const app = await mountAt('/', fakeLegacy({ paints: true }));
+  const main = mainOf(app.view);
+  expect(main.querySelector(':scope > .hero h1')?.textContent).toBe('Tus tokens criaron Pokémon. Ahora a pelear.');
+  expect(document.body.classList.contains('signed-out')).toBe(true);
+  expect(app.rendered).toEqual([]);
+  expect(app.left).toEqual([]);
+});
+
+test('leaving the landing for a legacy route removes the landing and its signed-out mark before the legacy app paints into main alone', async () => {
+  const app = await mountAt('/', fakeLegacy({ paints: true }));
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="pokedex"]')!);
+  await settle();
+  const main = mainOf(app.view);
+  expect(currentURL()).toBe('/pokedex');
+  expect(document.body.classList.contains('signed-out')).toBe(false);
+  expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
+  expect(app.rendered).toEqual(['/pokedex']);
+});
+
+test('coming back to / makes the legacy app leave first, so main holds only the Solid page, and Back and Forward swap them again', async () => {
+  const app = await mountAt('/stats', fakeLegacy({ paints: true }));
+  app.navigate('/');
+  await settle();
+  const main = mainOf(app.view);
+  expect(app.left).toEqual(['/stats']);
+  expect(main.querySelector('.legacy-page')).toBeNull();
+  expect(main.querySelector(':scope > .hero')).not.toBeNull();
+  await poppedBack();
+  expect(currentURL()).toBe('/stats');
+  expect(document.body.classList.contains('signed-out')).toBe(false);
+  expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
+  expect(app.rendered).toEqual(['/stats', '/stats']);
+  const forward = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+  window.history.forward();
+  await forward;
+  await settle();
+  expect(currentURL()).toBe('/');
+  expect(main.querySelector('.legacy-page')).toBeNull();
+  expect(main.querySelector(':scope > .hero')).not.toBeNull();
+  expect(app.left).toEqual(['/stats', '/stats']);
+});
+
+test('the home tab from a legacy page with unsaved changes asks the legacy app first and stays put when told to', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const app = await mountAt('/coleccion', fakeLegacy({ unsaved: true, paints: true }));
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="home"]')!);
+  await settle();
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(currentURL()).toBe('/coleccion');
+  expect(app.left).toEqual([]);
+  expect(mainOf(app.view).querySelector('.hero')).toBeNull();
+});
+
+test('a page that needs a session shows the landing without asking the legacy app, and signing in hands that same page to it', async () => {
+  const app = await mountAt('/perfil?compra=marco', fakeLegacy({ paints: true }));
+  expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
+  expect(app.rendered).toEqual([]);
+  signIn();
+  await settle();
+  expect(document.body.classList.contains('signed-out')).toBe(false);
+  expect(mainOf(app.view).querySelector('.hero')).toBeNull();
+  expect(app.rendered).toEqual(['/perfil?compra=marco']);
+});
+
+test('signing out on a page that needs a session makes the legacy app leave and shows the landing there', async () => {
+  signIn();
+  const app = await mountAt('/torre', fakeLegacy({ paints: true }));
+  expect(app.rendered).toEqual(['/torre']);
+  forgetSession();
+  await settle();
+  expect(app.left).toEqual(['/torre']);
+  expect([...mainOf(app.view).children].map((child) => child.className)).toEqual(['hero']);
 });

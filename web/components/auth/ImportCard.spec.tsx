@@ -6,7 +6,7 @@ import { forgetSession, me, setMe, token } from '../../state/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { ImportCard, SAVE_MAX_BYTES } from './ImportCard.tsx';
 
-const ASH = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: true, rosterSize: 6 };
+const ASH = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: true, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] };
 const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
 const SAVE = '{"pokemon":[]}';
 
@@ -139,7 +139,7 @@ test('a save the server refuses shows why and lets the player pick again', async
 
 test('signed in, the card updates the save under the current name, without a password, and compact drops the title', async () => {
   setMe(ASH);
-  const fetch = answering(200, { me: { ...ASH, rosterSize: 9 } });
+  const fetch = answering(200, { me: { ...ASH, rosterSize: 9, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] } });
   const { card, choose, onDone } = mountImport();
   expect(card.querySelector('h2')?.textContent).toBe('Actualizar tu save');
   expect(card.querySelector<HTMLInputElement>('#tname')?.value).toBe('Ash');

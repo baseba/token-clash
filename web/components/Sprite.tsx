@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal } from 'solid-js';
 import { creature, upstream } from '../served.ts';
 import { measureSprite, spriteSize, type SpriteSize } from '../lib/sprites.ts';
 import type { SpriteView } from '../lib/mon.ts';
+import { spritesReady } from '../state/sprites.ts';
 
 const fallBackToRaw = (img: HTMLImageElement) => {
   const fallback = upstream.rawFallback(img.src);
@@ -9,7 +10,7 @@ const fallBackToRaw = (img: HTMLImageElement) => {
 };
 
 export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean; fit?: boolean }) {
-  const src = createMemo(() => creature.spriteURL(props.mon, { back: props.back }));
+  const src = createMemo(() => (spritesReady() ? creature.spriteURL(props.mon, { back: props.back }) : ''));
   const [measured, setMeasured] = createSignal<{ src: string; size: SpriteSize }>();
   const [inSpot, setInSpot] = createSignal(false);
   let img!: HTMLImageElement;

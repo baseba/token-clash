@@ -3,7 +3,7 @@ import { createMemo, createRoot, flush } from 'solid-js';
 import { forgetSession, loadMe, me, rememberSession, setMe, takeKeyFromFragment, token } from './session.ts';
 
 const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
-const ASH = { id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: null, wins: 3, losses: 1, hasPassword: false, rosterSize: 6 };
+const ASH = { id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: null, wins: 3, losses: 1, hasPassword: false, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] };
 
 function answering(status: number, body: unknown) {
   const fetch = vi.fn(async (_path: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));

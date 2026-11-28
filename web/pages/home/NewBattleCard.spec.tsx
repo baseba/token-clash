@@ -1,0 +1,138 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { toastState } from '../../state/toast.ts';
+import { answering, mountAt, settle, trainer } from './home.setup.tsx';
+import { NewBattleCard } from './NewBattleCard.tsx';
+
+const CLIMB = { floor: 7, length: 25, difficulty: 'hard', party: [{}, {}, {}], cleared: 1 };
+
+beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches: false })));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+async function mountCard(url = '/', routes: Record<string, (body: unknown) => unknown> = {}) {
+  const sent = answering({ 'GET /api/tower': () => ({ run: null }), ...routes });
+  const mounted = await mountAt(url, () => <NewBattleCard me={trainer()} />);
+  await settle();
+  const group = (label: string) => mounted.main.querySelector<HTMLElement>(`[role="group"][aria-label="${label}"]`)!;
+  const field = (label: string) => group(label).closest('.nb-field')!;
+  const pick = async (label: string, option: string) => {
+    fireEvent.click([...group(label).querySelectorAll('button')].find((button) => button.textContent?.includes(option))!);
+    await settle();
+  };
+  const start = mounted.main.querySelector<HTMLButtonElement>('button.nb-start')!;
+  const shown = () => [...mounted.main.querySelectorAll('.nb-field:not(.is-hidden) > .nb-label')].map((label) => label.textContent);
+  const posted = () => sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body]);
+  return { ...mounted, sent, group, field, pick, start, shown, posted };
+}
+
+test('the card opens on a public duel against another player, with the room explained and the start button saying what happens', async () => {
+  const card = await mountCard();
+  expect(card.main.querySelector('.nb-head h2')?.textContent).toBe('Nueva batalla');
+  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 3 · turnos de 60 s');
+  expect([...card.group('Tipo de juego').querySelectorAll('button.pick-item')].map((button) => [button.querySelector('b')?.textContent, button.getAttribute('aria-pressed')])).toEqual([
+    ['Contra otro jugador', 'true'],
+    ['La IA', 'false'],
+    ['Torneo', 'false'],
+    ['La Torre', 'false'],
+  ]);
+  expect(card.shown()).toEqual(['Juego', 'Modo', 'Sala']);
+  expect(card.field('Tipo de sala').querySelector('.nb-note')?.textContent).toBe('Si ya hay una sala abierta con este modo, entras a esa. Si no, abrimos la tuya y aparece en Salas abiertas.');
+  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-swords', ' Buscar rival']);
+});
+
+test('a public duel joins or opens a room and goes to it', async () => {
+  const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'duel1234', host: { name: 'Misty' } }, joined: true }) });
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/challenges', { mode: 'team', visibility: 'public' }]]);
+  expect(toastState().message).toBe('Te uniste a la sala de Misty');
+  expect(card.elsewhere()).toBe('/b/duel1234');
+});
+
+test('a private random duel says so on the button and sends both choices', async () => {
+  const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'priv1234', host: { name: 'Ash' } }, joined: false }) });
+  await card.pick('Modo de juego', 'Batalla aleatoria');
+  await card.pick('Tipo de sala', 'Privada');
+  expect(card.field('Tipo de sala').querySelector('.nb-note')?.textContent).toBe('No aparece en Salas abiertas: solo entra quien tenga el link que te damos.');
+  expect(card.start.textContent).toBe(' Crear sala privada');
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/challenges', { mode: 'random', visibility: 'private' }]]);
+  expect(card.elsewhere()).toBe('/b/priv1234');
+});
+
+test('against the AI only the levels the server offers show, each with its note, and the battle starts at the chosen level', async () => {
+  const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'aibt1234', host: { name: 'Ash' } }, joined: false }) });
+  await card.pick('Tipo de juego', 'La IA');
+  expect(card.shown()).toEqual(['Juego', 'Modo', 'Dificultad']);
+  expect([...card.group('Dificultad de la IA').querySelectorAll('button.seg-item')].map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
+    ['Fácil', 'false'],
+    ['Media', 'true'],
+    ['Difícil', 'false'],
+    ['Muy difícil', 'false'],
+  ]);
+  await card.pick('Dificultad de la IA', 'Difícil');
+  expect(card.field('Dificultad de la IA').querySelector('.nb-note')?.textContent).toMatch(/^Sus 6 salen del 60 % más fuerte, entrenados/);
+  await card.pick('Modo de juego', 'Batalla aleatoria');
+  expect(card.field('Dificultad de la IA').querySelector('.nb-note')?.textContent).toMatch(/^Sus 6 salen de los dados, solo entre Pokémon evolucionados. Prefiere el mayor daño/);
+  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-robot', ' Pelear contra la IA · Difícil']);
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/challenges', { mode: 'random', ai: 'hard' }]]);
+  expect(card.elsewhere()).toBe('/b/aibt1234');
+});
+
+test('a tournament picks its size and room, and goes to its bracket', async () => {
+  const card = await mountCard('/', { 'POST /api/tournaments': () => ({ tournament: { id: 'tour1234' }, joined: true }) });
+  await card.pick('Tipo de juego', 'Torneo');
+  expect(card.shown()).toEqual(['Juego', 'Modo', 'Jugadores', 'Sala']);
+  expect(card.start.textContent).toBe(' Buscar torneo de 8');
+  await card.pick('Jugadores del torneo', '16');
+  await card.pick('Tipo de sala', 'Privada');
+  expect(card.start.textContent).toBe(' Crear torneo privado de 16');
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/tournaments', { mode: 'team', size: 16, visibility: 'private' }]]);
+  expect(toastState().message).toBe('Te uniste a un torneo abierto');
+  expect(card.elsewhere()).toBe('/t/tour1234');
+});
+
+test('?rival=torre opens on the tower, which starts a climb at the chosen level and length', async () => {
+  const card = await mountCard('/?rival=torre', { 'POST /api/tower': () => ({ run: CLIMB }) });
+  expect(card.shown()).toEqual(['Juego', 'Dificultad', 'Pisos']);
+  expect([...card.group('Pisos de la torre').querySelectorAll('button')].map((button) => button.textContent)).toEqual(['10 pisos', '25 pisos', '50 pisos', 'Infinita']);
+  expect(card.field('Dificultad de la IA').querySelector('.nb-note')?.textContent).toBe('Rivales a tu nivel. La IA evita lo inútil y busca el KO, como un entrenador normal.');
+  await card.pick('Pisos de la torre', 'Infinita');
+  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-flag', ' Subir a la torre · Media · Infinita']);
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/tower', { difficulty: 'mid', length: null }]]);
+  expect(card.elsewhere()).toBe('/torre');
+});
+
+test('a climb in progress replaces the tower setup, and the button continues it without starting another', async () => {
+  const card = await mountCard('/?rival=torre', { 'GET /api/tower': () => ({ run: CLIMB }) });
+  expect(card.shown()).toEqual(['Juego', 'En curso']);
+  expect(card.main.querySelector('.nb-climb')?.textContent).toBe('Subida en curso · piso 7 de 25 Difícil · 3 Pokémon · 1 piso superado');
+  expect(card.start.textContent).toBe(' Continuar subida · piso 7');
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([]);
+  expect(card.elsewhere()).toBe('/torre');
+});
+
+test('a refused battle shows why and lets the trainer try again', async () => {
+  const card = await mountCard('/', {
+    'POST /api/challenges': () => {
+      throw new Error('Tu equipo necesita 6 Pokémon');
+    },
+  });
+  fireEvent.click(card.start);
+  await settle();
+  expect(toastState().message).toBe('Tu equipo necesita 6 Pokémon');
+  expect(card.start.disabled).toBe(false);
+  expect(card.elsewhere()).toBeNull();
+});
