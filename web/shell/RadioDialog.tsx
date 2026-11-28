@@ -35,6 +35,7 @@ export function RadioDialog() {
       stations.update(frame?.station ?? null);
       mine.update(frame?.station ?? null);
       refresh();
+      if (dialog.open && tab() === 'stations') stations.paint();
     },
   });
   const stations = radioStation.stationsPanel({ h, api, toast, feed });
@@ -64,7 +65,10 @@ export function RadioDialog() {
   };
   const show = (next: RadioTab) => {
     setTab(next);
-    if (next === 'stations') stations.load();
+    if (next === 'stations') {
+      stations.paint();
+      stations.load();
+    }
     if (next === 'mine') mine.load();
   };
   const openDialog = () => {

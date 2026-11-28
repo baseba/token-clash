@@ -23,6 +23,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+#solid-root { display: contents; }
 html { overflow-x: clip; }
 body {
   background: radial-gradient(1200px 600px at 80% -10%, #3a2a7a 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #1f3d6b 0%, transparent 60%), var(--bg);
@@ -2129,9 +2130,9 @@ body.signed-out .hero { margin-top: 0; }
   .battle-screen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "arena arena" "controls controls" "me me" "foe foe" "log log"; gap: .6rem; }
   .battle-screen > .battle-stage, .battle-screen > .battle-layout, .battle-screen .fixed-slot { display: contents; }
   body:has(.battle-screen) { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
-  body:has(.battle-screen) > .credits { display: none; }
-  body:has(.battle-screen) > .room-bar { flex: none; position: relative; margin-bottom: 0; }
-  body:has(.battle-screen) > main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 6px 12px env(safe-area-inset-bottom); }
+  body:has(.battle-screen) .credits { display: none; }
+  body:has(.battle-screen) .room-bar { flex: none; position: relative; margin-bottom: 0; }
+  body:has(.battle-screen) main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 6px 12px env(safe-area-inset-bottom); }
   .battle-screen { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto auto auto minmax(0, 1fr); align-content: start; overflow-y: auto; overscroll-behavior: contain; }
   .battle-screen .arena { grid-area: arena; width: calc(100% + 24px); max-width: none; margin-inline: -12px; border-radius: 0; border-inline: 0; }
   .battle-screen .battle-controls { grid-area: controls; display: flex; flex-direction: column; justify-content: center; gap: .45rem; min-height: 11.5rem; padding: .6rem; overflow-anchor: none; }
@@ -2209,7 +2210,7 @@ body.signed-out .hero { margin-top: 0; }
   .chat-dock.collapsed .chat-dock-toggle > :not(.chat-dock-label):not(:first-child) { position: absolute; top: -4px; right: -4px; }
   .chat-peek { font-size: .85rem; }
 
-  body:has(.prep) > .credits { display: none; }
+  body:has(.prep) .credits { display: none; }
   .prep { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
   .prep-card { display: flex; flex-direction: column; align-items: center; }
   .prep-card > b { width: 100%; text-align: center; }

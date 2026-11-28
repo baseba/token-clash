@@ -27,30 +27,31 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.removeItem('tc_station');
   vi.unstubAllGlobals();
 });
 
 async function mountSoundBar() {
   const view = render(() => <SoundBar />);
   await settle();
-  const q = <E extends Element>(selector: string) => view.container.querySelector<E>(selector)!;
-  return { view, q };
+  const find = <E extends Element>(selector: string) => view.container.querySelector<E>(selector)!;
+  return { view, find };
 }
 
 test('the mixer opens from its button and closes with a click outside or Escape', async () => {
-  const { q } = await mountSoundBar();
-  const toggle = q<HTMLButtonElement>('button[aria-label="Mezclador de sonido"]');
-  expect(q<HTMLElement>('.mixer').hidden).toBe(true);
+  const { find } = await mountSoundBar();
+  const toggle = find<HTMLButtonElement>('button[aria-label="Mezclador de sonido"]');
+  expect(find<HTMLElement>('.mixer').hidden).toBe(true);
   fireEvent.click(toggle);
   await settle();
   expect(toggle.getAttribute('aria-expanded')).toBe('true');
-  expect(q<HTMLElement>('.mixer').hidden).toBe(false);
-  fireEvent.click(q('.mixer .mix-title'));
+  expect(find<HTMLElement>('.mixer').hidden).toBe(false);
+  fireEvent.click(find('.mixer .mix-title'));
   await settle();
-  expect(q<HTMLElement>('.mixer').hidden).toBe(false);
+  expect(find<HTMLElement>('.mixer').hidden).toBe(false);
   fireEvent.click(document.body);
   await settle();
-  expect(q<HTMLElement>('.mixer').hidden).toBe(true);
+  expect(find<HTMLElement>('.mixer').hidden).toBe(true);
   fireEvent.click(toggle);
   fireEvent.keyDown(document, { key: 'Escape' });
   await settle();
@@ -58,14 +59,14 @@ test('the mixer opens from its button and closes with a click outside or Escape'
 });
 
 test('a volume slider sets the player and its percentage, and raising it unmutes', async () => {
-  const { q } = await mountSoundBar();
-  const slider = q<HTMLInputElement>('input[aria-label="Volumen de música de fondo"]');
+  const { find } = await mountSoundBar();
+  const slider = find<HTMLInputElement>('input[aria-label="Volumen de música de fondo"]');
   expect(slider.value).toBe('50');
-  fireEvent.click(q('.mix-mute input[type="checkbox"]'));
+  fireEvent.click(find('.mix-mute input[type="checkbox"]'));
   await settle();
   expect(music.muted).toBe(true);
   expect(slider.disabled).toBe(true);
-  expect(q('.sound-btn[data-sfx="none"] svg').getAttribute('class')).toBe('glyph g-mute');
+  expect(find('.sound-btn[data-sfx="none"] svg').getAttribute('class')).toBe('glyph g-mute');
   slider.disabled = false;
   slider.value = '80';
   fireEvent.input(slider);
@@ -73,59 +74,59 @@ test('a volume slider sets the player and its percentage, and raising it unmutes
   expect(music.volume('music')).toBe(0.8);
   expect(slider.parentElement?.querySelector('.mix-value')?.textContent).toBe('80%');
   expect(music.muted).toBe(false);
-  expect(q<HTMLInputElement>('.mix-mute input[type="checkbox"]').checked).toBe(false);
-  expect(q('.sound-btn[data-sfx="none"] svg').getAttribute('class')).toBe('glyph g-sound');
+  expect(find<HTMLInputElement>('.mix-mute input[type="checkbox"]').checked).toBe(false);
+  expect(find('.sound-btn[data-sfx="none"] svg').getAttribute('class')).toBe('glyph g-sound');
 });
 
 test('silencing both channels shows the muted icon without muting', async () => {
-  const { q } = await mountSoundBar();
+  const { find } = await mountSoundBar();
   for (const label of ['música de fondo', 'combate']) {
-    const slider = q<HTMLInputElement>(`input[aria-label="Volumen de ${label}"]`);
+    const slider = find<HTMLInputElement>(`input[aria-label="Volumen de ${label}"]`);
     slider.value = '0';
     fireEvent.input(slider);
   }
   await settle();
   expect(music.muted).toBe(false);
-  expect(q('.sound-btn[data-sfx="none"] svg').getAttribute('class')).toBe('glyph g-mute');
+  expect(find('.sound-btn[data-sfx="none"] svg').getAttribute('class')).toBe('glyph g-mute');
 });
 
 test('the radio opens on its tracks, filters them, and plays the one picked', async () => {
-  const { q, view } = await mountSoundBar();
-  const radioButton = q<HTMLButtonElement>('button.radio-btn');
+  const { find, view } = await mountSoundBar();
+  const radioButton = find<HTMLButtonElement>('button.radio-btn');
   expect(radioButton.dataset.tip).toBe('Radio');
   fireEvent.click(radioButton);
   await settle();
-  const dialog = q<HTMLDialogElement>('dialog.radio-dlg');
+  const dialog = find<HTMLDialogElement>('dialog.radio-dlg');
   expect(dialog.open).toBe(true);
-  expect(q('.seg-item[data-tab="tracks"]').getAttribute('aria-pressed')).toBe('true');
-  const count = () => Number(q('.radio-filters .muted.small').textContent?.split(' ')[0]);
+  expect(find('.seg-item[data-tab="tracks"]').getAttribute('aria-pressed')).toBe('true');
+  const count = () => Number(find('.radio-filters .muted.small').textContent?.split(' ')[0]);
   const all = count();
   expect(view.container.querySelectorAll('.radio-list .radio-item').length).toBe(all);
-  const search = q<HTMLInputElement>('input[aria-label="Buscar canción"]');
+  const search = find<HTMLInputElement>('input[aria-label="Buscar canción"]');
   search.value = 'zzzz no existe';
   fireEvent.input(search);
   await settle();
   expect(count()).toBe(0);
-  expect(q('.radio-list p.muted').textContent).toBe('Ninguna canción coincide con el filtro.');
+  expect(find('.radio-list p.muted').textContent).toBe('Ninguna canción coincide con el filtro.');
   search.value = '';
   fireEvent.input(search);
-  const kind = q<HTMLSelectElement>('select[aria-label="Tipo de canción"]');
+  const kind = find<HTMLSelectElement>('select[aria-label="Tipo de canción"]');
   kind.value = 'battle';
   fireEvent.change(kind);
   await settle();
   expect(count()).toBeGreaterThan(0);
   expect(count()).toBeLessThan(all);
-  const first = q<HTMLButtonElement>('.radio-list .radio-item');
+  const first = find<HTMLButtonElement>('.radio-list .radio-item');
   const title = first.querySelector('.radio-title')?.textContent;
   fireEvent.click(first);
   await settle();
   expect(music.radio).not.toBeNull();
-  expect(q('.radio-list .radio-item').classList.contains('is-on')).toBe(true);
-  expect(q('.radio-list .radio-item').getAttribute('aria-selected')).toBe('true');
+  expect(find('.radio-list .radio-item').classList.contains('is-on')).toBe(true);
+  expect(find('.radio-list .radio-item').getAttribute('aria-selected')).toBe('true');
   expect(radioButton.classList.contains('on')).toBe(true);
   expect(radioButton.dataset.tip).toBe(`Radio: ${title}`);
-  expect(q('.radio-now b').textContent).toBe(title);
-  fireEvent.click(q('.radio-now .btn.danger'));
+  expect(find('.radio-now b').textContent).toBe(title);
+  fireEvent.click(find('.radio-now .btn.danger'));
   await settle();
   expect(music.radio).toBeNull();
   expect(radioButton.dataset.tip).toBe('Radio');
@@ -134,22 +135,60 @@ test('the radio opens on its tracks, filters them, and plays the one picked', as
 test('the radio tabs switch panes and the stations tab loads the stations on air', async () => {
   const fetch = vi.fn(async () => new Response(JSON.stringify({ stations: [{ ownerId: 'u2', ownerName: 'Misty', name: 'Radio Celeste', listeners: 2, nowPlaying: null, queue: [] }] }), { status: 200 }));
   vi.stubGlobal('fetch', fetch);
-  const { q } = await mountSoundBar();
-  fireEvent.click(q('button.radio-btn'));
+  const { find } = await mountSoundBar();
+  fireEvent.click(find('button.radio-btn'));
   await settle();
-  fireEvent.click(q('.seg-item[data-tab="stations"]'));
+  fireEvent.click(find('.seg-item[data-tab="stations"]'));
   await settle();
   await settle();
   expect(fetch).toHaveBeenCalledWith('/api/radio/stations', expect.anything());
-  expect(q('.seg-item[data-tab="stations"]').getAttribute('aria-pressed')).toBe('true');
-  expect(q<HTMLElement>('.radio-body > .radio-tab').hidden).toBe(true);
-  expect(q<HTMLElement>('.radio-body > .station-panel').hidden).toBe(false);
-  expect(q('.station-row .radio-title').textContent).toBe('Radio Celeste');
-  fireEvent.click(q('.seg-item[data-tab="mine"]'));
+  expect(find('.seg-item[data-tab="stations"]').getAttribute('aria-pressed')).toBe('true');
+  expect(find<HTMLElement>('.radio-body > .radio-tab').hidden).toBe(true);
+  expect(find<HTMLElement>('.radio-body > .station-panel').hidden).toBe(false);
+  expect(find('.station-row .radio-title').textContent).toBe('Radio Celeste');
+  fireEvent.click(find('.seg-item[data-tab="mine"]'));
   await settle();
-  expect(q<HTMLElement>('.radio-body > .station-panel').hidden).toBe(true);
-  expect(q('.radio-body > .radio-tab:last-child .station-panel .muted').textContent).toBe('Importa tu equipo para abrir tu propia estación.');
-  fireEvent.click(q('button[aria-label="Cerrar"]'));
+  expect(find<HTMLElement>('.radio-body > .station-panel').hidden).toBe(true);
+  expect(find('.radio-body > .radio-tab:last-child .station-panel .muted').textContent).toBe('Importa tu equipo para abrir tu propia estación.');
+  fireEvent.click(find('button[aria-label="Cerrar"]'));
   await settle();
-  expect(q<HTMLDialogElement>('dialog.radio-dlg').open).toBe(false);
+  expect(find<HTMLDialogElement>('dialog.radio-dlg').open).toBe(false);
+});
+
+test('the stations tab shows a loading message and repaints live websocket frames', async () => {
+  let resolveFetch!: (response: Response) => void;
+  const fetch = vi.fn(() => new Promise<Response>((resolve) => { resolveFetch = resolve; }));
+  vi.stubGlobal('fetch', fetch);
+  const sockets: { readyState: number; onopen: (() => void) | null; onmessage: ((event: { data: string }) => void) | null; onclose: (() => void) | null; send: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }[] = [];
+  class FakeSocket {
+    readyState = 1;
+    onopen: (() => void) | null = null;
+    onmessage: ((event: { data: string }) => void) | null = null;
+    onclose: (() => void) | null = null;
+    send = vi.fn();
+    close = vi.fn();
+    constructor() {
+      sockets.push(this);
+    }
+  }
+  vi.stubGlobal('WebSocket', FakeSocket);
+  const { find } = await mountSoundBar();
+  fireEvent.click(find('button.radio-btn'));
+  await settle();
+  fireEvent.click(find('.seg-item[data-tab="stations"]'));
+  await settle();
+  expect(find('.radio-body > .station-panel .muted').textContent).toBe('Buscando estaciones…');
+  resolveFetch(new Response(JSON.stringify({ stations: [{ ownerId: 'u2', ownerName: 'Misty', name: 'Radio Celeste', listeners: 2, nowPlaying: null, queue: [] }] }), { status: 200 }));
+  await settle();
+  await settle();
+  expect(find('.station-row .radio-title').textContent).toBe('Radio Celeste');
+  fireEvent.click(find('.station-row button'));
+  await settle();
+  expect(sockets.length).toBe(1);
+  sockets[0].onmessage?.({ data: JSON.stringify({ t: 'radio', stationId: 'u2', station: { ownerId: 'u2', ownerName: 'Misty', name: 'Radio Celeste Live', listeners: 5, nowPlaying: null, queue: [] } }) });
+  await settle();
+  expect(find('.station-row .radio-title').textContent?.trim()).toBe('Radio Celeste Live');
+  expect(find('.station-row').textContent).toContain('5 oyentes');
+  fireEvent.click(find('.station-row button'));
+  await settle();
 });
