@@ -20,7 +20,7 @@ addEventListener('appinstalled', () => setNudgeClosed(true));
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-export const installNudgeWanted = (): boolean => isPhone() && !isInstalled() && !nudgeClosed();
+const installNudgeWanted = (): boolean => isPhone() && !isInstalled() && !nudgeClosed();
 
 export function InstallNudge() {
   const [accepted, setAccepted] = createSignal(false);

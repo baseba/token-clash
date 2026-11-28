@@ -26,8 +26,9 @@ export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean
     const loaded = measured();
     return loaded && loaded.src === src() ? loaded.size : spriteSize(src());
   };
+  const boxClass = () => (spritesReady(), creature.creatureClass(props.mon));
   return (
-    <div class={creature.creatureClass(props.mon)}>
+    <div class={boxClass()}>
       <img
         ref={img}
         class={size()?.native ? 'native' : undefined}

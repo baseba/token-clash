@@ -272,3 +272,28 @@ test('signing out on a page that needs a session makes the legacy app leave and 
   expect(app.left).toEqual(['/torre']);
   expect([...mainOf(app.view).children].map((child) => child.className)).toEqual(['hero']);
 });
+
+test('swapping from one landing to another across logout, back and forward keeps body.signed-out and resets the title', async () => {
+  signIn();
+  const app = await mountAt('/perfil', fakeLegacy({ paints: true }));
+  document.title = 'Perfil · Token Clash';
+  forgetSession();
+  app.navigate('/');
+  await settle();
+  expect(document.body.classList.contains('signed-out')).toBe(true);
+  expect(document.title).toBe('Token Clash');
+  expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
+
+  history.back();
+  await settle();
+  expect(currentURL()).toBe('/perfil');
+  expect(document.body.classList.contains('signed-out')).toBe(true);
+  expect(document.title).toBe('Token Clash');
+  expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
+
+  history.forward();
+  await settle();
+  expect(currentURL()).toBe('/');
+  expect(document.body.classList.contains('signed-out')).toBe(true);
+  expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
+});

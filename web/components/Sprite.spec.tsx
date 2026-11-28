@@ -23,10 +23,12 @@ afterEach(cleanup);
 
 const imageOf = (view: { container: HTMLElement }) => view.container.querySelector<HTMLImageElement>('.creature > img')!;
 
-test('a sprite drawn before the manifests arrive has no image, and gets its pinned image as soon as they load, once for every caller', async () => {
+test('a sprite drawn before the manifests arrive has no image, and gets its pinned image and animated class as soon as they load, once for every caller', async () => {
   const view = render(() => <Sprite mon={PIKACHU} />);
+  const animatedView = render(() => <Sprite mon={{ sprite: '6', shiny: false }} />);
   expect(spritesReady()).toBe(false);
   expect(imageOf(view).getAttribute('src')).toBe('');
+  expect(animatedView.container.firstElementChild!.className).toBe('creature');
   const loads = [loadSprites(), loadSprites()];
   manifestsArrived();
   await Promise.all(loads);
@@ -34,6 +36,7 @@ test('a sprite drawn before the manifests arrive has no image, and gets its pinn
   expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url).split('?')[0])).toEqual(['/upstream/sprites.json', '/animated/index.json']);
   expect(spritesReady()).toBe(true);
   expect(imageOf(view).getAttribute('src')).toMatch(/\/sprites\/pokemon\/25\.png$/);
+  expect(animatedView.container.firstElementChild!.className).toBe('creature animated');
 });
 
 test('a sprite is the creature box of the legacy markup, with the pinned upstream image loaded lazily', () => {

@@ -51,9 +51,16 @@ function FreshStartToggle() {
   );
 }
 
+let mountedLandings = 0;
+
 export function Landing() {
+  mountedLandings += 1;
   document.body.classList.add('signed-out');
-  onCleanup(() => document.body.classList.remove('signed-out'));
+  document.title = 'Token Clash';
+  onCleanup(() => {
+    mountedLandings = Math.max(0, mountedLandings - 1);
+    if (mountedLandings === 0) document.body.classList.remove('signed-out');
+  });
   return (
     <>
       <InstallNudge />

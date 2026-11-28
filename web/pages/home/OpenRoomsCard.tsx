@@ -81,6 +81,8 @@ function createRoomsFeed() {
     closed = true;
     clearTimeout(reconnect);
     if (!socket) return;
+    socket.onopen = null;
+    socket.onmessage = null;
     socket.onclose = null;
     socket.close();
     socket = null;

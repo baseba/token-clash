@@ -1,4 +1,4 @@
-import { createSignal, For, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
@@ -114,10 +114,18 @@ function Field(props: { label: string; hidden?: boolean; children: JSX.Element }
   );
 }
 
+const rivalFromSearch = (search: string): Rival => (new URLSearchParams(search).get('rival') === 'torre' ? 'tower' : 'friend');
+
 export function NewBattleCard(props: { me: Me }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [rival, setRival] = createSignal<Rival>(new URLSearchParams(untrack(() => location.search)).get('rival') === 'torre' ? 'tower' : 'friend');
+  const [rival, setRival] = createSignal<Rival>(rivalFromSearch(untrack(() => location.search)));
+  createEffect(
+    () => location.search,
+    (search) => {
+      setRival(rivalFromSearch(search));
+    },
+  );
   const [mode, setMode] = createSignal<BattleMode>('team');
   const [visibility, setVisibility] = createSignal<Visibility>('public');
   const [size, setSize] = createSignal(8);
