@@ -678,9 +678,15 @@ export function connectShell(shell) {
 
 function nav(path) {
   if (!canLeave()) return;
-  scrollOnSwap = true;
-  if (path === currentURL()) return route();
-  navigateTo(path);
+  if (path === currentURL()) {
+    if (!mounted) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    scrollOnSwap = true;
+    return route();
+  }
+  navigateTo(path, { scroll: true });
 }
 
 function redirectTo(path) {
@@ -6546,8 +6552,9 @@ fallBackToRaw(document);
 const paintRoute = () => {
   if (loadedPath === null || currentURL() !== shownPath) route();
 };
-export function renderRoute() {
+export function renderRoute(options = {}) {
   mounted = true;
+  if (options?.scroll) scrollOnSwap = true;
   appSwap.attach();
   firstPaint.then(paintRoute, paintRoute);
 }
@@ -6559,6 +6566,5 @@ export function leaveRoute() {
   unsaved = null;
   loadedPath = null;
   appSwap.detach();
-  if (scrollOnSwap) window.scrollTo(0, 0);
   scrollOnSwap = false;
 }

@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { Glyph } from '../../components/Glyph.tsx';
-import { creature } from '../../served.ts';
+import { creature, upstream } from '../../served.ts';
 import { spritesReady } from '../../state/sprites.ts';
 import { storage } from '../../state/storage.ts';
 import type { PokedexEntry } from './pokedex.ts';
@@ -34,8 +34,13 @@ export function createShinyView(): ShinyView {
   };
 }
 
+const fallBackToRaw = (img: HTMLImageElement) => {
+  const fallback = upstream.rawFallback(img.src);
+  if (fallback) img.src = fallback;
+};
+
 export function DexPic(props: { id: number; shiny: boolean; class: string }) {
-  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: String(props.id), shiny: props.shiny }) : ''} alt="" loading="lazy" draggable="false" />;
+  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: String(props.id), shiny: props.shiny }) : ''} alt="" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
 }
 
 const stop = (event: Event) => event.stopPropagation();

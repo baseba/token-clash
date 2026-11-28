@@ -29,6 +29,7 @@ const poppedForward = () => popped(() => window.history.forward());
 
 function fakeLegacy({ unsaved = false, paints = false } = {}) {
   const rendered: string[] = [];
+  const renderScrolls: boolean[] = [];
   const left: string[] = [];
   const guarded: string[] = [];
   let page: HTMLElement | null = null;
@@ -51,8 +52,9 @@ function fakeLegacy({ unsaved = false, paints = false } = {}) {
       shell = services;
       document.addEventListener('click', followLinks);
     },
-    renderRoute: () => {
+    renderRoute: (options) => {
       rendered.push(currentURL());
+      renderScrolls.push(Boolean(options?.scroll));
       if (!paints) return;
       page = Object.assign(document.createElement('div'), { className: 'legacy-page', textContent: currentURL() });
       shell!.app.replaceChildren(page);
@@ -67,6 +69,7 @@ function fakeLegacy({ unsaved = false, paints = false } = {}) {
   return {
     legacy,
     rendered,
+    renderScrolls,
     left,
     guarded,
     shell: () => shell!,
@@ -351,4 +354,39 @@ test('going from /pokedex to a legacy route and back hands main#app over cleanly
   expect(currentURL()).toBe('/stats');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
   expect(app.rendered).toEqual(['/stats', '/stats']);
+});
+
+test('clicking a nav link scrolls to the top across Solid and legacy routes without leaking the flag to browser back', async () => {
+  pokedexServer();
+  signIn();
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  const app = await mountAt('/pokedex', fakeLegacy({ paints: true }));
+  await settle();
+  scrollTo.mockClear();
+
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="home"]')!);
+  await settle();
+  expect(currentURL()).toBe('/');
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+  scrollTo.mockClear();
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="stats"]')!);
+  await settle();
+  expect(currentURL()).toBe('/stats');
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(app.renderScrolls).toEqual([true]);
+
+  scrollTo.mockClear();
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="pokedex"]')!);
+  await settle();
+  expect(currentURL()).toBe('/pokedex');
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+  scrollTo.mockClear();
+  await poppedBack();
+  expect(currentURL()).toBe('/stats');
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(app.renderScrolls).toEqual([true, false]);
 });
