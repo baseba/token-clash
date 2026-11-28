@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { assetName, compactAnim, compactFrame, missingAssets, resourcesOf } from '../../scripts/sync-battle-anims.js';
-import { animLength, causeAnim, sheetColumns, hpTweenMs, chargeAnim, conditionAnim, moveLands, pickVariant, placeEntry, statusAnim, TARGET_GRAPHIC, TARGET_TARGET, TARGET_USER, terrainAnim, toneMatrix, weatherAnim } from '../../public/battle-anims.js';
-import { animSoundFor, moveSfxCues, sampleFor, SOUNDS } from '../../public/music.js';
+import { animLength, causeAnim, sheetColumns, hpTweenMs, chargeAnim, conditionAnim, moveLands, pickVariant, placeEntry, statusAnim, TARGET_GRAPHIC, TARGET_TARGET, TARGET_USER, terrainAnim, toneMatrix, weatherAnim } from '../../shared/battle-anims.js';
+import { animSoundFor, moveSfxCues, sampleFor, SOUNDS } from '../../shared/music.js';
 
 const sound = (frameIndex, resourceName, volume = 100, pitch = 100) => ({ frameIndex, resourceName, volume, pitch, eventType: 'AnimTimedSoundEvent' });
 const frame = (target, x, y, focus, extra = {}) => ({ target, x, y, zoomX: 100, zoomY: 100, visible: true, opacity: 255, focus, graphicFrame: 0, ...extra });
@@ -151,7 +151,7 @@ test('a wave move ends when its wave is gone, so the damage lands right after it
 });
 
 test('a type-shifting move tints its white sheet with the type color, keeping a bright core', async () => {
-  const { tintPixels } = await import('../../public/battle-anims.js');
+  const { tintPixels } = await import('../../shared/battle-anims.js');
   const pixels = new Uint8ClampedArray([255, 255, 255, 255, 128, 128, 128, 255, 0, 0, 0, 0]);
   tintPixels(pixels, '#e8603c');
   const [r, g, b] = pixels;

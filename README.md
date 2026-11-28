@@ -98,6 +98,9 @@ variables de módulo, y los generadores.
 Una carpeta de `src/` por dominio (`trainers`, `arena`, `combat`, `catalog`, `tower`, `radio`, `chat`, `stats`),
 más `realtime` (WebSocket), `web` (archivos estáticos y vistas previas de links), `shared`, `platform` (la plomería
 de Nest) y `app` (la raíz de composición). `src/architecture.spec.ts` dice en una tabla qué carpeta usa a cuál.
+Fuera de `src/`, `shared/` guarda los módulos de JS sin dependencias que usan a la vez el servidor, `scripts/` y el
+navegador (tipos, fórmulas, tienda, entrenadores, radio, música). El servidor los sirve en `/shared/` y `public/` los
+importa como `../shared/<archivo>.js?v=dev`.
 
 ### ¿Por qué no se ve como la guía de Nest?
 

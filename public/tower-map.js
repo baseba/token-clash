@@ -1,5 +1,5 @@
 import { overworldSprite, walkPose } from './overworld.js?v=dev';
-import { ATLAS_COLS, ATLAS_KEYS, COLS, CROSS_COL, floorWays, forkExits, LAB_SPOTS, mapLayout, PATH_ROW, ROWS, sceneLook, TILE, tintPixels, ZONES, zoneWays } from './tower-tiles.js?v=dev';
+import { ATLAS_COLS, ATLAS_KEYS, COLS, CROSS_COL, floorWays, forkExits, LAB_SPOTS, mapLayout, PATH_ROW, ROWS, sceneLook, TILE, tintPixels, ZONES, zoneWays } from '../shared/tower-tiles.js?v=dev';
 
 export { COLS, ROWS, forkExits, ZONES };
 

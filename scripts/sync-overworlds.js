@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { DOWNLOADED_SPRITES, TRAINER_VARIANTS } from '../public/trainer-sprites.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { DOWNLOADED_SPRITES, TRAINER_VARIANTS } from '../shared/trainer-sprites.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { decodePng, encodePng, recolorByMap, recolorTrainer } from './sync-trainers.js';
 import { fetchUpstream, mapLimit } from './upstream-files.js';
 

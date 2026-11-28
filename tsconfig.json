@@ -30,13 +30,7 @@
   },
   "include": [
     "src/**/*.ts",
-    "public/types.js",
-    "public/trainer-sprites.js",
-    "public/shop.js",
-    "public/tower-cast.js",
-    "public/radio.js",
-    "public/trainer-variants.js",
-    "public/upstream.js"
+    "shared/*.js"
   ],
   "exclude": [
     "node_modules",

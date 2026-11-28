@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MUSIC_TRACKS, SOUNDS, trackFor, UI_SOUND_KINDS, uiSampleFor } from '../../public/music.js';
+import { MUSIC_TRACKS, SOUNDS, trackFor, UI_SOUND_KINDS, uiSampleFor } from '../../shared/music.js';
 
 const scenes = [...new Set([...readFileSync(new URL('../../public/backgrounds.js', import.meta.url), 'utf8').matchAll(/file: '([a-z0-9-]+)'/g)].map((m) => m[1]))];
 
 test('a cry loads from jsDelivr, then raw GitHub, at the path its manifest resolved', async () => {
-  const { cryURLs } = await import('../../public/music.js');
-  const { UPSTREAM, upstreamURLs } = await import('../../public/upstream.js');
+  const { cryURLs } = await import('../../shared/music.js');
+  const { UPSTREAM, upstreamURLs } = await import('../../shared/upstream.js');
   const manifest = { 25: 'cries/pokemon/latest/25.ogg', 'darmanitan-zen': 'cries/pokemon/latest/10017.ogg' };
   assert.deepEqual(cryURLs(manifest, '25'), upstreamURLs(UPSTREAM.cries, 'cries/pokemon/latest/25.ogg'));
   assert.deepEqual(cryURLs(manifest, 25), cryURLs(manifest, '25'));

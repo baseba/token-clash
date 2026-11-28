@@ -94,11 +94,18 @@ test('the dependencies are the agreed ones: adding one is a decision, not a side
   assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['@types/express', '@types/node', '@types/ws', 'drizzle-kit', 'typescript']);
 });
 
-test('the browser code imports only files of public/: no package, no CDN, no build', () => {
-  const browserFiles = readdirSync(join(PROJECT_ROOT, 'public')).filter((name) => name.endsWith('.js'));
-  const bad = browserFiles.flatMap((name) => {
-    const code = readFileSync(join(PROJECT_ROOT, 'public', name), 'utf8');
-    return specifiersOf(code).filter((specifier) => !specifier.startsWith('./')).map((specifier) => `public/${name} → ${specifier}`);
+function foreignImports(dir: string, allowed: RegExp): string[] {
+  const browserFiles = readdirSync(join(PROJECT_ROOT, dir)).filter((name) => name.endsWith('.js'));
+  return browserFiles.flatMap((name) => {
+    const code = readFileSync(join(PROJECT_ROOT, dir, name), 'utf8');
+    return specifiersOf(code).filter((specifier) => !allowed.test(specifier)).map((specifier) => `${dir}/${name} → ${specifier}`);
   });
-  assert.deepEqual(bad, []);
+}
+
+test('the browser code imports only files of public/ and shared/: no package, no CDN, no build', () => {
+  assert.deepEqual(foreignImports('public', /^\.\/|^\.\.\/shared\/[\w-]+\.js(\?v=dev)?$/), []);
+});
+
+test('a shared module imports only other shared modules: no package, no src/, no public/', () => {
+  assert.deepEqual(foreignImports('shared', /^\.\/[\w-]+\.js(\?v=dev)?$/), []);
 });

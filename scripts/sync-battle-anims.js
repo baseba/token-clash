@@ -4,9 +4,9 @@ import { Buffer } from 'node:buffer';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
-import { MUSIC_TRACKS, SOUNDS } from '../public/music.js';
-import { BALL_GROUPS, BALL_VARIANTS, CUSTOM_BALLS } from '../public/shop.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { MUSIC_TRACKS, SOUNDS } from '../shared/music.js';
+import { BALL_GROUPS, BALL_VARIANTS, CUSTOM_BALLS } from '../shared/shop.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { fetchUpstream, firstExisting, manifestJSON, mapLimit } from './upstream-files.js';
 
 const MOVEDEX = new URL('../src/catalog/data/movedex.json', import.meta.url);

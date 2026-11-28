@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { UPSTREAM } from '../../public/upstream.js';
+import { UPSTREAM } from '../../shared/upstream.js';
 
 const patch = readFileSync(new URL('../../public/poketokenbar/gen6-9.patch', import.meta.url), 'utf8');
 const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', import.meta.url), 'utf8');

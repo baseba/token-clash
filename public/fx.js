@@ -1,7 +1,7 @@
 import { createBallBursts } from './ball-burst.js?v=dev';
-import { TYPES } from './types.js?v=dev';
+import { TYPES } from '../shared/types.js?v=dev';
 import { ballFx } from './ball-fx.js?v=dev';
-import { causeAnim, chargeAnim, conditionAnim, createAnimPlayer, shownSprite, statusAnim, terrainAnim, weatherAnim } from './battle-anims.js?v=dev';
+import { causeAnim, chargeAnim, conditionAnim, createAnimPlayer, shownSprite, statusAnim, terrainAnim, weatherAnim } from '../shared/battle-anims.js?v=dev';
 
 const PALETTE = {
   normal: ['#fffbe0', '#ffd84a', '#e88a12'],

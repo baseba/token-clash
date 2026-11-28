@@ -2,17 +2,17 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { decodePng, faceOf } from './sync-trainers.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { fetchUpstream } from './upstream-files.js';
-import * as previous from '../public/trainer-variants.js';
+import * as previous from '../shared/trainer-variants.js';
 import { chromaOf, hslOf } from './sprite-ramps.mjs';
 import { familiesOf, hueGap, pokemonColorsOf, pokemonVariant, rotateVariant, swapVariant, targetHueOf, visibleChange } from './sprite-rotate.mjs';
-import { CHAMPIONS, DOWNLOADED_SPRITES, FEMALE_OF, HANDMADE_VARIANTS, MALE_OF, MERGED_TRAINERS, SHINY_VARIANTS, VILLAINS } from '../public/trainer-sprites.js';
+import { CHAMPIONS, DOWNLOADED_SPRITES, FEMALE_OF, HANDMADE_VARIANTS, MALE_OF, MERGED_TRAINERS, SHINY_VARIANTS, VILLAINS } from '../shared/trainer-sprites.js';
 
 const PUBLISHED = previous.GENERATED_VARIANTS;
 const TRAINERS = new URL('../public/trainers/', import.meta.url);
 const SHIPPED_RECOLORS = JSON.parse(readFileSync(new URL('./shipped-recolors.json', import.meta.url), 'utf8'));
-const OUT = new URL('../public/trainer-variants.js', import.meta.url);
+const OUT = new URL('../shared/trainer-variants.js', import.meta.url);
 
 export const VARIANT_COLORS = [
   { key: 'crimson', name: 'Carmesí', type: 'fire', family: 'fire', hue: 355, sat: 1, light: 1 },

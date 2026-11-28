@@ -2,8 +2,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { inflateSync, deflateSync } from 'node:zlib';
-import { DOWNLOADED_SPRITES, TRAINER_VARIANTS } from '../public/trainer-sprites.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { DOWNLOADED_SPRITES, TRAINER_VARIANTS } from '../shared/trainer-sprites.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { fetchUpstream, mapLimit } from './upstream-files.js';
 
 const TRAINERS = 'images/trainer';

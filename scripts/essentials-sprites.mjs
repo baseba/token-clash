@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { UPSTREAM } from '../public/upstream.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { fetchRetry, fetchUpstream, firstExisting, mapLimit, resolveVariants } from './upstream-files.js';
 
 export const ESSENTIALS_POKEMON_DIR = 'Graphics/Pokemon/';

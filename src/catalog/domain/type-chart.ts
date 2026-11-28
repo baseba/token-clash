@@ -1,4 +1,4 @@
-import * as chart from '../../../public/types.js';
+import * as chart from '../../../shared/types.js';
 
 export interface TypeInfo {
   label: string;

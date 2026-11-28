@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RADIO_KINDS, RADIO_REGIONS, RADIO_TRACKS, radioTrack } from '../../public/radio.js';
-import { MUSIC_TRACKS, trackFor } from '../../public/music.js';
+import { RADIO_KINDS, RADIO_REGIONS, RADIO_TRACKS, radioTrack } from '../../shared/radio.js';
+import { MUSIC_TRACKS, trackFor } from '../../shared/music.js';
 
 test('every radio song has a region, a kind and a title, and is downloaded with the rest of the music', () => {
   const ids = RADIO_TRACKS.map((t) => t.id);

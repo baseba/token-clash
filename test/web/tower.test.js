@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LAB_SCENE, MUSIC, NAMES, REGIONS, ROOMS, ROUTE_SCENES, sceneMusic, STOP_PEOPLE, TWIST_KEYS, TWISTS, TYPE_SCENES } from '../../public/tower-cast.js';
-import { MUSIC_TRACKS } from '../../public/music.js';
-import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS } from '../../public/trainer-sprites.js';
+import { LAB_SCENE, MUSIC, NAMES, REGIONS, ROOMS, ROUTE_SCENES, sceneMusic, STOP_PEOPLE, TWIST_KEYS, TWISTS, TYPE_SCENES } from '../../shared/tower-cast.js';
+import { MUSIC_TRACKS } from '../../shared/music.js';
+import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS } from '../../shared/trainer-sprites.js';
 
 const backgrounds = [...readFileSync(new URL('../../public/backgrounds.js', import.meta.url), 'utf8').matchAll(/file: '([a-z0-9-]+)'/g)].map((m) => m[1]);
 const TYPES = ['normal', 'fire', 'water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
@@ -38,7 +38,7 @@ test('overworld frames: four groups of four, walking steps between idle frames',
 });
 
 test('a crossroads has one exit per way, each on an edge of the map and none twice', async () => {
-  const { COLS, ROWS, PATH_ROW, forkExits } = await import('../../public/tower-tiles.js');
+  const { COLS, ROWS, PATH_ROW, forkExits } = await import('../../shared/tower-tiles.js');
   for (const count of [1, 2, 3, 4, 5]) {
     const exits = forkExits(count);
     assert.equal(exits.length, count);
@@ -52,7 +52,7 @@ test('a crossroads has one exit per way, each on an edge of the map and none twi
 });
 
 test('every scene of a floor draws a map from the atlas, its way clear from the bottom edge to the exits and its other sides closed', async () => {
-  const { ATLAS_KEYS, COLS, ROWS, PATH_ROW, T, floorWays, forkExits, mapLayout, sceneLook, tintPixels } = await import('../../public/tower-tiles.js');
+  const { ATLAS_KEYS, COLS, ROWS, PATH_ROW, T, floorWays, forkExits, mapLayout, sceneLook, tintPixels } = await import('../../shared/tower-tiles.js');
   const blocking = new Set([...T.ledge, T.rock, ...T.caveBoulder, ...T.forestTrunks, ...T.forestCanopy, ...T.treeBottom, ...T.smallTree, T.sea, T.tall]);
   const clear = (grid, scene, cells) => { for (const [row, col] of cells) assert.ok(!blocking.has(grid[row][col]), `${scene} ${row}:${col}`); };
   const column = (col, from, to) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, col]);
@@ -88,7 +88,7 @@ test('every scene of a floor draws a map from the atlas, its way clear from the 
 });
 
 test('a floor is crossed from the bottom edge to the top one, and the beaten rival steps aside onto the way', async () => {
-  const { COLS, floorWays } = await import('../../public/tower-tiles.js');
+  const { COLS, floorWays } = await import('../../shared/tower-tiles.js');
   const seen = new Set();
   for (let i = 0; i < 200; i++) {
     const { from, upTo, aside } = floorWays(`floor-${i}`);
@@ -101,7 +101,7 @@ test('a floor is crossed from the bottom edge to the top one, and the beaten riv
 });
 
 test('a map starts where you left the one before: the same column below, or the side opposite to the one you left a crossroads by', async () => {
-  const { COLS, PATH_ROW, T, floorWays, mapLayout } = await import('../../public/tower-tiles.js');
+  const { COLS, PATH_ROW, T, floorWays, mapLayout } = await import('../../shared/tower-tiles.js');
   const blocking = new Set([T.rock, ...T.forestTrunks, ...T.forestCanopy, ...T.treeBottom, ...T.smallTree, T.sea, ...T.caveBoulder]);
   for (let i = 0; i < 40; i++) {
     for (const from of [4, 8, 11]) {
@@ -125,7 +125,7 @@ test('a map starts where you left the one before: the same column below, or the 
 });
 
 test('each way with no battle has a map of its own, crossed from where you came in to its way out', async () => {
-  const { ATLAS_KEYS, COLS, PATH_ROW, ROWS, T, ZONES, mapLayout, sceneLook, zoneWays } = await import('../../public/tower-tiles.js');
+  const { ATLAS_KEYS, COLS, PATH_ROW, ROWS, T, ZONES, mapLayout, sceneLook, zoneWays } = await import('../../shared/tower-tiles.js');
   for (const zone of ZONES) {
     assert.equal(sceneLook(`zone-${zone}`).zone, zone);
     for (const from of [null, 3, 8, 12, 'left', 'right']) {
@@ -151,7 +151,7 @@ test('each way with no battle has a map of its own, crossed from where you came 
 });
 
 test('the lab is the ground floor: in by the door mat below, out up the stairs in the back wall, its sides closed', async () => {
-  const { COLS, LAB_SPOTS, PATH_ROW, ROWS, T, mapLayout } = await import('../../public/tower-tiles.js');
+  const { COLS, LAB_SPOTS, PATH_ROW, ROWS, T, mapLayout } = await import('../../shared/tower-tiles.js');
   const grid = mapLayout({ scene: 'lab', seed: 's' });
   assert.equal(LAB_SPOTS.door.row, ROWS - 1);
   assert.equal(grid[LAB_SPOTS.door.row][LAB_SPOTS.door.col], T.labMat[0]);

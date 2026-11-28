@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as radio from '../../../public/radio.js';
+import * as radio from '../../../shared/radio.js';
 import { notFound, unavailable } from '../../shared/domain/errors.js';
 import { PROJECT_ROOT } from '../../shared/paths.js';
 

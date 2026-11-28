@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { UPSTREAM } from '../public/upstream.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { essentialsManifest, withShowdownStills } from './essentials-sprites.mjs';
 import { fetchRetry, firstExisting, manifestJSON, mapLimit, resolveVariants } from './upstream-files.js';
 

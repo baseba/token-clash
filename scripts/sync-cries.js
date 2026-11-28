@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { UPSTREAM } from '../public/upstream.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { fetchRetry, firstExisting, manifestJSON, mapLimit } from './upstream-files.js';
 
 const API = 'https://pokeapi.co/api/v2';
