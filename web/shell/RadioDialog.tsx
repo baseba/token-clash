@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { api, wsURL } from '../api/client.ts';
 import { Glyph } from '../components/Glyph.tsx';
+import { SearchField } from '../components/SearchField.tsx';
 import { radio, radioStation } from '../served.ts';
 import { music } from '../state/audio.ts';
 import { me } from '../state/session.ts';
@@ -115,10 +116,7 @@ export function RadioDialog() {
   const picker = (adding: boolean) => (
     <>
       <div class="radio-filters">
-        <label class="search-field">
-          <Glyph name="search" />
-          <input type="search" placeholder="Buscar canción…" aria-label="Buscar canción" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
-        </label>
+        <SearchField placeholder="Buscar canción…" aria-label="Buscar canción" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
         <select aria-label="Tipo de canción" onChange={(event) => setKind(event.currentTarget.value)}>
           <option value="">Batalla y otras</option>
           {Object.entries(KINDS).map(([value, label]) => (

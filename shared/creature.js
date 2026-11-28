@@ -43,7 +43,8 @@ export function preloadSprites(list, opts) {
   }
 }
 
+export const creatureClass = (mon) => ['creature', mon.shiny ? 'is-shiny' : '', mon.rarity === 'legendary' ? 'legendary' : '', isAnimated(mon) ? 'animated' : mon.floats ? 'floats' : ''].filter(Boolean).join(' ');
+
 export function creatureHTML(mon, { back = false, eager = false } = {}) {
-  const cls = ['creature', mon.shiny ? 'is-shiny' : '', mon.rarity === 'legendary' ? 'legendary' : '', isAnimated(mon) ? 'animated' : mon.floats ? 'floats' : ''].filter(Boolean).join(' ');
-  return `<div class="${cls}"><img src="${spriteURL(mon, { back })}" alt="" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></div>`;
+  return `<div class="${creatureClass(mon)}"><img src="${spriteURL(mon, { back })}" alt="" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></div>`;
 }
