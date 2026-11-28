@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { DeployVersion, versionedFiles } from './deploy-version.js';
 import { PROJECT_ROOT } from '../../shared/paths.js';
 
@@ -15,4 +15,10 @@ test('the deploy version covers the shared modules the browser loads, beside the
   assert.ok(files.includes(join('public', 'app.js')));
   assert.ok(files.includes(join('shared', 'upstream.js')));
   assert.ok(files.includes(join('shared', 'music.js')));
+});
+
+test('the deploy version covers the Vite build of web/, its page and its hashed bundles', () => {
+  const files = versionedFiles().map((file) => relative(PROJECT_ROOT, file));
+  assert.ok(files.includes(join('dist', 'web', 'index.html')));
+  assert.ok(files.some((file) => file.startsWith(join('dist', 'web', 'assets') + sep) && file.endsWith('.js')));
 });

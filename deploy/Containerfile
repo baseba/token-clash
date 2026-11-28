@@ -1,11 +1,12 @@
-# --- build: compile TypeScript (src/ → dist/) with the dev dependencies ---
+# --- build: compile TypeScript (src/ → dist/) and bundle web/ with Vite (→ dist/web/) with the dev dependencies ---
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts && rm -rf /root/.npm
-COPY tsconfig.json ./
+COPY tsconfig.json vite.config.ts ./
 COPY shared ./shared
 COPY src ./src
+COPY web ./web
 RUN npm run build
 
 # --- runtime: production dependencies, compiled code, data and assets ---
@@ -41,6 +42,7 @@ COPY scripts/sync-tilesets.js ./scripts/
 RUN node scripts/sync-tilesets.js
 COPY --from=build /app/dist/src ./dist/src
 COPY --from=build /app/dist/shared ./dist/shared
+COPY --from=build /app/dist/web ./dist/web
 RUN mkdir -p /data && chown node:node /data
 USER node
 ENV PORT=8080 DATA_DIR=/data

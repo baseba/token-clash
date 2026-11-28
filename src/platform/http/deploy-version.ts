@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { PROJECT_ROOT, PUBLIC_DIR, SHARED_DIR } from '../../shared/paths.js';
+import { PROJECT_ROOT, PUBLIC_DIR, SHARED_DIR, WEB_DIST_DIR } from '../../shared/paths.js';
 
 const GENERATED = ['trainers', 'overworlds', 'tiles', 'animated'];
 const ICONS = 'icons';
@@ -14,7 +14,8 @@ export function versionedFiles(): string[] {
   const generated = GENERATED.flatMap((dir) => (existsSync(join(PUBLIC_DIR, dir)) ? readdirSync(join(PUBLIC_DIR, dir)).filter((f) => f.endsWith('.png')).map((f) => join(dir, f)) : []));
   const publicFiles = [...code, ...icons, ...manifests, ...generated].map((file) => join(PUBLIC_DIR, file));
   const sharedModules = readdirSync(SHARED_DIR).filter((f) => f.endsWith('.js')).map((f) => join(SHARED_DIR, f));
-  return [...publicFiles, ...sharedModules].sort();
+  const webBuild = existsSync(WEB_DIST_DIR) ? readdirSync(WEB_DIST_DIR, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name)) : [];
+  return [...publicFiles, ...sharedModules, ...webBuild].sort();
 }
 
 @Injectable()

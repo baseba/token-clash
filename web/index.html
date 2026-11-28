@@ -13,8 +13,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Token Clash">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="/style.css?v=dev">
-  <script type="module" src="/app.js?v=dev"></script>
+  <link rel="stylesheet" href="/style.css?v=dev" vite-ignore>
+  <script type="module" src="/main.tsx"></script>
+  <link rel="modulepreload" href="/app.js?v=dev">
   <link rel="modulepreload" href="/ball-burst.js?v=dev">
   <link rel="modulepreload" href="/ball-fx.js?v=dev">
   <link rel="modulepreload" href="/backgrounds.js?v=dev">
@@ -60,5 +61,6 @@
   <main id="app"><div class="loading-screen" role="status" aria-live="polite"><span class="loading-ball"><img src="/icons/token-ball.svg?v=dev" alt="" draggable="false"></span><p class="loading-text">Cargando…</p></div></main>
   <footer class="credits"><p>Datos y sprites de <a href="https://pokeapi.co" rel="noopener" target="_blank">PokeAPI</a></p></footer>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="solid-root"></div>
 </body>
 </html>

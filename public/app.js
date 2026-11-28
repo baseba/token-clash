@@ -688,18 +688,33 @@ function renderWho() {
 
 let routeSeq = 0;
 let loadedPath = null;
-let shownPath = location.pathname + location.search;
+const currentURL = () => location.pathname + location.search + location.hash;
+let shownPath = currentURL();
 let unsaved = null;
 const UNSAVED_MSG = 'Tienes cambios sin guardar. ¿Descartarlos?';
-const canLeave = () => !unsaved?.() || window.confirm(UNSAVED_MSG);
+export const canLeave = () => !unsaved?.() || window.confirm(UNSAVED_MSG);
 const stale = (seq) => seq !== routeSeq;
+
+let navigateTo = null;
+export function connectRouter(navigate) {
+  navigateTo = navigate;
+}
 
 function nav(path) {
   if (!canLeave()) return;
   unsaved = null;
-  history.pushState(null, '', path);
   scrollOnSwap = true;
-  route();
+  if (path === currentURL()) return route();
+  navigateTo(path);
+}
+
+function redirectTo(path) {
+  navigateTo(path, { replace: true });
+}
+
+function showURL(path) {
+  shownPath = path;
+  navigateTo(path, { replace: true });
 }
 
 const smoothNav = nav;
@@ -775,11 +790,9 @@ function loadingTextFor(path) {
   if (path.startsWith('/entrenador/')) return 'Buscando al entrenador…';
   return {
     '/coleccion': 'Abriendo tu colección…',
-    '/equipo': 'Abriendo tu colección…',
     '/pokedex': 'Abriendo la Pokédex…',
     '/stats': 'Cargando las stats…',
     '/perfil': 'Abriendo tu perfil…',
-    '/tienda': 'Abriendo tu perfil…',
     '/reciclaje': 'Buscando repetidos en tu save…',
     '/torre': 'Subiendo a la torre…',
   }[path] ?? 'Cargando…';
@@ -789,11 +802,6 @@ document.addEventListener('click', (e) => {
   if (!a || a.origin !== location.origin || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
   nav(a.pathname + a.search + a.hash);
-});
-window.addEventListener('popstate', () => {
-  if (!canLeave()) return history.pushState(null, '', shownPath);
-  unsaved = null;
-  route();
 });
 window.addEventListener('beforeunload', (e) => {
   if (unsaved?.()) e.preventDefault();
@@ -1121,7 +1129,7 @@ function route() {
   cleanup?.();
   cleanup = null;
   unsaved = null;
-  shownPath = location.pathname + location.search;
+  shownPath = currentURL();
   appSwap.arm(() => {
     if (scrollOnSwap) window.scrollTo(0, 0);
     scrollOnSwap = false;
@@ -1132,17 +1140,9 @@ function route() {
   markNav();
   const m = /^\/b\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (m) return battlePage(m[1], seq);
-  if (location.pathname === '/equipo') {
-    history.replaceState(null, '', `/coleccion${location.search}`);
-    return route();
-  }
   if (location.pathname === '/coleccion') return teamPage(seq);
   if (location.pathname === '/pokedex') return pokedexPage(seq);
   if (location.pathname === '/stats') return statsPage(seq);
-  if (location.pathname === '/tienda') {
-    history.replaceState(null, '', `/perfil${location.search}`);
-    return route();
-  }
   if (location.pathname === '/perfil') return profilePage(seq);
   if (location.pathname === '/reciclaje') return recyclingPage(seq);
   if (location.pathname === '/torre') return towerPage(seq);
@@ -2851,8 +2851,7 @@ function towerSummary(last) {
 
 function towerSetup(data) {
   if (!data.last) {
-    history.replaceState(null, '', '/?rival=torre');
-    return route();
+    return redirectTo('/?rival=torre');
   }
   music.play('tab:home');
   $app.replaceChildren(h('section', { class: 'tw-narrow' },
@@ -4407,8 +4406,7 @@ async function teamPage(seq) {
     if (editor?.dirty() && !window.confirm(UNSAVED_MSG)) return;
     cry(uid);
     selected = uid;
-    history.replaceState(null, '', `/coleccion?p=${uid}`);
-    shownPath = `/coleccion?p=${uid}`;
+    showURL(`/coleccion?p=${uid}`);
     paintSheetBar();
     markSelected();
     openEditor();
@@ -4419,8 +4417,7 @@ async function teamPage(seq) {
   function closeSheet() {
     if (editor?.dirty() && !window.confirm(UNSAVED_MSG)) return;
     sheet.classList.remove('is-open');
-    history.replaceState(null, '', '/coleccion');
-    shownPath = '/coleccion';
+    showURL('/coleccion');
   }
 
   function paintSheetBar() {
@@ -7553,4 +7550,10 @@ fallBackToRaw(document);
 document.querySelector('footer.credits')?.append(feedbackButton());
 const MANIFEST_WAIT_MS = 1000;
 const manifests = Promise.all([loadSprites(), loadFaces().then(renderWho)]);
-(location.pathname.startsWith('/b/') ? manifests : Promise.race([manifests, sleep(MANIFEST_WAIT_MS)])).finally(route);
+const firstPaint = location.pathname.startsWith('/b/') ? manifests : Promise.race([manifests, sleep(MANIFEST_WAIT_MS)]);
+const paintRoute = () => {
+  if (loadedPath === null || currentURL() !== shownPath) route();
+};
+export function renderRoute() {
+  firstPaint.then(paintRoute, paintRoute);
+}
