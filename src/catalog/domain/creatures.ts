@@ -3,7 +3,7 @@ import { catalogFile } from './data-file.js';
 import { effectiveness } from './type-chart.js';
 import { knownAbility, INERT } from './abilities.js';
 import type { Gender, Ivs, RosterEntry } from './roster-entry.js';
-import { statValue } from '../../../public/stat-formula.js';
+import { statValue } from '../../../shared/stat-formula.js';
 import { hash, rng, type Random } from '../../shared/domain/random.js';
 
 export { effectiveness };

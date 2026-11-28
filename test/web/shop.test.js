@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32 } from 'node:zlib';
-import { BALL_GROUPS, BALL_VARIANTS, CUSTOM_BALLS, SHOP_ITEMS } from '../../public/shop.js';
+import { BALL_GROUPS, BALL_VARIANTS, CUSTOM_BALLS, SHOP_ITEMS } from '../../shared/shop.js';
 import { customBallColors, recolorPalette, tintColor, variantColors } from '../../scripts/sync-battle-anims.js';
 
 const chunk = (type, data) => {
@@ -98,7 +98,7 @@ test('every Ball on sale sounds like its theme, with sounds PokeRogue has upstre
 });
 
 test('the AI throws a random Ball: the free one or a common, never rarer', async () => {
-  const { aiBallFor, AI_BALLS, DEFAULT_BALL } = await import('../../public/shop.js');
+  const { aiBallFor, AI_BALLS, DEFAULT_BALL } = await import('../../shared/shop.js');
   assert.ok(AI_BALLS.includes(DEFAULT_BALL));
   const rarity = Object.fromEntries(SHOP_ITEMS.filter((item) => item.kind === 'ball').map((item) => [item.key, item.rarity]));
   for (const ball of AI_BALLS.filter((key) => key !== DEFAULT_BALL)) assert.ok(['free', 'common'].includes(rarity[ball]), ball);
@@ -109,7 +109,7 @@ test('the AI throws a random Ball: the free one or a common, never rarer', async
 });
 
 test('a recolor costs much less than anything else of its rarity', async () => {
-  const { RARITIES, RECOLOR_PRICES } = await import('../../public/shop.js');
+  const { RARITIES, RECOLOR_PRICES } = await import('../../shared/shop.js');
   const recolors = SHOP_ITEMS.filter((item) => item.kind === 'trainer' && item.requires);
   assert.ok(recolors.length);
   for (const recolor of recolors) {

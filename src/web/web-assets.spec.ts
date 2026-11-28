@@ -1,8 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cacheFor } from './web-assets.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DeployVersion } from '../platform/http/deploy-version.js';
+import { SHARED_DIR } from '../shared/paths.js';
+import { cacheFor, WebAssets } from './web-assets.js';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
+const deployVersion = new DeployVersion();
+const assets = new WebAssets(deployVersion);
 
 test('a trainer sprite asked for with the current version is cached for good, recolors too', () => {
   assert.equal(cacheFor('trainers/red.png', true), IMMUTABLE);
@@ -32,4 +38,20 @@ test('code always revalidates and the upstream manifests are cached for good', (
 test('an app icon is cached for good only when asked for with the current version', () => {
   assert.equal(cacheFor('icons/token-ball-192.png', true), IMMUTABLE);
   assert.equal(cacheFor('icons/token-ball-192.png', false), 'public, max-age=86400');
+});
+
+test('a shared module is served from shared/ under /shared/, revalidated and pinned to the deploy version', async () => {
+  const asset = await assets.read('/shared/music.js', deployVersion.value);
+  assert.ok(asset);
+  assert.equal(asset.type, 'text/javascript; charset=utf-8');
+  assert.equal(asset.cache, 'no-cache');
+  const source = readFileSync(join(SHARED_DIR, 'music.js'), 'utf8');
+  assert.match(source, /\?v=dev'/);
+  assert.equal(asset.body, source.replaceAll('?v=dev', `?v=${deployVersion.value}`));
+});
+
+test('only the JavaScript files of shared/ are served under /shared/, and no path climbs out of it', async () => {
+  for (const path of ['/shared/../package.json', '/shared/../../package.json', '/shared/..%2fpackage.json', '/shared/%2e%2e/package.json', '/shared/../src/main.ts', '/shared/..\\package.json', '/shared/sub/types.js', '/shared/types.ts', '/shared/']) {
+    assert.equal(await assets.read(path), null, path);
+  }
 });

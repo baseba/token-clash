@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { ATLAS_COLS, ATLAS_KEYS, metatileOf, TILE, TILESETS, tilesetOf } from '../public/tower-tiles.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { ATLAS_COLS, ATLAS_KEYS, metatileOf, TILE, TILESETS, tilesetOf } from '../shared/tower-tiles.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { encodePng } from './sync-trainers.js';
 import { fetchUpstream } from './upstream-files.js';
 

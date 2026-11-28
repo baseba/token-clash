@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts && rm -rf /root/.npm
 COPY tsconfig.json ./
-COPY public/types.js public/trainer-sprites.js public/trainer-variants.js public/shop.js public/radio.js public/upstream.js public/stat-formula.js public/natures.js public/tower-cast.js ./public/
+COPY shared ./shared
 COPY src ./src
 RUN npm run build
 
@@ -19,13 +19,13 @@ RUN npm ci --omit=dev --ignore-scripts && rm -rf /root/.npm
 # sprites normalized and recolored, and the Tower's map tiles rendered, at build time (the server has no egress). Sprites, cries, sounds
 # and music load from jsDelivr in the browser.
 COPY scripts/sync-battle-anims.js scripts/upstream-files.js ./scripts/
-COPY public/music.js public/battle-anims.js public/radio.js public/shop.js public/trainer-sprites.js public/trainer-variants.js public/upstream.js ./public/
+COPY shared/music.js shared/battle-anims.js shared/radio.js shared/shop.js shared/trainer-sprites.js shared/trainer-variants.js shared/upstream.js ./shared/
 COPY public/upstream/pokerogue.json ./public/upstream/pokerogue.json
 COPY src/catalog/data/movedex.json ./src/catalog/data/movedex.json
 RUN node scripts/sync-battle-anims.js
 COPY scripts/sync-trainers.js ./scripts/sync-trainers.js
 RUN node scripts/sync-trainers.js
-COPY public/creature.js ./public/creature.js
+COPY shared/creature.js ./shared/creature.js
 COPY public/upstream/essentials.json ./public/upstream/essentials.json
 COPY scripts/sync-animated-sprites.js ./scripts/sync-animated-sprites.js
 RUN node scripts/sync-animated-sprites.js
@@ -34,12 +34,13 @@ COPY src/radio/data ./src/radio/data
 COPY drizzle ./drizzle
 COPY assets ./assets
 COPY public ./public
+COPY shared ./shared
 COPY scripts/sync-overworlds.js scripts/overworld-recolor.mjs scripts/overworld-dress.mjs scripts/overworld-steps.mjs scripts/overworld-compose.mjs scripts/overworld-sources.json scripts/plan-trainer-variants.mjs scripts/sprite-ramps.mjs scripts/sprite-rotate.mjs scripts/shipped-recolors.json ./scripts/
 RUN node scripts/sync-overworlds.js
 COPY scripts/sync-tilesets.js ./scripts/
 RUN node scripts/sync-tilesets.js
 COPY --from=build /app/dist/src ./dist/src
-COPY --from=build /app/dist/public ./dist/public
+COPY --from=build /app/dist/shared ./dist/shared
 RUN mkdir -p /data && chown node:node /data
 USER node
 ENV PORT=8080 DATA_DIR=/data

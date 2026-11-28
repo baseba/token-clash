@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stationPosition } from '../../public/music.js';
+import { stationPosition } from '../../shared/music.js';
 import { createStationFeed } from '../../public/radio-station.js';
 
 const SONG = { duration: 100, loopStart: 20, loops: true };

@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
-import { animatedSpriteFile, ANIMATED_SPRITES_INDEX } from '../public/creature.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { animatedSpriteFile, ANIMATED_SPRITES_INDEX } from '../shared/creature.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { chunk, crop, decodePng, opaqueBox } from './sync-trainers.js';
 import { fetchRetry, fetchUpstream, mapLimit } from './upstream-files.js';
 

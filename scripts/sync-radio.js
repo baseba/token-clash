@@ -2,8 +2,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RADIO_TRACKS } from '../public/radio.js';
-import { UPSTREAM } from '../public/upstream.js';
+import { RADIO_TRACKS } from '../shared/radio.js';
+import { UPSTREAM } from '../shared/upstream.js';
 import { fetchUpstream, manifestJSON, mapLimit } from './upstream-files.js';
 
 const MANIFEST = new URL('../public/upstream/pokerogue.json', import.meta.url);

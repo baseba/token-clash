@@ -1,4 +1,4 @@
-import { RADIO_REGIONS, radioTrack, STATION_NAME_MAX, STATION_QUEUE_MAX } from './radio.js?v=dev';
+import { RADIO_REGIONS, radioTrack, STATION_NAME_MAX, STATION_QUEUE_MAX } from '../shared/radio.js?v=dev';
 import { glyph } from './glyphs.js?v=dev';
 
 const STATION_KEY = 'tc_station';

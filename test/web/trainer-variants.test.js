@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { recolorTrainer } from '../../scripts/sync-trainers.js';
-import { DOWNLOADED_SPRITES, SHOP_TRAINERS, SPECIALS, TRAINER_SPRITES, TRAINER_VARIANTS } from '../../public/trainer-sprites.js';
+import { DOWNLOADED_SPRITES, SHOP_TRAINERS, SPECIALS, TRAINER_SPRITES, TRAINER_VARIANTS } from '../../shared/trainer-sprites.js';
 
 const image = (pixels) => ({ width: pixels.length, height: 1, rgba: Buffer.from(pixels.flat()) });
 
@@ -26,7 +26,7 @@ test('every variant has a downloaded base and is either earned or sold', () => {
 });
 
 test('every trainer has at least one color variant, and story characters have three or four', async () => {
-  const { CHAMPIONS, VILLAINS } = await import('../../public/trainer-sprites.js');
+  const { CHAMPIONS, VILLAINS } = await import('../../shared/trainer-sprites.js');
   const count = (base) => TRAINER_VARIANTS.filter((variant) => variant.base === base).length;
   for (const base of DOWNLOADED_SPRITES) assert.ok(count(base) >= 1, base);
   for (const base of [...CHAMPIONS, ...VILLAINS.boss, ...VILLAINS.legend]) assert.ok(count(base) >= 4, base);
@@ -35,8 +35,8 @@ test('every trainer has at least one color variant, and story characters have th
 });
 
 test('a recolor on sale costs a tier above its original and always needs the original first', async () => {
-  const { VARIANT_REQUIRES } = await import('../../public/trainer-sprites.js');
-  const { shopItemOf } = await import('../../public/shop.js');
+  const { VARIANT_REQUIRES } = await import('../../shared/trainer-sprites.js');
+  const { shopItemOf } = await import('../../shared/shop.js');
   const champion = TRAINER_VARIANTS.find((variant) => variant.base === 'cynthia' && !variant.name && !variant.earn);
   assert.equal(VARIANT_REQUIRES[champion.key], 'cynthia');
   assert.equal(shopItemOf('trainer', champion.key).rarity, 'mythic');
@@ -62,7 +62,7 @@ test('a generated variant recolors exactly the colors in its map, shades include
 });
 
 test('generated variants use many different colors instead of repeating a few', async () => {
-  const { GENERATED_VARIANTS, VARIANT_COLOR_NAMES } = await import('../../public/trainer-variants.js');
+  const { GENERATED_VARIANTS, VARIANT_COLOR_NAMES } = await import('../../shared/trainer-variants.js');
   const uses = {};
   for (const variant of GENERATED_VARIANTS) uses[variant.color] = (uses[variant.color] ?? 0) + 1;
   assert.ok(Object.keys(VARIANT_COLOR_NAMES).length >= 16);
@@ -70,7 +70,7 @@ test('generated variants use many different colors instead of repeating a few', 
 });
 
 test('every generated variant changes some color and keeps the light of each tone', async () => {
-  const { GENERATED_VARIANTS } = await import('../../public/trainer-variants.js');
+  const { GENERATED_VARIANTS } = await import('../../shared/trainer-variants.js');
   const { oklchOf } = await import('../../scripts/sprite-rotate.mjs');
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   for (const variant of GENERATED_VARIANTS) {
@@ -81,7 +81,7 @@ test('every generated variant changes some color and keeps the light of each ton
 });
 
 test('every recolor on sale of a trainer that is not free needs the original first, handmade ones too', async () => {
-  const { SHOP_TRAINERS, STARTER_SPRITES, TRAINER_VARIANTS, VARIANT_REQUIRES } = await import('../../public/trainer-sprites.js');
+  const { SHOP_TRAINERS, STARTER_SPRITES, TRAINER_VARIANTS, VARIANT_REQUIRES } = await import('../../shared/trainer-sprites.js');
   assert.equal(VARIANT_REQUIRES.leon_shadow, 'leon');
   for (const variant of TRAINER_VARIANTS.filter((v) => v.key in SHOP_TRAINERS)) assert.equal(VARIANT_REQUIRES[variant.key], variant.base, variant.key);
 });
@@ -109,8 +109,8 @@ test('every legendary and mythical Pokémon of the game unlocks a recolor of a r
 });
 
 test('every recolor themed on a Pokémon whose shiny colors differ has a shiny version painted with them', async () => {
-  const { HANDMADE_VARIANT_MAPS } = await import('../../public/trainer-variants.js');
-  const { HANDMADE_VARIANTS } = await import('../../public/trainer-sprites.js');
+  const { HANDMADE_VARIANT_MAPS } = await import('../../shared/trainer-variants.js');
+  const { HANDMADE_VARIANTS } = await import('../../shared/trainer-sprites.js');
   const withoutShiny = new Set(HANDMADE_VARIANTS.filter((variant) => variant.withoutShiny).map((variant) => variant.key));
   assert.deepEqual([...withoutShiny], ['mustard_urshifu', 'atticus_munkidori'], 'Urshifu and Munkidori look the same shiny');
   const themed = TRAINER_VARIANTS.filter((variant) => variant.pokemon && !variant.shiny && !withoutShiny.has(variant.key));
@@ -125,7 +125,7 @@ test('every recolor themed on a Pokémon whose shiny colors differ has a shiny v
 });
 
 test('the ♂ and ♀ versions of a trainer share the same recolors, earned or sold the same way', async () => {
-  const { MALE_OF } = await import('../../public/trainer-sprites.js');
+  const { MALE_OF } = await import('../../shared/trainer-sprites.js');
   assert.equal(MALE_OF.ace_trainer_f, 'ace_trainer_m');
   assert.equal(MALE_OF.player_f_alternate, 'player_m_alternate');
   assert.ok(!('clerk_m_2' in MALE_OF) && !Object.values(MALE_OF).includes('clerk_m_2'), 'a trainer without a partner stays alone');

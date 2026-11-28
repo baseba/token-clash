@@ -1,4 +1,4 @@
-import * as shop from '../../../public/shop.js';
+import * as shop from '../../../shared/shop.js';
 
 export type ShopKind = 'ball' | 'window' | 'frame' | 'trainer';
 export interface ShopItem {

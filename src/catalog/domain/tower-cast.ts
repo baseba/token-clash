@@ -1,4 +1,4 @@
-import * as cast from '../../../public/tower-cast.js';
+import * as cast from '../../../shared/tower-cast.js';
 
 export { CLASS_LINES, PAIR_LINES, ROOM_LINES, TYPE_LINES, VILLAIN_LINES, type Line } from './tower-lines.js';
 export { BOSS_LINES } from './boss-lines.js';

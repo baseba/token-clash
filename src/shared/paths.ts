@@ -14,3 +14,5 @@ function findRoot(from: string): string {
 export const PROJECT_ROOT = findRoot(import.meta.dirname);
 
 export const PUBLIC_DIR = join(PROJECT_ROOT, 'public');
+
+export const SHARED_DIR = join(PROJECT_ROOT, 'shared');

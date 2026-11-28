@@ -1,4 +1,4 @@
-import * as sprites from '../../../public/trainer-sprites.js';
+import * as sprites from '../../../shared/trainer-sprites.js';
 
 export const TRAINER_SPRITES: readonly string[] = sprites.TRAINER_SPRITES;
 export const TRAINER_VARIANTS: readonly { key: string; base: string; pokemon?: number; shiny?: boolean }[] = sprites.TRAINER_VARIANTS;

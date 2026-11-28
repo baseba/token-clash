@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolveVariants } from '../../scripts/upstream-files.js';
-import { ASSET_ORIGINS, fallBackToRaw, fetchFirst, rawFallback, UPSTREAM, upstreamManifest, upstreamURLs } from '../../public/upstream.js';
+import { ASSET_ORIGINS, fallBackToRaw, fetchFirst, rawFallback, UPSTREAM, upstreamManifest, upstreamURLs } from '../../shared/upstream.js';
 
 const pokerogue = { repo: 'pagefaultgames/pokerogue-assets', commit: 'b7ce1013491141864da412fa733d5ac585b5d453' };
 
@@ -80,7 +80,7 @@ const creatures = [...Object.keys(pokeapi.species), ...Object.values(pokeapi.for
 const jsdelivr = (repo) => new RegExp(`^https://cdn\\.jsdelivr\\.net/gh/${repo}@[0-9a-f]{40}/`);
 
 test('every species, form and the substitute has its four sprites on jsDelivr', async () => {
-  const { loadSprites, spriteURL } = await import('../../public/creature.js');
+  const { loadSprites, spriteURL } = await import('../../shared/creature.js');
   await loadSprites();
   for (const sprite of [...creatures, 'substitute']) {
     for (const back of [false, true]) for (const shiny of [false, true]) assert.match(spriteURL({ sprite, shiny }, { back }), jsdelivr('PokeAPI/sprites'), `${sprite}${back ? ' back' : ''}${shiny ? ' shiny' : ''}`);
@@ -91,7 +91,7 @@ test('every species, form and the substitute has its four sprites on jsDelivr', 
 });
 
 test('a species whose animated sprite was converted at install loads it from the game, and the rest stay on jsDelivr', async () => {
-  const { creatureHTML, loadSprites, spriteURL } = await import('../../public/creature.js');
+  const { creatureHTML, loadSprites, spriteURL } = await import('../../shared/creature.js');
   installed.sprites = { 658: ['658-front.png', '658-front-shiny.png', '658-back.png', '658-back-shiny.png'], 716: ['716-front.gif', '716-front-shiny.gif', '716-back.png', '716-back-shiny.png'], 'minior-red': ['minior-red-front.png', 'minior-red-front-shiny.png', 'minior-red-back.png', 'minior-red-back-shiny.png'] };
   try {
     await loadSprites();
@@ -120,13 +120,13 @@ test('a missing sprite falls back to the closest one: back shiny to front shiny,
 });
 
 test('every species and form has a cry on jsDelivr', async () => {
-  const { cryURLs } = await import('../../public/music.js');
+  const { cryURLs } = await import('../../shared/music.js');
   const cries = readManifest('/upstream/cries.json');
   for (const sprite of creatures) assert.match(cryURLs(cries, sprite)[0] ?? '', jsdelivr('PokeAPI/cries'), sprite);
 });
 
 test('every music track, sound effect and shredder sound has its file in pokerogue-assets', async () => {
-  const { MUSIC_TRACKS, SOUNDS } = await import('../../public/music.js');
+  const { MUSIC_TRACKS, SOUNDS } = await import('../../shared/music.js');
   const pokerogue = readManifest('/upstream/pokerogue.json');
   for (const track of MUSIC_TRACKS) assert.match(pokerogue.music[track] ?? '', /^audio\/bgm\/.+\.mp3$/, track);
   for (const sound of SOUNDS) assert.match(pokerogue.sounds[sound] ?? '', /^audio\/(se|ui)\/\w+\.wav$/, sound);

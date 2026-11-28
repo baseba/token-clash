@@ -1,4 +1,4 @@
-import { upstreamURLs } from '../public/upstream.js';
+import { upstreamURLs } from '../shared/upstream.js';
 
 const HEADERS = { 'user-agent': 'token-clash-importer' };
 const CONCURRENCY = 32;
