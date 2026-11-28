@@ -31,9 +31,9 @@ no quién quemó más tokens. Fuera de la Torre no hay objetos, y no hay combate
 ```sh
 nvm use              # toma la versión de .nvmrc
 npm install
-npm run dev          # compila y levanta http://localhost:8080 (recompila al guardar), datos en ./data
-npm test             # typecheck, chequeos, specs, e2e y tests del frontend
-npm run build        # TypeScript → dist/
+npm run dev          # levanta Nest en :8080 y Vite en http://localhost:5173 (recarga al guardar), datos en ./data
+npm test             # typecheck, build de web/, chequeos, specs, e2e y tests del frontend
+npm run build        # TypeScript → dist/ y web/ → dist/web/
 npm run db:generate  # tras cambiar un *.schema.ts: genera la migración SQL en drizzle/
 ```
 
@@ -101,6 +101,10 @@ de Nest) y `app` (la raíz de composición). `src/architecture.spec.ts` dice en 
 Fuera de `src/`, `shared/` guarda los módulos de JS sin dependencias que usan a la vez el servidor, `scripts/` y el
 navegador (tipos, fórmulas, tienda, entrenadores, radio, música). El servidor los sirve en `/shared/` y `public/` los
 importa como `../shared/<archivo>.js?v=dev`.
+
+El frontend migra por partes a Solid 2.0. `web/` (Solid, `@solidjs/router` y Vite) se compila a `dist/web/`: la
+página y sus bundles con hash, que el servidor busca antes que `public/`. Su router es dueño de la URL y le pasa las
+rutas que aún no migran a `public/app.js` por el puente de `web/legacy/`, que se borra cuando migre la última.
 
 ### ¿Por qué no se ve como la guía de Nest?
 

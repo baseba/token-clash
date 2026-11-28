@@ -7,13 +7,13 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && vite build",
     "start": "node --disable-warning=ExperimentalWarning dist/src/main.js",
     "predev": "node scripts/check-node.mjs",
-    "dev": "tsc -p tsconfig.json && (tsc -p tsconfig.json --watch --preserveWatchOutput & node --disable-warning=ExperimentalWarning --watch dist/src/main.js)",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsc -p tsconfig.json && (tsc -p tsconfig.json --watch --preserveWatchOutput & node --disable-warning=ExperimentalWarning --watch dist/src/main.js & vite)",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "pretest": "node scripts/check-node.mjs",
-    "test": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && tsc -p tsconfig.tools.json && node dist/tools/no-comments.js && node dist/tools/deslop/main.js --allow tools/deslop/debt.allow && node --disable-warning=ExperimentalWarning --test --test-timeout=120000 'dist/src/**/*.spec.js' 'dist/tools/**/*.spec.js' 'dist/test/*.e2e-spec.js' 'test/web/*.test.js'",
+    "test": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit && vite build && tsc -p tsconfig.test.json && tsc -p tsconfig.tools.json && node dist/tools/no-comments.js && node dist/tools/deslop/main.js --allow tools/deslop/debt.allow && node --disable-warning=ExperimentalWarning --test --test-timeout=120000 'dist/src/**/*.spec.js' 'dist/tools/**/*.spec.js' 'dist/test/*.e2e-spec.js' 'test/web/*.test.js' && vitest run",
     "no-comments": "tsc -p tsconfig.tools.json && node dist/tools/no-comments.js",
     "deslop": "tsc -p tsconfig.tools.json && node dist/tools/deslop/main.js --allow tools/deslop/debt.allow",
     "db:generate": "drizzle-kit generate",
@@ -44,10 +44,18 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@solidjs/router": "2.0.1",
+    "@solidjs/testing-library": "1.0.0-rc.2",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.4",
     "@types/express": "^5.0.5",
     "@types/node": "^24.19.2",
     "@types/ws": "^8.18.1",
     "drizzle-kit": "1.0.0-rc.5",
-    "typescript": "~6.0.3"
+    "jsdom": "31.0.1",
+    "solid-js": "2.0.4",
+    "typescript": "~6.0.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }

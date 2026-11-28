@@ -1,7 +1,9 @@
 # AGENTS.md
 
 Token Clash es un backend de NestJS 12 + TypeScript (ESM) + SQLite con Drizzle, con una carpeta de `src/` por
-dominio, y un frontend de JS de módulos sin build en `public/`. Es una demo de cómo construir por dominios: el
+dominio, y un frontend que migra por partes a Solid 2.0: `web/` (Solid 2.0 + `@solidjs/router` + Vite, compilado a
+`dist/web/`) es dueño del router y le pasa las rutas que aún no migran a `public/app.js`, JS de módulos sin build, por
+el puente de `web/legacy/`. Es una demo de cómo construir por dominios: el
 código se lee de arriba abajo sin ayuda. No hay más documentación que este archivo y el [README](README.md), que
 explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu primer PR.
 
@@ -24,8 +26,9 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
   `application/` solo lanzan `DomainError`; las excepciones de Nest quedan en `platform/http/` y `web/`; cada
   `@Body()` y `@Query()` tiene schema; un DTO toma sus enums del dominio y aparece en el `*-dtos.spec.ts` de su
   carpeta; un test que lee una carpeta descargada al instalar se salta si falta; las dependencias son las de la
-  lista y `public/` solo importa archivos de `public/`;
-- los specs, los e2e (`test/*.e2e-spec.ts`) y los tests del frontend (`test/web/*.test.js`).
+  lista; `public/` solo importa archivos de `public/` y `shared/`, `shared/` solo de `shared/` y `web/` nunca de `src/`;
+- los specs, los e2e (`test/*.e2e-spec.ts`), los tests del frontend (`test/web/*.test.js`) y los de `web/`
+  (`web/**/*.spec.tsx`, con Vitest y `@solidjs/testing-library`).
 
 Si un chequeo falla, arregla el código. Cambiar un chequeo, una fila de sus tablas o `tools/deslop/debt.allow` es
 una decisión de arquitectura: pregunta antes. Lo mismo para la pila (Zod, `app-config.ts`, `node:test` con
@@ -60,7 +63,7 @@ una decisión de arquitectura: pregunta antes. Lo mismo para la pila (Zod, `app-
 - El servidor no tiene salida a internet. Los datos externos se bajan con `scripts/` (`npm run sprites`, `cries`,
   `anims`, `radio` y `node scripts/import-pokeapi.mjs`), y lo que generan en `src/*/data/` y `public/upstream/` se
   commitea.
-- Sprites, gritos, sonidos y música los baja el navegador de jsDelivr, fijados a un commit en `public/upstream.js`.
+- Sprites, gritos, sonidos y música los baja el navegador de jsDelivr, fijados a un commit en `shared/upstream.js`.
   Lo que transformamos (animaciones, entrenadores, sprites de mapa, tiles, sprites animados de Pokémon) se genera
   en `npm install` y no se versiona. La imagen instala con `--ignore-scripts` y corre esos scripts de sync ella misma (`deploy/Containerfile`):
   un script nuevo de `postinstall` también va ahí.

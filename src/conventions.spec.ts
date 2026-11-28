@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { readSources, specifiersOf } from '../test/source-files.js';
 import { PROJECT_ROOT } from './shared/paths.js';
 
@@ -91,21 +91,28 @@ test('a test that reads a folder downloaded at install skips when the folder is 
 test('the dependencies are the agreed ones: adding one is a decision, not a side effect', () => {
   const manifest = JSON.parse(readFileSync(join(PROJECT_ROOT, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
   assert.deepEqual(Object.keys(manifest.dependencies).sort(), ['@nestjs/common', '@nestjs/core', '@nestjs/drizzle', '@nestjs/platform-express', '@nestjs/platform-ws', '@nestjs/websockets', '@resvg/resvg-js', 'drizzle-orm', 'reflect-metadata', 'rxjs', 'ws', 'zod']);
-  assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['@types/express', '@types/node', '@types/ws', 'drizzle-kit', 'typescript']);
+  assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['@solidjs/router', '@solidjs/testing-library', '@solidjs/vite-plugin', '@solidjs/web', '@types/express', '@types/node', '@types/ws', 'drizzle-kit', 'jsdom', 'solid-js', 'typescript', 'vite', 'vitest']);
 });
 
 function foreignImports(dir: string, allowed: RegExp): string[] {
-  const browserFiles = readdirSync(join(PROJECT_ROOT, dir)).filter((name) => name.endsWith('.js'));
-  return browserFiles.flatMap((name) => {
+  const modules = readdirSync(join(PROJECT_ROOT, dir)).filter((name) => name.endsWith('.js'));
+  return modules.flatMap((name) => {
     const code = readFileSync(join(PROJECT_ROOT, dir, name), 'utf8');
     return specifiersOf(code).filter((specifier) => !allowed.test(specifier)).map((specifier) => `${dir}/${name} → ${specifier}`);
   });
 }
 
-test('the browser code imports only files of public/ and shared/: no package, no CDN, no build', () => {
-  assert.deepEqual(foreignImports('public', /^\.\/|^\.\.\/shared\/[\w-]+\.js(\?v=dev)?$/), []);
+test('the legacy browser code imports only files of public/ and shared/: no package, no CDN, no build', () => {
+  assert.deepEqual(foreignImports('public', /^(\.|\.\.\/shared)\/[\w-]+\.js(\?v=dev)?$/), []);
 });
 
 test('a shared module imports only other shared modules: no package, no src/, no public/', () => {
   assert.deepEqual(foreignImports('shared', /^\.\/[\w-]+\.js(\?v=dev)?$/), []);
+});
+
+test('web/ never imports from src/: the browser gets the server only through HTTP', () => {
+  const webFiles = projectFiles('web', (name) => /\.tsx?$/.test(name));
+  assert.ok(webFiles.includes(join('web', 'main.tsx')));
+  const bad = webFiles.flatMap((file) => specifiersOf(readFileSync(join(PROJECT_ROOT, file), 'utf8')).filter((specifier) => specifier.startsWith('.') && relative(PROJECT_ROOT, resolve(PROJECT_ROOT, dirname(file), specifier)).split(sep)[0] === 'src').map((specifier) => `${file} → ${specifier}`));
+  assert.deepEqual(bad, []);
 });

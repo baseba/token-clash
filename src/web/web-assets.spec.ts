@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DeployVersion } from '../platform/http/deploy-version.js';
-import { SHARED_DIR } from '../shared/paths.js';
+import { PUBLIC_DIR, SHARED_DIR, WEB_DIST_DIR } from '../shared/paths.js';
 import { cacheFor, WebAssets } from './web-assets.js';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
@@ -52,6 +52,42 @@ test('a shared module is served from shared/ under /shared/, revalidated and pin
 
 test('only the JavaScript files of shared/ are served under /shared/, and no path climbs out of it', async () => {
   for (const path of ['/shared/../package.json', '/shared/../../package.json', '/shared/..%2fpackage.json', '/shared/%2e%2e/package.json', '/shared/../src/main.ts', '/shared/..\\package.json', '/shared/sub/types.js', '/shared/types.ts', '/shared/']) {
+    assert.equal(await assets.read(path), null, path);
+  }
+});
+
+test('the page is the Vite build of web/, revalidated and pinned to the deploy version', async () => {
+  const asset = await assets.read('/', deployVersion.value);
+  assert.ok(asset);
+  assert.equal(asset.type, 'text/html; charset=utf-8');
+  assert.equal(asset.cache, 'no-cache');
+  const built = readFileSync(join(WEB_DIST_DIR, 'index.html'), 'utf8');
+  assert.match(built, /src="\/assets\/[\w-]+\.js"/);
+  assert.equal(asset.body, built.replaceAll('?v=dev', `?v=${deployVersion.value}`));
+});
+
+test('a hashed bundle of the Vite build is served as built and cached for good, whatever version is asked for', async () => {
+  const bundle = readdirSync(join(WEB_DIST_DIR, 'assets')).find((name) => name.endsWith('.js'));
+  assert.ok(bundle);
+  const asset = await assets.read(`/assets/${bundle}`);
+  assert.ok(asset);
+  assert.equal(asset.type, 'text/javascript; charset=utf-8');
+  assert.equal(asset.cache, IMMUTABLE);
+  assert.deepEqual(asset.body, readFileSync(join(WEB_DIST_DIR, 'assets', bundle)));
+});
+
+test('a file the Vite build does not have comes from public/, like the legacy app and the stylesheet', async () => {
+  const app = await assets.read('/app.js', deployVersion.value);
+  assert.ok(app);
+  assert.equal(app.cache, 'no-cache');
+  assert.equal(app.body, readFileSync(join(PUBLIC_DIR, 'app.js'), 'utf8').replaceAll('?v=dev', `?v=${deployVersion.value}`));
+  const style = await assets.read('/style.css');
+  assert.ok(style);
+  assert.equal(style.type, 'text/css; charset=utf-8');
+});
+
+test('a bundle missing from the Vite build is not found, and no path climbs out of dist/web/', async () => {
+  for (const path of ['/assets/missing.js', '/assets/../../package.json', '/assets/%2e%2e/index.html']) {
     assert.equal(await assets.read(path), null, path);
   }
 });
