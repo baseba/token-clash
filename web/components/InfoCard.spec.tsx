@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 import type { FighterView, MoveView } from '../lib/mon.ts';
 import { InfoCard } from './InfoCard.tsx';
 
@@ -88,4 +89,21 @@ test('an inert ability shows why, and the close button closes', () => {
   expect([button.getAttribute('aria-label'), button.textContent]).toEqual(['Cerrar', '×']);
   fireEvent.click(button);
   expect(close).toHaveBeenCalledOnce();
+});
+
+test('updating fighter nature flips raised and lowered stat marks reactively', () => {
+  const [fighter, setFighter] = createSignal<FighterView>(SPARKY);
+  const view = render(() => <InfoCard fighter={fighter()} own owner="Ash" close={() => undefined} />);
+  const markAt = (index: number) => {
+    const stat = view.container.querySelectorAll<HTMLElement>('.info-stats > span')[index];
+    const mark = stat.querySelector('em.nat-mark');
+    return [stat.className, mark?.className ?? null, mark?.getAttribute('aria-label') ?? null, mark?.textContent ?? null];
+  };
+  expect(markAt(1)).toEqual(['up nat-up', 'nat-mark up', 'sube por naturaleza', '▲']);
+  expect(markAt(3)).toEqual(['nat-down', 'nat-mark down', 'baja por naturaleza', '▼']);
+
+  setFighter({ ...SPARKY, natureInfo: { key: 'modest', name: 'Modesta', up: 'satk', down: 'atk' } });
+  flush();
+  expect(markAt(1)).toEqual(['up nat-down', 'nat-mark down', 'baja por naturaleza', '▼']);
+  expect(markAt(3)).toEqual(['nat-up', 'nat-mark up', 'sube por naturaleza', '▲']);
 });

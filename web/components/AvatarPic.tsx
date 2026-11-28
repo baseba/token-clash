@@ -6,7 +6,7 @@ export function TrainerImg(props: { trainer: string; class?: string }) {
   return <img class={`trainer-img${props.class ? ` ${props.class}` : ''}`} src={served(`/trainers/${props.trainer}.png`)} alt="" draggable="false" loading="lazy" />;
 }
 
-export function AvatarPic(props: { avatar: string | null | undefined; size?: 'sm' | 'md' | 'lg'; frame?: string | null }) {
+export function AvatarPic(props: { avatar: string | null | undefined; size?: 'sm' | 'md' | 'lg' | 'xl' | 'seat'; frame?: string | null }) {
   return (
     <Show when={props.avatar}>
       {(avatar) => {

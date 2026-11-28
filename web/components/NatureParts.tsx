@@ -9,17 +9,11 @@ export const natureClass = (fighter: NatureHolder, key: StatKey): string | null 
 export function NatureMark(props: { fighter: NatureHolder; stat: StatKey }) {
   return (
     <Show when={natureClass(props.fighter, props.stat)}>
-      {(shift) =>
-        shift() === 'nat-up' ? (
-          <em class="nat-mark up" aria-label="sube por naturaleza">
-            ▲
-          </em>
-        ) : (
-          <em class="nat-mark down" aria-label="baja por naturaleza">
-            ▼
-          </em>
-        )
-      }
+      {(shift) => (
+        <em class={shift() === 'nat-up' ? 'nat-mark up' : 'nat-mark down'} aria-label={shift() === 'nat-up' ? 'sube por naturaleza' : 'baja por naturaleza'}>
+          {shift() === 'nat-up' ? '▲' : '▼'}
+        </em>
+      )}
     </Show>
   );
 }

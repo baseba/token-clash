@@ -70,3 +70,27 @@ test('a sprite larger than the canvas is scaled on load, and the next sprite wit
   expect(second.classList.contains('native')).toBe(true);
   expect(second.style.width).toBe('200%');
 });
+
+test('a sprite with fit disabled or inside .spot never applies inline percentage sizing', () => {
+  const optedOut = imageOf(render(() => <Sprite mon={{ sprite: '6', shiny: false }} fit={false} />));
+  Object.defineProperty(optedOut, 'naturalWidth', { value: 192 });
+  Object.defineProperty(optedOut, 'naturalHeight', { value: 144 });
+  optedOut.dispatchEvent(new Event('load'));
+  flush();
+  expect(optedOut.classList.contains('native')).toBe(false);
+  expect([optedOut.style.width, optedOut.style.height]).toEqual(['', '']);
+
+  const insideSpot = render(() => (
+    <div class="spot">
+      <Sprite mon={{ sprite: '6', shiny: false }} />
+    </div>
+  ));
+  flush();
+  const spotImg = imageOf(insideSpot);
+  Object.defineProperty(spotImg, 'naturalWidth', { value: 192 });
+  Object.defineProperty(spotImg, 'naturalHeight', { value: 144 });
+  spotImg.dispatchEvent(new Event('load'));
+  flush();
+  expect(spotImg.classList.contains('native')).toBe(false);
+  expect([spotImg.style.width, spotImg.style.height]).toEqual(['', '']);
+});

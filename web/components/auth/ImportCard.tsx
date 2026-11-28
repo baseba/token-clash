@@ -48,6 +48,7 @@ export function ImportCard(props: { onDone?: () => void; compact?: boolean }) {
       props.onDone?.();
     } catch (failure) {
       setProblem((failure as Error).message);
+    } finally {
       setDropText(PICK_TEXT);
     }
   }
