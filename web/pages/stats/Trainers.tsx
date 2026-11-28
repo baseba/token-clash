@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import { compact } from '../../lib/format.ts';
 import { me } from '../../state/session.ts';
-import { ELO_TIP, percent, trainerPath, type RankedTrainer, type Standing } from './stats.ts';
+import { ELO_TIP, percent, trainerPath, type RankedTrainer } from './stats.ts';
 
 export const isMe = (trainer: { id: string }): boolean => me()?.id === trainer.id;
 
@@ -16,14 +16,6 @@ export function TrainerLink(props: { id: string | null; name: string }) {
         </a>
       )}
     </Show>
-  );
-}
-
-export function WinLoss(props: { trainer: Pick<Standing, 'wins' | 'losses'> }) {
-  return (
-    <span class="record">
-      <span class="w">{`${props.trainer.wins}V`}</span> <span class="l">{`${props.trainer.losses}D`}</span>
-    </span>
   );
 }
 

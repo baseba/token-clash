@@ -4,11 +4,12 @@ import { Glyph } from '../../components/Glyph.tsx';
 import { ModeGlyph } from '../../components/ModeGlyph.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { TypeChips } from '../../components/TypeChips.tsx';
+import { WinLoss } from '../../components/WinLoss.tsx';
 import { MODE_ICON } from '../../lib/battle.ts';
 import { ago, plural } from '../../lib/format.ts';
 import { Fold } from './Fold.tsx';
 import { percent, type MonUsage, type RecentBattle, type ServerTotals, type TournamentStats } from './stats.ts';
-import { isMe, TrainerLink, WinLoss } from './Trainers.tsx';
+import { isMe, TrainerLink } from './Trainers.tsx';
 
 export type NumberRow = [icon: string, label: string, value: number | string, note?: string | null];
 

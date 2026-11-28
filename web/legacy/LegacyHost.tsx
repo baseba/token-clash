@@ -8,6 +8,7 @@ import { faceOf, facesLoaded } from '../state/faces.ts';
 import { forgetSession, loadMe, me, rememberSession, setMe, token } from '../state/session.ts';
 import { loadSprites } from '../state/sprites.ts';
 import { toast } from '../state/toast.ts';
+import { setCameFromMatch } from '../state/tournament-handoff.ts';
 
 export type LegacyNavigate = (path: string, options?: { replace?: boolean; scroll?: boolean }) => void;
 
@@ -24,6 +25,7 @@ export interface ShellServices {
   facesLoaded: Promise<void>;
   loadSprites: typeof loadSprites;
   loadingTextFor: typeof loadingTextFor;
+  setCameFromMatch: typeof setCameFromMatch;
 }
 
 export interface LegacyApp {
@@ -68,6 +70,7 @@ export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; child
     facesLoaded,
     loadSprites,
     loadingTextFor,
+    setCameFromMatch,
   });
   createEffect(
     () => location.pathname + location.search + location.hash,

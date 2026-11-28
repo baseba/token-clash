@@ -4,6 +4,7 @@ import { api, wsURL } from '../../api/client.ts';
 import { AvatarPic } from '../../components/AvatarPic.tsx';
 import { Glyph } from '../../components/Glyph.tsx';
 import { ModeGlyph } from '../../components/ModeGlyph.tsx';
+import { WinLoss } from '../../components/WinLoss.tsx';
 import { MODE_LABEL, trainerShort, type BattleMode } from '../../lib/battle.ts';
 import { ago } from '../../lib/format.ts';
 import { token } from '../../state/session.ts';
@@ -104,12 +105,6 @@ function createRoomsFeed() {
   return { rooms, battles, connected, now, framesSeen: () => frames };
 }
 
-const Record = (props: { player: Player }) => (
-  <span class="record">
-    <span class="w">{props.player.wins}V</span> <span class="l">{props.player.losses}D</span>
-  </span>
-);
-
 function RoomRow(props: { room: OpenRoom; fresh: boolean; now: number }) {
   const navigate = useNavigate();
   const [joining, setJoining] = createSignal(false);
@@ -142,7 +137,7 @@ function RoomRow(props: { room: OpenRoom; fresh: boolean; now: number }) {
         </b>
         <Show when={!props.room.mine}>
           {' '}
-          <Record player={props.room.host} />
+          <WinLoss trainer={props.room.host} />
         </Show>
         <span class="muted small room-meta">
           <Show when={tournament()}>
