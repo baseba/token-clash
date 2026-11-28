@@ -20,3 +20,16 @@ export function trainerLabel(key: string): string {
   if (variant) return variant.name ?? `${baseTrainerLabel(variant.base)} ${trainerSprites.variantColorName(variant)}`;
   return baseTrainerLabel(key);
 }
+
+function shortTrainer(key: string): string {
+  const label = baseTrainerLabel(key).replace(/ (\d+|Alternate)$/, '');
+  const gender = label.match(/ [♂♀]$/)?.[0] ?? '';
+  const words = label.replace(/ [♂♀]$/, '').split(' ');
+  return `${words.length > 2 ? words.at(-1) : words.join(' ')}${gender}`;
+}
+
+export function skinName(key: string): string {
+  const variant = VARIANTS_BY_KEY.get(key);
+  if (!variant) return shortTrainer(key);
+  return variant.name ?? `${shortTrainer(variant.base)} ${trainerSprites.variantColorName(variant)}`;
+}

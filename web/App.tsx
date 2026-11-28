@@ -4,6 +4,9 @@ import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.ts
 import { HomePage } from './pages/home/HomePage.tsx';
 import { Landing } from './pages/home/Landing.tsx';
 import { PokedexPage } from './pages/pokedex/PokedexPage.tsx';
+import { StatsPage } from './pages/stats/StatsPage.tsx';
+import { TRAINER_ID } from './pages/stats/stats.ts';
+import { TrainerPage } from './pages/stats/TrainerPage.tsx';
 import { Shell } from './shell/Shell.tsx';
 import { signedOut } from './state/session.ts';
 
@@ -30,6 +33,8 @@ export function App(props: { legacy: LegacyApp }) {
     routes: [
       { path: '/', component: HomePage },
       { path: '/pokedex', component: PokedexPage },
+      { path: '/stats', component: StatsPage },
+      { path: '/entrenador/:id', matchFilters: { id: TRAINER_ID }, component: TrainerPage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
       { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },
