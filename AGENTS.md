@@ -23,7 +23,7 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
   el cliente de Jev sale a la red: nadie más usa `fetch` ni abre un socket o un `WebSocket`, y `realtime/` solo los
   sirve;
 - `src/conventions.spec.ts`: `domain/` nunca llama a `Math.random()`; ningún `catch` vacío; `domain/` y
-  `application/` solo lanzan `DomainError`; las excepciones de Nest quedan en `platform/http/` y `web/`; cada
+  `application/` solo lanzan `DomainError`; las excepciones de Nest quedan en `platform/http/` y `src/web/`; cada
   `@Body()` y `@Query()` tiene schema; un DTO toma sus enums del dominio y aparece en el `*-dtos.spec.ts` de su
   carpeta; un test que lee una carpeta descargada al instalar se salta si falta; las dependencias son las de la
   lista; `public/` solo importa archivos de `public/` y `shared/`, `shared/` solo de `shared/` y `web/` nunca de `src/`;
