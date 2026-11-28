@@ -3,14 +3,15 @@ import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { App } from './App.tsx';
 import type { LegacyApp, ShellServices } from './legacy/LegacyHost.tsx';
+import { collectionServer, collector, makeDirty } from './pages/collection/collection.setup.tsx';
 import { profileServer } from './pages/profile/profile.setup.tsx';
 import { recyclingRoutes } from './pages/recycling/recycling.setup.tsx';
 import { statsServer } from './pages/stats/stats.setup.tsx';
 import { forgetSession, rememberSession, setMe, type Me } from './state/session.ts';
 
-const signIn = () => {
+const signIn = (user: Me = ASH) => {
   rememberSession('abcdefghijklmnopqrstuvwxyz012345');
-  setMe(ASH);
+  setMe(user);
 };
 const ASH: Me = { id: 'u1', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1, hasPassword: true, rosterSize: 6, shinies: 1, totalTokens: 9_000_000, team: [], aiLevels: ['easy', 'mid'], roster: [] };
 
@@ -29,26 +30,25 @@ const popped = async (move: () => void) => {
 };
 const poppedBack = () => popped(() => window.history.back());
 const poppedForward = () => popped(() => window.history.forward());
+const followLegacyLink = (path: string) => {
+  const link = Object.assign(document.createElement('a'), { href: path });
+  link.setAttribute('data-link', '');
+  document.body.append(link);
+  fireEvent.click(link);
+  link.remove();
+};
 
-function fakeLegacy({ unsaved = false, paints = false } = {}) {
+function fakeLegacy({ paints = false } = {}) {
   const rendered: string[] = [];
   const renderScrolls: boolean[] = [];
   const left: string[] = [];
-  const guarded: string[] = [];
   let page: HTMLElement | null = null;
   let shell: ShellServices | null = null;
-  let changes = unsaved;
-  const canLeave = () => {
-    guarded.push(currentURL());
-    if (changes && !window.confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return false;
-    changes = false;
-    return true;
-  };
   const followLinks = (event: MouseEvent) => {
     const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-link]');
     if (!link) return;
     event.preventDefault();
-    if (canLeave()) shell!.navigate(link.pathname + link.search + link.hash);
+    shell!.navigate(link.pathname + link.search + link.hash);
   };
   const legacy: LegacyApp = {
     connectShell: (services) => {
@@ -67,14 +67,12 @@ function fakeLegacy({ unsaved = false, paints = false } = {}) {
       page?.remove();
       page = null;
     },
-    canLeave,
   };
   return {
     legacy,
     rendered,
     renderScrolls,
     left,
-    guarded,
     shell: () => shell!,
     navigate: (path: string, options?: { replace?: boolean }) => shell!.navigate(path, options),
     dispose: () => document.removeEventListener('click', followLinks),
@@ -105,24 +103,31 @@ afterEach(() => {
 });
 
 test('an unmigrated route renders through the legacy app once, at the URL the browser shows', async () => {
-  const app = await mountAt('/coleccion?p=4');
-  expect(app.rendered).toEqual(['/coleccion?p=4']);
+  const app = await mountAt('/t/abcd?ronda=4');
+  expect(app.rendered).toEqual(['/t/abcd?ronda=4']);
 });
 
 test('the shell hands the legacy app the main element it renders into, with the loading screen for the route', async () => {
-  const app = await mountAt('/coleccion');
+  const app = await mountAt('/t/abcd');
   const main = app.view.container.querySelector('main#app');
   expect(app.shell().app).toBe(main);
-  expect(main?.querySelector('.loading-screen .loading-text')?.textContent).toBe('Abriendo tu colección…');
+  expect(main?.querySelector('.loading-screen .loading-text')?.textContent).toBe('Cargando el torneo…');
   expect(app.view.container.querySelector('header.top + main#app + footer.credits')).not.toBeNull();
 });
 
-test('/equipo redirects to /coleccion keeping the query, replacing the history entry, and legacy never sees /equipo', async () => {
+test('/equipo redirects to /coleccion keeping the query and the hash, replacing the history entry, and the Solid collection renders there without the legacy app', async () => {
+  collectionServer({ me: collector() });
+  signIn(collector());
+  Element.prototype.scrollIntoView = vi.fn();
   const before = window.history.length;
-  const app = await mountAt('/equipo?p=42');
-  expect(currentURL()).toBe('/coleccion?p=42');
+  const app = await mountAt('/equipo?p=25#poketokenbar');
+  await settle();
+  expect(currentURL()).toBe('/coleccion?p=25#poketokenbar');
   expect(window.history.length).toBe(before);
-  expect(app.rendered).toEqual(['/coleccion?p=42']);
+  expect(app.rendered).toEqual([]);
+  expect(mainOf(app.view).querySelector(':scope > .coll-page-head h1')?.textContent).toBe('Colección');
+  expect(mainOf(app.view).querySelector('#poketokenbar')?.hasAttribute('hidden')).toBe(false);
+  expect(mainOf(app.view).querySelector('.mon-sheet.is-open .panel-side h2')?.textContent).toContain('Pikachu');
 });
 
 test('/tienda redirects to /perfil keeping the query, and the Solid profile renders there without the legacy app', async () => {
@@ -135,30 +140,35 @@ test('/tienda redirects to /perfil keeping the query, and the Solid profile rend
   expect(app.view.container.querySelector('main#app > section.card.shop-section')).not.toBeNull();
 });
 
-test('a legacy navigation goes through the router: one history entry and one legacy render, without asking the guard again', async () => {
+test('a legacy navigation goes through the router: one history entry and one legacy render', async () => {
   const app = await mountAt('/t/abcd');
   const before = window.history.length;
-  app.navigate('/coleccion');
+  app.navigate('/b/wxyz');
   await settle();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/b/wxyz');
   expect(window.history.length).toBe(before + 1);
-  expect(app.rendered).toEqual(['/t/abcd', '/coleccion']);
-  expect(app.guarded).toEqual([]);
+  expect(app.rendered).toEqual(['/t/abcd', '/b/wxyz']);
 });
 
-test('a legacy redirect through /equipo lands on /coleccion with a single legacy render', async () => {
-  const app = await mountAt('/t/abcd');
-  app.navigate('/equipo?p=7');
+test('a legacy redirect through /equipo lands on the Solid /coleccion, and the legacy app leaves main to it', async () => {
+  collectionServer({ me: collector() });
+  signIn(collector());
+  const app = await mountAt('/t/abcd', fakeLegacy({ paints: true }));
+  app.navigate('/equipo?p=6');
   await settle();
-  expect(currentURL()).toBe('/coleccion?p=7');
-  expect(app.rendered).toEqual(['/t/abcd', '/coleccion?p=7']);
+  await settle();
+  expect(currentURL()).toBe('/coleccion?p=6');
+  expect(app.rendered).toEqual(['/t/abcd']);
+  expect(app.left).toEqual(['/t/abcd']);
+  expect(mainOf(app.view).querySelector('.legacy-page')).toBeNull();
+  expect(mainOf(app.view).querySelector(':scope > .coll-page-head')).not.toBeNull();
 });
 
 test('a hash change renders the legacy route again', async () => {
-  const app = await mountAt('/coleccion');
-  app.navigate('/coleccion#poketokenbar');
+  const app = await mountAt('/t/abcd');
+  app.navigate('/t/abcd#ronda-2');
   await settle();
-  expect(app.rendered).toEqual(['/coleccion', '/coleccion#poketokenbar']);
+  expect(app.rendered).toEqual(['/t/abcd', '/t/abcd#ronda-2']);
 });
 
 test('the browser back button renders the previous legacy route once', async () => {
@@ -171,43 +181,52 @@ test('the browser back button renders the previous legacy route once', async () 
   expect(app.rendered).toEqual(['/t/abcd', '/torre', '/t/abcd']);
 });
 
-test('the browser back button asks the legacy app first and stays put when it has unsaved changes', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(false);
-  const app = await mountAt('/t/abcd', fakeLegacy({ unsaved: true }));
-  app.navigate('/coleccion?p=3');
+test('the browser back button from a collection with unsaved changes asks first and stays put when told to', async () => {
+  collectionServer({ me: collector() });
+  signIn(collector());
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const app = await mountAt('/t/abcd', fakeLegacy({ paints: true }));
+  app.navigate('/coleccion?p=6');
   await settle();
+  await settle();
+  await makeDirty(mainOf(app.view));
   await poppedBack();
-  expect(app.guarded.length).toBe(1);
-  expect(currentURL()).toBe('/coleccion?p=3');
-  expect(app.rendered).toEqual(['/t/abcd', '/coleccion?p=3']);
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(currentURL()).toBe('/coleccion?p=6');
+  expect(app.rendered).toEqual(['/t/abcd']);
+  expect(mainOf(app.view).querySelector('.save-bar.dirty')).not.toBeNull();
 });
 
-test('a header tab with unsaved changes asks once, then navigates, marks the tab and hands main to the page once', async () => {
-  profileServer({ routes: recyclingRoutes() });
-  signIn();
+test('a header tab with unsaved changes in the collection asks once, then navigates and marks the tab', async () => {
+  collectionServer({ me: collector(), routes: recyclingRoutes() });
+  signIn(collector());
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  const app = await mountAt('/coleccion', fakeLegacy({ unsaved: true, paints: true }));
+  const app = await mountAt('/coleccion?p=6', fakeLegacy({ paints: true }));
+  await makeDirty(mainOf(app.view));
   const tab = (nav: string) => app.view.container.querySelector<HTMLAnchorElement>(`.nav a[data-nav="${nav}"]`)!;
   expect(tab('collection').getAttribute('aria-current')).toBe('page');
   fireEvent.click(tab('recycling'));
   await settle();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(currentURL()).toBe('/reciclaje');
-  expect(app.rendered).toEqual(['/coleccion']);
-  expect(app.left).toEqual(['/coleccion']);
+  expect(mainOf(app.view).querySelector('.coll-page-head')).toBeNull();
   expect(tab('recycling').getAttribute('aria-current')).toBe('page');
   expect(tab('collection').hasAttribute('aria-current')).toBe(false);
+  expect(app.rendered).toEqual([]);
 });
 
 test('going back onto a redirect with unsaved changes asks only once, not again on the redirect hop', async () => {
+  collectionServer({ me: collector() });
+  signIn(collector());
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  window.history.replaceState(null, '', '/equipo?p=1');
-  window.history.pushState(null, '', '/coleccion?p=2');
-  const app = await mountAt('/coleccion?p=2', fakeLegacy({ unsaved: true }));
+  window.history.replaceState(null, '', '/equipo?p=25');
+  window.history.pushState(null, '', '/coleccion?p=6');
+  const app = await mountAt('/coleccion?p=6');
+  await makeDirty(mainOf(app.view));
   await poppedBack();
   expect(confirm).toHaveBeenCalledTimes(1);
-  expect(currentURL()).toBe('/coleccion?p=1');
-  expect(app.rendered).toEqual(['/coleccion?p=2', '/coleccion?p=1']);
+  expect(currentURL()).toBe('/coleccion?p=25');
+  expect(mainOf(app.view).querySelector('.save-bar.dirty')).toBeNull();
 });
 
 const mainOf = (view: { container: HTMLElement }) => view.container.querySelector<HTMLElement>('main#app')!;
@@ -223,44 +242,65 @@ test('/ is the Solid home page: the landing renders inside main#app, marks the b
 
 test('leaving the landing for a legacy route removes the landing and its signed-out mark before the legacy app paints into main alone', async () => {
   const app = await mountAt('/', fakeLegacy({ paints: true }));
-  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="collection"]')!);
+  followLegacyLink('/t/abcd');
   await settle();
   const main = mainOf(app.view);
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/coleccion']);
+  expect(app.rendered).toEqual(['/t/abcd']);
 });
 
 test('coming back to / makes the legacy app leave first, so main holds only the Solid page, and Back and Forward swap them again', async () => {
-  const app = await mountAt('/coleccion', fakeLegacy({ paints: true }));
+  const app = await mountAt('/t/abcd', fakeLegacy({ paints: true }));
   app.navigate('/');
   await settle();
   const main = mainOf(app.view);
-  expect(app.left).toEqual(['/coleccion']);
+  expect(app.left).toEqual(['/t/abcd']);
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > .hero')).not.toBeNull();
   await poppedBack();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/coleccion', '/coleccion']);
+  expect(app.rendered).toEqual(['/t/abcd', '/t/abcd']);
   await poppedForward();
   expect(currentURL()).toBe('/');
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > .hero')).not.toBeNull();
-  expect(app.left).toEqual(['/coleccion', '/coleccion']);
+  expect(app.left).toEqual(['/t/abcd', '/t/abcd']);
 });
 
-test('the home tab from a legacy page with unsaved changes asks the legacy app first and stays put when told to', async () => {
+test('the home tab from a collection with unsaved changes asks first, stays put when told to, and does not leak scroll-to-top onto the next selection', async () => {
+  collectionServer({ me: collector() });
+  signIn(collector());
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  const app = await mountAt('/coleccion', fakeLegacy({ unsaved: true, paints: true }));
+  const scrollTo = vi.spyOn(window, 'scrollTo');
+  const app = await mountAt('/coleccion?p=6', fakeLegacy({ paints: true }));
+  await makeDirty(mainOf(app.view));
+  scrollTo.mockClear();
   fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="home"]')!);
   await settle();
   expect(confirm).toHaveBeenCalledTimes(1);
-  expect(currentURL()).toBe('/coleccion');
-  expect(app.left).toEqual([]);
-  expect(mainOf(app.view).querySelector('.hero')).toBeNull();
+  expect(currentURL()).toBe('/coleccion?p=6');
+  expect(mainOf(app.view).querySelector('.hero, .home')).toBeNull();
+  expect(mainOf(app.view).querySelector('.save-bar.dirty')).not.toBeNull();
+  confirm.mockReturnValue(true);
+  fireEvent.click(mainOf(app.view).querySelector<HTMLElement>('.coll-card[aria-label="Editar a Squirtle"]')!);
+  await settle();
+  await settle();
+  expect(currentURL()).toBe('/coleccion?p=7');
+  expect(scrollTo).not.toHaveBeenCalled();
+});
+
+test('signed out, the collection tab sends the landing back home without asking the legacy app', async () => {
+  const app = await mountAt('/', fakeLegacy({ paints: true }));
+  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="collection"]')!);
+  await settle();
+  await settle();
+  expect(currentURL()).toBe('/');
+  expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
+  expect(app.rendered).toEqual([]);
 });
 
 test('a page that needs a session shows the landing without asking the legacy app, and signing in hands that same page to it', async () => {
@@ -348,21 +388,21 @@ test('going from /pokedex to a legacy route and back hands main#app over cleanly
   await settle();
   const main = mainOf(app.view);
   expect(main.querySelector('.dex-grid .dex-tile.is-known .dex-name')?.textContent).toBe('Bulbasaur');
-  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="collection"]')!);
+  followLegacyLink('/t/abcd');
   await settle();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/coleccion']);
+  expect(app.rendered).toEqual(['/t/abcd']);
   await poppedBack();
   expect(currentURL()).toBe('/pokedex');
-  expect(app.left).toEqual(['/coleccion']);
+  expect(app.left).toEqual(['/t/abcd']);
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > .dex-shell h1')?.textContent).toBe('Pokédex');
   expect(main.querySelector('.dex-grid .dex-tile.is-known .dex-name')?.textContent).toBe('Bulbasaur');
   await poppedForward();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/coleccion', '/coleccion']);
+  expect(app.rendered).toEqual(['/t/abcd', '/t/abcd']);
 });
 
 test('clicking a nav link scrolls to the top across Solid and legacy routes without leaking the flag to browser back', async () => {
@@ -380,9 +420,9 @@ test('clicking a nav link scrolls to the top across Solid and legacy routes with
   expect(scrollTo).toHaveBeenCalledWith(0, 0);
 
   scrollTo.mockClear();
-  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="collection"]')!);
+  followLegacyLink('/t/abcd');
   await settle();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect(scrollTo).not.toHaveBeenCalled();
   expect(app.renderScrolls).toEqual([true]);
 
@@ -395,7 +435,7 @@ test('clicking a nav link scrolls to the top across Solid and legacy routes with
 
   scrollTo.mockClear();
   await poppedBack();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect(scrollTo).not.toHaveBeenCalled();
   expect(app.renderScrolls).toEqual([true, false]);
 });
@@ -457,20 +497,20 @@ test('going from /stats to a legacy route and back hands main#app over cleanly e
   await settle();
   const main = mainOf(app.view);
   expect(main.querySelector(':scope > section h1')?.textContent).toBe('Stats');
-  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="collection"]')!);
+  followLegacyLink('/t/abcd');
   await settle();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
   await poppedBack();
   await settle();
   expect(currentURL()).toBe('/stats');
-  expect(app.left).toEqual(['/coleccion']);
+  expect(app.left).toEqual(['/t/abcd']);
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > section h1')?.textContent).toBe('Stats');
   await poppedForward();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/coleccion', '/coleccion']);
+  expect(app.rendered).toEqual(['/t/abcd', '/t/abcd']);
 });
 
 test('a link from the stats page to a profile scrolls to the top, as does leaving for a legacy page, and browser back does not', async () => {
@@ -489,9 +529,9 @@ test('a link from the stats page to a profile scrolls to the top, as does leavin
 
   scrollTo.mockClear();
   await settle();
-  fireEvent.click(app.view.container.querySelector<HTMLAnchorElement>('.nav a[data-nav="collection"]')!);
+  followLegacyLink('/t/abcd');
   await settle();
-  expect(currentURL()).toBe('/coleccion');
+  expect(currentURL()).toBe('/t/abcd');
   expect(app.renderScrolls).toEqual([true]);
   expect(scrollTo).not.toHaveBeenCalled();
 

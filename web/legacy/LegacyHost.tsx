@@ -30,7 +30,6 @@ export interface LegacyApp {
   connectShell(services: ShellServices): void;
   renderRoute(options?: { scroll?: boolean }): void;
   leaveRoute(): void;
-  canLeave(): boolean;
 }
 
 let legacyMounted = 0;
@@ -45,17 +44,19 @@ const takePendingScroll = (): boolean => {
 export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; children?: JSX.Element }) {
   const navigate = useNavigate();
   const location = useLocation();
-  let legacyNavigating = false;
+  let leaveEvent: { defaultPrevented: boolean } | null = null;
+  const leavePrevented = (): boolean => Boolean(leaveEvent?.defaultPrevented);
+  useBeforeLeave((event) => {
+    leaveEvent = event;
+  });
   props.legacy.connectShell({
     app: props.app,
     navigate: (path, options) => {
       pendingScroll = options?.scroll ?? !options?.replace;
-      legacyNavigating = true;
-      try {
-        navigate(path, { replace: options?.replace, scroll: false });
-      } finally {
-        legacyNavigating = false;
-      }
+      leaveEvent = null;
+      navigate(path, { replace: options?.replace, scroll: false });
+      if (leavePrevented()) pendingScroll = false;
+      leaveEvent = null;
     },
     api,
     wsURL,
@@ -74,9 +75,6 @@ export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; child
       if (legacyMounted === 0 && takePendingScroll()) window.scrollTo(0, 0);
     },
   );
-  useBeforeLeave((event) => {
-    if (!legacyNavigating && !props.legacy.canLeave()) event.preventDefault();
-  });
   onCleanup(() => {
     pendingScroll = false;
   });

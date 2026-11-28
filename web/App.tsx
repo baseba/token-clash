@@ -1,6 +1,7 @@
 import { Show, untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.tsx';
+import { CollectionPage } from './pages/collection/CollectionPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
 import { Landing } from './pages/home/Landing.tsx';
 import { PokedexPage } from './pages/pokedex/PokedexPage.tsx';
@@ -17,7 +18,7 @@ const SIGNED_IN_ONLY = new Set(['/torre']);
 function Redirect(props: { to: string }) {
   const navigate = useNavigate();
   const location = useLocation();
-  navigate(props.to + untrack(() => location.search), { replace: true, scroll: false });
+  navigate(props.to + untrack(() => location.search + location.hash), { replace: true, scroll: false });
   return null;
 }
 
@@ -39,6 +40,7 @@ export function App(props: { legacy: LegacyApp }) {
       { path: '/entrenador/:id', matchFilters: { id: TRAINER_ID }, component: TrainerPage },
       { path: '/perfil', component: ProfilePage },
       { path: '/reciclaje', component: RecyclingPage },
+      { path: '/coleccion', component: CollectionPage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
       { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },

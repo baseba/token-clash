@@ -11,8 +11,6 @@ import { rememberSave } from './savestore.js?v=dev';
 import { TRAINER_VARIANTS, trainerSpriteFor, variantColorName } from '../shared/trainer-sprites.js?v=dev';
 import { fallBackToRaw, UPSTREAM, upstreamURLs } from '../shared/upstream.js?v=dev';
 import { glyph } from './glyphs.js?v=dev';
-import { evTotal, MAX_EV, MAX_EV_TOTAL, STAT_KEYS, statValue } from '../shared/stat-formula.js?v=dev';
-import { hiddenPowerType } from '../shared/natures.js?v=dev';
 import { duelInvite, tournamentInvite } from './share-message.js?v=dev';
 
 const ls = {
@@ -50,7 +48,6 @@ function h(tag, attrs, ...kids) {
   }
   return el;
 }
-const searchField = (attrs) => h('label', { class: 'search-field' }, glyph('search'), h('input', { type: 'search', ...attrs }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MANIFEST_WAIT_MS = 1000;
 function playClass(el, cls, ms = 600) {
@@ -409,8 +406,6 @@ const ABILITY_NOTE = {
 };
 const signed = (n) => `${n > 0 ? '+' : ''}${n}`;
 const CATEGORY = { physical: 'Físico', special: 'Especial', status: 'Estado' };
-const MOVE_ORIGIN = { machine: 'MT/MO', tutor: 'Tutor', egg: 'Huevo', other: 'Otro' };
-const MOVE_ORIGIN_FILTER = { level: 'Por nivel', machine: 'MT / MO', tutor: 'Tutor', egg: 'Huevo', other: 'Otros' };
 const INFLICT = { brn: 'quemar', par: 'paralizar', psn: 'envenenar', tox: 'envenenar gravemente', frz: 'congelar', slp: 'dormir' };
 const STAT_THE = { atk: 'el ataque', def: 'la defensa', satk: 'el ataque especial', sdef: 'la defensa especial', spd: 'la velocidad', acc: 'la precisión', eva: 'la evasión' };
 const stageMult = (k, s) => {
@@ -569,32 +564,6 @@ function monCard(f, opts = {}) {
   );
 }
 
-function rosterFilters(onChange) {
-  const by = { query: '', type: '', shiny: '' };
-  const set = (k, v) => { by[k] = v; onChange(); };
-  const el = h(
-    'div',
-    { class: 'coll-filters' },
-    searchField({ placeholder: 'Buscar por nombre…', 'aria-label': 'Buscar Pokémon', oninput: (e) => set('query', e.target.value.trim().toLowerCase()) }),
-    h('select', { 'aria-label': 'Filtrar por tipo', onchange: (e) => set('type', e.target.value) }, h('option', { value: '' }, 'Todos los tipos'), Object.keys(TYPES).map((t) => h('option', { value: t }, typeLabel(t)))),
-    h('select', { 'aria-label': 'Filtrar shiny', onchange: (e) => set('shiny', e.target.value) }, h('option', { value: '' }, 'Shiny y normales'), h('option', { value: 'shiny' }, 'Solo shiny'), h('option', { value: 'plain' }, 'Solo normales')),
-  );
-  const match = (f) => (!by.query || f.name.toLowerCase().includes(by.query) || f.speciesName.toLowerCase().includes(by.query)) && (!by.type || f.types.includes(by.type)) && (!by.shiny || (by.shiny === 'shiny') === !!f.shiny);
-  return { el, match };
-}
-
-function collectionBar(filters, countEl) {
-  return h('div', { class: 'coll-bar' }, filters.el, countEl);
-}
-
-const shownCount = (el, shown, total) => {
-  el.textContent = shown === total ? `${total} Pokémon` : `${shown} de ${total}`;
-};
-
-function toolButton({ icon, label, note, tip, ...attrs }) {
-  return h(attrs.href ? 'a' : 'button', { ...(attrs.href ? {} : { type: 'button' }), class: 'tool-btn', 'data-tip': tip ?? null, ...attrs }, h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'tool-text' }, h('b', null, label), note ? h('small', null, note) : null));
-}
-
 const trainerURL = (key) => `/trainers/${key}.png?v=dev`;
 function trainerImg(key, cls = '') {
   return h('img', { class: `trainer-img${cls ? ` ${cls}` : ''}`, src: trainerURL(key), alt: '', draggable: 'false', loading: 'lazy' });
@@ -617,13 +586,6 @@ let routeSeq = 0;
 let loadedPath = null;
 const currentURL = () => location.pathname + location.search + location.hash;
 let shownPath = currentURL();
-let unsaved = null;
-const UNSAVED_MSG = 'Tienes cambios sin guardar. ¿Descartarlos?';
-export function canLeave() {
-  if (unsaved?.() && !window.confirm(UNSAVED_MSG)) return false;
-  unsaved = null;
-  return true;
-}
 const stale = (seq) => seq !== routeSeq;
 
 let navigateTo = null;
@@ -653,7 +615,6 @@ export function connectShell(shell) {
 }
 
 function nav(path) {
-  if (!canLeave()) return;
   if (path === currentURL()) {
     if (!mounted) {
       window.scrollTo(0, 0);
@@ -666,11 +627,6 @@ function nav(path) {
 }
 
 function redirectTo(path) {
-  navigateTo(path, { replace: true });
-}
-
-function showURL(path) {
-  shownPath = path;
   navigateTo(path, { replace: true });
 }
 
@@ -768,9 +724,6 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   nav(a.pathname + a.search + a.hash);
 });
-window.addEventListener('beforeunload', (e) => {
-  if (unsaved?.()) e.preventDefault();
-});
 window.addEventListener('pagehide', () => {
   cleanup?.();
   cleanup = null;
@@ -810,7 +763,7 @@ function retrySprites() {
   const enteredBattle = () => location.pathname !== startedOn && location.pathname.startsWith('/b/');
   spritesRetry = loadSprites()
     .finally(() => (spritesRetry = null))
-    .then(() => spritesLoaded() && !unsaved?.() && !enteredBattle() && route(), () => {});
+    .then(() => spritesLoaded() && !enteredBattle() && route(), () => {});
 }
 
 let mounted = false;
@@ -820,7 +773,6 @@ function route() {
   retrySprites();
   cleanup?.();
   cleanup = null;
-  unsaved = null;
   shownPath = currentURL();
   appSwap.arm(() => {
     if (scrollOnSwap) window.scrollTo(0, 0);
@@ -831,7 +783,6 @@ function route() {
   const seq = ++routeSeq;
   const m = /^\/b\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (m) return battlePage(m[1], seq);
-  if (location.pathname === '/coleccion') return teamPage(seq);
   if (location.pathname === '/torre') return towerPage(seq);
   const t = /^\/t\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (t) return tournamentPage(t[1], seq);
@@ -923,158 +874,7 @@ function importCard({ onDone, compact: small = false } = {}) {
   );
 }
 
-const POKETOKENBAR_ANCHOR = 'poketokenbar';
-const POKETOKENBAR_GEN9_GRADUATES = 'Primeape, Girafarig, Dunsparce, Ursaring, Stantler y Bisharp';
-
-const poketokenbarInstallCommand = (origin) => `curl -fsSL ${origin}/poketokenbar/install.sh | bash -s ${origin}`;
-
-function poketokenbarInstallRow() {
-  const command = poketokenbarInstallCommand(location.origin);
-  return h('div', { class: 'row' }, h('code', { class: 'install-command' }, command), h('button', { class: 'btn sm', type: 'button', onclick: () => copy(command, 'Copiado') }, 'Copiar'));
-}
-
-const xcodeToolsStep = () => h('li', null, 'Ten al día las herramientas de Apple. Si nunca has compilado en tu Mac, instálalas con ', h('code', null, 'xcode-select --install'), '; si ya las tienes, instala lo que aparezca de «Command Line Tools» en Ajustes del Sistema → General → Actualización de software. El instalador las revisa antes de partir y te dice si falta algo.');
-
-function poketokenbarGen9Card() {
-  return h(
-    'div',
-    { class: 'card' },
-    h('h2', null, 'PokeTokenBar hasta la 9.ª generación'),
-    h('p', null, 'El PokeTokenBar oficial solo cría hasta Teselia (#649). Token Clash trae un parche que suma Kalos, Alola, Galar y Paldea: sus Pokémon eclosionan, evolucionan y se ven animados como aquí. Tu save sigue siendo el mismo.'),
-    h(
-      'ol',
-      { class: 'steps' },
-      xcodeToolsStep(),
-      h('li', null, 'Si instalaste PokeTokenBar con Homebrew, corre ', h('code', null, 'brew uninstall --cask poke-token-bar'), '. Tu Pokédex no se borra, y así ', h('code', null, 'brew upgrade'), ' no te devuelve la oficial.'),
-      h('li', null, 'Pega esto en la Terminal. Baja PokeTokenBar 2.5.7, le aplica el parche, lo compila y lo deja en Aplicaciones en unos minutos:'),
-    ),
-    poketokenbarInstallRow(),
-    h('p', null, 'Después, en PokeTokenBar → Ajustes → Token Clash, inicia sesión con tu nombre de entrenador y tu contraseña: tu save se sube solo cada vez que cambia, sin comandos.'),
-    h('p', { class: 'muted small' }, `Tu Pokédex, tus objetos y tus ajustes se quedan donde están, y si ya tenías el save automático por Terminal, la app encuentra tu sesión y la usa sola. Los graduados que ahora tienen una evolución nueva (${POKETOKENBAR_GEN9_GRADUATES}) pasan a su forma final al abrir el save, con el mismo perfil y la misma rareza. Las ramas nuevas, como Kleavor o Sylveon, salen criándolas con esta versión: Token Clash usa la forma que trae tu save.`),
-  );
-}
-
 const isPhone = () => matchMedia('(max-width: 640px)').matches;
-const phoneSaveNote = () => h('div', { class: 'phone-save-note' }, glyph('laptop'), h('p', null, h('b', null, 'El save se sube desde el computador. '), 'PokeTokenBar guarda tu save en el Mac: abre Token Clash ahí para subirlo o actualizarlo. Desde el celular puedes entrar con tu nombre y contraseña y jugar con el save que ya subiste.'));
-
-function updateSavePanel({ onDone } = {}) {
-  if (isPhone()) return phoneSaveNote();
-  let mode = 'file';
-  const slot = h('div');
-  const tabs = h('div', { class: 'segmented update-save-tabs', role: 'group', 'aria-label': 'Cómo actualizar tu save' });
-  function paint() {
-    const fileTab = h('button', { type: 'button', class: 'seg-item', 'aria-pressed': String(mode === 'file'), onclick: () => { mode = 'file'; paint(); } }, glyph('box'), ' Subir archivo');
-    const hackerTab = me().hasPassword
-      ? h('button', { type: 'button', class: 'seg-item hacker-tab', 'aria-pressed': String(mode === 'hacker'), onclick: () => { mode = 'hacker'; paint(); } }, '>_ Modo hacker')
-      : h('button', { type: 'button', class: 'seg-item hacker-tab is-locked', 'aria-pressed': 'false', 'aria-disabled': 'true', 'data-tip': 'Primero agrega una contraseña en tu perfil', 'data-tip-note': 'El save automático entra con tu nombre de entrenador y tu contraseña.', onclick: () => toast('Primero agrega una contraseña en tu perfil') }, glyph('lock'), ' Modo hacker');
-    tabs.replaceChildren(fileTab, hackerTab);
-    slot.replaceChildren(mode === 'file' ? importCard({ onDone }) : hackerGuide());
-  }
-  paint();
-  return h('div', { class: 'update-save' }, tabs, slot);
-}
-
-const SYNC_LABEL = 'com.token-clash.sync';
-const SYNC_DIR = '~/Library/Application\\ Support/TokenClash';
-
-function commandBlock(text) {
-  return h('div', { class: 'hk-code' }, h('pre', null, h('code', null, text)), h('button', { class: 'btn sm hk-copy', type: 'button', onclick: () => copy(text, 'Copiado') }, 'Copiar'));
-}
-
-function syncScript(server, httpsOnly) {
-  return `#!/bin/bash
-set -uo pipefail
-DIR="$HOME/Library/Application Support/TokenClash"
-SAVE="$HOME/Library/Application Support/PokeTokenBar/companion-state.json"
-LOG="$HOME/Library/Logs/TokenClash/sync.log"
-mkdir -p "$(dirname "$LOG")"
-log() { printf '%s %s\\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG"; }
-NAME=$(cat "$DIR/usuario")
-PASSWORD=$(security find-generic-password -s token-clash -a "$NAME" -w 2>/dev/null) || { log "Falta tu contraseña en el Llavero"; exit 1; }
-escape() { printf '%s' "$1" | sed 's/[\\\\"]/\\\\&/g'; }
-STATUS=$(printf 'user = "%s:%s"\\n' "$(escape "$NAME")" "$(escape "$PASSWORD")" \\
-  | curl --config - --silent${httpsOnly ? " --proto '=https' --tlsv1.2" : ''} --max-time 60 \\
-      --output /dev/null --write-out '%{http_code}' \\
-      --header 'Content-Type: application/json' --data-binary @"$SAVE" ${server}/api/sync)
-unset PASSWORD
-log "HTTP $STATUS"`;
-}
-
-function syncPlist() {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>${SYNC_LABEL}</string>
-  <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>$HOME/Library/Application Support/TokenClash/sync.sh</string></array>
-  <key>WatchPaths</key>
-  <array><string>$HOME/Library/Application Support/PokeTokenBar/companion-state.json</string></array>
-  <key>ThrottleInterval</key><integer>300</integer>
-  <key>StartInterval</key><integer>3600</integer>
-</dict>
-</plist>`;
-}
-
-function hackerGuide() {
-  const server = location.origin;
-  const httpsOnly = location.protocol === 'https:';
-  const plistPath = `~/Library/LaunchAgents/${SYNC_LABEL}.plist`;
-  const code = commandBlock;
-  const heading = (text) => h('h3', null, h('span', { class: 'hk-hash', 'aria-hidden': 'true' }, '## '), text);
-  const step = (title, note, command) => h('li', null, h('b', null, title), note ? h('p', null, note) : null, code(command));
-
-  return h(
-    'section',
-    { class: 'hacker', 'aria-label': 'Modo hacker: subir el save automáticamente' },
-    h('div', { class: 'hk-bar' }, h('span', { class: 'hk-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', null, 'token-clash-sync — README.md')),
-    h(
-      'div',
-      { class: 'hk-body' },
-      h('h2', null, h('span', { class: 'hk-hash', 'aria-hidden': 'true' }, '# '), 'Save automático'),
-      h('p', null, 'Tu Mac sube el save de PokeTokenBar cada vez que cambia (como mucho cada 5 minutos). Solo necesitas la Terminal y tu nombre de entrenador y contraseña de Token Clash.'),
-      h('p', null, 'Con el PokeTokenBar de Token Clash no hace falta: inicia sesión en Ajustes → Token Clash y la app lo sube sola. Si ya tienes este save automático, la app encuentra tu sesión y la usa sin que escribas nada. ', h('a', { href: `/coleccion#${POKETOKENBAR_ANCHOR}`, 'data-link': true }, 'Instalarlo →')),
-
-      heading('Qué se envía'),
-      h('p', null, 'Tu archivo ', h('code', null, 'companion-state.json'), ' por HTTPS. El servidor guarda solo tus Pokémon y tus tokens; el resto del archivo se descarta.'),
-
-      heading('Seguridad'),
-      h('ul', null,
-        h('li', null, 'La contraseña queda en el Llavero de macOS, nunca en archivos ni en el historial.'),
-        h('li', null, 'Esta conexión solo puede actualizar tu save: no inicia sesión ni cambia nada más.'),
-        h('li', null, 'Para cortarla, cambia tu contraseña en el perfil.'),
-      ),
-
-      heading('Instalación'),
-      h('p', { class: 'hk-muted' }, 'Copia cada bloque en la Terminal. En el primero cambia ', h('code', null, '<usuario>'), ' por tu nombre de entrenador.'),
-      h(
-        'ol',
-        { class: 'hk-steps' },
-        step('Guarda tu usuario y contraseña', 'La Terminal te pide la contraseña dos veces; no se ve al escribirla.', `USUARIO='<usuario>'
-mkdir -p ${SYNC_DIR}
-printf '%s' "$USUARIO" > ${SYNC_DIR}/usuario
-security add-generic-password -U -s token-clash -a "$USUARIO" -w`),
-        step('Crea el script', null, `cat > ${SYNC_DIR}/sync.sh <<'EOF'
-${syncScript(server, httpsOnly)}
-EOF
-chmod 700 ${SYNC_DIR}/sync.sh`),
-        step('Actívalo', null, `cat > ${plistPath} <<EOF
-${syncPlist()}
-EOF
-launchctl bootstrap gui/$(id -u) ${plistPath}`),
-        step('Pruébalo', h('span', null, 'Debe decir ', h('code', null, 'HTTP 200'), '. Si dice 401, revisa el usuario o la contraseña.'), `bash ${SYNC_DIR}/sync.sh; tail -n 1 ~/Library/Logs/TokenClash/sync.log`),
-      ),
-
-      h('details', { class: 'hk-details' },
-        h('summary', null, 'Desinstalar'),
-        code(`launchctl bootout gui/$(id -u)/${SYNC_LABEL}
-security delete-generic-password -s token-clash -a "$(cat ${SYNC_DIR}/usuario)"
-rm -rf ${plistPath} ${SYNC_DIR} ~/Library/Logs/TokenClash`),
-      ),
-    ),
-  );
-}
-
 const FLOOR_KIND = {
   trainer: { label: 'Ruta', icon: 'swords' },
   gym: { label: 'Gimnasio', icon: 'shield' },
@@ -2062,51 +1862,15 @@ function trainerName(name, attrs = {}, avatar = null) {
   if (!title) return h('b', { ...attrs, class: [attrs.class, nameSize(name)].filter(Boolean).join(' ') || null }, name);
   return h('span', { ...attrs, class: `trainer-name${attrs.class ? ` ${attrs.class}` : ''}` }, h('b', { class: nameSize(name) }, trainerShort(name)), title);
 }
-function addToParty(ids, uid) {
-  const byId = new Map(me().roster.map((f) => [f.uid, f]));
-  const f = byId.get(uid);
-  const twin = ids.findIndex((id) => byId.get(id)?.speciesId === f.speciesId);
-  if (twin < 0) return { ids: [...ids, uid], swapped: null };
-  const next = ids.slice();
-  next[twin] = uid;
-  return { ids: next, swapped: byId.get(ids[twin]) };
-}
-
-const swapNote = (from, to) => `Solo puedes llevar un ${to.speciesName}: cambié ${from.shiny ? 'el shiny' : 'el normal'} por ${to.shiny ? 'el shiny' : 'el normal'}.`;
 const BATTLE_SIZE = 3;
 const CATEGORY_ICON = { physical: 'burst', special: 'spiral', status: 'diamond' };
 const STAT_ROWS = [['PS', 'hp'], ['Ataque', 'atk'], ['Defensa', 'def'], ['At. Esp.', 'satk'], ['Def. Esp.', 'sdef'], ['Velocidad', 'spd']];
 const STAT_NAME = Object.fromEntries(STAT_ROWS.map(([label, key]) => [key, label]));
-const NATURE_STATS = ['atk', 'def', 'satk', 'sdef', 'spd'];
-const SUGGESTED_NATURES = { physical: ['adamant', 'jolly'], special: ['modest', 'timid'] };
 function statBreakdown(key, base, ev, nature) {
   const effect = nature?.up === key ? ' · naturaleza +10 %' : nature?.down === key ? ' · naturaleza −10 %' : '';
   return `Base ${base} · EVs ${ev} (+${Math.floor(ev / 4)})${effect}`;
 }
 const STAT_SHORT = { hp: 'PS', atk: 'Atq', def: 'Def', satk: 'AtE', sdef: 'DfE', spd: 'Vel' };
-const NEUTRAL_NATURE_AT = { atk: 'hardy', def: 'docile', satk: 'bashful', sdef: 'quirky', spd: 'serious' };
-function tweenNumber(el, to, ms = 350) {
-  const from = Number(el.textContent) || 0;
-  if (from === to || !el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return void (el.textContent = String(to));
-  const start = performance.now();
-  const step = (time) => {
-    const t = Math.min(1, (time - start) / ms);
-    el.textContent = String(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
-    if (t < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-const natureLabel = (nature) => (nature.up ? `${nature.name} (+${STAT_NAME[nature.up]}, −${STAT_NAME[nature.down]})` : `${nature.name} (neutra)`);
-
-function partyOf() {
-  const byId = new Map(me().roster.map((f) => [f.uid, f]));
-  return me().team.map((id) => byId.get(id)).filter(Boolean);
-}
-
-async function savePartyIds(ids) {
-  setMe((await api('/api/me', { method: 'PUT', body: { team: ids } })).me);
-}
-
 function ballFrame(f, { size = 'md', label = null } = {}) {
   return h('div', { class: `ball-frame ${size}${f ? '' : ' empty'}` }, h('span', { class: 'ball-band' }), f ? h('div', { class: 'ball-mon', html: creatureHTML(f) }) : h('span', { class: 'ball-plus' }, label ?? '+'));
 }
@@ -2114,522 +1878,6 @@ function ballFrame(f, { size = 'md', label = null } = {}) {
 function typeTint(type) {
   const c = TYPES[type]?.color ?? '#9099a1';
   return { '--type': c };
-}
-
-async function teamPage(seq) {
-  await loadMe();
-  if (stale(seq)) return;
-  if (!me()) return nav('/');
-  document.title = 'Colección · Token Clash';
-  const params = new URLSearchParams(location.search);
-  let selected = params.get('p') || me().team[0] || me().roster[0]?.uid;
-  let dragFrom = null;
-  let editor = null;
-
-  const partyEl = h('div', { class: 'party-row' });
-  const panel = h('section', { class: 'mon-panel' });
-  const panelSwap = smoothContainer(panel);
-  const sheetBar = h('div', { class: 'mon-sheet-bar' });
-  const sheet = h('div', { class: `mon-sheet${params.get('p') ? ' is-open' : ''}` }, sheetBar, panel);
-  const grid = h('div', { class: 'collection' });
-  const countEl = h('span', { class: 'party-count' });
-
-  async function setParty(ids, { pop = null } = {}) {
-    try {
-      await savePartyIds(ids);
-      paintParty(pop);
-      paintCollection();
-      editor?.refreshPartyButton();
-    } catch (e) {
-      toast(e.message);
-    }
-  }
-  function toggle(uid) {
-    const ids = me().team.slice();
-    const i = ids.indexOf(uid);
-    if (i >= 0) {
-      if (ids.length === 1) return toast('Tu equipo necesita al menos un Pokémon.');
-      ids.splice(i, 1);
-      return setParty(ids);
-    }
-    const added = addToParty(ids, uid);
-    if (added.swapped) {
-      toast(swapNote(added.swapped, me().roster.find((f) => f.uid === uid)));
-      return setParty(added.ids, { pop: uid });
-    }
-    if (ids.length >= PARTY_SIZE) {
-      playClass(partyEl, 'shake');
-      return toast(`Tu equipo ya tiene ${PARTY_SIZE}: quita uno primero.`);
-    }
-    return setParty(added.ids, { pop: uid });
-  }
-  function cry(uid) {
-    const picked = me().roster.find((f) => f.uid === uid);
-    if (picked) music.sfx('cry', { sprite: picked.sprite });
-  }
-  function select(uid) {
-    if (editor?.dirty() && !window.confirm(UNSAVED_MSG)) return;
-    cry(uid);
-    selected = uid;
-    showURL(`/coleccion?p=${uid}`);
-    paintSheetBar();
-    markSelected();
-    openEditor();
-    sheet.classList.add('is-open');
-    if (!isPhone()) revealEditor();
-  }
-
-  function closeSheet() {
-    if (editor?.dirty() && !window.confirm(UNSAVED_MSG)) return;
-    sheet.classList.remove('is-open');
-    showURL('/coleccion');
-  }
-
-  function paintSheetBar() {
-    const at = me().team.indexOf(selected);
-    const mon = me().roster.find((f) => f.uid === selected);
-    const goTo = (index) => select(me().team[index]);
-    sheetBar.replaceChildren(
-      h('button', { type: 'button', class: 'btn sm ghost sheet-back', onclick: closeSheet }, '← Volver'),
-      h('b', { class: 'sheet-title' }, mon?.name ?? ''),
-      at >= 0
-        ? h('div', { class: 'sheet-pager', role: 'group', 'aria-label': 'Tu equipo' },
-            h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': 'Anterior del equipo', disabled: at === 0, onclick: () => goTo(at - 1) }, '‹'),
-            h('span', null, `${at + 1} de ${me().team.length}`),
-            h('button', { type: 'button', class: 'btn sm ghost', 'aria-label': 'Siguiente del equipo', disabled: at === me().team.length - 1, onclick: () => goTo(at + 1) }, '›'))
-        : h('span'),
-      ...(at > 0 ? [h('button', { type: 'button', class: 'btn sm sheet-lead', onclick: () => move(at, 0) }, glyph('crown'), ' Hacer líder · sale primero a pelear')] : []),
-    );
-  }
-
-  const partyCells = new Map();
-  const collectionCards = new Map();
-  function markSelected() {
-    for (const [uid, el] of [...partyCells, ...collectionCards]) el.classList.toggle('selected', uid === selected);
-  }
-
-  function paintParty(pop = null) {
-    partyCells.clear();
-    paintSheetBar();
-    const party = partyOf();
-    countEl.textContent = `${party.length}/${PARTY_SIZE}`;
-    partyEl.replaceChildren(
-      ...Array.from({ length: PARTY_SIZE }, (_, i) => {
-        const f = party[i];
-        if (!f) return h('div', { class: 'party-cell empty', 'aria-label': 'Elige un Pokémon de tu colección' }, ballFrame(null), h('div', { class: 'name-plate' }, h('b', null, '???')));
-        const cell = h(
-          'div',
-          {
-            class: `party-cell${f.uid === selected ? ' selected' : ''}${f.uid === pop ? ' pop' : ''}`,
-            draggable: 'true',
-            tabindex: 0,
-            role: 'button',
-            'data-sfx': 'none',
-            'aria-label': `${f.name}, puesto ${i + 1}. Enter para editar.`,
-            onclick: () => select(f.uid),
-            onkeydown: (e) => {
-              if (e.key === 'Enter') select(f.uid);
-              if (e.key === 'ArrowLeft' && i > 0) move(i, i - 1);
-              if (e.key === 'ArrowRight' && i < party.length - 1) move(i, i + 1);
-            },
-            ondragstart: (e) => { dragFrom = i; e.dataTransfer.effectAllowed = 'move'; cell.classList.add('dragging'); },
-            ondragend: () => cell.classList.remove('dragging'),
-            ondragover: (e) => { e.preventDefault(); cell.classList.add('drop-target'); },
-            ondragleave: () => cell.classList.remove('drop-target'),
-            ondrop: (e) => { e.preventDefault(); cell.classList.remove('drop-target'); if (dragFrom !== null && dragFrom !== i) move(dragFrom, i); dragFrom = null; },
-          },
-          h('span', { class: 'slot-num' }, i + 1),
-          i === 0 ? h('span', { class: 'lead-tag' }, 'Líder') : null,
-          ballFrame(f),
-          h('div', { class: 'name-plate' }, h('b', null, ...shinyName(f), genderMark(f.gender)), h('small', null, `Nv ${f.level}`), typeChips(f.types)),
-          h('button', { class: 'cell-remove', type: 'button', 'data-sfx': 'remove', 'data-tip': 'Quitar del equipo', 'aria-label': `Quitar a ${f.name}`, onclick: (e) => { e.stopPropagation(); toggle(f.uid); } }, '✕'),
-        );
-        partyCells.set(f.uid, cell);
-        return cell;
-      }),
-    );
-  }
-  function move(from, to) {
-    const ids = me().team.slice();
-    const [id] = ids.splice(from, 1);
-    ids.splice(to, 0, id);
-    setParty(ids);
-  }
-
-  async function rename(f) {
-    const n = window.prompt(`Apodo para ${f.speciesName} (vacío para quitarlo)`, f.nickname || '');
-    if (n === null) return;
-    try {
-      setMe((await api('/api/me', { method: 'PUT', body: { nickname: { id: f.uid, name: n } } })).me);
-      paintParty();
-      paintCollection();
-    } catch (e) {
-      toast(e.message);
-    }
-  }
-
-  function paintCollection() {
-    collectionCards.clear();
-    const list = me().roster.filter(filters.match);
-    shownCount(collCount, list.length, me().roster.length);
-    grid.replaceChildren(
-      ...(list.length
-        ? list.map((f) => {
-            const inParty = me().team.includes(f.uid);
-            const card = monCard(f, {
-              stats: true,
-              badge: `#${f.speciesId}`,
-              cls: `coll-card${inParty ? ' in-party' : ''}${f.uid === selected ? ' selected' : ''}`,
-              label: `Editar a ${f.name}`,
-              sfx: 'none',
-              onclick: () => select(f.uid),
-              onEdit: () => rename(f),
-              extra: h('button', { class: `col-add${inParty ? ' on' : ''}`, type: 'button', 'data-sfx': inParty ? 'remove' : 'add', 'data-tip': inParty ? 'Quitar del equipo' : 'Agregar al equipo', 'aria-label': inParty ? `Quitar a ${f.name} del equipo` : `Agregar a ${f.name} al equipo`, onclick: (e) => { e.stopPropagation(); toggle(f.uid); }, onkeydown: (e) => e.stopPropagation() }, inParty ? '✓' : '+'),
-            });
-            collectionCards.set(f.uid, card);
-            return card;
-          })
-        : [h('p', { class: 'muted' }, 'Ningún Pokémon coincide con el filtro.')]),
-    );
-  }
-
-  async function openEditor() {
-    if (!selected) return panel.replaceChildren(h('p', { class: 'muted' }, 'Elige un Pokémon para ver sus movimientos.'));
-    panelSwap.arm();
-    panel.replaceChildren(loadingScreen('Cargando…', { compact: true }));
-    const want = selected;
-    editor = null;
-    editor = await monPanel(selected, panel, {
-      isCurrent: () => want === selected && !stale(seq),
-      inParty: () => me().team.includes(selected),
-      toggleParty: () => toggle(selected),
-      onSaved: () => {
-        paintParty();
-        paintCollection();
-      },
-    });
-  }
-
-  const filters = rosterFilters(() => paintCollection());
-  const collCount = h('span', { class: 'coll-count' });
-  const reimport = h('div', { class: 'reimport', hidden: true }, updateSavePanel({ onDone: () => route() }));
-  const reimportBtn = toolButton({ icon: glyph('download'), label: 'Actualizar save', note: 'Sube uno más nuevo', 'aria-expanded': 'false', onclick: () => {
-    reimport.hidden = !reimport.hidden;
-    reimportBtn.setAttribute('aria-expanded', String(!reimport.hidden));
-  } });
-  const askedForPatch = location.hash === `#${POKETOKENBAR_ANCHOR}`;
-  const gen9 = h('div', { class: 'reimport', id: POKETOKENBAR_ANCHOR, hidden: !askedForPatch }, poketokenbarGen9Card());
-  const gen9Btn = toolButton({ icon: glyph('sparkle'), label: 'PokeTokenBar 6.ª a 9.ª', note: 'Cría Kalos a Paldea', 'aria-expanded': String(askedForPatch), onclick: () => {
-    gen9.hidden = !gen9.hidden;
-    gen9Btn.setAttribute('aria-expanded', String(!gen9.hidden));
-  } });
-  $app.replaceChildren(
-    h('div', { class: 'coll-page-head' }, h('div', null, h('h1', null, 'Colección'), h('div', { class: 'row' }, h('span', { class: 'chip' }, glyph('ball'), ` ${me().rosterSize} Pokémon`), h('span', { class: 'chip' }, glyph('sparkle'), ` ${me().shinies} shiny`), h('span', { class: 'chip', tabindex: 0, 'data-tip': 'Tokens totales según PokeTokenBar' }, glyph('coin'), ` ${compact(me().totalTokens)} tokens`))), h('div', { class: 'tools' }, gen9Btn, reimportBtn)),
-    reimport,
-    gen9,
-    h('div', { class: 'team-head' }, h('h2', null, 'Tu equipo ', countEl)),
-    h('section', { class: 'party-board' }, partyEl, h('p', { class: 'hint' }, `Arrastra para ordenar · el líder abre la pelea · antes de cada combate eliges ${BATTLE_SIZE} de estos ${PARTY_SIZE}`)),
-    sheet,
-    h('section', { class: 'collection-board' }, h('div', { class: 'coll-head' }, h('h2', null, 'Tus Pokémon')), collectionBar(filters, collCount), grid),
-    ...(me().hasPassword ? [] : [h('section', null, h('p', { class: 'muted small' }, 'Tu cuenta solo vive en este navegador. ', h('a', { href: '/perfil#cuenta', 'data-link': true }, 'Agrega una contraseña'), ' para jugar con el mismo save desde otro dispositivo.'))]),
-  );
-  unsaved = () => !!editor?.dirty();
-  paintParty();
-  paintCollection();
-  openEditor();
-  if (params.get('p')) cry(selected);
-}
-
-async function monPanel(uid, panel, { isCurrent, inParty, toggleParty, onSaved }) {
-  let mon;
-  try {
-    mon = (await api(`/api/me/mons/${uid}`)).mon;
-  } catch (e) {
-    if (isCurrent()) panel.replaceChildren(h('p', { class: 'error' }, e.message));
-    return null;
-  }
-  if (!isCurrent()) return null;
-  const original = { moves: mon.movepool.filter((m) => m.chosen).map((m) => m.key), ability: mon.ability, nature: mon.currentNature.key, evs: { ...mon.evs } };
-  if (!original.moves.length) original.moves = mon.moves.map((m) => m.key);
-  let moves = original.moves.slice();
-  let ability = original.ability;
-  let nature = original.nature;
-  const ivs = mon.ivs;
-  let evs = { ...original.evs };
-  const sameSpread = (a, b) => STAT_KEYS.every((key) => a[key] === b[key]);
-  const statsWith = (natureKey, ivSet, evSet) => {
-    const info = natureByKey.get(natureKey);
-    return Object.fromEntries(STAT_KEYS.map((key) => [key, statValue(key, mon.speciesBase[key], ivSet[key], evSet[key], mon.level, info?.up === key ? 1.1 : info?.down === key ? 0.9 : 1)]));
-  };
-  let filter = '';
-  let onlyUsable = true;
-  let origin = 'all';
-  const byKey = new Map(mon.movepool.map((m) => [m.key, m]));
-  const dirty = () => ability !== original.ability || nature !== original.nature || !sameSpread(evs, original.evs) || moves.join() !== original.moves.join();
-  const partyBtn = h('button', { type: 'button', class: 'btn', onclick: async () => { await toggleParty(); refreshPartyButton(); } });
-  function refreshPartyButton() {
-    partyBtn.textContent = inParty() ? '− Quitar del equipo' : '+ Agregar al equipo';
-  }
-
-  const slotsEl = h('div', { class: 'move-slots' });
-  const sideInfo = h('p', { class: 'muted small' });
-  const statBars = h('div', { class: 'stat-bars live' });
-  const abilityEl = h('div', { class: 'ability-cards' });
-  const natureByKey = new Map(mon.natureOptions.map((n) => [n.key, n]));
-  const natureCells = new Map();
-  const natureAt = (up, down) => mon.natureOptions.find((n) => (up === down ? !n.up && NEUTRAL_NATURE_AT[up] === n.key : n.up === up && n.down === down));
-  const natureGrid = h('div', { class: 'nature-grid', role: 'radiogroup', 'aria-label': 'Naturaleza: la fila sube un stat y la columna baja otro' },
-    h('span', { class: 'ng-corner', 'aria-hidden': 'true' }, h('small', null, '▲ sube'), h('small', null, 'baja ▼')),
-    ...NATURE_STATS.map((down) => h('span', { class: 'ng-head down', 'aria-hidden': 'true' }, STAT_SHORT[down])),
-    ...NATURE_STATS.flatMap((up) => [
-      h('span', { class: 'ng-head up', 'aria-hidden': 'true' }, STAT_SHORT[up]),
-      ...NATURE_STATS.map((down) => {
-        const option = natureAt(up, down);
-        const suggested = SUGGESTED_NATURES[mon.speciesBase.atk >= mon.speciesBase.satk ? 'physical' : 'special'].includes(option.key);
-        const cell = h('button', { type: 'button', role: 'radio', class: `ng-cell${up === down ? ' neutral' : ''}${suggested ? ' suggested' : ''}`, 'aria-label': `${natureLabel(option)}${suggested ? ', recomendada' : ''}`, 'data-tip': `${natureLabel(option)}${suggested ? ' · recomendada para este Pokémon' : ''}`, onclick: () => pickNature(option.key) },
-          suggested ? h('i', { class: 'ng-star', 'aria-hidden': 'true' }, '★') : null,
-          h('span', null, option.name),
-          option.key === mon.savedNature ? h('i', { class: 'ng-saved', title: 'La de tu save' }) : null);
-        natureCells.set(option.key, cell);
-        return cell;
-      }),
-    ]),
-  );
-  const natureNote = h('div', { class: 'nature-card', 'aria-live': 'polite' });
-  function pickNature(key) {
-    if (key === nature) return;
-    nature = key;
-    paintStats();
-    paint();
-  }
-
-  const physical = mon.speciesBase.atk >= mon.speciesBase.satk;
-  const spread = (values) => Object.fromEntries(STAT_KEYS.map((key) => [key, values[key] ?? 0]));
-  const EV_PRESETS = [
-    { label: 'Sugerido', note: physical ? 'Ataque y Velocidad al máximo: pega fuerte y primero.' : 'At. Esp. y Velocidad al máximo: pega fuerte y primero.', evs: spread(physical ? { atk: 252, spd: 252, hp: 6 } : { satk: 252, spd: 252, hp: 6 }), star: true },
-    { label: 'Atacante físico', note: 'Ataque y Velocidad al máximo.', evs: spread({ atk: 252, spd: 252, hp: 6 }) },
-    { label: 'Atacante especial', note: 'At. Esp. y Velocidad al máximo.', evs: spread({ satk: 252, spd: 252, hp: 6 }) },
-    { label: 'Muro físico', note: 'PS y Defensa al máximo: aguanta golpes físicos.', evs: spread({ hp: 252, def: 252, sdef: 6 }) },
-    { label: 'Muro especial', note: 'PS y Def. Esp. al máximo: aguanta golpes especiales.', evs: spread({ hp: 252, sdef: 252, def: 6 }) },
-    { label: 'Equilibrado', note: 'Un poco en cada stat.', evs: spread({ hp: 85, atk: 85, def: 85, satk: 85, sdef: 85, spd: 85 }) },
-  ];
-  const trainingRows = STAT_KEYS.map((key) => {
-    const ev = h('input', { type: 'range', min: 0, max: MAX_EV, step: 4, 'aria-label': `EVs de ${STAT_NAME[key]}`, oninput: (e) => setEv(key, e.target.value) });
-    const gain = h('small', { class: 'tr-gain' });
-    const value = h('b', { class: 'tr-ev' });
-    return { key, ev, gain, value, el: h('div', { class: 'tr-row' }, h('span', null, STAT_NAME[key]), ev, value, gain) };
-  });
-  const presetButtons = EV_PRESETS.map((preset) => h('button', { type: 'button', class: `chip tr-preset${preset.star ? ' suggested' : ''}`, 'data-tip': preset.note, onclick: () => { evs = { ...preset.evs }; paintTraining(); } }, preset.star ? '★ ' : '', preset.label));
-  const meterFill = h('i');
-  const evLeft = h('span', { class: 'tr-left' });
-  const trainingEl = h('div', { class: 'training' },
-    h('p', { class: 'tr-intro' },
-      h('b', null, 'IVs perfectos: '), 'todos tus Pokémon pelean con el máximo, no hay que hacer nada. ',
-      h('b', null, 'EVs: '), `son ${MAX_EV_TOTAL} puntos de entrenamiento para repartir. Cada 4 puntos suben 1 ese stat, con un tope de ${MAX_EV} por stat (+${Math.floor(MAX_EV / 4)}). Lo más común es poner ${MAX_EV} en los dos stats que más usa y el resto en PS: prueba “Sugerido”.`),
-    h('div', { class: 'tr-presets' }, ...presetButtons, h('button', { type: 'button', class: 'chip tr-preset ghost', onclick: () => { evs = spread({}); paintTraining(); } }, 'Quitar todo')),
-    h('div', { class: 'tr-meter' }, h('span', { class: 'tr-bar' }, meterFill), evLeft),
-    ...trainingRows.map((row) => row.el));
-  function setEv(key, raw) {
-    const room = MAX_EV_TOTAL - (evTotal(evs) - evs[key]);
-    evs = { ...evs, [key]: Math.max(0, Math.min(MAX_EV, room, Math.round(Number(raw) || 0))) };
-    paintTraining();
-  }
-  function paintTraining() {
-    for (const row of trainingRows) {
-      row.ev.value = String(evs[row.key]);
-      row.ev.style.setProperty('--fill', `${(evs[row.key] / MAX_EV) * 100}%`);
-      row.value.textContent = String(evs[row.key]);
-      row.gain.textContent = evs[row.key] >= 4 ? `+${Math.floor(evs[row.key] / 4)}` : '';
-    }
-    const used = evTotal(evs);
-    meterFill.style.width = `${(used / MAX_EV_TOTAL) * 100}%`;
-    evLeft.textContent = used >= MAX_EV_TOTAL ? `${MAX_EV_TOTAL} / ${MAX_EV_TOTAL} · todo repartido` : `${used} / ${MAX_EV_TOTAL} · te quedan ${MAX_EV_TOTAL - used}`;
-    evLeft.classList.toggle('full', used >= MAX_EV_TOTAL);
-    for (const [i, button] of presetButtons.entries()) button.classList.toggle('on', sameSpread(evs, EV_PRESETS[i].evs));
-    paintStats();
-    paint();
-  }
-  const tbody = h('tbody');
-  const saveBar = h('div', { class: 'save-bar' });
-
-  async function save(btn) {
-    btn.disabled = true;
-    try {
-      mon = (await api(`/api/me/mons/${uid}`, { method: 'PUT', body: { ...(moves.length ? { moves } : {}), ...(ability ? { ability } : {}), ...(nature !== original.nature ? { nature } : {}), ...(sameSpread(evs, original.evs) ? {} : { evs }) } })).mon;
-      setMe((await api('/api/me')).me);
-      original.moves = moves.slice();
-      original.ability = ability;
-      original.nature = nature;
-      original.evs = { ...evs };
-      paintStats();
-      playClass(panel, 'saved', 900);
-      toast(`${mon.name} quedó listo para pelear.`);
-      onSaved?.();
-      paint();
-    } catch (e) {
-      playClass(panel, 'shake');
-      toast(e.message);
-    } finally {
-      btn.disabled = false;
-    }
-  }
-  function toggleMove(key) {
-    const i = moves.indexOf(key);
-    if (i >= 0) {
-      if (moves.length === 1) return toast('Necesita al menos un movimiento.');
-      moves.splice(i, 1);
-    } else if (moves.length >= mon.maxMoves) {
-      playClass(slotsEl, 'shake');
-      return toast(`Ya tiene ${mon.maxMoves}: quita uno de arriba primero.`);
-    } else moves.push(key);
-    paint();
-  }
-
-  const statRows = STAT_ROWS.map(([label, k]) => {
-    const row = { k, value: h('b'), delta: h('small', { class: 'stat-delta' }), bar: h('i') };
-    row.el = h('div', { class: 'stat-row' }, h('span', null, label), row.value, h('span', { class: 'stat-track' }, row.bar), row.delta);
-    return row;
-  });
-  statBars.replaceChildren(...statRows.map((row) => row.el));
-
-  function paintStats() {
-    const picked = natureByKey.get(nature);
-    const now = statsWith(nature, ivs, evs);
-    const before = statsWith(original.nature, ivs, original.evs);
-    sideInfo.replaceChildren(mon.name !== mon.speciesName ? `${mon.speciesName} · ` : '', `#${mon.speciesId} · Nv ${mon.level} · ${natureLabel(picked)}`);
-    for (const row of statRows) {
-      const value = now[row.k];
-      const change = value - before[row.k];
-      row.el.dataset.tip = statBreakdown(row.k, mon.speciesBase[row.k], evs[row.k], picked);
-      row.el.classList.toggle('up', picked.up === row.k);
-      row.el.classList.toggle('down', picked.down === row.k);
-      tweenNumber(row.value, value);
-      row.bar.style.width = `${Math.min(100, (value / (row.k === 'hp' ? 400 : 300)) * 100)}%`;
-      row.delta.textContent = change ? `${change > 0 ? '+' : '−'}${Math.abs(change)}` : '';
-      row.delta.className = `stat-delta${change > 0 ? ' plus' : change < 0 ? ' minus' : ''}`;
-    }
-  }
-
-  function paint() {
-    const hiddenPower = byKey.get('hidden-power');
-    const shiftedFrom = hiddenPower && hiddenPower.type !== hiddenPowerType(nature) ? hiddenPower.type : null;
-    if (hiddenPower) hiddenPower.type = hiddenPowerType(nature);
-    const shift = (m) => (shiftedFrom && m.key === 'hidden-power' ? { class: ' type-shift', style: { '--from': TYPES[shiftedFrom]?.color ?? '#9099a1' } } : { class: '', style: {} });
-    slotsEl.replaceChildren(
-      ...Array.from({ length: mon.maxMoves }, (_, i) => {
-        const m = byKey.get(moves[i]);
-        if (!m) return h('div', { class: 'move-slot empty' }, h('span', null, 'Libre: agrega uno de la lista'));
-        return h(
-          'button',
-          { type: 'button', class: `move-slot${shift(m).class}`, style: { ...typeTint(m.type), ...shift(m).style }, 'data-tip': moveDesc(m), 'data-tip-note': 'Clic para quitarlo', 'aria-label': `Quitar ${m.name}`, onclick: () => toggleMove(m.key) },
-          h('span', { class: 'ms-top' }, h('b', null, m.name), h('span', { class: 'ms-x' }, '✕')),
-          h('span', { class: 'ms-meta' }, h('span', { class: 'type-badge', style: typeTint(m.type) }, typeLabel(m.type)), h('span', null, `${CATEGORY[m.category]}${m.power ? ` · ${m.power}` : ''} · PP ${m.pp}`)),
-        );
-      }),
-    );
-    abilityEl.replaceChildren(
-      ...(ability ? [] : [h('p', { class: 'muted small' }, 'Sin habilidad: ninguna de las de su especie tiene efecto en Token Clash.')]),
-      ...mon.abilityOptions.map((a) =>
-        h(
-          'button',
-          { type: 'button', class: `ability-card${a.key === ability ? ' on' : ''}${a.inert ? ' unusable' : ''}`, 'aria-pressed': String(a.key === ability), disabled: !!a.inert, 'data-tip': a.inert ? 'Esta habilidad no tiene efecto en Token Clash: no se puede elegir.' : null, onclick: () => { ability = a.key; paint(); } },
-          h('span', { class: 'ac-head' }, h('span', { class: 'ac-radio' }), h('b', null, a.name), a.hidden ? h('span', { class: 'ac-tag' }, 'Oculta') : null),
-          h('span', { class: 'ac-desc' }, a.desc),
-          a.inert ? h('span', { class: 'ac-inert' }, a.inert) : null,
-        ),
-      ),
-    );
-    const picked = natureByKey.get(nature);
-    for (const [key, cell] of natureCells) {
-      cell.classList.toggle('on', key === nature);
-      cell.setAttribute('aria-checked', String(key === nature));
-    }
-    const saved = natureByKey.get(mon.savedNature) ?? null;
-    const effect = (stat, word, cls) => h('div', { class: `nc-effect ${cls}` },
-      h('span', null, cls === 'stat-up' ? '▲' : '▼', ' ', STAT_NAME[stat], ' ', word),
-      h('b', null, `${statsWith(original.nature, ivs, evs)[stat]} → ${statsWith(nature, ivs, evs)[stat]}`));
-    natureNote.replaceChildren(
-      h('small', { class: 'nc-kicker' }, nature === mon.savedNature ? 'La de tu save' : nature === original.nature ? 'La que tiene ahora' : 'Vista previa'),
-      h('b', { class: 'nc-name' }, picked.name),
-      ...(picked.up
-        ? [effect(picked.up, '+10 %', 'stat-up'), effect(picked.down, '−10 %', 'stat-down')]
-        : [h('p', { class: 'muted small' }, 'Neutra: ningún stat cambia.')]),
-      ...(saved && nature !== saved.key ? [h('button', { type: 'button', class: 'btn sm ghost nc-reset', onclick: () => pickNature(saved.key) }, `Volver a ${saved.name}, la de tu save`)] : []),
-    );
-    const q = filter.toLowerCase();
-    const rows = mon.movepool.filter((m) => (!onlyUsable || m.supported) && (origin === 'all' || m.origin === origin) && (!q || m.name.toLowerCase().includes(q) || typeLabel(m.type).toLowerCase().includes(q)));
-    tbody.parentElement?.classList.toggle('is-full', moves.length >= mon.maxMoves);
-    tbody.replaceChildren(
-      ...(rows.length
-        ? rows.map((m) => {
-            const on = moves.includes(m.key);
-            return h(
-              'tr',
-              { class: `${on ? 'on' : ''}${m.supported ? '' : ' unsupported'}${shift(m).class}`, style: shift(m).style, tabindex: m.supported ? 0 : -1, 'aria-disabled': m.supported ? null : 'true', onclick: () => m.supported && toggleMove(m.key), onkeydown: (e) => e.key === 'Enter' && m.supported && toggleMove(m.key) },
-              h('td', { class: 'origin' }, m.origin === 'level' ? `Nv ${m.level}` : MOVE_ORIGIN[m.origin]),
-              h('td', { class: 'mv-cell' }, h('span', { class: 'check' }, on ? '✓' : ''), h('b', null, m.name), h('small', null, m.supported ? moveDesc(m) : 'Sin efecto en Token Clash todavía')),
-              h('td', null, h('span', { class: 'type-badge', style: typeTint(m.type) }, typeLabel(m.type))),
-              h('td', { class: 'cat' }, h('span', { class: `cat-badge ${m.category}` }, CATEGORY[m.category])),
-              h('td', { class: 'num' }, m.power || '—'),
-              h('td', { class: 'num' }, m.accuracy ? `${m.accuracy}%` : '∞'),
-              h('td', { class: 'num' }, m.pp),
-            );
-          })
-        : [h('tr', null, h('td', { colspan: 7, class: 'muted empty-row' }, 'Ningún movimiento coincide.'))]),
-    );
-    saveBar.classList.toggle('dirty', dirty());
-    saveBar.replaceChildren(
-      h('span', { class: 'sb-status' }, dirty() ? '● Cambios sin guardar' : '✓ Todo guardado'),
-      h('div', { class: 'row' }, partyBtn, h('button', { type: 'button', class: 'btn', disabled: !dirty(), onclick: () => { moves = original.moves.slice(); ability = original.ability; nature = original.nature; evs = { ...original.evs }; paintStats(); paint(); } }, 'Descartar'), h('button', { type: 'button', class: 'btn primary', disabled: !dirty(), onclick: (e) => save(e.currentTarget) }, 'Guardar cambios')),
-    );
-    refreshPartyButton();
-  }
-
-  panel.replaceChildren(
-    h(
-      'div',
-      { class: 'panel-grid' },
-      h(
-        'aside',
-        { class: 'panel-side' },
-        ballFrame(mon, { size: 'lg' }),
-        h('h2', null, ...shinyName(mon), ' ', genderMark(mon.gender)),
-        sideInfo,
-        typeChips(mon.types),
-        statBars,
-      ),
-      h(
-        'div',
-        { class: 'panel-main' },
-        h('h3', null, 'Habilidad'),
-        abilityEl,
-        h('h3', null, 'Naturaleza', h('span', { class: 'muted' }, ' · sube un stat un 10 % y baja otro · ★ recomendadas')),
-        h('div', { class: 'nature-field' }, natureGrid, natureNote),
-        h('h3', null, 'Entrenamiento', h('span', { class: 'muted' }, ' · reparte sus EVs')),
-        trainingEl,
-        h('h3', null, 'Movimientos', h('span', { class: 'muted' }, ` · elige hasta ${mon.maxMoves}`)),
-        slotsEl,
-        h(
-          'div',
-          { class: 'table-tools' },
-          searchField({ placeholder: 'Buscar movimiento o tipo…', 'aria-label': 'Buscar movimiento', oninput: (e) => { filter = e.target.value.trim(); paint(); } }),
-          h(
-            'select',
-            { 'aria-label': 'Origen del movimiento', onchange: (e) => { origin = e.target.value; paint(); } },
-            h('option', { value: 'all' }, 'Todos los orígenes'),
-            ...Object.entries(MOVE_ORIGIN_FILTER)
-              .filter(([key]) => mon.movepool.some((m) => m.origin === key))
-              .map(([key, label]) => h('option', { value: key }, label)),
-          ),
-          h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { onlyUsable = e.target.checked; paint(); } }), ' Solo los que funcionan en Token Clash'),
-        ),
-        h('div', { class: 'move-table-wrap' }, h('table', { class: 'move-table' }, h('thead', null, h('tr', null, ['Origen', 'Movimiento', 'Tipo', 'Cat.', 'Poder', 'Prec.', 'PP'].map((t) => h('th', null, t)))), tbody)),
-      ),
-    ),
-    saveBar,
-  );
-  paintTraining();
-  return { dirty, refreshPartyButton };
 }
 
 async function battlePage(id, seq) {
@@ -5324,7 +4572,6 @@ export function leaveRoute() {
   routeSeq += 1;
   cleanup?.();
   cleanup = null;
-  unsaved = null;
   loadedPath = null;
   appSwap.detach();
   scrollOnSwap = false;

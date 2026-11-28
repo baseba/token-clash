@@ -3,7 +3,7 @@ import { copy } from '../../lib/clipboard.ts';
 
 const SYNC_LABEL = 'com.token-clash.sync';
 const SYNC_DIR = '~/Library/Application\\ Support/TokenClash';
-const POKETOKENBAR_ANCHOR = 'poketokenbar';
+export const POKETOKENBAR_ANCHOR = 'poketokenbar';
 
 const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`;
 

@@ -15,6 +15,7 @@ export const settle = async () => {
 
 export const rosterMon = (uid: string, name: string, extra: Partial<RosterMon> = {}): RosterMon => ({
   uid,
+  speciesId: Number(uid) || 0,
   name,
   speciesName: name,
   sprite: uid,

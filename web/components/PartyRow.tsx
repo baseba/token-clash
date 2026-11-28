@@ -7,9 +7,9 @@ import { Glyph } from './Glyph.tsx';
 import { Sprite } from './Sprite.tsx';
 import { TypeChips } from './TypeChips.tsx';
 
-export function BallFrame(props: { mon: SpriteView | null }) {
+export function BallFrame(props: { mon: SpriteView | null; size?: 'sm' | 'md' | 'lg' }) {
   return (
-    <div class={`ball-frame md${props.mon ? '' : ' empty'}`}>
+    <div class={`ball-frame ${props.size ?? 'md'}${props.mon ? '' : ' empty'}`}>
       <span class="ball-band" />
       <Show when={props.mon} fallback={<span class="ball-plus">+</span>}>
         {(mon) => (
@@ -18,6 +18,22 @@ export function BallFrame(props: { mon: SpriteView | null }) {
           </div>
         )}
       </Show>
+    </div>
+  );
+}
+
+export function NamePlate(props: { mon: RosterMon }) {
+  return (
+    <div class="name-plate">
+      <b>
+        <Show when={props.mon.shiny}>
+          <Glyph name="sparkle" label="Shiny" />{' '}
+        </Show>
+        {props.mon.name}
+        <GenderMark gender={props.mon.gender} />
+      </b>
+      <small>Nv {props.mon.level}</small>
+      <TypeChips types={props.mon.types} />
     </div>
   );
 }
@@ -55,17 +71,7 @@ export function PartyRow(props: { team: readonly RosterMon[]; onEdit: (mon: Rost
                   <span class="lead-tag">Líder</span>
                 </Show>
                 <BallFrame mon={mon()} />
-                <div class="name-plate">
-                  <b>
-                    <Show when={mon().shiny}>
-                      <Glyph name="sparkle" label="Shiny" />{' '}
-                    </Show>
-                    {mon().name}
-                    <GenderMark gender={mon().gender} />
-                  </b>
-                  <small>Nv {mon().level}</small>
-                  <TypeChips types={mon().types} />
-                </div>
+                <NamePlate mon={mon()} />
               </a>
             )}
           </Show>
