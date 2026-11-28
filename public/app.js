@@ -11,7 +11,7 @@ import { rememberSave } from './savestore.js?v=dev';
 import { TRAINER_VARIANTS, trainerSpriteFor, variantColorName } from '../shared/trainer-sprites.js?v=dev';
 import { fallBackToRaw, UPSTREAM, upstreamURLs } from '../shared/upstream.js?v=dev';
 import { glyph } from './glyphs.js?v=dev';
-import { duelInvite, tournamentInvite } from './share-message.js?v=dev';
+import { duelInvite } from './share-message.js?v=dev';
 
 const ls = {
   get: (k) => {
@@ -602,12 +602,13 @@ let rememberSession = null;
 let faceOf = null;
 let loadingTextFor = null;
 let loadSprites = null;
+let setCameFromMatch = null;
 let $app = null;
 let appSwap = null;
 let firstPaint = null;
 
 export function connectShell(shell) {
-  ({ navigate: navigateTo, api, wsURL, toast, music, notifier, faceOf, loadingTextFor, loadSprites, app: $app } = shell);
+  ({ navigate: navigateTo, api, wsURL, toast, music, notifier, faceOf, loadingTextFor, loadSprites, setCameFromMatch, app: $app } = shell);
   ({ token, me, setMe, loadMe, rememberSession } = shell.session);
   appSwap = smoothContainer($app);
   const manifests = Promise.all([loadSprites(), shell.facesLoaded]);
@@ -784,8 +785,6 @@ function route() {
   const m = /^\/b\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
   if (m) return battlePage(m[1], seq);
   if (location.pathname === '/torre') return towerPage(seq);
-  const t = /^\/t\/([A-Za-z0-9_-]{4,20})$/.exec(location.pathname);
-  if (t) return tournamentPage(t[1], seq);
   redirectTo('/');
 }
 
@@ -2124,16 +2123,6 @@ function renderLobby(c, { onAccepted }) {
   );
 }
 
-function confettiOn(host) {
-  const colors = ['#ffcf4a', '#ff7a9c', '#5ec8ff', '#4fd18b', '#b45ae0', '#ffffff'];
-  host.classList.add('has-confetti');
-  for (let i = 0; i < 60; i++) {
-    const bit = h('i', { class: 'confetti', style: { left: `${Math.random() * 100}%`, background: colors[i % colors.length] } });
-    host.append(bit);
-    bit.animate([{ transform: 'translateY(-10%) rotate(0deg)', opacity: 1 }, { transform: `translateY(${host.clientHeight * 1.2 + 40}px) rotate(${360 + Math.random() * 540}deg)`, opacity: 0 }], { duration: 1800 + Math.random() * 1400, delay: Math.random() * 600, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
-  }
-}
-
 const AI_COLORS = { 'crubio ai': '#ef476f', 'andy ai': '#f78c6b', 'bryan ai': '#e9b949', 'esteban ai': '#06d6a0', 'ferlo ai': '#118ab2', 'gon ai': '#8338ec', 'joa ai': '#ff006e', 'nacho juan ai': '#3a86ff', 'nico santi ai': '#fb5607', 'nora ai': '#8ac926', 'valde ai': '#1982c4', 'mirror ai': '#9b5de5', 'tom ai': '#e76f51', 'yuwen ai': '#2a9d8f', 'alvaro ai': '#c77dff' };
 const aiBase = (name) => name.replace(/ - [^-]+$/, '');
 function aiColor(name) {
@@ -2343,7 +2332,6 @@ function tournamentFeed(id, onFrame, chat = null, onWatch = null) {
 }
 
 const RESULT_HOLD_MS = 4500;
-let cameFromMatch = null;
 
 function followTournament(c, seq, getBattle) {
   let prev = null;
@@ -2355,7 +2343,7 @@ function followTournament(c, seq, getBattle) {
     if (b) await Promise.race([b.resultShown(), sleep(120_000)]);
     await sleep(RESULT_HOLD_MS);
     if (stale(seq)) return;
-    cameFromMatch = { tournamentId: T.id, challengeId: c.id };
+    setCameFromMatch({ tournamentId: T.id, challengeId: c.id });
     smoothNav(`/t/${T.id}`);
   };
   return tournamentFeed(c.tournament.id, (T) => {
@@ -2366,346 +2354,6 @@ function followTournament(c, seq, getBattle) {
     if (was.cur === c.id && cur !== c.id) return void leave(T);
     if (cur && cur !== c.id && cur !== was.cur && !leaving) smoothNav(`/b/${cur}`);
   });
-}
-
-async function tournamentPage(id, seq) {
-  await loadMe();
-  if (stale(seq)) return;
-  let T;
-  try {
-    T = (await api(`/api/tournaments/${id}`)).tournament;
-  } catch (e) {
-    if (stale(seq)) return;
-    $app.replaceChildren(h('div', { class: 'card banner' }, h('h2', null, 'No encontré ese torneo'), h('p', { class: 'muted' }, e.message), h('a', { class: 'btn', href: '/', 'data-link': true }, 'Ir al inicio')));
-    return;
-  }
-  if (stale(seq)) return;
-  document.title = `Torneo de ${T.size} · Token Clash`;
-  const arrived = cameFromMatch?.tournamentId === id ? cameFromMatch : null;
-  cameFromMatch = null;
-  const ui = tournamentUI(id, arrived?.challengeId ?? null);
-  let lastCurrent = arrived ? null : T.current?.challengeId ?? null;
-  const shownAt = Date.now();
-  let timer = null;
-  const follow = (cur) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => !stale(seq) && smoothNav(`/b/${cur}`), Math.max(0, (arrived ? shownAt + BRACKET_HOLD_MS : 0) - Date.now(), ui.busyUntil() - Date.now()));
-  };
-  ui.update(T);
-  const chat = chatPanel((msg) => stop.send(msg));
-  const dock = chatDock(chat);
-  const alerts = tournamentAlerts(T);
-  const stop = tournamentFeed(id, (next) => {
-    if (stale(seq)) return;
-    const cur = next.current?.challengeId ?? null;
-    alerts.check(next);
-    ui.update(next);
-    if (cur && cur !== lastCurrent) follow(cur);
-    lastCurrent = cur;
-  }, chat, (open) => ui.setWatch(open));
-  ui.onWatchRequest(() => stop.send({ t: 'watch' }));
-  cleanup = () => {
-    clearTimeout(timer);
-    stop();
-    dock.destroy();
-    ui.destroy();
-  };
-}
-
-function tournamentAlerts(initial) {
-  const full = (T) => T.seats.length === T.size;
-  let wasFull = full(initial);
-  let waitingOnYou = false;
-  let times = 0;
-  return {
-    check(T) {
-      const seated = T.status === 'open' && T.you !== null && T.you !== undefined;
-      const isFull = full(T);
-      if (seated && isFull && !wasFull) notifier.notify(`tour-full:${T.id}:${++times}`, '¡Tu torneo se llenó!', `Los ${T.size} asientos están ocupados. Aprieta «¡Estoy listo!» para empezar.`);
-      wasFull = isFull;
-      const onlyYou = seated && isFull && !T.seats[T.you].ready && T.seats.every((s, i) => i === T.you || s.ready);
-      if (onlyYou && !waitingOnYou) notifier.notify(`tour-ready:${T.id}:${++times}`, 'Solo faltas tú', 'Todos en el torneo están listos. Aprieta «¡Estoy listo!» para que parta.');
-      waitingOnYou = onlyYou;
-    },
-  };
-}
-
-const BRACKET_HOLD_MS = 4000;
-const DRAW_SPIN_MS = 1200;
-const DRAW_STEP_MS = 220;
-
-function tournamentUI(id, justPlayed = null) {
-  let T = null;
-  let celebrated = false;
-  let partied = false;
-  let drawingUntil = 0;
-  const timers = [];
-  let painted = '';
-  const celebrateUntil = Date.now() + BRACKET_HOLD_MS;
-  let offset = 0;
-  let drew = false;
-  let tick = null;
-  let aiChoice = 'mid';
-  let requestWatch = null;
-  const watch = watchControl(() => requestWatch?.());
-  const act = async (path, opts = {}, after = null) => {
-    try {
-      await api(`/api/tournaments/${id}${path}`, { method: 'POST', ...opts });
-      after?.();
-    } catch (e) {
-      toast(e.message);
-      paint();
-    }
-  };
-  const nowServer = () => Date.now() + offset;
-  const seatName = (i) => (i === null || i === undefined ? null : T.seats[i]?.name);
-
-  function header() {
-    const status = { open: 'Esperando jugadores', running: 'En juego', finished: 'Terminado', cancelled: 'Cerrado', abandoned: 'Cortado' }[T.status];
-    return h(
-      'section',
-      { class: 'tour-head' },
-      h('div', { class: 'row between' }, h('h1', null, glyph('trophy'), ` Torneo de ${T.size}`), T.you !== null && T.status !== 'finished' ? watch.el : null),
-      h('div', { class: 'row' }, h('span', { class: 'chip' }, modeGlyph(T.mode), ` ${MODE_LABEL[T.mode]}`), h('span', { class: 'chip' }, glyph(T.visibility === 'public' ? 'globe' : 'lock'), T.visibility === 'public' ? ' Público' : ' Privado'), h('span', { class: `chip${T.status === 'running' ? ' pulse' : ''}` }, status)),
-    );
-  }
-
-  function lobby() {
-    const link = `${location.origin}/t/${T.id}`;
-    const seated = T.you !== null;
-    const free = T.size - T.seats.length;
-    const readyCount = T.seats.filter((s) => s.ready).length;
-    const levelSel = h('select', { class: 'ai-level', 'aria-label': 'Dificultad de la IA', onchange: (e) => (aiChoice = e.target.value) }, T.aiLevels.map((k) => h('option', { value: k, selected: k === aiChoice ? true : null }, AI_LABEL[k])));
-    const addAi = (count) => act('/ai', { body: { level: levelSel.value, count } });
-    const slots = Array.from({ length: T.size }, (_, i) => {
-      const p = T.seats[i];
-      if (p) return seatCard(p, { you: i === T.you, host: i === 0, onRemove: T.host && i > 0 ? () => act(`/seats/${i}`, { method: 'DELETE' }) : null });
-      return h('div', { class: 'seat is-free' }, h('div', { class: 'match-avatar is-free', 'aria-hidden': 'true' }, '?'), h('div', { class: 'seat-body' }, h('b', null, 'Asiento libre'), h('span', { class: 'muted small' }, 'Esperando jugador')), T.host ? h('button', { class: 'btn sm', type: 'button', onclick: () => addAi(1) }, '+ IA') : null);
-    });
-    const missing = free ? `Faltan ${free} ${free === 1 ? 'jugador' : 'jugadores'}` : `${readyCount} de ${T.size} listos`;
-    return [
-      h(
-        'section',
-        { class: 'card' },
-        h('div', { class: 'nb-head' }, h('h2', null, 'Sala del torneo'), h('p', { class: 'muted small' }, `${T.seats.length}/${T.size} jugadores · ${missing}`)),
-        h('p', { class: 'muted' }, 'El torneo parte cuando la sala está llena y todos aprietan «¡Estoy listo!». Las IAs siempre están listas.'),
-        invitePanel(tournamentInvite(T, link), 'Invitación al torneo copiada'),
-        T.host
-          ? h('div', { class: 'host-tools' }, h('span', { class: 'nb-label' }, 'Rellenar con IA'), levelSel, h('button', { class: 'btn sm', disabled: !free, onclick: () => addAi(1) }, '+ 1 IA'), h('button', { class: 'btn sm', disabled: !free, onclick: () => addAi(free) }, `Llenar ${free || ''} asientos`.trim()))
-          : null,
-        h('div', { class: `seats seats-${T.size}` }, slots),
-        h(
-          'div',
-          { class: 'row center tour-actions' },
-          seated ? readyButton(T.seats[T.you].ready, (ready) => act('/ready', { body: { ready } })) : me() ? h('button', { class: 'btn primary', disabled: !free, onclick: () => act('/join') }, ...(free ? [glyph('swords'), ' Entrar al torneo'] : ['Torneo lleno'])) : null,
-          T.host ? h('button', { class: 'btn danger', onclick: () => act('', { method: 'DELETE' }, () => nav('/')) }, 'Cerrar torneo') : seated ? h('button', { class: 'btn', onclick: () => act('/leave', {}, () => nav('/')) }, 'Salir del torneo') : null,
-        ),
-      ),
-      me() ? null : h('section', null, importCard({ onDone: () => route() })),
-    ];
-  }
-
-  function seedOf(i) {
-    const pos = T.rounds[0]?.matches.flatMap((m) => [m.a, m.b]).indexOf(i);
-    return pos === undefined || pos === -1 ? null : pos + 1;
-  }
-
-  function slot(i, m, side, round, hide = false) {
-    if (hide) return h('div', { class: 'bk-slot is-drawing', 'data-round': round, 'data-side': side }, h('span', { class: 'bk-seed' }, ''), h('span', { class: 'bk-av is-empty', 'aria-hidden': 'true' }, '?'), h('span', { class: 'bk-who' }, h('span', { class: 'bk-name' }, '…'), h('small', { class: 'bk-sub' }, 'Sorteando')), h('span', { class: 'bk-mark' }));
-    const seat = i === null ? null : T.seats[i];
-    const done = m.winner !== null;
-    const won = done && m.winner === i;
-    const cls = ['bk-slot', seat ? '' : 'is-tbd', seat && i === T.you ? 'is-you' : '', won ? 'won' : '', done && !won ? 'lost' : ''].filter(Boolean).join(' ');
-    const sub = !seat ? 'Espera ganador' : seat.ai ? [glyph('robot'), ` ${capitalize(trainerTitle(seat.name) ?? AI_LABEL[seat.ai] ?? 'IA')}`] : seat.avatar ? skinTitle(seat.avatar, 'span') : `${seat.wins}V ${seat.losses}D`;
-    return h(
-      'div',
-      { class: cls, 'data-round': round, 'data-side': side },
-      h('span', { class: 'bk-seed' }, seat ? seedOf(i) : ''),
-      seat?.avatar ? h('span', { class: 'bk-av has-sprite', 'aria-hidden': 'true' }, avatarPic(seat.avatar, 'sm', seat.frame)) : h('span', { class: `bk-av${seat?.ai ? ' is-ai' : ''}${!seat ? ' is-empty' : ''}`, 'aria-hidden': 'true', style: seat?.ai ? { background: aiColor(seat.name) } : null }, !seat ? '?' : seat.ai ? glyph('robot') : (seat.name.trim()[0] ?? '?').toUpperCase()),
-      h('span', { class: 'bk-who', title: seat?.name ?? null }, h('span', { class: `bk-name${seat && nameSize(seat.name) ? ` ${nameSize(seat.name)}` : ''}` }, seat ? (trainerShort(seat.name)) : 'Por definir'), h('small', { class: 'bk-sub' }, sub)),
-      h('span', { class: 'bk-mark', 'aria-label': won ? 'Ganó' : done && seat ? 'Perdió' : null }, won ? (m.coinFlip ? h('span', { 'data-tip': 'Empate: avanzó por sorteo' }, glyph('coin')) : '✓') : done && seat ? '✕' : ''),
-    );
-  }
-
-  function bracket(drawing = false) {
-    const champion = T.champion !== null ? T.seats[T.champion] : null;
-    const final = T.rounds.at(-1)?.matches[0];
-    const runnerUp = final && final.winner !== null ? T.seats[final.winner === final.a ? final.b : final.a] : null;
-    const upcoming = T.current ? null : T.rounds.flatMap((round, r) => round.matches.map((m, i) => ({ m, r, i }))).find(({ m }) => m.winner === null && m.a !== null && m.b !== null);
-    const last = T.rounds.length - 1;
-    const cols = T.rounds.map((round, r) => {
-      const played = round.matches.filter((m) => m.winner !== null).length;
-      const state = played === round.matches.length ? 'done' : T.current?.round === r || upcoming?.r === r ? 'now' : 'later';
-      return h(
-        'div',
-        { class: `bk-col is-${state}` },
-        h('div', { class: 'bk-round' }, h('b', null, round.name), h('small', null, `${played}/${round.matches.length} jugadas`)),
-        h('div', { class: 'bk-matches' }, round.matches.map((m, i) => {
-          const live = T.current && T.current.round === r && T.current.index === i;
-          const next = upcoming && upcoming.r === r && upcoming.i === i;
-          const hide = drawing && r === 0;
-          const mineMatch = !hide && T.you !== null && (m.a === T.you || m.b === T.you);
-          const yourPath = m.winner !== null && m.winner === T.you;
-          const number = T.rounds.slice(0, r).reduce((n, x) => n + x.matches.length, 0) + i + 1;
-          const status = live
-            ? h('a', { class: 'bk-status is-live', href: `/b/${m.challengeId}`, 'data-link': true }, h('i', { class: 'bk-dot' }), mineMatch ? 'Entrar' : 'Mirar')
-            : m.winner !== null
-            ? h('a', { class: 'bk-status is-done', href: `/b/${m.challengeId}`, 'data-link': true }, 'Ver pelea')
-            : next
-            ? h('span', { class: 'bk-status is-next' }, 'Próxima')
-            : h('span', { class: 'bk-status' }, hide ? 'Sorteando' : m.a !== null && m.b !== null ? 'En espera' : '—');
-          return h(
-            'div',
-            { class: ['bk-cell', r === last ? 'is-solo' : i % 2 ? 'is-bottom' : 'is-top', m.winner !== null ? 'is-decided' : '', yourPath ? 'is-your-path' : ''].filter(Boolean).join(' ') },
-            h(
-              'div',
-              { class: ['bk-match', live ? 'is-live' : '', next ? 'is-next' : '', mineMatch ? 'is-mine' : '', m.winner !== null ? 'is-done' : ''].filter(Boolean).join(' ') },
-              h('div', { class: 'bk-head' }, h('span', null, `Pelea ${number}`), status),
-              slot(m.a, m, 'a', r, hide),
-              slot(m.b, m, 'b', r, hide),
-            ),
-          );
-        })),
-      );
-    });
-    cols.push(
-      h(
-        'div',
-        { class: 'bk-col bk-champ' },
-        h('div', { class: 'bk-round' }, h('b', null, 'Campeón'), h('small', null, champion ? '¡Terminado!' : 'Por decidir')),
-        h(
-          'div',
-          { class: 'bk-matches' },
-          h(
-            'div',
-            { class: `bk-cell is-solo${champion ? ' is-decided' : ''}` },
-            h(
-              'div',
-              { class: `bk-trophy${champion ? ' has-champ' : ''}${T.champion !== null && T.champion === T.you ? ' is-you' : ''}` },
-              h('span', { class: 'bk-cup', 'aria-hidden': 'true' }, glyph('trophy')),
-              champion ? h('span', { class: `bk-av big${champion.ai ? ' is-ai' : ''}`, 'aria-hidden': 'true', style: champion.ai ? { background: aiColor(champion.name) } : null }, champion.ai ? glyph('robot') : (champion.name.trim()[0] ?? '?').toUpperCase()) : null,
-              h('b', { class: 'bk-champ-name' }, champion?.name ?? '¿Quién será?'),
-              runnerUp ? h('small', { class: 'muted' }, glyph('medal2'), ` ${trainerShort(runnerUp.name)}`) : h('small', { class: 'muted' }, `${T.size} jugadores · ${T.total} peleas`),
-            ),
-          ),
-        ),
-      ),
-    );
-    const progress = h(
-      'div',
-      { class: 'bk-top' },
-      h('div', { class: 'bk-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': T.total, 'aria-valuenow': T.played }, h('i', { style: { width: `${(T.played / T.total) * 100}%` } })),
-      h('span', { class: 'muted small' }, `${T.played} de ${T.total} peleas`),
-      h('span', { class: 'bk-legend' }, h('span', null, h('i', { class: 'bk-dot' }), 'En vivo'), h('span', { class: 'lg-win' }, '✓ Avanza'), T.you !== null ? h('span', { class: 'lg-you' }, '★ Tu camino') : null, h('span', null, glyph('robot'), ' IA')),
-    );
-    return h('div', { class: 'bracket-box' }, progress, h('div', { class: 'bracket-wrap' }, h('div', { class: `bracket rounds-${T.rounds.length} size-${T.size}` }, cols)));
-  }
-
-  function liveCard() {
-    const left = T.nextAt ? Math.max(0, Math.ceil((T.nextAt - nowServer()) / 1000)) : null;
-    if (T.status === 'finished') {
-      const champ = T.seats[T.champion];
-      return h('section', { class: 'card tour-live is-champ' }, h('h2', null, glyph('trophy'), T.champion === T.you ? ' ¡Ganaste el torneo!' : ` ¡${trainerShort(champ.name)} gana el torneo!`), h('p', { class: 'muted' }, `${T.total} peleas jugadas.`), h('a', { class: 'btn primary', href: '/', 'data-link': true }, 'Volver al inicio'));
-    }
-    if (T.current) {
-      const m = T.rounds[T.current.round].matches[T.current.index];
-      const mine = T.you !== null && (m.a === T.you || m.b === T.you);
-      return h('section', { class: `card tour-live${mine ? ' is-mine' : ''}` }, h('div', null, h('span', { class: 'chip pulse' }, '● EN VIVO'), ' ', h('b', null, `${seatName(m.a)} vs ${seatName(m.b)}`), h('span', { class: 'muted small' }, ` · ${T.rounds[T.current.round].name} · Pelea ${T.played + 1} de ${T.total}`)), h('a', { class: 'btn primary', href: `/b/${m.challengeId}`, 'data-link': true }, glyph(mine ? 'swords' : 'eye'), mine ? ' ¡Ir a tu pelea!' : ' Mirar la pelea'));
-    }
-    const drawing = T.drawAt && nowServer() - T.drawAt < 5000;
-    if (left !== null) return h('section', { class: 'card tour-live' }, h('b', { class: 'tour-next' }, ...(drawing ? [glyph('dice'), ' Sorteando las llaves…'] : [`Siguiente pelea en ${left}s`])), h('span', { class: 'muted small' }, `${T.played} de ${T.total} peleas jugadas`));
-    return null;
-  }
-
-  function animateAdvance(root, challengeId, scroll) {
-    const r = T.rounds.findIndex((round) => round.matches.some((m) => m.challengeId === challengeId));
-    if (r === -1) return;
-    const i = T.rounds[r].matches.findIndex((m) => m.challengeId === challengeId);
-    const match = root.querySelectorAll('.bk-col')[r]?.querySelectorAll('.bk-match')[i];
-    match?.classList.add('just-played');
-    const next = r + 1 < T.rounds.length ? root.querySelectorAll('.bk-col')[r + 1]?.querySelectorAll('.bk-match')[Math.floor(i / 2)]?.querySelectorAll('.bk-slot')[i % 2] : root.querySelector('.bk-trophy');
-    next?.classList.add('just-advanced');
-    const wrap = root.querySelector('.bracket-wrap') ?? root;
-    if (scroll && match && wrap.scrollWidth > wrap.clientWidth) wrap.scrollTo({ left: Math.max(0, match.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft - wrap.clientWidth / 2 + match.offsetWidth / 2), behavior: 'smooth' });
-  }
-
-  function animateDraw(root) {
-    const names = T.seats.map((s) => trainerShort(s.name));
-    const order = T.rounds[0].matches.flatMap((m) => [[m.a, m], [m.b, m]]);
-    const slots = [...root.querySelectorAll('.bk-slot[data-round="0"]')];
-    slots.forEach((el, i) => {
-      const label = el.querySelector('.bk-name');
-      const spin = setInterval(() => (label.textContent = names[Math.floor(Math.random() * names.length)]), 70);
-      timers.push(spin);
-      timers.push(setTimeout(() => {
-        clearInterval(spin);
-        const [seat, m] = order[i];
-        const real = slot(seat, m, i % 2 ? 'b' : 'a', 0);
-        el.replaceWith(real);
-        playClass(real, 'is-landed', 700);
-      }, DRAW_SPIN_MS + i * DRAW_STEP_MS));
-    });
-  }
-
-  function paint() {
-    if (!T) return;
-    if (T.status === 'cancelled' || T.status === 'abandoned') {
-      $app.replaceChildren(h('div', { class: 'card banner' }, h('h2', null, T.status === 'cancelled' ? 'Torneo cerrado' : 'Este torneo se cortó'), h('p', { class: 'muted' }, T.status === 'cancelled' ? 'El dueño cerró el torneo antes de partir.' : 'El servidor se reinició a mitad del torneo.'), h('a', { class: 'btn primary', href: '/', 'data-link': true }, 'Ir al inicio')));
-      return;
-    }
-    if (T.status === 'open') {
-      $app.replaceChildren(header(), ...lobby().filter(Boolean));
-      return;
-    }
-    const startDraw = !drew && T.drawAt && nowServer() - T.drawAt < 4000;
-    if (startDraw) {
-      drawingUntil = Date.now() + DRAW_SPIN_MS + T.size * DRAW_STEP_MS + 400;
-      timers.push(setTimeout(paint, drawingUntil - Date.now()));
-    }
-    drew = true;
-    const board = bracket(Date.now() < drawingUntil);
-    const live = liveCard();
-    $app.replaceChildren(...[header(), live, h('section', { class: 'card' }, h('h2', null, 'Llaves'), board)].filter(Boolean));
-    if (startDraw) animateDraw(board);
-    if (justPlayed && Date.now() < celebrateUntil) animateAdvance(board, justPlayed, !celebrated);
-    celebrated = true;
-    if (T.status === 'finished' && live && !partied) {
-      partied = true;
-      confettiOn(live);
-    }
-  }
-
-  return {
-    setWatch(open) {
-      watch.set(open);
-    },
-    onWatchRequest(fn) {
-      requestWatch = fn;
-    },
-    update(next) {
-      offset = next.serverNow - Date.now();
-      const key = JSON.stringify({ ...next, serverNow: 0 });
-      if (key === painted) return;
-      painted = key;
-      T = next;
-      if (Date.now() < drawingUntil) return;
-      document.body.dataset.watching = String(T.you === null && T.status === 'running');
-      paint();
-      clearInterval(tick);
-      if (T.nextAt) tick = setInterval(() => {
-        const el = $app.querySelector('.tour-next');
-        if (!el) return;
-        const drawing = T.drawAt && nowServer() - T.drawAt < 5000;
-        el.replaceChildren(...(drawing ? [glyph('dice'), ' Sorteando las llaves…'] : [`Siguiente pelea en ${Math.max(0, Math.ceil((T.nextAt - nowServer()) / 1000))}s`]));
-      }, 250);
-    },
-    busyUntil: () => Math.max(drawingUntil, justPlayed ? celebrateUntil : 0),
-    destroy() {
-      clearInterval(tick);
-      timers.forEach((t) => (clearTimeout(t), clearInterval(t)));
-      delete document.body.dataset.watching;
-    },
-  };
 }
 
 function countdownUI(c) {

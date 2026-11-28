@@ -74,6 +74,7 @@ export function answering(routes: Record<string, (body: unknown) => unknown>) {
 export class FakeSocket {
   static opened: FakeSocket[] = [];
   readonly sent: unknown[] = [];
+  readyState = 0;
   closed = false;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
@@ -89,9 +90,11 @@ export class FakeSocket {
 
   close() {
     this.closed = true;
+    this.readyState = 3;
   }
 
   open() {
+    this.readyState = 1;
     this.onopen?.();
   }
 
@@ -100,6 +103,7 @@ export class FakeSocket {
   }
 
   drop() {
+    this.readyState = 3;
     this.onclose?.();
   }
 }

@@ -1,8 +1,9 @@
 import { For, Show } from 'solid-js';
 import { Glyph } from '../../components/Glyph.tsx';
+import { WinLoss } from '../../components/WinLoss.tsx';
 import { Fold } from './Fold.tsx';
 import { ELO_TIP, type RankedTrainer } from './stats.ts';
-import { EloChip, isMe, RateBar, TrainerLink, trainerMeta, WinLoss, YouNote } from './Trainers.tsx';
+import { EloChip, isMe, RateBar, TrainerLink, trainerMeta, YouNote } from './Trainers.tsx';
 
 const MEDALS = ['medal1', 'medal2', 'medal3'];
 

@@ -10,6 +10,8 @@ import { RecyclingPage } from './pages/recycling/RecyclingPage.tsx';
 import { StatsPage } from './pages/stats/StatsPage.tsx';
 import { TRAINER_ID } from './pages/stats/stats.ts';
 import { TrainerPage } from './pages/stats/TrainerPage.tsx';
+import { ROOM_ID } from './pages/tournament/tournament.ts';
+import { TournamentPage } from './pages/tournament/TournamentPage.tsx';
 import { Shell } from './shell/Shell.tsx';
 import { signedOut } from './state/session.ts';
 
@@ -41,6 +43,7 @@ export function App(props: { legacy: LegacyApp }) {
       { path: '/perfil', component: ProfilePage },
       { path: '/reciclaje', component: RecyclingPage },
       { path: '/coleccion', component: CollectionPage },
+      { path: '/t/:id', matchFilters: { id: ROOM_ID }, component: TournamentPage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
       { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },
