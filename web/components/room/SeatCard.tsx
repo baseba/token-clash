@@ -1,4 +1,4 @@
-import { createEffect, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { aiColor, initialOf, trainerShort } from '../../lib/battle.ts';
 import { AvatarPic } from '../AvatarPic.tsx';
 import { Glyph } from '../Glyph.tsx';
@@ -18,7 +18,7 @@ export interface Seat {
 
 export type SeatAction = () => void | Promise<boolean>;
 
-export function SeatAvatar(props: { seat: Pick<Seat, 'name' | 'avatar' | 'frame' | 'ai'> }) {
+function SeatAvatar(props: { seat: Pick<Seat, 'name' | 'avatar' | 'frame' | 'ai'> }) {
   return (
     <Show
       when={props.seat.avatar}
@@ -47,6 +47,12 @@ function createPending(action: () => SeatAction | undefined) {
 
 export function SeatCard(props: { seat: Seat; you?: boolean; host?: boolean; onRemove?: SeatAction | null }) {
   const removal = createPending(() => props.onRemove ?? undefined);
+  createEffect(
+    () => props.seat,
+    () => {
+      removal.reset();
+    },
+  );
   return (
     <div class={`seat${props.you ? ' is-you' : ''}${props.seat.ready ? ' is-ready' : ''}${props.seat.online === false ? ' is-away' : ''}`}>
       <SeatAvatar seat={props.seat} />
@@ -93,9 +99,10 @@ export function SeatCard(props: { seat: Seat; you?: boolean; host?: boolean; onR
 }
 
 export function ReadyButton(props: { ready: boolean; onToggle: (ready: boolean) => void | Promise<boolean> }) {
+  const ready = createMemo(() => props.ready);
   const toggle = createPending(() => () => props.onToggle(!props.ready));
   createEffect(
-    () => props.ready,
+    ready,
     () => {
       toggle.reset();
     },

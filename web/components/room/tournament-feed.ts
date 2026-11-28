@@ -26,6 +26,7 @@ export function connectTournamentFeed<Tournament>(id: string, handlers: Tourname
   let reconnect: ReturnType<typeof setTimeout> | undefined;
 
   const receive = (event: MessageEvent<string>) => {
+    if (closed) return;
     const message = JSON.parse(event.data);
     if (message.t === 'tour') handlers.onTournament(message.tournament);
     else if (message.t === 'watch') handlers.onWatch?.(message.open);
@@ -39,6 +40,7 @@ export function connectTournamentFeed<Tournament>(id: string, handlers: Tourname
     const opened = new WebSocket(wsURL());
     socket = opened;
     opened.onopen = () => {
+      if (closed) return;
       retry = 0;
       opened.send(JSON.stringify({ t: 'tour', id, token: token() }));
     };
@@ -53,6 +55,8 @@ export function connectTournamentFeed<Tournament>(id: string, handlers: Tourname
   function disconnect() {
     clearTimeout(reconnect);
     if (!socket) return;
+    socket.onopen = null;
+    socket.onmessage = null;
     socket.onclose = null;
     socket.close();
     socket = null;

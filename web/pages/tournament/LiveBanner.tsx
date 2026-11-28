@@ -28,14 +28,14 @@ function ChampionCard(props: { board: TournamentBoard; tournament: Tournament })
   );
 }
 
-function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch }) {
+function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch; roundName: string }) {
   const mine = () => playsIn(props.tournament, props.match);
   const seatName = (seat: number | null) => (seat === null ? undefined : props.tournament.seats[seat]?.name);
   return (
     <section class={`card tour-live${mine() ? ' is-mine' : ''}`}>
       <div>
         <span class="chip pulse">● EN VIVO</span> <b>{`${seatName(props.match.a)} vs ${seatName(props.match.b)}`}</b>
-        <span class="muted small">{` · ${props.tournament.rounds[props.tournament.current!.round].name} · Pelea ${props.tournament.played + 1} de ${props.tournament.total}`}</span>
+        <span class="muted small">{` · ${props.roundName} · Pelea ${props.tournament.played + 1} de ${props.tournament.total}`}</span>
       </div>
       <a class="btn primary" href={`/b/${props.match.challengeId}`} data-link="">
         <Glyph name={mine() ? 'swords' : 'eye'} />
@@ -62,14 +62,16 @@ export function LiveBanner(props: { board: TournamentBoard }) {
   const tournament = () => props.board.shown();
   const liveMatch = () => {
     const current = tournament().current;
-    return current ? tournament().rounds[current.round].matches[current.index] : null;
+    if (!current) return null;
+    const round = tournament().rounds[current.round];
+    return { match: round.matches[current.index], roundName: round.name };
   };
   return (
     <Switch>
       <Match when={tournament().status === 'finished'}>
         <ChampionCard board={props.board} tournament={tournament()} />
       </Match>
-      <Match when={liveMatch()}>{(match) => <LiveMatchCard tournament={tournament()} match={match()} />}</Match>
+      <Match when={liveMatch()}>{(live) => <LiveMatchCard tournament={tournament()} match={live().match} roundName={live().roundName} />}</Match>
       <Match when={tournament().nextAt}>{(nextAt) => <CountdownCard board={props.board} tournament={tournament()} nextAt={nextAt()} />}</Match>
     </Switch>
   );

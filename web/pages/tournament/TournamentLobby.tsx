@@ -57,10 +57,11 @@ function HostTools(props: { tournament: Tournament; level: () => AiLevel; onLeve
 
 function LobbyActions(props: { tournament: Tournament; act: TournamentAction; onLeft: () => void }) {
   const free = () => freeSeats(props.tournament);
+  const yourSeat = () => (props.tournament.you === null ? undefined : props.tournament.seats[props.tournament.you]);
   return (
     <div class="row center tour-actions">
       <Show
-        when={isSeated(props.tournament)}
+        when={yourSeat()}
         fallback={
           <Show when={me()}>
             <button class="btn primary" disabled={!free()} onClick={() => props.act('/join')}>
@@ -71,7 +72,7 @@ function LobbyActions(props: { tournament: Tournament; act: TournamentAction; on
           </Show>
         }
       >
-        <ReadyButton ready={props.tournament.seats[props.tournament.you!].ready} onToggle={(ready) => props.act('/ready', { body: { ready } })} />
+        {(seat) => <ReadyButton ready={seat().ready} onToggle={(ready) => props.act('/ready', { body: { ready } })} />}
       </Show>
       <Show
         when={props.tournament.host}

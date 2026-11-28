@@ -95,7 +95,7 @@ function TournamentRoom(props: { id: string; initial: Tournament }) {
   const act: TournamentAction = async (path, request = {}, after) => {
     try {
       await api(`${tournamentURL(id)}${path}`, { method: 'POST', ...request });
-      after?.();
+      if (alive) after?.();
       return true;
     } catch (failure) {
       toast((failure as Error).message);

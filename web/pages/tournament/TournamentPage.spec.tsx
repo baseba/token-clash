@@ -97,6 +97,25 @@ test('the host fills seats with AI at the chosen level, keeps that level across 
   ]);
 });
 
+test('removing a non-last seat re-enables the remove button for the seat that shifts into its slot', async () => {
+  signIn();
+  const host = lobby().seats[0];
+  const firstAi = aiSeat('crubio ai - difícil', { ai: 'hard' });
+  const secondAi = aiSeat('nora ai - media', { ai: 'mid' });
+  const page = await mountTournament(lobby({ seats: [host, firstAi, secondAi] }), {
+    [`DELETE ${TOUR_API}/seats/1`]: () => ({}),
+  });
+  const firstRemove = page.main.querySelectorAll<HTMLButtonElement>('.seat-x')[0];
+  fireEvent.click(firstRemove);
+  flush();
+  expect(firstRemove.disabled).toBe(true);
+  await settle();
+  await page.frame(lobby({ seats: [host, secondAi] }));
+  const shifted = page.main.querySelectorAll<HTMLButtonElement>('.seat-x');
+  expect(shifted.length).toBe(1);
+  expect([shifted[0].getAttribute('aria-label'), shifted[0].disabled]).toEqual(['Quitar a nora ai', false]);
+});
+
 test('the ready button waits for the server: it stays disabled until the frame flips it, and comes back with the reason when it fails', async () => {
   signIn();
   let accept = true;
