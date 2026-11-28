@@ -1,0 +1,83 @@
+export type StatKey = 'hp' | 'atk' | 'def' | 'satk' | 'sdef' | 'spd';
+export type Stats = Record<StatKey, number>;
+export type BoostKey = Exclude<StatKey, 'hp'> | 'acc' | 'eva';
+export type Boosts = Partial<Record<BoostKey, number>>;
+export type MajorStatus = 'brn' | 'par' | 'psn' | 'tox' | 'slp' | 'frz';
+export type MoveCategory = 'physical' | 'special' | 'status';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
+export type Gender = 'male' | 'female';
+
+export interface AbilityInfo {
+  key?: string;
+  name: string;
+  desc: string;
+  inert?: string;
+}
+
+export interface NatureInfo {
+  key: string;
+  name: string;
+  up: StatKey | null;
+  down: StatKey | null;
+}
+
+export interface MoveSecondary {
+  chance: number;
+  boosts?: Boosts;
+  self?: Boosts;
+  status?: MajorStatus;
+  flinch?: boolean;
+  confuse?: boolean;
+}
+
+export interface MoveView {
+  key?: string;
+  id?: string;
+  name: string;
+  desc: string;
+  type: string | null;
+  category: MoveCategory;
+  power: number;
+  accuracy?: number | null;
+  pp?: number;
+  priority?: number;
+  kind?: 'attack' | 'status';
+  contact?: boolean;
+  multihit?: boolean;
+  crit?: number;
+  secondary?: MoveSecondary[];
+  self?: Boosts;
+  recoil?: number;
+  drain?: number;
+  breaksScreens?: boolean;
+}
+
+export interface SpriteView {
+  sprite: string;
+  shiny: boolean;
+  rarity?: Rarity;
+  floats?: boolean;
+}
+
+export interface MonView extends SpriteView {
+  name: string;
+  speciesName: string;
+  rarity: Rarity;
+  level: number;
+  types: string[];
+  gender: Gender | null;
+  abilityInfo: AbilityInfo | null;
+  stats: Stats;
+}
+
+export interface FighterView extends Omit<MonView, 'stats'> {
+  stats: Pick<Stats, 'hp'> & Partial<Stats>;
+  hp: number;
+  boosts?: Boosts;
+  status: string | null;
+  volatiles?: Partial<Record<string, boolean | number | string>>;
+  moves: MoveView[];
+  natureInfo?: NatureInfo | null;
+  speciesBase?: Stats;
+  evs?: Partial<Stats>;
+}

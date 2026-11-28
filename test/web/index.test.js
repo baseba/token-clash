@@ -39,6 +39,10 @@ test('the built page mounts Solid on #solid-root', () => {
   assert.match(html, /<body>\s*<div id="solid-root">/);
 });
 
+test('#solid-root adds no box of its own, so the legacy layout keeps #app, the header and the footer as direct children of body', () => {
+  assert.match(readFileSync(new URL('style.css', PUBLIC), 'utf8'), /^#solid-root \{ display: contents; \}$/m);
+});
+
 test('the Solid bundle loads public/ and shared/ modules from the URL the server versions, never a copy baked into the immutable bundle', () => {
   assert.ok(servedByBundle.includes(LEGACY_ENTRY));
   assert.ok(servedByBundle.includes('/shared/music.js?v=dev'));

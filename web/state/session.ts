@@ -8,6 +8,8 @@ export interface Me {
   frame?: string | null;
   wins: number;
   losses: number;
+  hasPassword: boolean;
+  rosterSize: number;
 }
 
 const KEY_FRAGMENT = '#key=';
