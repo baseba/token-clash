@@ -2,32 +2,22 @@ import { createSignal, For, onCleanup } from 'solid-js';
 import { Glyph } from '../../components/Glyph.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { AccessCard } from '../../components/auth/AccessCard.tsx';
-import { copy } from '../../lib/clipboard.ts';
+import { PokeTokenBarInstallRow, XcodeToolsStep } from '../../components/PokeTokenBarInstall.tsx';
 import type { SpriteView } from '../../lib/mon.ts';
 import { InstallNudge } from './InstallNudge.tsx';
 
 const DEMO_MONS: SpriteView[] = ['4', '7', '1'].map((sprite) => ({ sprite, shiny: false, rarity: 'rare' }));
 
-const installCommand = (origin: string) => `curl -fsSL ${origin}/poketokenbar/install.sh | bash -s ${origin}`;
-
 function FreshStartCard() {
-  const command = installCommand(location.origin);
   return (
     <div class="card">
       <h2>Parte de cero con PokeTokenBar</h2>
       <p>PokeTokenBar vive en la barra de menú de tu Mac: cada token que gastas en Claude Code, Codex y otras herramientas de IA incuba un huevo y hace crecer a su Pokémon. La versión de Token Clash cría las nueve generaciones, de Kanto a Paldea, animadas como aquí.</p>
       <ol class="steps">
-        <li>
-          Ten al día las herramientas de Apple. Si nunca has compilado en tu Mac, instálalas con <code>xcode-select --install</code>; si ya las tienes, instala lo que aparezca de «Command Line Tools» en Ajustes del Sistema → General → Actualización de software. El instalador las revisa antes de partir y te dice si falta algo.
-        </li>
+        <XcodeToolsStep />
         <li>Pega esto en la Terminal. Baja PokeTokenBar 2.5.7, le aplica el parche de Token Clash, lo compila y lo deja en Aplicaciones en unos minutos:</li>
       </ol>
-      <div class="row">
-        <code class="install-command">{command}</code>
-        <button class="btn sm" type="button" onClick={() => copy(command, 'Copiado')}>
-          Copiar
-        </button>
-      </div>
+      <PokeTokenBarInstallRow />
       <ol class="steps" start="3">
         <li>Sigue trabajando como siempre: tu primer huevo eclosiona a los 5 M de tokens.</li>
         <li>Cuando tengas tus primeros Pokémon, vuelve aquí y crea tu cuenta con el save y una contraseña.</li>

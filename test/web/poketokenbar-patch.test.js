@@ -93,7 +93,7 @@ test('the patched app signs in to Token Clash and uploads the save to the same e
 });
 
 test('the patched app picks up the sign-in of the Terminal sync, reading what its script stores', () => {
-  const terminalService = /security add-generic-password -U -s ([\w-]+) -a "\$USUARIO" -w/.exec(readFileSync(new URL('../../public/app.js', import.meta.url), 'utf8'))?.[1];
+  const terminalService = /security add-generic-password -U -s ([\w-]+) -a "\$USUARIO" -w/.exec(readFileSync(new URL('../../web/components/auth/HackerGuide.tsx', import.meta.url), 'utf8'))?.[1];
   assert.equal(terminalService, 'token-clash');
   assert.match(patch, new RegExp(`terminalKeychainService = "${terminalService}"`));
   assert.match(patch, /appendingPathComponent\("usuario"\)/);

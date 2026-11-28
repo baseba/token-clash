@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
+import { useLocation, useNavigate } from '@solidjs/router';
 import { api, wsURL } from '../api/client.ts';
 import { LoadingScreen, loadingTextFor } from '../components/LoadingScreen.tsx';
 import { music, notifier } from '../state/audio.ts';
@@ -30,7 +30,6 @@ export interface LegacyApp {
   connectShell(services: ShellServices): void;
   renderRoute(options?: { scroll?: boolean }): void;
   leaveRoute(): void;
-  canLeave(): boolean;
 }
 
 let legacyMounted = 0;
@@ -45,17 +44,11 @@ const takePendingScroll = (): boolean => {
 export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; children?: JSX.Element }) {
   const navigate = useNavigate();
   const location = useLocation();
-  let legacyNavigating = false;
   props.legacy.connectShell({
     app: props.app,
     navigate: (path, options) => {
       pendingScroll = options?.scroll ?? !options?.replace;
-      legacyNavigating = true;
-      try {
-        navigate(path, { replace: options?.replace, scroll: false });
-      } finally {
-        legacyNavigating = false;
-      }
+      navigate(path, { replace: options?.replace, scroll: false });
     },
     api,
     wsURL,
@@ -74,9 +67,6 @@ export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; child
       if (legacyMounted === 0 && takePendingScroll()) window.scrollTo(0, 0);
     },
   );
-  useBeforeLeave((event) => {
-    if (!legacyNavigating && !props.legacy.canLeave()) event.preventDefault();
-  });
   onCleanup(() => {
     pendingScroll = false;
   });

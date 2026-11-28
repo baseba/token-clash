@@ -108,9 +108,11 @@ rutas que aún no migran a `public/app.js` por el puente de `web/legacy/`, que s
 Solid ya es dueño del shell (cabecera, sonido, radio, toasts, tooltips), de la sesión y de los manifests de sprites, y
 se los pasa a `app.js` con `connectShell`. Las rutas migradas viven en `web/pages/`: por ahora `/`, en
 `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y el perfil público `/entrenador/:id`, en
-`web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en `web/pages/profile/`, y `/reciclaje`, en
-`web/pages/recycling/`. Una ruta de Solid que pide sesión se envuelve en `SignedIn` (`web/pages/home/`), que muestra
-la portada mientras no hay sesión.
+`web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en `web/pages/profile/`, `/reciclaje`, en
+`web/pages/recycling/`, y `/coleccion` (tu equipo, tu colección y el editor de cada Pokémon), en
+`web/pages/collection/`. Una ruta de Solid que pide sesión se envuelve en `SignedIn` (`web/pages/home/`), que muestra
+la portada mientras no hay sesión; `/coleccion` manda al inicio, como antes. El aviso de cambios sin guardar del
+editor vive en la página (`useBeforeLeave` y `beforeunload`), y el puente de `web/legacy/` ya no pregunta nada.
 `<main id="app">` tiene un dueño a la vez: una ruta de Solid dibuja ahí, y `LegacyHost` se lo presta a `app.js` con
 `renderRoute` y se lo quita con `leaveRoute`, que limpia la página legacy y deja de escribir en él. `web/` no
 empaqueta los módulos de `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor

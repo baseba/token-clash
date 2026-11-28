@@ -5,6 +5,8 @@ import { createLive } from './live.ts';
 
 export interface RosterMon extends MonView {
   uid: string;
+  speciesId: number;
+  nickname?: string | null;
 }
 
 export type EquipKind = 'ball' | 'window' | 'frame';
