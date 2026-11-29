@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LogInDto, SetPasswordDto } from './credentials.dto.js';
+import { GithubGrantDto, LogInDto, SetPasswordDto } from './credentials.dto.js';
 import { ImportSaveDto } from './import-save.dto.js';
 import { SyncSaveDto } from './sync-save.dto.js';
 import { RecycleDto } from './recycle.dto.js';
@@ -48,6 +48,14 @@ test('logging in takes the trainer name and a password, and changing it may carr
   assert.equal(SetPasswordDto.safeParse({ password: 42 }).success, false);
   assert.deepEqual(SetPasswordDto.parse({ password: 'nueva-123', currentPassword: 'vieja-123' }).currentPassword, 'vieja-123');
   assert.deepEqual(ImportSaveDto.parse({ save: '{}', name: 'Ana', password: 'secreta-1' }), { save: '{}', name: 'Ana', password: 'secreta-1' });
+});
+
+test('coming back from GitHub carries its code and the PKCE verifier the browser kept', () => {
+  const grant = { code: 'abc123', codeVerifier: 'v'.repeat(43) };
+  assert.deepEqual(GithubGrantDto.parse(grant), grant);
+  assert.equal(GithubGrantDto.safeParse({ codeVerifier: grant.codeVerifier }).error!.issues[0].message, 'Falta el código que manda GitHub.');
+  assert.equal(GithubGrantDto.safeParse({ ...grant, codeVerifier: 'short' }).error!.issues[0].message, 'La prueba del inicio de sesión con GitHub no es válida.');
+  assert.equal(GithubGrantDto.safeParse({ ...grant, code: 'x'.repeat(201) }).success, false);
 });
 
 test('the automatic upload takes the save file itself as the body', () => {

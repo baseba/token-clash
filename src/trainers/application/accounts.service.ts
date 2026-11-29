@@ -4,6 +4,7 @@ import { conflict, forbidden } from '../../shared/domain/errors.js';
 import { checkPassword, hashPassword, passwordMatches } from '../domain/credentials.js';
 import { cleanName, nameKey, Trainer } from '../domain/trainer.js';
 import { TrainerRepository } from '../domain/trainer.repository.js';
+import { GithubIdentityClient, type GithubGrant } from '../infrastructure/github/github-identity.client.js';
 import { bearerToken } from './auth-headers.js';
 import { newToken, sha256 } from './session-tokens.js';
 
@@ -16,7 +17,10 @@ export interface Credentials {
 
 @Injectable()
 export class AccountsService {
-  constructor(private readonly trainers: TrainerRepository) {}
+  constructor(
+    private readonly trainers: TrainerRepository,
+    private readonly github: GithubIdentityClient,
+  ) {}
 
   peekToken(token: string | undefined): Trainer | undefined {
     return token === undefined ? undefined : this.trainers.findByTokenHash(sha256(token));
@@ -58,6 +62,36 @@ export class AccountsService {
     trainer.openSession(sha256(token), now());
     this.trainers.save(trainer);
     return { token, trainer };
+  }
+
+  githubClientId(): string {
+    return this.github.clientId;
+  }
+
+  async logInWithGithub(grant: GithubGrant): Promise<{ token: string; trainer: Trainer } | undefined> {
+    const identity = await this.github.identify(grant);
+    const trainer = this.trainers.findByGithubId(identity.id);
+    if (!trainer) return undefined;
+    const token = newToken();
+    trainer.linkGithub(identity);
+    trainer.openSession(sha256(token), now());
+    this.trainers.save(trainer);
+    return { token, trainer };
+  }
+
+  async linkGithub(trainer: Trainer, grant: GithubGrant): Promise<Trainer> {
+    const identity = await this.github.identify(grant);
+    const owner = this.trainers.findByGithubId(identity.id);
+    if (owner && owner !== trainer) throw conflict(`Ese GitHub ya está vinculado a ${owner.name}. Desvincúlalo desde su perfil para usarlo acá.`);
+    trainer.linkGithub(identity);
+    this.trainers.save(trainer);
+    return trainer;
+  }
+
+  unlinkGithub(trainer: Trainer): Trainer {
+    trainer.unlinkGithub();
+    this.trainers.save(trainer);
+    return trainer;
   }
 
   logOut(trainer: Trainer, token: string): void {

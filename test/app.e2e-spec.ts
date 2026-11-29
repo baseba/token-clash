@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import WebSocket from 'ws';
 import { jevRoute } from '../src/combat/infrastructure/jev/jev-proxy.js';
 import { createEgressProxy } from '../src/platform/egress/egress-proxy.js';
+import { githubIdentityRoute } from '../src/trainers/infrastructure/github/github-identity.route.js';
 import { PROJECT_ROOT } from '../src/shared/paths.js';
 import { appProcess, FAST_TIMINGS, type AppProcess } from './app-process.js';
 
@@ -26,6 +27,21 @@ const fakeJev = createServer((req, res) => {
   });
 });
 
+const FAKE_GITHUB_CLIENT_ID = 'fake-github-client';
+const GITHUB_USERS: Record<string, { id: number; login: string }> = { gata: { id: 4242, login: 'gata' }, nadie: { id: 777, login: 'nadie' }, memoria: { id: 9001, login: 'memoria' } };
+const githubExchanges: URLSearchParams[] = [];
+const fakeGithub = (async (url: string, init: RequestInit) => {
+  if (url.endsWith('/access_token')) {
+    const form = init.body as URLSearchParams;
+    githubExchanges.push(form);
+    const code = form.get('code') ?? '';
+    return Response.json(code in GITHUB_USERS ? { access_token: `token-${code}` } : { error: 'bad_verification_code' });
+  }
+  const login = String((init.headers as Record<string, string>).Authorization).replace('Bearer token-', '');
+  return Response.json(GITHUB_USERS[login]);
+}) as typeof fetch;
+const githubGrant = (code: string) => ({ code, codeVerifier: 'pkce-verifier-'.padEnd(43, 'x') });
+
 let jevProxy: Server;
 let app: AppProcess;
 let base: string;
@@ -33,10 +49,13 @@ let PORT: number;
 
 before(async () => {
   await new Promise<void>((r) => fakeJev.listen(0, '127.0.0.1', r));
-  jevProxy = createEgressProxy([jevRoute({ apiKey: FAKE_JEV_KEY, upstream: `http://127.0.0.1:${(fakeJev.address() as AddressInfo).port}/v1/systemone` })]);
+  jevProxy = createEgressProxy([
+    jevRoute({ apiKey: FAKE_JEV_KEY, upstream: `http://127.0.0.1:${(fakeJev.address() as AddressInfo).port}/v1/systemone` }),
+    githubIdentityRoute({ clientId: FAKE_GITHUB_CLIENT_ID, clientSecret: 'fake-github-secret', fetchImpl: fakeGithub }),
+  ]);
   await new Promise<void>((r) => jevProxy.listen(0, '127.0.0.1', r));
   const proxyPort = (jevProxy.address() as AddressInfo).port;
-  app = appProcess({ ...FAST_TIMINGS, SEAT_GRACE_MS: '60000', TRUST_CF_CONNECTING_IP: '1', JEV_API_KEY: '', JEV_API_URL: `http://127.0.0.1:${proxyPort}/v1/systemone` }, 18000);
+  app = appProcess({ ...FAST_TIMINGS, SEAT_GRACE_MS: '60000', TRUST_CF_CONNECTING_IP: '1', JEV_API_KEY: '', JEV_API_URL: `http://127.0.0.1:${proxyPort}/v1/systemone`, GITHUB_CLIENT_ID: FAKE_GITHUB_CLIENT_ID, GITHUB_IDENTITY_URL: `http://127.0.0.1:${proxyPort}/github/identify` }, 18000);
   ({ base, port: PORT } = app);
   await app.start();
 });
@@ -575,6 +594,42 @@ test('the same account plays from two devices with its trainer name and password
   assert.equal((await call('/api/login', { method: 'POST', body: { name: 'viajera frecuente', password: 'tres-equipos' }, ip })).status, 200, 'the new name is the new login');
 });
 
+test('a trainer links GitHub from the profile and signs in with it on another device', async () => {
+  const ip = '10.9.0.77';
+  assert.deepEqual((await call('/api/auth/github')).data, { clientId: FAKE_GITHUB_CLIENT_ID });
+  const created = await call('/api/import', { method: 'POST', body: { name: 'Gata', save, ...newAccount() }, ip });
+  const phone = created.data.token;
+  assert.equal(created.data.me.github, null);
+  const linked = await call('/api/me/github', { method: 'PUT', token: phone, body: githubGrant('gata') });
+  assert.equal(linked.status, 200);
+  assert.equal(linked.data.me.github, 'gata');
+  const exchange = githubExchanges.at(-1)!;
+  assert.deepEqual([exchange.get('client_id'), exchange.get('code_verifier'), exchange.get('redirect_uri')], [FAKE_GITHUB_CLIENT_ID, githubGrant('gata').codeVerifier, `${base}/auth/github/callback`]);
+
+  const laptop = await call('/api/login/github', { method: 'POST', body: githubGrant('gata'), ip });
+  assert.equal(laptop.status, 200);
+  assert.equal(laptop.data.me.id, created.data.me.id);
+  assert.notEqual(laptop.data.token, phone, 'each device gets its own session');
+  assert.equal((await call('/api/me', { token: phone })).status, 200);
+
+  const other = await call('/api/import', { method: 'POST', body: { name: 'Otro Gato', save, ...newAccount() }, ip });
+  const taken = await call('/api/me/github', { method: 'PUT', token: other.data.token, body: githubGrant('gata') });
+  assert.equal(taken.status, 409);
+  assert.match(taken.data.error, /Gata/);
+
+  const stranger = await call('/api/login/github', { method: 'POST', body: githubGrant('nadie'), ip });
+  assert.deepEqual([stranger.status, stranger.data.error], [401, 'Ese GitHub no está vinculado a ningún entrenador.']);
+  const refused = await call('/api/login/github', { method: 'POST', body: githubGrant('expired'), ip });
+  assert.deepEqual([refused.status, refused.data.error], [400, 'GitHub no confirmó tu cuenta. Vuelve a intentarlo.']);
+  assert.equal((await call('/api/login/github', { method: 'POST', body: { code: 'gata' }, ip })).status, 400);
+  assert.equal((await call('/api/me/github', { method: 'PUT', body: githubGrant('gata') })).status, 401);
+
+  const unlinked = await call('/api/me/github', { method: 'DELETE', token: laptop.data.token });
+  assert.equal(unlinked.data.me.github, null);
+  assert.equal((await call('/api/login/github', { method: 'POST', body: githubGrant('gata'), ip })).status, 401);
+  assert.equal((await call('/api/me/github', { method: 'PUT', token: other.data.token, body: githubGrant('gata') })).data.me.github, 'gata', 'once unlinked, another trainer may take it');
+});
+
 test('the Mac uploads the save on its own with the trainer name and password, without opening a session', async () => {
   const ip = '10.9.0.8';
   const created = await call('/api/import', { method: 'POST', body: { name: 'Ñandú Sync', save, password: 'clave:con:dos-puntos' }, ip });
@@ -691,6 +746,7 @@ test('everything survives a restart: sessions, collections, results, tournaments
   const uid = a.data.me.roster[0].uid;
   await call('/api/me', { method: 'PUT', token, body: { nickname: { id: uid, name: 'Chispa' } } });
   await call('/api/radio/station', { method: 'PUT', token, body: { name: 'Radio Memoria' } });
+  await call('/api/me/github', { method: 'PUT', token, body: githubGrant('memoria') });
   await call('/api/radio/station/queue', { method: 'PUT', token, body: { queue: ['battle_rocket_boss', 'title', 'town'], playing: null } });
   const live = (await call('/api/challenges', { method: 'POST', token, body: { ai: 'easy' } })).data.challenge;
   assert.equal(live.status, 'active');
@@ -709,6 +765,8 @@ test('everything survives a restart: sessions, collections, results, tournaments
 
   assert.deepEqual(afterRestart, before);
   assert.equal(afterRestart.me.me.roster.find((m) => m.uid === uid).nickname, 'Chispa');
+  assert.equal(afterRestart.me.me.github, 'memoria');
+  assert.equal((await call('/api/login/github', { method: 'POST', body: githubGrant('memoria'), ip: '10.9.0.78' })).data.me.id, a.data.me.id, 'the GitHub link lives in SQLite');
   assert.deepEqual(afterRestart.station.station.queue, ['title', 'town'], 'a radio station and its queue live in SQLite');
   assert.equal((await call(`/api/challenges/${live.id}`)).data.challenge.status, 'abandoned');
   assert.ok(before.stats.tournaments.totals.tournaments >= 0);
