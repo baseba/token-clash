@@ -10,6 +10,7 @@ import { answering, FakeSocket } from './pages/home/home.setup.tsx';
 import { statsServer } from './pages/stats/stats.setup.tsx';
 import { ASH as TOUR_ASH, lobby, match, running, TOUR_ID } from './pages/tournament/tournament.setup.tsx';
 import { challengeOf, lobbyOf, ROOM } from './pages/battle/battle.setup.tsx';
+import { summaryData, towerServer } from './pages/tower/tower.setup.tsx';
 import { forgetSession, rememberSession, setMe, type Me } from './state/session.ts';
 
 const signIn = (user: Me = ASH) => {
@@ -107,16 +108,16 @@ afterEach(() => {
 
 test('an unmigrated route renders through the legacy app once, at the URL the browser shows', async () => {
   signIn();
-  const app = await mountAt('/torre?piso=4');
-  expect(app.rendered).toEqual(['/torre?piso=4']);
+  const app = await mountAt('/ruta-legacy?piso=4');
+  expect(app.rendered).toEqual(['/ruta-legacy?piso=4']);
 });
 
 test('the shell hands the legacy app the main element it renders into, with the loading screen for the route', async () => {
   signIn();
-  const app = await mountAt('/torre');
+  const app = await mountAt('/ruta-legacy');
   const main = app.view.container.querySelector('main#app');
   expect(app.shell().app).toBe(main);
-  expect(main?.querySelector('.loading-screen .loading-text')?.textContent).toBe('Subiendo a la torre…');
+  expect(main?.querySelector('.loading-screen .loading-text')?.textContent).toBe('Cargando…');
   expect(app.view.container.querySelector('header.top + .room-bar-slot:empty + main#app + footer.credits')).not.toBeNull();
 });
 
@@ -147,52 +148,52 @@ test('/tienda redirects to /perfil keeping the query, and the Solid profile rend
 
 test('a legacy navigation goes through the router: one history entry and one legacy render', async () => {
   signIn();
-  const app = await mountAt('/torre');
+  const app = await mountAt('/ruta-legacy');
   const before = window.history.length;
-  app.navigate('/torre?piso=2');
+  app.navigate('/ruta-legacy?piso=2');
   await settle();
-  expect(currentURL()).toBe('/torre?piso=2');
+  expect(currentURL()).toBe('/ruta-legacy?piso=2');
   expect(window.history.length).toBe(before + 1);
-  expect(app.rendered).toEqual(['/torre', '/torre?piso=2']);
+  expect(app.rendered).toEqual(['/ruta-legacy', '/ruta-legacy?piso=2']);
 });
 
 test('a legacy redirect through /equipo lands on the Solid /coleccion, and the legacy app leaves main to it', async () => {
   collectionServer({ me: collector() });
   signIn(collector());
-  const app = await mountAt('/torre', fakeLegacy({ paints: true }));
+  const app = await mountAt('/ruta-legacy', fakeLegacy({ paints: true }));
   app.navigate('/equipo?p=6');
   await settle();
   await settle();
   expect(currentURL()).toBe('/coleccion?p=6');
-  expect(app.rendered).toEqual(['/torre']);
-  expect(app.left).toEqual(['/torre']);
+  expect(app.rendered).toEqual(['/ruta-legacy']);
+  expect(app.left).toEqual(['/ruta-legacy']);
   expect(mainOf(app.view).querySelector('.legacy-page')).toBeNull();
   expect(mainOf(app.view).querySelector(':scope > .coll-page-head')).not.toBeNull();
 });
 
 test('a hash change renders the legacy route again', async () => {
   signIn();
-  const app = await mountAt('/torre');
-  app.navigate('/torre#piso-2');
+  const app = await mountAt('/ruta-legacy');
+  app.navigate('/ruta-legacy#piso-2');
   await settle();
-  expect(app.rendered).toEqual(['/torre', '/torre#piso-2']);
+  expect(app.rendered).toEqual(['/ruta-legacy', '/ruta-legacy#piso-2']);
 });
 
 test('the browser back button renders the previous legacy route once', async () => {
   signIn();
-  const app = await mountAt('/torre');
-  app.navigate('/torre?piso=2');
+  const app = await mountAt('/ruta-legacy');
+  app.navigate('/ruta-legacy?piso=2');
   await settle();
   await poppedBack();
-  expect(currentURL()).toBe('/torre');
-  expect(app.rendered).toEqual(['/torre', '/torre?piso=2', '/torre']);
+  expect(currentURL()).toBe('/ruta-legacy');
+  expect(app.rendered).toEqual(['/ruta-legacy', '/ruta-legacy?piso=2', '/ruta-legacy']);
 });
 
 test('the browser back button from a collection with unsaved changes asks first and stays put when told to', async () => {
   collectionServer({ me: collector() });
   signIn(collector());
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  const app = await mountAt('/torre', fakeLegacy({ paints: true }));
+  const app = await mountAt('/ruta-legacy', fakeLegacy({ paints: true }));
   app.navigate('/coleccion?p=6');
   await settle();
   await settle();
@@ -200,7 +201,7 @@ test('the browser back button from a collection with unsaved changes asks first 
   await poppedBack();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(currentURL()).toBe('/coleccion?p=6');
-  expect(app.rendered).toEqual(['/torre']);
+  expect(app.rendered).toEqual(['/ruta-legacy']);
   expect(mainOf(app.view).querySelector('.save-bar.dirty')).not.toBeNull();
 });
 
@@ -310,28 +311,35 @@ test('signed out, the collection tab sends the landing back home without asking 
   expect(app.rendered).toEqual([]);
 });
 
-test('a page that needs a session shows the landing without asking the legacy app, and signing in hands that same page to it', async () => {
+test('signed out, /torre shows the landing without asking the legacy app, and signing in opens the Solid tower there', async () => {
+  towerServer({ data: summaryData() });
   const app = await mountAt('/torre?piso=3', fakeLegacy({ paints: true }));
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
-  expect(app.rendered).toEqual([]);
   signIn();
+  await settle();
   await settle();
   expect(document.body.classList.contains('signed-out')).toBe(false);
   expect(mainOf(app.view).querySelector('.hero')).toBeNull();
-  expect(app.rendered).toEqual(['/torre?piso=3']);
+  expect(mainOf(app.view).querySelector(':scope > section.tw-narrow > .card.tw-end h2')?.textContent).toBe('Caíste en el piso 4');
+  expect(document.title).toBe('Torre · Token Clash');
+  expect(app.rendered).toEqual([]);
 });
 
-test('signing out on a page that needs a session makes the legacy app leave and shows the landing there', async () => {
+test('signing out on /torre leaves the tower and shows the landing there, without the legacy app', async () => {
+  towerServer({ data: summaryData() });
   signIn();
   const app = await mountAt('/torre', fakeLegacy({ paints: true }));
-  expect(app.rendered).toEqual(['/torre']);
+  await settle();
+  expect(mainOf(app.view).querySelector('.tw-end')).not.toBeNull();
   forgetSession();
   await settle();
-  expect(app.left).toEqual(['/torre']);
   expect([...mainOf(app.view).children].map((child) => child.className)).toEqual(['hero']);
+  expect(app.rendered).toEqual([]);
+  expect(app.left).toEqual([]);
 });
 
 test('swapping from one landing to another across logout, back and forward keeps body.signed-out and resets the title', async () => {
+  towerServer({ data: summaryData() });
   signIn();
   const app = await mountAt('/torre', fakeLegacy({ paints: true }));
   document.title = 'La Torre · Token Clash';
@@ -354,7 +362,13 @@ test('swapping from one landing to another across logout, back and forward keeps
   expect(mainOf(app.view).querySelector(':scope > .hero')).not.toBeNull();
 });
 
-const POKEDEX = { total: 3, generations: [[1, 3]], registered: 1, shinies: 0, entries: [{ id: 1, name: 'Bulbasaur', types: ['grass'], stats: [45, 49, 49, 65, 65, 45], genus: null, entry: null, height: null, weight: null, genderRate: null, abilities: [], owned: 1, shiny: false, levels: [5], family: [] }] };
+const POKEDEX = {
+  total: 3,
+  generations: [[1, 3]],
+  registered: 1,
+  shinies: 0,
+  entries: [{ id: 1, name: 'Bulbasaur', types: ['grass'], stats: [45, 49, 49, 65, 65, 45], genus: null, entry: null, height: null, weight: null, genderRate: null, abilities: [], owned: 1, shiny: false, levels: [5], family: [] }],
+};
 
 const pokedexServer = () =>
   vi.stubGlobal(
@@ -395,21 +409,21 @@ test('going from /pokedex to a legacy route and back hands main#app over cleanly
   await settle();
   const main = mainOf(app.view);
   expect(main.querySelector('.dex-grid .dex-tile.is-known .dex-name')?.textContent).toBe('Bulbasaur');
-  followLegacyLink('/torre');
+  followLegacyLink('/ruta-legacy');
   await settle();
-  expect(currentURL()).toBe('/torre');
+  expect(currentURL()).toBe('/ruta-legacy');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/torre']);
+  expect(app.rendered).toEqual(['/ruta-legacy']);
   await poppedBack();
   expect(currentURL()).toBe('/pokedex');
-  expect(app.left).toEqual(['/torre']);
+  expect(app.left).toEqual(['/ruta-legacy']);
   expect(main.querySelector('.legacy-page')).toBeNull();
   expect(main.querySelector(':scope > .dex-shell h1')?.textContent).toBe('Pokédex');
   expect(main.querySelector('.dex-grid .dex-tile.is-known .dex-name')?.textContent).toBe('Bulbasaur');
   await poppedForward();
-  expect(currentURL()).toBe('/torre');
+  expect(currentURL()).toBe('/ruta-legacy');
   expect([...main.children].map((child) => child.className)).toEqual(['legacy-page']);
-  expect(app.rendered).toEqual(['/torre', '/torre']);
+  expect(app.rendered).toEqual(['/ruta-legacy', '/ruta-legacy']);
 });
 
 test('clicking a nav link scrolls to the top across Solid and legacy routes without leaking the flag to browser back', async () => {
@@ -427,9 +441,9 @@ test('clicking a nav link scrolls to the top across Solid and legacy routes with
   expect(scrollTo).toHaveBeenCalledWith(0, 0);
 
   scrollTo.mockClear();
-  followLegacyLink('/torre');
+  followLegacyLink('/ruta-legacy');
   await settle();
-  expect(currentURL()).toBe('/torre');
+  expect(currentURL()).toBe('/ruta-legacy');
   expect(scrollTo).not.toHaveBeenCalled();
   expect(app.renderScrolls).toEqual([true]);
 
@@ -442,7 +456,7 @@ test('clicking a nav link scrolls to the top across Solid and legacy routes with
 
   scrollTo.mockClear();
   await poppedBack();
-  expect(currentURL()).toBe('/torre');
+  expect(currentURL()).toBe('/ruta-legacy');
   expect(scrollTo).not.toHaveBeenCalled();
   expect(app.renderScrolls).toEqual([true, false]);
 });
@@ -589,7 +603,11 @@ test('nav links between /, /perfil and /reciclaje scroll to the top, and browser
   const app = await mountAt('/', fakeLegacy({ paints: true }));
   await settle();
   const nav = (name: string) => app.view.container.querySelector<HTMLAnchorElement>(`.nav a[data-nav="${name}"]`)!;
-  for (const [name, path] of [['profile', '/perfil'], ['recycling', '/reciclaje'], ['home', '/']]) {
+  for (const [name, path] of [
+    ['profile', '/perfil'],
+    ['recycling', '/reciclaje'],
+    ['home', '/'],
+  ]) {
     scrollTo.mockClear();
     fireEvent.click(nav(name));
     await settle();
@@ -648,7 +666,14 @@ test('/b/:id renders the Solid battle with its room bar between the header and m
 });
 
 test('a tournament battle that ends hands its result to the Solid bracket, which marks it and holds before the next match', async () => {
-  const decided = running({ played: 1, current: { round: 0, index: 1, challengeId: 'semi0002' }, rounds: [{ name: 'Semifinales', matches: [match(0, 1, { winner: 0, challengeId: 'semi0001' }), match(2, 3, { challengeId: 'semi0002' })] }, { name: 'Final', matches: [match(0, null)] }] });
+  const decided = running({
+    played: 1,
+    current: { round: 0, index: 1, challengeId: 'semi0002' },
+    rounds: [
+      { name: 'Semifinales', matches: [match(0, 1, { winner: 0, challengeId: 'semi0001' }), match(2, 3, { challengeId: 'semi0002' })] },
+      { name: 'Final', matches: [match(0, null)] },
+    ],
+  });
   const tournament = { id: TOUR_ID, size: 4, round: 'Semifinales', next: 'Final', final: false, number: 1, total: 3 };
   answering({
     'GET /api/me': () => ({ me: TOUR_ASH }),
@@ -686,4 +711,3 @@ test('a tournament battle that ends hands its result to the Solid bracket, which
   expect(app.rendered).toEqual([]);
   vi.useRealTimers();
 });
-

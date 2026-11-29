@@ -15,6 +15,7 @@ import type * as ShareMessageModule from '../public/share-message.js';
 import type * as ShopModule from '../shared/shop.js';
 import type * as StatFormulaModule from '../shared/stat-formula.js';
 import type * as TowerCastModule from '../shared/tower-cast.js';
+import type * as TowerMapModule from '../public/tower-map.js';
 import type * as TrainerSpritesModule from '../shared/trainer-sprites.js';
 import type * as TypesModule from '../shared/types.js';
 import type * as UpstreamModule from '../shared/upstream.js';
@@ -27,7 +28,7 @@ export const served = (path: string): string => `${path}${deployQuery}`;
 
 export const importServed = <Module>(path: string): Promise<Module> => import(served(path));
 
-export const [backgrounds, ballFx, battleAnims, creature, fx, glyphs, music, natures, notify, overworld, radio, radioStation, savestore, shareMessage, shop, statFormula, towerCast, trainerSprites, types, upstream] = await Promise.all([
+export const [backgrounds, ballFx, battleAnims, creature, fx, glyphs, music, natures, notify, overworld, radio, radioStation, savestore, shareMessage, shop, statFormula, towerCast, towerMap, trainerSprites, types, upstream] = await Promise.all([
   importServed<typeof BackgroundsModule>('/backgrounds.js'),
   importServed<typeof BallFxModule>('/ball-fx.js'),
   importServed<typeof BattleAnimsModule>('/shared/battle-anims.js'),
@@ -45,6 +46,7 @@ export const [backgrounds, ballFx, battleAnims, creature, fx, glyphs, music, nat
   importServed<typeof ShopModule>('/shared/shop.js'),
   importServed<typeof StatFormulaModule>('/shared/stat-formula.js'),
   importServed<typeof TowerCastModule>('/shared/tower-cast.js'),
+  importServed<typeof TowerMapModule>('/tower-map.js'),
   importServed<typeof TrainerSpritesModule>('/shared/trainer-sprites.js'),
   importServed<typeof TypesModule>('/shared/types.js'),
   importServed<typeof UpstreamModule>('/shared/upstream.js'),
