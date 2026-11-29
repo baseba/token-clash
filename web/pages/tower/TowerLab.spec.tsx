@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { cleanup } from '@solidjs/testing-library';
+import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../state/audio.ts';
 import { forgetSession } from '../../state/session.ts';
 import { toastState } from '../../state/toast.ts';
@@ -122,4 +122,49 @@ test('cancelling from the lab asks before abandoning', async () => {
   const { main } = await mountTower();
   await click(buttonWith(main.querySelector('.tw-pick .tw-panel-head')!, 'Cancelar'));
   expect(openDialog().getAttribute('aria-label')).toBe('¿Abandonar la subida?');
+});
+
+test('a failed animated draft returns to picking so editing starters keeps ¡Vamos! in sync', async () => {
+  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query.includes('min-width'),
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+  towerServer({
+    data: { run: labRun(), last: null, records: [] },
+    routes: {
+      'POST /api/tower/draft': () => {
+        throw new Error('Error de red');
+      },
+    },
+  });
+  signInAsh();
+  const { main } = await mountTower();
+  for (const name of ['Squirtle', 'Charmander', 'Bulbasaur']) await chooseFromSheet(main, name);
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(goButton(main));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(goButton(main).disabled).toBe(false);
+    expect(main.querySelector('section.tw-page')?.classList.contains('picking')).toBe(true);
+    fireEvent.click(pickBar(main).querySelector('.tw-chosen-slot')!);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(goButton(main).disabled).toBe(true);
+    fireEvent.click(cellOf(main, 'Squirtle'));
+    await vi.advanceTimersByTimeAsync(0);
+    fireEvent.click(openDialog().querySelector('.prep-info-action .btn')!);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(goButton(main).disabled).toBe(false);
+  } finally {
+    vi.useRealTimers();
+    matchMedia.mockRestore();
+  }
 });

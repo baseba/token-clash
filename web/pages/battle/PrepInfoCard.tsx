@@ -111,7 +111,7 @@ export function PrepInfoCard(props: { fighter: CardFighter; own: boolean; foes: 
           </section>
         }
       >
-        {(matchup) => matchup}
+        {(slot) => slot}
       </Show>
       <Show when={props.own && props.fighter.speciesBase}>
         <section>

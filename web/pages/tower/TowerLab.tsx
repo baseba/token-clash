@@ -71,8 +71,9 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
   const toPick = () => {
     if (untrack(stage) !== 'intro') return;
     setStage('picking');
+    if (isDesk()) return;
     flush();
-    if (!isDesk()) pick.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    pick.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
   const go = async (button: HTMLButtonElement) => {
     button.disabled = true;
@@ -85,7 +86,10 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
     }
     for (const map of ['fork', 'floor']) rememberEntry(run.id, `1:${map}`, cast.ways.upTo);
     setEntrance('fromBelow');
-    if (!(await tower.call(button, '/api/tower/draft', { body: { offers: picked() } }))) setEntrance(null);
+    if (!(await tower.call(button, '/api/tower/draft', { body: { offers: picked() } }))) {
+      setEntrance(null);
+      setStage('picking');
+    }
   };
   createEffect(
     () => undefined,
