@@ -31,7 +31,7 @@ test('overworld sprites and the Tower tiles are cached for good with the current
 });
 
 test('code always revalidates and the upstream manifests are cached for good', () => {
-  assert.equal(cacheFor('app.js', true), 'no-cache');
+  assert.equal(cacheFor('fx.js', true), 'no-cache');
   assert.equal(cacheFor('upstream/sprites.json', false), IMMUTABLE);
 });
 
@@ -76,11 +76,11 @@ test('a hashed bundle of the Vite build is served as built and cached for good, 
   assert.deepEqual(asset.body, readFileSync(join(WEB_DIST_DIR, 'assets', bundle)));
 });
 
-test('a file the Vite build does not have comes from public/, like the legacy app and the stylesheet', async () => {
-  const app = await assets.read('/app.js', deployVersion.value);
-  assert.ok(app);
-  assert.equal(app.cache, 'no-cache');
-  assert.equal(app.body, readFileSync(join(PUBLIC_DIR, 'app.js'), 'utf8').replaceAll('?v=dev', `?v=${deployVersion.value}`));
+test('a file the Vite build does not have comes from public/, like a battle effects module and the stylesheet', async () => {
+  const effects = await assets.read('/fx.js', deployVersion.value);
+  assert.ok(effects);
+  assert.equal(effects.cache, 'no-cache');
+  assert.equal(effects.body, readFileSync(join(PUBLIC_DIR, 'fx.js'), 'utf8').replaceAll('?v=dev', `?v=${deployVersion.value}`));
   const style = await assets.read('/style.css');
   assert.ok(style);
   assert.equal(style.type, 'text/css; charset=utf-8');

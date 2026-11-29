@@ -1,6 +1,6 @@
 import { createEffect, onCleanup } from 'solid-js';
-import { insert, type JSX } from '@solidjs/web';
-import { useLocation } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { listenForAudio, music, musicFor } from '../state/audio.ts';
 import { loadSprites } from '../state/sprites.ts';
 import { createTooltips } from '../state/tooltip.ts';
@@ -9,9 +9,56 @@ import { Header } from './Header.tsx';
 import { RoomBarSlot } from './RoomBarSlot.tsx';
 import { Toast } from './Toast.tsx';
 
-export function Shell(props: { children: (main: HTMLElement) => JSX.Element }) {
+const urlOf = (place: { pathname: string; search: string; hash: string }): string => place.pathname + place.search + place.hash;
+
+const followedLinkOf = (event: MouseEvent): HTMLAnchorElement | null => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-link]') : null;
+  if (!link || link.target === '_blank' || link.hasAttribute('download') || link.origin !== window.location.origin) return null;
+  return link;
+};
+
+function followDataLinks(): { takePendingScroll: () => boolean } {
+  const navigate = useNavigate();
+  let pendingScroll = false;
+  let leaveEvent: { defaultPrevented: boolean } | null = null;
+  const leavePrevented = (): boolean => Boolean(leaveEvent?.defaultPrevented);
+  useBeforeLeave((event) => {
+    leaveEvent = event;
+  });
+  const follow = (event: MouseEvent) => {
+    const link = followedLinkOf(event);
+    if (!link) return;
+    event.preventDefault();
+    const target = urlOf(link);
+    if (target === urlOf(window.location)) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    pendingScroll = true;
+    leaveEvent = null;
+    navigate(target, { scroll: false });
+    if (leavePrevented()) pendingScroll = false;
+    leaveEvent = null;
+  };
+  document.addEventListener('click', follow);
+  onCleanup(() => {
+    document.removeEventListener('click', follow);
+    pendingScroll = false;
+  });
+  return {
+    takePendingScroll: () => {
+      const scroll = pendingScroll;
+      pendingScroll = false;
+      return scroll;
+    },
+  };
+}
+
+export function Shell(props: { children?: JSX.Element }) {
   const location = useLocation();
   const tooltips = createTooltips();
+  const links = followDataLinks();
   onCleanup(tooltips.dispose);
   onCleanup(listenForAudio());
   createEffect(
@@ -23,16 +70,17 @@ export function Shell(props: { children: (main: HTMLElement) => JSX.Element }) {
     },
   );
   createEffect(
-    () => location.pathname + location.search + location.hash,
-    () => tooltips.hide(),
+    () => urlOf(location),
+    () => {
+      tooltips.hide();
+      if (links.takePendingScroll()) window.scrollTo(0, 0);
+    },
   );
-  const main = (<main id="app" />) as HTMLElement;
-  insert(main, () => props.children(main));
   return (
     <>
       <Header />
       <RoomBarSlot />
-      {main}
+      <main id="app">{props.children}</main>
       <Footer />
       <Toast />
     </>

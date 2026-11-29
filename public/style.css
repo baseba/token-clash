@@ -1172,9 +1172,6 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 .dex-have { white-space: nowrap; font-size: .72rem; }
 .credits p { margin: 0 0 .9rem; }
 .credits .feedback { margin: 0; }
-.smooth-host { position: relative; }
-.page-swap > :not(.page-ghost) { animation: page-in .24s ease-out; }
-.page-ghost { position: absolute; inset: 0 0 auto 0; z-index: 1; box-sizing: border-box; margin: 0; pointer-events: none; animation: page-out .24s ease-out forwards; }
 .loading-screen { display: grid; place-items: center; align-content: center; gap: .9rem; min-height: min(60vh, 440px); padding: 2rem 0; text-align: center; animation: loading-in .3s ease-out .18s both; }
 .loading-screen.compact { min-height: 0; padding: 1.5rem 0; gap: .6rem; }
 .loading-ball { position: relative; display: block; width: 56px; height: 56px; }
@@ -1186,8 +1183,6 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 @keyframes loading-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes loading-wobble { 0%, 45%, 100% { transform: rotate(0); } 55% { transform: rotate(-18deg); } 65% { transform: rotate(14deg); } 75% { transform: rotate(-8deg); } 85% { transform: rotate(4deg); } }
 @keyframes page-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes page-in { from { opacity: 0; } }
-@keyframes page-out { to { opacity: 0; } }
 .room-bar { animation: page-enter .4s ease-out; }
 .bk-slot.is-drawing { background: var(--bg-2); }
 .bk-slot.is-drawing .bk-name { color: var(--muted); font-style: normal; }
@@ -1195,7 +1190,7 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 @keyframes draw-spin { to { transform: rotate(360deg); } }
 .bk-av.is-ai, .match-avatar.is-ai { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
 @media (prefers-reduced-motion: reduce) {
-  .page-swap > :not(.page-ghost), .page-ghost, .room-bar, .bk-slot.is-drawing .bk-av { transition: none; animation: none; }
+  .room-bar, .bk-slot.is-drawing .bk-av { transition: none; animation: none; }
 }
 .history-list { max-height: calc(6 * 3.05rem + 5 * .5rem); overflow-y: auto; overscroll-behavior: contain; padding-right: .25rem; scrollbar-gutter: stable; }
 .history-list .item { min-height: 3.05rem; }

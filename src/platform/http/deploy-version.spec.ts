@@ -12,7 +12,7 @@ test('the deploy version is ten hex characters, the same for every reader of the
 
 test('the deploy version covers the shared modules the browser loads, beside the files of public/', () => {
   const files = versionedFiles().map((file) => relative(PROJECT_ROOT, file));
-  assert.ok(files.includes(join('public', 'app.js')));
+  assert.ok(files.includes(join('public', 'fx.js')));
   assert.ok(files.includes(join('shared', 'upstream.js')));
   assert.ok(files.includes(join('shared', 'music.js')));
 });

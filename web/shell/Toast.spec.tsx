@@ -38,7 +38,7 @@ test('a new toast restarts the timer of the one on screen', () => {
   expect(shown().classList.contains('show')).toBe(true);
 });
 
-test('a toast takes the nodes the legacy code builds, glyphs included', () => {
+test('a toast takes DOM nodes built outside Solid, glyphs included', () => {
   render(() => <Toast />);
   const icon = document.createElement('svg');
   toast([icon, ' Desbloqueaste a Red']);

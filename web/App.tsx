@@ -1,6 +1,5 @@
 import { untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
-import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.tsx';
 import { BattlePage } from './pages/battle/BattlePage.tsx';
 import { CollectionPage } from './pages/collection/CollectionPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
@@ -15,14 +14,15 @@ import { TournamentPage } from './pages/tournament/TournamentPage.tsx';
 import { TowerPage } from './pages/tower/TowerPage.tsx';
 import { Shell } from './shell/Shell.tsx';
 
-function Redirect(props: { to: string }) {
+function Redirect(props: { to: string; keepQuery?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
-  navigate(props.to + untrack(() => location.search + location.hash), { replace: true, scroll: false });
+  const query = props.keepQuery ? untrack(() => location.search + location.hash) : '';
+  navigate(props.to + query, { replace: true, scroll: false });
   return null;
 }
 
-export function App(props: { legacy: LegacyApp }) {
+export function App() {
   const Router = createRouter({
     routes: [
       { path: '/', component: HomePage },
@@ -34,25 +34,17 @@ export function App(props: { legacy: LegacyApp }) {
       { path: '/coleccion', component: CollectionPage },
       { path: '/t/:id', matchFilters: { id: ROOM_ID }, component: TournamentPage },
       { path: '/b/:id', matchFilters: { id: ROOM_ID }, component: BattlePage },
-      { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
-      { path: '/tienda', component: () => <Redirect to="/perfil" /> },
+      { path: '/equipo', component: () => <Redirect to="/coleccion" keepQuery /> },
+      { path: '/tienda', component: () => <Redirect to="/perfil" keepQuery /> },
       { path: '/torre', component: TowerPage },
-      { path: '*path', component: () => <LegacyHost legacy={props.legacy} /> },
+      { path: '*path', component: () => <Redirect to="/" /> },
     ],
     explicitLinks: true,
     scrollRestoration: false,
   });
   return (
     <Router>
-      {(route) => (
-        <Shell>
-          {(app) => (
-            <LegacyBridge legacy={props.legacy} app={app}>
-              {route.children}
-            </LegacyBridge>
-          )}
-        </Shell>
-      )}
+      {(route) => <Shell>{route.children}</Shell>}
     </Router>
   );
 }
