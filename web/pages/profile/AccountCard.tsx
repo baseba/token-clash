@@ -5,7 +5,7 @@ import { Glyph } from '../../components/Glyph.tsx';
 import { PASSWORD_MIN_LENGTH, passwordProblem } from '../../components/auth/password.ts';
 import { TextField } from '../../components/auth/TextField.tsx';
 import { githubAvailable, goToGithub } from '../../lib/github.ts';
-import { forgetSession, me, setMe, type Me } from '../../state/session.ts';
+import { canSignInElsewhere, forgetSession, me, setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 
 function PasswordForm(props: { withCurrent: boolean; onSaved: () => void }) {
@@ -129,13 +129,14 @@ function GithubRow() {
 
 export function AccountCard(props: { name: string }) {
   const hasPassword = () => Boolean(me()?.hasPassword);
+  const reachable = () => canSignInElsewhere(me());
   const navigate = useNavigate();
   const [open, setOpen] = createSignal(false);
   const [leaving, setLeaving] = createSignal(false);
   let alive = true;
   onCleanup(() => (alive = false));
   const toggle = (label: string) => (
-    <button class={`btn sm${hasPassword() ? '' : ' primary'}`} type="button" aria-expanded={open() ? 'true' : 'false'} onClick={() => setOpen(!open())}>
+    <button class={`btn sm${reachable() ? '' : ' primary'}`} type="button" aria-expanded={open() ? 'true' : 'false'} onClick={() => setOpen(!open())}>
       {open() ? 'Cancelar' : label}
     </button>
   );
@@ -166,13 +167,23 @@ export function AccountCard(props: { name: string }) {
               <span class="account-icon" aria-hidden="true">
                 <Glyph name="phone" />
               </span>
-              <div class="account-text">
-                <b>Juega desde cualquier dispositivo</b>
-                <small>{`Tu cuenta solo vive en este navegador. Con una contraseña entras como ${props.name} desde cualquier lado, con el mismo save, y no la pierdes si borras los datos del navegador.`}</small>
-              </div>
+              <Show
+                when={reachable()}
+                fallback={
+                  <div class="account-text">
+                    <b>Juega desde cualquier dispositivo</b>
+                    <small>{`Tu cuenta solo vive en este navegador. Con una contraseña entras como ${props.name} desde cualquier lado, con el mismo save, y no la pierdes si borras los datos del navegador.`}</small>
+                  </div>
+                }
+              >
+                <div class="account-text">
+                  <b>Entras como {props.name} con GitHub desde cualquier dispositivo</b>
+                  <small>Agrega una contraseña si también quieres entrar con tu nombre de entrenador.</small>
+                </div>
+              </Show>
               <div class="account-actions">
                 {toggle('Agregar contraseña')}
-                <Show when={me()?.github}>{logOutButton()}</Show>
+                <Show when={reachable()}>{logOutButton()}</Show>
               </div>
             </>
           }

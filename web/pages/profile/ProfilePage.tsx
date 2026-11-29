@@ -4,7 +4,7 @@ import { AvatarPic } from '../../components/AvatarPic.tsx';
 import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
 import { loadAchievements, type TrainerProgress } from '../../lib/achievements.ts';
 import { skinName, trainerLabel } from '../../lib/trainers.ts';
-import { me, setMe } from '../../state/session.ts';
+import { canSignInElsewhere, me, setMe } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 import { SignedIn } from '../home/SignedIn.tsx';
 import { AccountButton, AccountDialog } from './AccountDialog.tsx';
@@ -89,7 +89,7 @@ function createProfileShop(shop: () => Shop, setShop: (next: Shop) => void, prog
 function Profile(props: { shop: Shop }) {
   const [shop, setShop] = createSignal<Shop>(props.shop);
   const [progress, setProgress] = createSignal(new Map<string, TrainerProgress>());
-  const [needsPassword, setNeedsPassword] = createSignal(untrack(() => !me()?.hasPassword));
+  const [needsPassword, setNeedsPassword] = createSignal(untrack(() => !canSignInElsewhere(me())));
   const dialogs = createProfileShop(shop, setShop, progress);
   let accountDialog: HTMLDialogElement | undefined;
   let alive = true;
@@ -104,7 +104,7 @@ function Profile(props: { shop: Shop }) {
       <ProfileHead needsPassword={needsPassword()} onAccount={() => accountDialog?.showModal()} />
       <ShopSection />
       <ShopDialog modal={dialogs.modal()} ref={dialogs.bindDialog} onClose={dialogs.forget} />
-      <AccountDialog ref={(dialog) => (accountDialog = dialog)} onClose={() => setNeedsPassword(!me()?.hasPassword)} />
+      <AccountDialog ref={(dialog) => (accountDialog = dialog)} onClose={() => setNeedsPassword(!canSignInElsewhere(me()))} />
     </ProfileShopContext>
   );
 }

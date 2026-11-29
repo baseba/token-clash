@@ -52,8 +52,11 @@ test('a linked GitHub shows its login, lets an account without a password log ou
   const sent = profileServer({ me: linked, routes: { ...GITHUB, 'DELETE /api/me/github': () => ({ me: ashWithShop({ hasPassword: false, github: null }) }) } });
   signInAs(linked);
   const { main } = await mountPages('/perfil');
+  expect(main.querySelector('.profile-head button.account-open')?.classList.contains('needs-password')).toBe(false);
   const card = await accountCard(main);
   expect(buttons(card.querySelector('.account-head')!)).toEqual(['Agregar contraseña', 'Cerrar sesión']);
+  expect(text(card.querySelector('.account-head .account-text b'))).toBe('Entras como Ash con GitHub desde cualquier dispositivo');
+  expect(text(card.querySelector('.account-head .account-text small'))).not.toMatch(/solo vive en este navegador/);
   const row = card.querySelector('.account-github')!;
   expect(text(row.querySelector('.account-text b'))).toBe('GitHub vinculado: @ash-ketchum');
   fireEvent.click([...row.querySelectorAll('button')].find((candidate) => text(candidate) === 'Desvincular')!);
@@ -65,4 +68,5 @@ test('a linked GitHub shows its login, lets an account without a password log ou
   expect(toastState().message).toBe('Desvinculaste tu GitHub');
   expect(text(card.querySelector('.account-github .account-text b'))).toBe('Entra también con GitHub');
   expect(buttons(card.querySelector('.account-head')!)).toEqual(['Agregar contraseña']);
+  expect(text(card.querySelector('.account-head .account-text small'))).toMatch(/^Tu cuenta solo vive en este navegador/);
 });

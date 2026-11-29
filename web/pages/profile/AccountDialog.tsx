@@ -3,7 +3,7 @@ import { useLocation } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../components/Glyph.tsx';
 import { CommandBlock, syncRenameCommand } from '../../components/auth/HackerGuide.tsx';
-import { me, setMe, type Me } from '../../state/session.ts';
+import { canSignInElsewhere, me, setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 import { AccountCard } from './AccountCard.tsx';
 import { useProfileShop } from './profile.ts';
@@ -106,7 +106,7 @@ export function Renamed(props: { oldName: string }) {
 }
 
 export function AccountButton(props: { needsPassword: boolean; onOpen: () => void }) {
-  const tip = () => (me()?.hasPassword ? 'Nombre, contraseña y sesión' : 'Agrega una contraseña para entrar desde otros dispositivos');
+  const tip = () => (canSignInElsewhere(me()) ? 'Nombre, contraseña y sesión' : 'Agrega una contraseña para entrar desde otros dispositivos');
   return (
     <button type="button" class={`btn sm ghost account-open${props.needsPassword ? ' needs-password' : ''}`} aria-label="Tu cuenta" data-tip={tip()} onClick={() => props.onOpen()}>
       <Glyph name="gear" />

@@ -48,6 +48,8 @@ const [checked, setChecked] = createLive(false);
 
 export { me, setMe, token };
 
+export const canSignInElsewhere = (user: Me | null | undefined): boolean => Boolean(user?.hasPassword || user?.github);
+
 export const signedOut = (): boolean => !token() || (checked() && !me());
 
 export const sessionKnown = (): boolean => Boolean(me()) || signedOut();

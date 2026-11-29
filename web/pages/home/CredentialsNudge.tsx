@@ -1,11 +1,11 @@
 import { createSignal, Show } from 'solid-js';
 import { Glyph } from '../../components/Glyph.tsx';
-import type { Me } from '../../state/session.ts';
+import { canSignInElsewhere, type Me } from '../../state/session.ts';
 import { storage } from '../../state/storage.ts';
 
 const LATER_KEY = 'tc_credentials_later';
 
-export const credentialsNudgeWanted = (user: Me): boolean => !user.hasPassword && storage.getItem(LATER_KEY) !== user.id;
+export const credentialsNudgeWanted = (user: Me): boolean => !canSignInElsewhere(user) && storage.getItem(LATER_KEY) !== user.id;
 
 export function CredentialsNudge(props: { me: Me }) {
   const [dismissed, setDismissed] = createSignal(false);

@@ -183,3 +183,11 @@ test('opening the home toasts the trainers unlocked since the last visit, and re
   expect(message.map((part) => (typeof part === 'string' ? part : (part as Element).getAttribute('class')))).toEqual(['glyph g-unlock', ' Desbloqueaste a Lass ♀. Elígelo en tu perfil.']);
   expect(localStorage.getItem('tc_unlocked_u1')).toBe('youngster_m,lass_f');
 });
+
+test('a trainer without a password but with GitHub linked is not told the account lives only in this browser', async () => {
+  setMe(trainer({ hasPassword: false, github: 'ash-ketchum' }));
+  rememberSession(KEY);
+  answering({ 'GET /api/me': () => ({ me: me() }), ...ACHIEVEMENTS });
+  const { main } = await mountHome();
+  expect(main.querySelector('.credentials-nudge')).toBeNull();
+});

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createMemo, createRoot, flush } from 'solid-js';
-import { forgetSession, loadMe, me, rememberSession, setMe, takeKeyFromFragment, token } from './session.ts';
+import { canSignInElsewhere, forgetSession, loadMe, me, rememberSession, setMe, takeKeyFromFragment, token } from './session.ts';
 
 const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
 const ASH = { id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: null, wins: 3, losses: 1, hasPassword: false, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] };
@@ -67,4 +67,12 @@ test('a write is visible at once to the legacy code that made it, and to the vie
   expect(me()).toBeNull();
   flush();
   expect(shownName()).toBe('nadie');
+});
+
+test('a password or a linked GitHub lets a trainer sign in from another device', () => {
+  expect(canSignInElsewhere(ASH)).toBe(false);
+  expect(canSignInElsewhere({ ...ASH, github: null })).toBe(false);
+  expect(canSignInElsewhere({ ...ASH, github: 'ash-ketchum' })).toBe(true);
+  expect(canSignInElsewhere({ ...ASH, hasPassword: true })).toBe(true);
+  expect(canSignInElsewhere(null)).toBe(false);
 });
