@@ -18,7 +18,7 @@ export interface Seat {
 
 export type SeatAction = () => void | Promise<boolean>;
 
-function SeatAvatar(props: { seat: Pick<Seat, 'name' | 'avatar' | 'frame' | 'ai'> }) {
+export function SeatAvatar(props: { seat: Pick<Seat, 'name' | 'avatar' | 'frame' | 'ai'> }) {
   return (
     <Show
       when={props.seat.avatar}
@@ -98,11 +98,11 @@ export function SeatCard(props: { seat: Seat; you?: boolean; host?: boolean; onR
   );
 }
 
-export function ReadyButton(props: { ready: boolean; onToggle: (ready: boolean) => void | Promise<boolean> }) {
+export function ReadyButton(props: { ready: boolean; resetKey?: unknown; onToggle: (ready: boolean) => void | Promise<boolean> }) {
   const ready = createMemo(() => props.ready);
   const toggle = createPending(() => () => props.onToggle(!props.ready));
   createEffect(
-    ready,
+    () => [ready(), props.resetKey] as const,
     () => {
       toggle.reset();
     },

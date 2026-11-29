@@ -1,5 +1,6 @@
 import type * as BackgroundsModule from '../public/backgrounds.js';
 import type * as BallFxModule from '../public/ball-fx.js';
+import type * as BattleAnimsModule from '../shared/battle-anims.js';
 import type * as CreatureModule from '../shared/creature.js';
 import type * as FxModule from '../public/fx.js';
 import type * as GlyphsModule from '../public/glyphs.js';
@@ -26,9 +27,10 @@ export const served = (path: string): string => `${path}${deployQuery}`;
 
 export const importServed = <Module>(path: string): Promise<Module> => import(served(path));
 
-export const [backgrounds, ballFx, creature, fx, glyphs, music, natures, notify, overworld, radio, radioStation, savestore, shareMessage, shop, statFormula, towerCast, trainerSprites, types, upstream] = await Promise.all([
+export const [backgrounds, ballFx, battleAnims, creature, fx, glyphs, music, natures, notify, overworld, radio, radioStation, savestore, shareMessage, shop, statFormula, towerCast, trainerSprites, types, upstream] = await Promise.all([
   importServed<typeof BackgroundsModule>('/backgrounds.js'),
   importServed<typeof BallFxModule>('/ball-fx.js'),
+  importServed<typeof BattleAnimsModule>('/shared/battle-anims.js'),
   importServed<typeof CreatureModule>('/shared/creature.js'),
   importServed<typeof FxModule>('/fx.js'),
   importServed<typeof GlyphsModule>('/glyphs.js'),

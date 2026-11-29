@@ -104,20 +104,26 @@ importa como `../shared/<archivo>.js?v=dev`.
 
 El frontend migra por partes a Solid 2.0. `web/` (Solid, `@solidjs/router` y Vite) se compila a `dist/web/`: la
 página y sus bundles con hash, que el servidor busca antes que `public/`. Su router es dueño de la URL y le pasa las
-rutas que aún no migran a `public/app.js` por el puente de `web/legacy/`, que se borra cuando migre la última.
-Solid ya es dueño del shell (cabecera, sonido, radio, toasts, tooltips), de la sesión y de los manifests de sprites, y
-se los pasa a `app.js` con `connectShell`. Las rutas migradas viven en `web/pages/`: por ahora `/`, en
+rutas que aún no migran a `public/app.js` por el puente de `web/legacy/`, que se borra cuando migre la última: ya solo
+queda `/torre`. Solid ya es dueño del shell (cabecera, sonido, radio, toasts, tooltips), de la sesión y de los
+manifests de sprites, y se los pasa a `app.js` con `connectShell`. Las rutas migradas viven en `web/pages/`: `/`, en
 `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y el perfil público `/entrenador/:id`, en
 `web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en `web/pages/profile/`, `/reciclaje`, en
 `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de cada Pokémon), en
-`web/pages/collection/`, y `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat), en
-`web/pages/tournament/`. Las piezas de sala (chat flotante, asientos, botón de listo, espectadores, confeti y el
-WebSocket del torneo) viven en `web/components/room/`, listas para cuando migre la pelea. Cuando una pelea de torneo
-termina en `app.js`, avisa con `setCameFromMatch` (`web/state/tournament-handoff.ts`) y las llaves marcan el
-resultado antes de seguir a la próxima pelea. Una ruta de Solid que pide sesión se envuelve en `SignedIn`
-(`web/pages/home/`), que muestra la portada mientras no hay sesión; `/coleccion` manda al inicio, como antes. El aviso
-de cambios sin guardar del editor vive en la página (`useBeforeLeave` y `beforeunload`), y el puente de `web/legacy/`
-ya no pregunta nada.
+`web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat), en
+`web/pages/tournament/`, y `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
+los dados y la pelea misma), en `web/pages/battle/`. La pelea separa lo que Solid dibuja (marcadores, equipos,
+controles, resultado, diálogos y la barra de sala) del controlador de la arena (`arena.ts`), que mueve los sprites,
+los entrenadores y los efectos de `fx.js` dentro de `.battle-field`; `combat.ts` reproduce los eventos de cada turno
+en orden y con sus tiempos (`combat-events.ts`, con los textos en `narration.ts`), y al salir corta la cola, los
+sonidos y los timers. La barra de sala se dibuja con un `Portal` en el hueco que el shell deja entre la cabecera y
+`<main>` (`web/shell/RoomBarSlot.tsx`). Las piezas de sala (chat flotante, asientos, botón de listo, espectadores,
+confeti, el WebSocket con reconexión de `live-socket.ts` y el del torneo) viven en `web/components/room/`. Cuando una
+pelea de torneo termina, `follow.ts` espera el resultado, avisa con `setCameFromMatch`
+(`web/state/tournament-handoff.ts`) y las llaves marcan el resultado antes de seguir a la próxima pelea. Una ruta de
+Solid que pide sesión se envuelve en `SignedIn` (`web/pages/home/`), que muestra la portada mientras no hay sesión;
+`/coleccion` manda al inicio, como antes. El aviso de cambios sin guardar del editor vive en la página
+(`useBeforeLeave` y `beforeunload`), y el puente de `web/legacy/` ya no pregunta nada.
 `<main id="app">` tiene un dueño a la vez: una ruta de Solid dibuja ahí, y `LegacyHost` se lo presta a `app.js` con
 `renderRoute` y se lo quita con `leaveRoute`, que limpia la página legacy y deja de escribir en él. `web/` no
 empaqueta los módulos de `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor

@@ -1,6 +1,7 @@
 import { Show, untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { LegacyBridge, LegacyHost, type LegacyApp } from './legacy/LegacyHost.tsx';
+import { BattlePage } from './pages/battle/BattlePage.tsx';
 import { CollectionPage } from './pages/collection/CollectionPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
 import { Landing } from './pages/home/Landing.tsx';
@@ -44,6 +45,7 @@ export function App(props: { legacy: LegacyApp }) {
       { path: '/reciclaje', component: RecyclingPage },
       { path: '/coleccion', component: CollectionPage },
       { path: '/t/:id', matchFilters: { id: ROOM_ID }, component: TournamentPage },
+      { path: '/b/:id', matchFilters: { id: ROOM_ID }, component: BattlePage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" /> },
       { path: '*path', component: () => <LegacyRoute legacy={props.legacy} /> },

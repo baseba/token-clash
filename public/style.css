@@ -24,6 +24,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 #solid-root { display: contents; }
+.room-bar-slot { display: contents; }
 html { overflow-x: clip; }
 body {
   background: radial-gradient(1200px 600px at 80% -10%, #3a2a7a 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #1f3d6b 0%, transparent 60%), var(--bg);

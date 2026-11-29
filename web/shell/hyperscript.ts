@@ -1,4 +1,4 @@
-type Child = Node | string | number | null | undefined | false | Child[];
+export type Child = Node | string | number | null | undefined | false | Child[];
 
 export function h(tag: string, attrs: Record<string, unknown> | null, ...children: Child[]): HTMLElement {
   const el = document.createElement(tag);

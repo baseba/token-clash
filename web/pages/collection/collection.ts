@@ -148,14 +148,6 @@ export const shownMoves = (movepool: readonly MoveOption[], filter: { query: str
   return movepool.filter((move) => (!filter.onlyUsable || move.supported) && (filter.origin === 'all' || move.origin === filter.origin) && (!query || move.name.toLowerCase().includes(query) || typeLabel(move.type).toLowerCase().includes(query)));
 };
 
-export function playClass(el: Element | undefined, cls: string, ms = 600): void {
-  if (!el) return;
-  el.classList.remove(cls);
-  void (el as HTMLElement).offsetWidth;
-  el.classList.add(cls);
-  setTimeout(() => el.classList.remove(cls), ms);
-}
-
 export function tweenNumber(el: HTMLElement, to: number, ms = 350): () => void {
   const from = Number(el.textContent) || 0;
   if (from === to || !el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) {
