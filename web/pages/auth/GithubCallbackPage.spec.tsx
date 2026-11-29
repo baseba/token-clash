@@ -10,8 +10,8 @@ import { GithubCallbackPage } from './GithubCallbackPage.tsx';
 const VERIFIER = 'verifier-'.padEnd(43, 'v');
 const SESSION = 'zyxwvutsrqponmlkjihgfedcba543210';
 
-function startedOnGithub(intent: 'login' | 'link', state = 'state-1') {
-  sessionStorage.setItem('tc_github', JSON.stringify({ state, verifier: VERIFIER, intent }));
+function startedOnGithub(intent: 'login' | 'link', state = 'state-1', trainerId?: string) {
+  sessionStorage.setItem('tc_github', JSON.stringify({ state, verifier: VERIFIER, intent, trainerId }));
 }
 
 function mountCallback(query: string) {
@@ -55,7 +55,7 @@ test('coming back from linking GitHub shows the linked login on the profile', as
   rememberSession(KEY);
   setMe(trainer());
   const sent = answering({ 'PUT /api/me/github': () => ({ me: trainer({ github: 'ash-ketchum' }) }) });
-  startedOnGithub('link');
+  startedOnGithub('link', 'state-1', trainer().id);
   const view = mountCallback('?code=code-2&state=state-1');
   await vi.waitFor(async () => {
     await settle();
@@ -64,6 +64,30 @@ test('coming back from linking GitHub shows the linked login on the profile', as
   expect(sent.map(({ path, method }) => `${method} ${path}`)).toEqual(['PUT /api/me/github']);
   expect(me()?.github).toBe('ash-ketchum');
   expect(toastState().message).toBe('Listo: ahora entras también con GitHub @ash-ketchum');
+});
+
+test('switching trainer in another tab while on GitHub links nothing and says why', async () => {
+  rememberSession(KEY);
+  const sent = answering({ 'GET /api/me': () => ({ me: trainer({ id: 'u2', name: 'Misty' }) }) });
+  startedOnGithub('link', 'state-1', 'u1');
+  const view = mountCallback('?code=code-6&state=state-1');
+  await vi.waitFor(async () => {
+    await settle();
+    expect(view.container.querySelector('p.muted')?.textContent).toBe('Cambiaste de entrenador mientras ibas a GitHub. Vuelve a intentarlo desde tu perfil.');
+  });
+  expect(sent.map(({ path, method }) => `${method} ${path}`)).toEqual(['GET /api/me']);
+  expect(view.container.querySelector('a.btn')?.getAttribute('href')).toBe('/perfil');
+});
+
+test('signing out in another tab while on GitHub links nothing either', async () => {
+  const sent = answering({});
+  startedOnGithub('link', 'state-1', 'u1');
+  const view = mountCallback('?code=code-7&state=state-1');
+  await vi.waitFor(async () => {
+    await settle();
+    expect(view.container.querySelector('p.muted')?.textContent).toBe('Cambiaste de entrenador mientras ibas a GitHub. Vuelve a intentarlo desde tu perfil.');
+  });
+  expect(sent).toEqual([]);
 });
 
 test('a state this tab did not start is refused without calling the server', async () => {

@@ -1,5 +1,6 @@
 import { api } from '../api/client.ts';
 import { createLive } from '../state/live.ts';
+import { me } from '../state/session.ts';
 import { tabStorage } from '../state/storage.ts';
 
 export type GithubIntent = 'login' | 'link';
@@ -9,7 +10,7 @@ export interface GithubGrant {
   codeVerifier: string;
 }
 
-export type GithubReturn = ({ ok: true; intent: GithubIntent } & GithubGrant) | { ok: false; intent: GithubIntent; problem: string };
+export type GithubReturn = ({ ok: true; intent: GithubIntent; trainerId?: string } & GithubGrant) | { ok: false; intent: GithubIntent; problem: string };
 
 export const GITHUB_CALLBACK_PATH = '/auth/github/callback';
 const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
@@ -20,6 +21,7 @@ interface Pending {
   state: string;
   verifier: string;
   intent: GithubIntent;
+  trainerId?: string;
 }
 
 const [githubClientId, setGithubClientId] = createLive<string | null>(null);
@@ -47,7 +49,7 @@ async function challengeFor(verifier: string): Promise<string> {
 export async function goToGithub(intent: GithubIntent): Promise<void> {
   const clientId = githubClientId();
   if (!clientId) throw new Error('Este servidor no tiene inicio de sesión con GitHub.');
-  const pending: Pending = { state: randomKey(), verifier: randomKey(), intent };
+  const pending: Pending = { state: randomKey(), verifier: randomKey(), intent, trainerId: intent === 'link' ? me()?.id : undefined };
   if (!tabStorage.setItem(PENDING_KEY, JSON.stringify(pending))) throw new Error('Tu navegador no deja guardar datos de esta pestaña, así que no podemos entrar con GitHub.');
   const query = new URLSearchParams({
     client_id: clientId,
@@ -64,7 +66,7 @@ function readPending(): Pending | null {
   tabStorage.setItem(PENDING_KEY, null);
   try {
     const pending = JSON.parse(raw ?? 'null') as Partial<Pending> | null;
-    return pending && typeof pending.state === 'string' && typeof pending.verifier === 'string' && (pending.intent === 'login' || pending.intent === 'link') ? (pending as Pending) : null;
+    return pending && typeof pending.state === 'string' && typeof pending.verifier === 'string' && (pending.intent === 'login' || pending.intent === 'link') && (pending.trainerId === undefined || typeof pending.trainerId === 'string') ? (pending as Pending) : null;
   } catch {
     return null;
   }
@@ -77,5 +79,5 @@ export function takeGithubReturn(search: string): GithubReturn {
   if (params.get('error') === 'access_denied') return { ok: false, intent, problem: 'Cancelaste el inicio de sesión en GitHub.' };
   const code = params.get('code');
   if (!pending || !code || params.get('state') !== pending.state) return { ok: false, intent, problem: NOT_YOURS };
-  return { ok: true, intent, code, codeVerifier: pending.verifier };
+  return { ok: true, intent, code, codeVerifier: pending.verifier, trainerId: pending.trainerId };
 }

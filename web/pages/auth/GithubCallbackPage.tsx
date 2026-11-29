@@ -3,11 +3,13 @@ import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import type { Signed } from '../../components/auth/LoginCard.tsx';
 import { LoadingScreen } from '../../components/LoadingScreen.tsx';
-import { takeGithubReturn, type GithubGrant, type GithubIntent } from '../../lib/github.ts';
-import { rememberSession, setMe, type Me } from '../../state/session.ts';
+import { takeGithubReturn, type GithubGrant, type GithubIntent, type GithubReturn } from '../../lib/github.ts';
+import { loadMe, me, rememberSession, setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Outcome = { next: string } | { problem: string };
+
+const SWITCHED_TRAINER = 'Cambiaste de entrenador mientras ibas a GitHub. Vuelve a intentarlo desde tu perfil.';
 
 async function logIn(grant: GithubGrant): Promise<string> {
   const signed = await api<Signed>('/api/login/github', { method: 'POST', body: grant });
@@ -17,11 +19,17 @@ async function logIn(grant: GithubGrant): Promise<string> {
   return '/';
 }
 
-async function link(grant: GithubGrant): Promise<string> {
+async function link(grant: GithubGrant, trainerId: string | undefined): Promise<string> {
+  if (!untrack(me)) await loadMe();
+  if (!trainerId || untrack(me)?.id !== trainerId) throw new Error(SWITCHED_TRAINER);
   const linked = (await api<{ me: Me }>('/api/me/github', { method: 'PUT', body: grant })).me;
   setMe(linked);
   toast(`Listo: ahora entras también con GitHub @${linked.github}`);
   return '/perfil';
+}
+
+function redeem({ intent, code, codeVerifier, trainerId }: Extract<GithubReturn, { ok: true }>): Promise<string> {
+  return intent === 'login' ? logIn({ code, codeVerifier }) : link({ code, codeVerifier }, trainerId);
 }
 
 let lastReturn: { search: string; intent: GithubIntent; outcome: Promise<Outcome> } | null = null;
@@ -30,7 +38,7 @@ function finishGithubReturn(search: string) {
   if (lastReturn?.search === search) return lastReturn;
   const back = takeGithubReturn(search);
   const outcome: Promise<Outcome> = back.ok
-    ? (back.intent === 'login' ? logIn : link)({ code: back.code, codeVerifier: back.codeVerifier }).then(
+    ? redeem(back).then(
         (next) => ({ next }),
         (failure: Error) => ({ problem: failure.message }),
       )

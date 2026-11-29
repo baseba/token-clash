@@ -1,4 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { setMe } from '../state/session.ts';
+import { trainer } from '../pages/home/home.setup.tsx';
 import { githubAvailable, goToGithub, takeGithubReturn } from './github.ts';
 
 afterEach(() => {
@@ -14,6 +16,7 @@ test('going to GitHub keeps a fresh state and verifier in this tab and sends onl
   await vi.waitFor(() => expect(githubAvailable()).toBe('client-1'));
   const assign = vi.fn();
   vi.stubGlobal('location', { origin: 'https://clash.example.com', assign });
+  setMe(trainer());
   await goToGithub('link');
   const url = new URL(assign.mock.calls[0][0]);
   const pending = JSON.parse(sessionStorage.getItem('tc_github')!);
@@ -26,9 +29,10 @@ test('going to GitHub keeps a fresh state and verifier in this tab and sends onl
     code_challenge_method: 'S256',
   });
   expect(pending.intent).toBe('link');
+  expect(pending.trainerId, 'the tab remembers who asked to link').toBe('u1');
   expect(pending.verifier).toMatch(/^[\w-]{43}$/);
   expect(url.searchParams.has('scope')).toBe(false);
 
-  expect(takeGithubReturn(`?code=c&state=${pending.state}`)).toEqual({ ok: true, intent: 'link', code: 'c', codeVerifier: pending.verifier });
+  expect(takeGithubReturn(`?code=c&state=${pending.state}`)).toEqual({ ok: true, intent: 'link', code: 'c', codeVerifier: pending.verifier, trainerId: 'u1' });
   expect(takeGithubReturn(`?code=c&state=${pending.state}`).ok, 'a state works once').toBe(false);
 });
