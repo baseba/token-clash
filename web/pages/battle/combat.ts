@@ -9,8 +9,8 @@ import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions }
 import { preloadFor } from './prep.ts';
 import { resultView, type ResultView } from './result.ts';
 
-export const ACTION_GAP_MS = 750;
-export const SPLASH_MS = 1700;
+const ACTION_GAP_MS = 750;
+const SPLASH_MS = 1700;
 const TIMER_TICK_MS = 250;
 const URGENT_SECONDS = 10;
 
@@ -153,6 +153,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   };
 
   async function sendOut(side: number) {
+    if (dead) return;
     const position = pos(side);
     const spot = arena!.spot(position);
     arena!.toggle(position, 'incoming', true);
@@ -162,13 +163,15 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       spot,
       position === 'me',
       () => {
+        if (dead) return;
         sound('switch');
-        if (!dead) music.cues(ballFx.ballSounds(view!.sides[side].ball));
+        music.cues(ballFx.ballSounds(view!.sides[side].ball));
         arena!.toggle(position, 'incoming', false);
         cry(side);
       },
       view!.sides[side].ball,
     );
+    if (dead) return;
     arena!.toggle(position, 'incoming', false);
   }
 
@@ -176,6 +179,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   const paintTrainer = (side: number) => arena!.paintTrainer(pos(side), trainerLook(side));
 
   async function trainersReturn(winner: number | null) {
+    if (dead) return;
     for (const side of [0, 1]) {
       paintTrainer(side);
       arena!.markLoser(pos(side), winner !== null && side !== winner);
@@ -184,10 +188,11 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   }
 
   function showResult(winner: number | null) {
+    if (dead) return;
     const shownResult = resultView(challenge, view!, frame?.you ?? null, mine, winner);
     setResult(shownResult);
-    if (shownResult.kind === 'win' && !dead) music.victory(shownResult.champion ? 'champion' : 'win');
-    if (shownResult.kind === 'lose' && !dead) music.stop();
+    if (shownResult.kind === 'win') music.victory(shownResult.champion ? 'champion' : 'win');
+    if (shownResult.kind === 'lose') music.stop();
     resultShown();
   }
 
@@ -198,6 +203,9 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   };
 
   const scene: CombatScene = {
+    get dead() {
+      return dead;
+    },
     get view() {
       return view!;
     },
@@ -238,14 +246,19 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       arena!.toggle('me', 'incoming', true);
       setSplash([view!.sides[mine], view!.sides[1 - mine]]);
       await wait(SPLASH_MS);
+      if (dead) return;
       setSplash(null);
       paintTrainer(0);
       paintTrainer(1);
       await Promise.all([arena!.trainerSlide('foe', true), arena!.trainerSlide('me', true)]);
+      if (dead) return;
       await sendOut(1 - mine);
+      if (dead) return;
       arena!.trainerSlide('foe', false);
       await sendOut(mine);
+      if (dead) return;
       await arena!.trainerSlide('me', false);
+      if (dead) return;
       setPlaying(false);
     }
     if (state.intro?.length) {
@@ -254,6 +267,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
         if (dead) return;
         await settle(playEvent(scene, event));
       }
+      if (dead) return;
       setActing(null);
       setPlaying(false);
       view = clone(state);
@@ -272,10 +286,12 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       if (dead) return false;
       if (event.t === 'move' || event.t === 'switch' || event.t === 'charging') {
         if (acted) await wait(ACTION_GAP_MS);
+        if (dead) return false;
         acted = true;
       }
       await settle(playEvent(scene, event, event.t !== 'move' || battleAnims.moveLands(message.events, i)));
     }
+    if (dead) return false;
     setActing(null);
     setPlaying(false);
     view = clone(message.state);

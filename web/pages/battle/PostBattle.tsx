@@ -24,6 +24,7 @@ function RematchButton(props: { challenge: Challenge }) {
       navigate(battlePath(challenge.id));
     } catch (failure) {
       toast((failure as Error).message);
+      setPending(false);
     }
   };
   return (

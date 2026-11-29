@@ -30,7 +30,7 @@ export function DuelLobby(props: { challenge: Challenge; frame: LobbyFrame; send
       <Show when={waitingCaption(props.frame)}>{(caption) => <p class="match-caption">{caption()}</p>}</Show>
       <Show when={mine()}>
         <div class="row center">
-          <ReadyButton ready={props.frame.players[props.frame.you!].ready} onToggle={(ready) => void props.send({ t: 'set-ready', ready })} />
+          <ReadyButton ready={props.frame.players[props.frame.you!].ready} resetKey={props.frame} onToggle={(ready) => Promise.resolve(props.send({ t: 'set-ready', ready }))} />
           <Show
             when={props.frame.you === 0}
             fallback={

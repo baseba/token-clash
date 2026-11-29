@@ -287,6 +287,25 @@ test('leaving in the middle of a turn stops the playback, its sounds, timers and
   expect(page.room().sent).toHaveLength(sent);
 });
 
+test('leaving during the opening splash aborts the intro without sending out sprites or playing sounds later', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+  signIn();
+  const page = await mountBattle(challengeOf());
+  page.room().open();
+  await page.receive(frameOf({ state: stateOf({ turn: 1 }) }));
+  await settleTimers(200);
+  expect(page.main.querySelector('.vs-splash')).not.toBeNull();
+  const arena = page.main.querySelector('.arena')!;
+  page.navigate('/');
+  await settleTimers();
+  vi.mocked(music.sfx).mockClear();
+  vi.mocked(music.cues).mockClear();
+  await settleTimers(10_000);
+  expect(music.sfx).not.toHaveBeenCalled();
+  expect(music.cues).not.toHaveBeenCalled();
+  expect(arena.querySelector('.trainer-sprite.shown')).toBeNull();
+});
+
 test('a forced switch phase asks who comes in and points at the team panel', async () => {
   const state = stateOf({ phase: 'replace' });
   state.sides[0].team[0].hp = 0;

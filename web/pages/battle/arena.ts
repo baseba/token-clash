@@ -1,6 +1,6 @@
 import { creature, fx as fxModule, served } from '../../served.ts';
 import { h } from '../../shell/hyperscript.ts';
-import type { BattleFighter, BattleSide, Position } from './battle.ts';
+import { POSITIONS, type BattleFighter, type BattleSide, type Position } from './battle.ts';
 import { SCREEN } from './narration.ts';
 
 const ARENA_WIDTH = 320;
@@ -43,7 +43,7 @@ export const calm = (): boolean => document.hidden || matchMedia('(prefers-reduc
 export type Arena = ReturnType<typeof createArena>;
 
 export function createArena({ arena, field, spots, trainers }: ArenaElements, scene: Scene) {
-  for (const position of ['me', 'foe'] as const) {
+  for (const position of POSITIONS) {
     arena.style.setProperty(`--pad-${position}-fill`, scene[position][0]);
     arena.style.setProperty(`--pad-${position}-rim`, scene[position][1]);
   }
@@ -52,11 +52,13 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
   resize.observe(arena);
   fitField();
   const fx: BattleFx = fxModule.createFx(arena, field);
+  let destroyed = false;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const later = (ms: number, run: () => void) => {
+    if (destroyed) return;
     const timer = setTimeout(() => {
       timers.delete(timer);
-      run();
+      if (!destroyed) run();
     }, ms);
     timers.add(timer);
   };
@@ -66,7 +68,7 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
     fx,
     spot: (position: Position) => spots[position],
     forgetSprites() {
-      for (const position of ['me', 'foe'] as const) delete spots[position].dataset.key;
+      for (const position of POSITIONS) delete spots[position].dataset.key;
     },
     paintSpot(position: Position, key: string, fighter: BattleFighter, side: BattleSide): boolean {
       const spot = spots[position];
@@ -93,7 +95,7 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
       spots[position].classList.toggle(className, on);
     },
     setActing(acting: Position | null) {
-      for (const position of ['me', 'foe'] as const) spots[position].classList.toggle('acting', acting === position);
+      for (const position of POSITIONS) spots[position].classList.toggle('acting', acting === position);
     },
     flash(position: Position, className: string, ms: number) {
       const spot = spots[position];
@@ -154,6 +156,7 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
         .finished.catch(() => undefined);
     },
     destroy() {
+      destroyed = true;
       resize.disconnect();
       timers.forEach(clearTimeout);
       timers.clear();

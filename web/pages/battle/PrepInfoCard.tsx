@@ -131,9 +131,7 @@ export function PrepInfoCard(props: { fighter: PrepFighter; own: boolean; foes: 
           </ul>
         </section>
       </Show>
-      <Show when={props.action}>
-        <div class="prep-info-action">{props.action}</div>
-      </Show>
+      <Show when={props.action}>{(action) => <div class="prep-info-action">{action()}</div>}</Show>
     </div>
   );
 }

@@ -36,6 +36,7 @@ export interface TellOptions {
 }
 
 export interface CombatScene {
+  readonly dead: boolean;
   readonly view: BattleState;
   readonly mine: number;
   readonly arena: Arena;
@@ -76,7 +77,7 @@ export function typeChipNode(type: string | null | undefined): Node | null {
   return chip;
 }
 
-export const typeChipsNode = (list: readonly string[] | null | undefined): Node => h('span', { class: 'els' }, ...(list ?? []).map(typeChipNode));
+const typeChipsNode = (list: readonly string[] | null | undefined): Node => h('span', { class: 'els' }, ...(list ?? []).map(typeChipNode));
 
 const amountText = (event: BattleEvent): string => (event.pct ? `${event.amount}%` : `${event.amount} PV`);
 const hpText = (event: BattleEvent, value: number | undefined): string => (event.pct ? `${value}%` : `${value}`);
@@ -89,6 +90,7 @@ async function showDamage(scene: CombatScene, event: BattleEvent, linger: number
   const notes = [event.crit ? '¡Golpe crítico!' : '', event.eff! > 1 ? '¡Es muy eficaz!' : event.eff! < 1 ? 'No es muy eficaz…' : ''].filter(Boolean).join(' ');
   scene.tell([...scene.mon(event.side, fighter.name), ` pierde ${amountText(event)} (${hpText(event, before)} → ${hpText(event, event.hp)})`, notes ? h('span', { class: event.eff! < 1 && !event.crit ? 'weak' : 'strong' }, ` ${notes}`) : ''], { side: event.side, sub: true });
   await scene.wait(700);
+  if (scene.dead) return;
   fighter.hp = event.hp!;
   scene.arena.popNumber(scene.pos(event.side), amountLabel(event, '−'), event.crit ? 'crit' : event.eff! > 1 ? 'strong' : event.eff! < 1 ? 'weak' : '');
   await scene.wait(scene.paint(event.side) + linger);
@@ -99,6 +101,7 @@ async function playHit(scene: CombatScene, event: BattleEvent, hit: number) {
   const from = scene.arena.spot(scene.pos(move.side));
   scene.moveSound({ ...move, multihit: false }, move.side === scene.mine);
   await scene.arena.fx.move({ ...move, multihit: false }, from, scene.arena.spot(scene.pos(event.side)));
+  if (scene.dead) return;
   await showDamage(scene, event, hit > 1 ? 200 : 300);
 }
 
@@ -111,6 +114,7 @@ function playMove(scene: CombatScene, event: BattleEvent, lands: boolean): Playe
   return Promise.all([
     sleep(450),
     scene.wait(250).then(() => {
+      if (scene.dead) return;
       scene.moveSound(event, event.side === scene.mine);
       return scene.arena.fx.move(event, scene.arena.spot(scene.pos(event.side)), scene.arena.spot(scene.pos(1 - event.side)));
     }),
@@ -127,9 +131,11 @@ function playHurt(scene: CombatScene, event: BattleEvent): Played {
   scene.tell([...scene.mon(event.side, fighter.name), `${why} (${hpText(event, before)} → ${hpText(event, event.hp)}).`], { side: event.side, sub: true, cls: 'weak' });
   return (async () => {
     await (event.cause === 'confusion' ? scene.arena.fx.condition('confusion', spot) : scene.arena.fx.hurt(event.cause, spot, scene.arena.spot(scene.pos(1 - event.side))));
+    if (scene.dead) return;
     if (!STATUS_INFO[event.cause as MajorStatus]) {
       scene.arena.flash(position, 'hit', 700);
       await scene.wait(700);
+      if (scene.dead) return;
     }
     fighter.hp = event.hp!;
     scene.arena.popNumber(position, amountLabel(event, '−'), 'weak');
@@ -154,7 +160,9 @@ function playSwitch(scene: CombatScene, event: BattleEvent): Played {
     if (recalling) {
       scene.sound('switch');
       await scene.arena.fx.recall(scene.arena.spot(position));
+      if (scene.dead) return;
       await scene.wait(250);
+      if (scene.dead) return;
     }
     scene.arena.toggle(position, 'is-hidden-move', false);
     sideState.active = event.to!;
@@ -173,10 +181,12 @@ function playFaint(scene: CombatScene, event: BattleEvent): Played {
   return (async () => {
     scene.cry(event.side, true);
     await scene.wait(900);
+    if (scene.dead) return;
     scene.sound('faint');
     fighter.hp = 0;
     scene.paint(event.side);
     await scene.wait(500);
+    if (scene.dead) return;
     scene.tell([glyphNode('skull'), ' ', ...scene.mon(event.side, fighter.name), ' cae rendido.'], { side: event.side, cls: 'ko' });
     await scene.wait(700);
   })();
@@ -190,7 +200,9 @@ function playEnd(scene: CombatScene, event: BattleEvent): Played {
   scene.tell([winner === null ? 'Empate.' : scene.isYou(winner) ? '¡Ganaste la batalla!' : `¡${scene.view.sides[winner].name} gana la batalla!`], { cls: 'win' });
   return (async () => {
     await scene.trainersReturn(winner);
+    if (scene.dead) return;
     await scene.wait(600);
+    if (scene.dead) return;
     scene.showResult(winner);
     await scene.wait(1500);
   })();

@@ -27,11 +27,10 @@ function slotMemo(prep: Prep, frame: () => PreviewFrame, side: number, index: nu
       const rolling = prep.rollingOn(side);
       const kind = prep.rerolling().get(side) === index ? 'reroll' : rolling && index >= prep.revealed() ? 'die' : 'card';
       const card = kind === 'card' ? cardKey(fighter) : kind;
-      const rivals = (shown.preview.sides[1 - side]?.party ?? []).map(cardKey).join('/');
-      const key = kind === 'card' ? `${card}#${rivals}` : kind;
+      const key = card;
       if (previous?.key === key) return previous;
       const fromReroll = previous?.kind === 'reroll';
-      const swapped = (previous?.kind === 'card' && previous.card !== card) || fromReroll;
+      const swapped = kind !== 'die' && ((previous?.kind === 'card' && previous.card !== card) || fromReroll);
       const entered = prep.isEntered();
       const animation = `${entered || rolling ? '' : ' enter'}${rolling && index === prep.justRevealed() ? ' reveal' : ''}`;
       const extra = `${swapped && !animation.includes(' reveal') ? ' reveal' : ''}${fromReroll ? ' rerolled-in' : ''}`;

@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, Show } from 'solid-js';
+import { createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { overworld } from '../../served.ts';
 
 const TYPE_STEP_MS = 26;
@@ -14,7 +14,7 @@ export function SayBox(props: { speaker: string; text: string; mini?: string | n
     : setInterval(() => {
         typed += LETTERS_PER_STEP;
         setShown(typed);
-        if (typed >= props.text.length) clearInterval(timer);
+        if (typed >= untrack(() => props.text).length) clearInterval(timer);
       }, TYPE_STEP_MS);
   const finish = () => {
     clearInterval(timer);

@@ -1,4 +1,4 @@
-import { createEffect, createSignal, flush, onCleanup } from 'solid-js';
+import { createEffect, createSignal, flush, onCleanup, untrack } from 'solid-js';
 import { music } from '../../state/audio.ts';
 import { toast } from '../../state/toast.ts';
 import { randomFace, type Challenge, type PrepFighter, type PreviewFrame } from './battle.ts';
@@ -24,10 +24,11 @@ export interface InfoTarget {
 }
 
 export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send: PrepSend) {
+  const initialRolled = rolledRooms.has(challenge.id) ? [] : rolledSides(untrack(frame).preview);
   const [picks, setPicks] = createSignal<number[]>([]);
   const [sent, setSent] = createSignal(false);
-  const [rolling, setRolling] = createSignal(false);
-  const [rollSides, setRollSides] = createSignal<ReadonlySet<number>>(new Set());
+  const [rolling, setRolling] = createSignal(initialRolled.length > 0);
+  const [rollSides, setRollSides] = createSignal<ReadonlySet<number>>(new Set(initialRolled));
   const [revealed, setRevealed] = createSignal(0);
   const [justRevealed, setJustRevealed] = createSignal(-1);
   const [rerolling, setRerolling] = createSignal<ReadonlyMap<number, number>>(new Map());
@@ -36,8 +37,8 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
   const [info, setInfo] = createSignal<InfoTarget | null>(null);
   let pickList: number[] = [];
   let sentPick = false;
-  let rollingNow = false;
-  let rollingSides = new Set<number>();
+  let rollingNow = initialRolled.length > 0;
+  let rollingSides = new Set<number>(initialRolled);
   let entered = false;
   let revealSeen = false;
   let total = 0;

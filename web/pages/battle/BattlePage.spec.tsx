@@ -143,6 +143,24 @@ test('the host of a full room can close it and hears when the rival drops, and a
   expect(page.main.querySelector('.duel-lobby .ready-btn')).toBeNull();
 });
 
+test('the duel lobby ready button re-enables when the socket is offline or a fresh lobby frame arrives unchanged', async () => {
+  signIn();
+  const page = await mountBattle(challengeOf());
+  const ready = () => page.main.querySelector<HTMLButtonElement>('.duel-lobby .ready-btn')!;
+  page.room().open();
+  await page.receive(lobbyOf());
+  page.room().readyState = 3;
+  fireEvent.click(ready());
+  await settle();
+  expect(ready().disabled).toBe(false);
+  page.room().readyState = 1;
+  fireEvent.click(ready());
+  await settle();
+  expect(ready().disabled).toBe(true);
+  await page.receive(lobbyOf());
+  expect(ready().disabled).toBe(false);
+});
+
 test('the room bar sits before main, tags the player, toggles the menu with the button, outside clicks and Escape, and leaves no trace', async () => {
   signIn();
   const page = await mountBattle(challengeOf());

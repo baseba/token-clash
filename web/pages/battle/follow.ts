@@ -1,7 +1,7 @@
 import { connectTournamentFeed, type TournamentFeed } from '../../components/room/tournament-feed.ts';
 import { setCameFromMatch } from '../../state/tournament-handoff.ts';
 import type { Tournament } from '../tournament/tournament.ts';
-import { battlePath, RESULT_HOLD_MS, RESULT_WAIT_MS, sleep, type Challenge } from './battle.ts';
+import { battlePath, RESULT_HOLD_MS, RESULT_WAIT_MS, type Challenge } from './battle.ts';
 
 export interface FollowOptions {
   resultShown: () => Promise<void> | null;
@@ -12,12 +12,22 @@ export function followTournament(challenge: Pick<Challenge, 'id'> & { tournament
   let previous: { current: string | null } | null = null;
   let leaving = false;
   let stopped = false;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const pause = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        resolve();
+      }, ms);
+      timers.add(timer);
+    });
   const leave = async (tournament: Tournament) => {
     if (leaving) return;
     leaving = true;
     const shown = resultShown();
-    if (shown) await Promise.race([shown, sleep(RESULT_WAIT_MS)]);
-    await sleep(RESULT_HOLD_MS);
+    if (shown) await Promise.race([shown, pause(RESULT_WAIT_MS)]);
+    if (stopped) return;
+    await pause(RESULT_HOLD_MS);
     if (stopped) return;
     setCameFromMatch({ tournamentId: tournament.id, challengeId: challenge.id });
     navigate(`/t/${tournament.id}`);
@@ -36,6 +46,8 @@ export function followTournament(challenge: Pick<Challenge, 'id'> & { tournament
     send: feed.send,
     stop() {
       stopped = true;
+      timers.forEach(clearTimeout);
+      timers.clear();
       feed.stop();
     },
   };
