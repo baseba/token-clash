@@ -14,7 +14,7 @@ const urlOf = (place: { pathname: string; search: string; hash: string }): strin
 const followedLinkOf = (event: MouseEvent): HTMLAnchorElement | null => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-link]') : null;
-  if (!link || link.target === '_blank' || link.hasAttribute('download') || link.origin !== window.location.origin) return null;
+  if (!link || (link.target && link.target.toLowerCase() !== '_self') || link.hasAttribute('download') || link.origin !== window.location.origin) return null;
   return link;
 };
 
@@ -45,6 +45,7 @@ function followDataLinks(): { takePendingScroll: () => boolean } {
   onCleanup(() => {
     document.removeEventListener('click', follow);
     pendingScroll = false;
+    leaveEvent = null;
   });
   return {
     takePendingScroll: () => {

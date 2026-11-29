@@ -14,7 +14,7 @@ const BASE_OF = new Map<string, string>(trainerSprites.TRAINER_VARIANTS.map((var
 
 const [faces, setFaces] = createLive<Record<string, Face>>({});
 
-export const facesLoaded: Promise<void> = fetch(served('/trainers/faces.json'))
+void fetch(served('/trainers/faces.json'))
   .then((res) => (res.ok ? res.json() : {}))
   .then(setFaces)
   .catch(() => undefined);
