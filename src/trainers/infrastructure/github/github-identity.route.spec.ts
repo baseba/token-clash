@@ -21,8 +21,8 @@ function fakeGithub({ token = { access_token: 'gho_secret' } as unknown, tokenSt
   return { calls, fetchImpl };
 }
 
-const ask = (fetchImpl: typeof fetch, body: unknown = GRANT) =>
-  githubIdentityRoute({ clientId: 'client-1', clientSecret: 'secret-1\n', fetchImpl, log: quiet }).forward(Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)));
+const ask = (fetchImpl: typeof fetch, body: unknown = GRANT, log: Pick<Console, 'warn'> = quiet) =>
+  githubIdentityRoute({ clientId: 'client-1', clientSecret: 'secret-1\n', fetchImpl, log }).forward(Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)));
 
 test('trades the code and verifier for a token with the app secret, reads the user and returns only its id and login', async () => {
   const github = fakeGithub();
@@ -42,6 +42,18 @@ test('a code GitHub refuses is a 401, and nothing asks for the user', async () =
   const github = fakeGithub({ token: { error: 'bad_verification_code', error_description: 'The code passed is incorrect or expired.' } });
   assert.deepEqual(await ask(github.fetchImpl), { status: 401, body: { error: 'rejected' } });
   assert.equal(github.calls.length, 1);
+});
+
+test('GitHub refusing the app itself is a 502 the operator sees in the log, without the code or the secret', async () => {
+  for (const error of ['incorrect_client_credentials', 'redirect_uri_mismatch']) {
+    const warnings: string[] = [];
+    const github = fakeGithub({ token: { error } });
+    assert.deepEqual(await ask(github.fetchImpl, GRANT, { warn: (line: string) => warnings.push(line) }), { status: 502, body: { error: 'upstream' } });
+    assert.equal(github.calls.length, 1);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], new RegExp(error));
+    assert.doesNotMatch(warnings[0], /the-code|secret-1|vvvv/);
+  }
 });
 
 test('a request without a well-formed code, verifier and redirect never reaches GitHub', async () => {

@@ -4,6 +4,7 @@ import { UPSTREAM_TIMEOUT_MS, type EgressReply, type EgressRoute } from '../../.
 export const GITHUB_IDENTIFY_PATH = '/github/identify';
 const GITHUB_TOKEN_URL = 'https://github.com/login/oauth/access_token';
 const GITHUB_USER_URL = 'https://api.github.com/user';
+const CODE_REJECTED = 'bad_verification_code';
 
 export const GithubUser = z.object({ id: z.number().int().positive(), login: z.string().min(1).max(100) });
 
@@ -60,7 +61,7 @@ export function githubIdentityRoute({ clientId: rawId, clientSecret: rawSecret, 
       if (!exchange.ok) return upstreamFailed('el token', exchange.status);
       const token = TokenReply.safeParse(await exchange.json().catch(() => null));
       if (!token.success) return upstreamFailed('el token', 'algo ilegible');
-      if ('error' in token.data) return failed(401, 'rejected');
+      if ('error' in token.data) return token.data.error === CODE_REJECTED ? failed(401, 'rejected') : upstreamFailed('el token', token.data.error);
       const profile = await fetchImpl(userUrl, {
         headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token.data.access_token}`, 'User-Agent': 'token-clash', 'X-GitHub-Api-Version': '2022-11-28' },
         redirect: 'error',
