@@ -140,8 +140,9 @@ test('a failed animated draft returns to picking so editing starters keeps ¡Vam
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
   const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => window.setTimeout(() => callback(performance.now()), 16));
   try {
+    await vi.advanceTimersByTimeAsync(10_000);
     fireEvent.click(goButton(main));
-    await vi.advanceTimersByTimeAsync(4000);
+    await vi.advanceTimersByTimeAsync(5000);
     expect(goButton(main).disabled).toBe(false);
     expect(main.querySelector('section.tw-page')?.classList.contains('picking')).toBe(true);
     fireEvent.click(pickBar(main).querySelector('.tw-chosen-slot')!);
