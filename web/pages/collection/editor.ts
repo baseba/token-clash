@@ -4,7 +4,8 @@ import type { StatKey, Stats } from '../../lib/mon.ts';
 import { natures } from '../../served.ts';
 import { setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
-import { buildChanges, HIDDEN_POWER, playClass, sameBuild, savedBuild, spread, statsWith, withEv, type MonBuild, type MonDetail, type MoveOption, type MoveOrigin } from './collection.ts';
+import { buildChanges, HIDDEN_POWER, sameBuild, savedBuild, spread, statsWith, withEv, type MonBuild, type MonDetail, type MoveOption, type MoveOrigin } from './collection.ts';
+import { playClass } from '../../lib/play-class.ts';
 
 export interface HiddenPowerShift {
   from: string;

@@ -3,7 +3,8 @@ import { SearchField } from '../../components/SearchField.tsx';
 import { typeColor } from '../../components/TypeChips.tsx';
 import { CATEGORY, MOVE_ORIGIN, MOVE_ORIGIN_FILTER, moveDesc } from '../../lib/format.ts';
 import { types } from '../../served.ts';
-import { HIDDEN_POWER, playClass, shownMoves, type MoveOption, type MoveOrigin } from './collection.ts';
+import { HIDDEN_POWER, shownMoves, type MoveOption, type MoveOrigin } from './collection.ts';
+import { playClass } from '../../lib/play-class.ts';
 import type { MonEditor } from './editor.ts';
 
 const TYPE_SHIFT_MS = 800;
