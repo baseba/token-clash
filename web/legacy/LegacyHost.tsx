@@ -1,14 +1,13 @@
 import { createEffect, onCleanup, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
-import { api, wsURL } from '../api/client.ts';
+import { api } from '../api/client.ts';
 import { LoadingScreen, loadingTextFor } from '../components/LoadingScreen.tsx';
-import { music, notifier } from '../state/audio.ts';
+import { music } from '../state/audio.ts';
 import { faceOf, facesLoaded } from '../state/faces.ts';
-import { forgetSession, loadMe, me, rememberSession, setMe, token } from '../state/session.ts';
+import { loadMe, me } from '../state/session.ts';
 import { loadSprites } from '../state/sprites.ts';
 import { toast } from '../state/toast.ts';
-import { setCameFromMatch } from '../state/tournament-handoff.ts';
 
 export type LegacyNavigate = (path: string, options?: { replace?: boolean; scroll?: boolean }) => void;
 
@@ -16,16 +15,13 @@ export interface ShellServices {
   app: HTMLElement;
   navigate: LegacyNavigate;
   api: typeof api;
-  wsURL: typeof wsURL;
   toast: typeof toast;
   music: typeof music;
-  notifier: typeof notifier;
-  session: { token: typeof token; me: typeof me; setMe: typeof setMe; loadMe: typeof loadMe; rememberSession: typeof rememberSession; forgetSession: typeof forgetSession };
+  session: { me: typeof me; loadMe: typeof loadMe };
   faceOf: typeof faceOf;
   facesLoaded: Promise<void>;
   loadSprites: typeof loadSprites;
   loadingTextFor: typeof loadingTextFor;
-  setCameFromMatch: typeof setCameFromMatch;
 }
 
 export interface LegacyApp {
@@ -61,16 +57,13 @@ export function LegacyBridge(props: { legacy: LegacyApp; app: HTMLElement; child
       leaveEvent = null;
     },
     api,
-    wsURL,
     toast,
     music,
-    notifier,
-    session: { token, me, setMe, loadMe, rememberSession, forgetSession },
+    session: { me, loadMe },
     faceOf,
     facesLoaded,
     loadSprites,
     loadingTextFor,
-    setCameFromMatch,
   });
   createEffect(
     () => location.pathname + location.search + location.hash,

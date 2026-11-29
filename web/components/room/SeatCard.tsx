@@ -18,7 +18,7 @@ export interface Seat {
 
 export type SeatAction = () => void | Promise<boolean>;
 
-function SeatAvatar(props: { seat: Pick<Seat, 'name' | 'avatar' | 'frame' | 'ai'> }) {
+export function SeatAvatar(props: { seat: Pick<Seat, 'name' | 'avatar' | 'frame' | 'ai'> }) {
   return (
     <Show
       when={props.seat.avatar}

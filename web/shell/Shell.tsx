@@ -6,6 +6,7 @@ import { loadSprites } from '../state/sprites.ts';
 import { createTooltips } from '../state/tooltip.ts';
 import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
+import { RoomBarSlot } from './RoomBarSlot.tsx';
 import { Toast } from './Toast.tsx';
 
 export function Shell(props: { children: (main: HTMLElement) => JSX.Element }) {
@@ -30,6 +31,7 @@ export function Shell(props: { children: (main: HTMLElement) => JSX.Element }) {
   return (
     <>
       <Header />
+      <RoomBarSlot />
       {main}
       <Footer />
       <Toast />
