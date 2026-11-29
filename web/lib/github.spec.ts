@@ -1,0 +1,34 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { githubAvailable, goToGithub, takeGithubReturn } from './github.ts';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
+
+const sha256url = async (text: string) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+test('going to GitHub keeps a fresh state and verifier in this tab and sends only their S256 challenge', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ clientId: 'client-1' }))));
+  githubAvailable();
+  await vi.waitFor(() => expect(githubAvailable()).toBe('client-1'));
+  const assign = vi.fn();
+  vi.stubGlobal('location', { origin: 'https://clash.example.com', assign });
+  await goToGithub('link');
+  const url = new URL(assign.mock.calls[0][0]);
+  const pending = JSON.parse(sessionStorage.getItem('tc_github')!);
+  expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize');
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    client_id: 'client-1',
+    redirect_uri: 'https://clash.example.com/auth/github/callback',
+    state: pending.state,
+    code_challenge: await sha256url(pending.verifier),
+    code_challenge_method: 'S256',
+  });
+  expect(pending.intent).toBe('link');
+  expect(pending.verifier).toMatch(/^[\w-]{43}$/);
+  expect(url.searchParams.has('scope')).toBe(false);
+
+  expect(takeGithubReturn(`?code=c&state=${pending.state}`)).toEqual({ ok: true, intent: 'link', code: 'c', codeVerifier: pending.verifier });
+  expect(takeGithubReturn(`?code=c&state=${pending.state}`).ok, 'a state works once').toBe(false);
+});

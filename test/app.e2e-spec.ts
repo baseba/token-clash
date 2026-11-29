@@ -597,6 +597,8 @@ test('the same account plays from two devices with its trainer name and password
 test('a trainer links GitHub from the profile and signs in with it on another device', async () => {
   const ip = '10.9.0.77';
   assert.deepEqual((await call('/api/auth/github')).data, { clientId: FAKE_GITHUB_CLIENT_ID });
+  const callbackPage = await fetch(`${base}/auth/github/callback?code=x&state=y`);
+  assert.deepEqual([callbackPage.status, callbackPage.headers.get('content-type')?.split(';')[0]], [200, 'text/html'], 'GitHub comes back to the app page');
   const created = await call('/api/import', { method: 'POST', body: { name: 'Gata', save, ...newAccount() }, ip });
   const phone = created.data.token;
   assert.equal(created.data.me.github, null);

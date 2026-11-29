@@ -2834,3 +2834,6 @@ button.tw-reward:hover, button.tw-reward:focus-visible { border-color: var(--acc
   .room-bar .room-bar-turn { flex: 0 0 auto; }
   .room-bar .forfeit-label { display: none; }
 }
+.account-github { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.github-signin { width: 100%; }
+.github-problem .btn { justify-self: start; }

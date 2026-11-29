@@ -1,5 +1,6 @@
 import { untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
+import { GithubCallbackPage } from './pages/auth/GithubCallbackPage.tsx';
 import { BattlePage } from './pages/battle/BattlePage.tsx';
 import { CollectionPage } from './pages/collection/CollectionPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
@@ -12,6 +13,7 @@ import { TrainerPage } from './pages/stats/TrainerPage.tsx';
 import { ROOM_ID } from './pages/tournament/tournament.ts';
 import { TournamentPage } from './pages/tournament/TournamentPage.tsx';
 import { TowerPage } from './pages/tower/TowerPage.tsx';
+import { GITHUB_CALLBACK_PATH } from './lib/github.ts';
 import { Shell } from './shell/Shell.tsx';
 
 function Redirect(props: { to: string; keepQuery?: boolean }) {
@@ -37,6 +39,7 @@ export function App() {
       { path: '/equipo', component: () => <Redirect to="/coleccion" keepQuery /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" keepQuery /> },
       { path: '/torre', component: TowerPage },
+      { path: GITHUB_CALLBACK_PATH, component: GithubCallbackPage },
       { path: '*path', component: () => <Redirect to="/" /> },
     ],
     explicitLinks: true,

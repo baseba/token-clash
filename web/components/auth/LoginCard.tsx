@@ -1,5 +1,6 @@
-import { createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
+import { githubAvailable, goToGithub } from '../../lib/github.ts';
 import { me, rememberSession, setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 import { TextField } from './TextField.tsx';
@@ -30,6 +31,16 @@ export function LoginCard(props: { onDone?: () => void }) {
       password.select();
     }
   };
+  const withGithub = async () => {
+    setProblem(null);
+    setBusy(true);
+    try {
+      await goToGithub('login');
+    } catch (failure) {
+      setProblem((failure as Error).message);
+      setBusy(false);
+    }
+  };
   return (
     <form class="card" onSubmit={logIn}>
       <h2>Entra a tu cuenta</h2>
@@ -42,6 +53,12 @@ export function LoginCard(props: { onDone?: () => void }) {
         {problem()}
       </p>
       <p class="muted small">Tu nombre de entrenador y la contraseña que elegiste al crear tu cuenta o en tu perfil.</p>
+      <Show when={githubAvailable()}>
+        <button class="btn github-signin" type="button" disabled={busy()} onClick={withGithub}>
+          Entrar con GitHub
+        </button>
+        <p class="muted small">Si vinculaste tu GitHub en tu perfil.</p>
+      </Show>
     </form>
   );
 }
