@@ -60,8 +60,8 @@ test('logging in keeps the session, greets the trainer and hands over, with the 
   logIn('Ash', 'pikachu123');
   flush();
   expect(submit.disabled).toBe(true);
-  expect(fetch.mock.calls[0][0]).toBe('/api/login');
-  expect([fetch.mock.calls[0][1]?.method, JSON.parse(String(fetch.mock.calls[0][1]?.body))]).toEqual(['POST', { name: 'Ash', password: 'pikachu123' }]);
+  const [, login] = fetch.mock.calls.find(([path]) => path === '/api/login')!;
+  expect([login?.method, JSON.parse(String(login?.body))]).toEqual(['POST', { name: 'Ash', password: 'pikachu123' }]);
   answer();
   await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   flush();

@@ -1,4 +1,4 @@
-import { api } from '../api/client.ts';
+import { api, ApiError } from '../api/client.ts';
 import { createLive } from '../state/live.ts';
 import { me } from '../state/session.ts';
 import { tabStorage } from '../state/storage.ts';
@@ -32,7 +32,9 @@ export function githubAvailable(): string | null {
     asked = true;
     api<{ clientId: string }>('/api/auth/github').then(
       ({ clientId }) => setGithubClientId(clientId),
-      () => setGithubClientId(null),
+      (failure: unknown) => {
+        if (!(failure instanceof ApiError && failure.status === 404)) asked = false;
+      },
     );
   }
   return githubClientId();

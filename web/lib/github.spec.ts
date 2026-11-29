@@ -36,3 +36,21 @@ test('going to GitHub keeps a fresh state and verifier in this tab and sends onl
   expect(takeGithubReturn(`?code=c&state=${pending.state}`)).toEqual({ ok: true, intent: 'link', code: 'c', codeVerifier: pending.verifier, trainerId: 'u1' });
   expect(takeGithubReturn(`?code=c&state=${pending.state}`).ok, 'a state works once').toBe(false);
 });
+
+test('the GitHub probe asks again after a network failure, but a 404 means this server has no GitHub', async () => {
+  vi.resetModules();
+  const fresh = await import('./github.ts');
+  const fetchMock = vi.fn(async (): Promise<Response> => {
+    throw new TypeError('offline');
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  fresh.githubAvailable();
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify({ error: 'No encontrado' }), { status: 404 }));
+  fresh.githubAvailable();
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(fresh.githubAvailable()).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
