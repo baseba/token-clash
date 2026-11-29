@@ -127,9 +127,9 @@ test('a foreign key points at a table of its own schema file: other contexts are
   assert.deepEqual(references.filter(({ local }) => !local).map(({ file, table }) => `${file} → ${table}`), []);
 });
 
-test('only the Jev client leaves the server, and the egress proxy serves it: nobody else fetches or opens a socket', () => {
+test('only the Jev and GitHub clients leave the server, and the egress proxy serves them: nobody else fetches or opens a socket', () => {
   const networkModules = ['http', 'https', 'http2', 'net', 'tls', 'dns', 'dgram', 'undici', 'ws'];
-  const outboundClient = (file: string) => file.startsWith('combat/infrastructure/jev/');
+  const outboundClient = (file: string) => file.startsWith('combat/infrastructure/jev/') || file.startsWith('trainers/infrastructure/github/');
   const egressProxy = (file: string) => file === 'platform/egress/egress-proxy.ts';
   const mayConnect = (file: string, module: string) => outboundClient(file) || (module === 'http' && egressProxy(file)) || (isPackage(module, 'ws') && file.startsWith('realtime/'));
   const fetching = sources.filter(({ file, code }) => !outboundClient(file) && /(?<![-\w'"])fetch\b(?![-'"])/.test(code)).map(({ file }) => `${file} uses fetch`);
