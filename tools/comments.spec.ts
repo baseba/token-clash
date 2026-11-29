@@ -40,7 +40,7 @@ test('tsconfig files, stylesheets and pages are checked too', () => {
 
 test('code is checked everywhere except the host-side deploy files, CI and generated migrations', () => {
   assert.ok(isChecked('src/arena/domain/lobby.ts'));
-  assert.ok(isChecked('public/app.js'));
+  assert.ok(isChecked('public/fx.js'));
   assert.ok(isChecked('scripts/sprites.mjs'));
   assert.ok(isChecked('tsconfig.json'));
   assert.ok(isChecked('src/view.tsx'));

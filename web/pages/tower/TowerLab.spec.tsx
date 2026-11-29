@@ -125,19 +125,7 @@ test('cancelling from the lab asks before abandoning', async () => {
 });
 
 test('a failed animated draft returns to picking so editing starters keeps ¡Vamos! in sync', async () => {
-  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) =>
-      ({
-        matches: query.includes('min-width'),
-        media: query,
-        onchange: null,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
+  stubBrowser({ reduced: false });
   towerServer({
     data: { run: labRun(), last: null, records: [] },
     routes: {
@@ -149,10 +137,12 @@ test('a failed animated draft returns to picking so editing starters keeps ¡Vam
   signInAsh();
   const { main } = await mountTower();
   for (const name of ['Squirtle', 'Charmander', 'Bulbasaur']) await chooseFromSheet(main, name);
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => window.setTimeout(() => callback(performance.now()), 16));
   try {
+    await vi.advanceTimersByTimeAsync(10_000);
     fireEvent.click(goButton(main));
-    await vi.advanceTimersByTimeAsync(4000);
+    await vi.advanceTimersByTimeAsync(5000);
     expect(goButton(main).disabled).toBe(false);
     expect(main.querySelector('section.tw-page')?.classList.contains('picking')).toBe(true);
     fireEvent.click(pickBar(main).querySelector('.tw-chosen-slot')!);
@@ -164,7 +154,7 @@ test('a failed animated draft returns to picking so editing starters keeps ¡Vam
     await vi.advanceTimersByTimeAsync(0);
     expect(goButton(main).disabled).toBe(false);
   } finally {
+    frame.mockRestore();
     vi.useRealTimers();
-    matchMedia.mockRestore();
   }
 });

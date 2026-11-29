@@ -20,13 +20,13 @@ import type * as TrainerSpritesModule from '../shared/trainer-sprites.js';
 import type * as TypesModule from '../shared/types.js';
 import type * as UpstreamModule from '../shared/upstream.js';
 
-const legacyEntry = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href^="/app.js"]');
-if (!legacyEntry) throw new Error('index.html no precarga /app.js');
-const deployQuery = new URL(legacyEntry.href).search;
+const versionedModule = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href^="/shared/creature.js"]');
+if (!versionedModule) throw new Error('index.html no precarga /shared/creature.js');
+const deployQuery = new URL(versionedModule.href).search;
 
 export const served = (path: string): string => `${path}${deployQuery}`;
 
-export const importServed = <Module>(path: string): Promise<Module> => import(served(path));
+const importServed = <Module>(path: string): Promise<Module> => import(served(path));
 
 export const [backgrounds, ballFx, battleAnims, creature, fx, glyphs, music, natures, notify, overworld, radio, radioStation, savestore, shareMessage, shop, statFormula, towerCast, towerMap, trainerSprites, types, upstream] = await Promise.all([
   importServed<typeof BackgroundsModule>('/backgrounds.js'),

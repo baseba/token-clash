@@ -6,7 +6,6 @@ import { duelPreview, withLinkPreview } from '../../dist/src/web/link-preview.js
 const ROOT = new URL('../../', import.meta.url);
 const PUBLIC = new URL('public/', ROOT);
 const PAGE = 'https://token-clash.test/';
-const LEGACY_ENTRY = '/app.js?v=dev';
 const html = readFileSync(new URL('dist/web/index.html', ROOT), 'utf8');
 const BUNDLE_DIR = new URL('dist/web/assets/', ROOT);
 const bundle = readdirSync(BUNDLE_DIR).filter((name) => name.endsWith('.js')).map((name) => readFileSync(new URL(name, BUNDLE_DIR), 'utf8')).join('\n');
@@ -39,13 +38,13 @@ test('the built page mounts Solid on #solid-root', () => {
   assert.match(html, /<body>\s*<div id="solid-root">/);
 });
 
-test('#solid-root adds no box of its own, so the legacy layout keeps #app, the header and the footer as direct children of body', () => {
+test('#solid-root adds no box of its own, so the layout keeps #app, the header and the footer as direct children of body', () => {
   assert.match(readFileSync(new URL('style.css', PUBLIC), 'utf8'), /^#solid-root \{ display: contents; \}$/m);
 });
 
 test('the Solid bundle loads public/ and shared/ modules from the URL the server versions, never a copy baked into the immutable bundle', () => {
-  assert.ok(servedByBundle.includes(LEGACY_ENTRY));
   assert.ok(servedByBundle.includes('/shared/music.js?v=dev'));
+  assert.ok(servedByBundle.includes('/shared/creature.js?v=dev'));
   assert.doesNotMatch(bundle, /\?v=dev/);
   assert.doesNotMatch(bundle, /cdn\.jsdelivr\.net/);
 });
@@ -53,6 +52,8 @@ test('the Solid bundle loads public/ and shared/ modules from the URL the server
 test('the built page preloads every module the bundle loads from public/ or shared/ and every module they import, at the URL the browser asks for, and nothing else', () => {
   const preloaded = linkHrefs('modulepreload').filter((href) => !href.startsWith('/assets/'));
   assert.ok(preloaded.includes('/shared/upstream.js?v=dev'));
+  assert.ok(!preloaded.some((href) => href.startsWith('/app.js')));
+  assert.ok(!servedByBundle.some((href) => href.startsWith('/app.js')));
   assert.deepEqual(preloaded.toSorted(), [...new Set(servedByBundle.flatMap((entry) => [entry, ...importGraph(entry)]))].toSorted());
 });
 

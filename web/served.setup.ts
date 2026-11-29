@@ -1,4 +1,4 @@
-const legacyEntry = document.createElement('link');
-legacyEntry.rel = 'modulepreload';
-legacyEntry.href = '/app.js?v=test';
-document.head.append(legacyEntry);
+const versionedModule = document.createElement('link');
+versionedModule.rel = 'modulepreload';
+versionedModule.href = '/shared/creature.js?v=test';
+document.head.append(versionedModule);

@@ -102,12 +102,14 @@ Fuera de `src/`, `shared/` guarda los módulos de JS sin dependencias que usan a
 navegador (tipos, fórmulas, tienda, entrenadores, radio, música). El servidor los sirve en `/shared/` y `public/` los
 importa como `../shared/<archivo>.js?v=dev`.
 
-El frontend migra por partes a Solid 2.0. `web/` (Solid, `@solidjs/router` y Vite) se compila a `dist/web/`: la página
-y sus bundles con hash, que el servidor busca antes que `public/`. Su router es dueño de la URL y todas las rutas ya
-migraron: a `public/app.js` le queda un stub que manda al inicio cualquier ruta desconocida y sigue los links
-`data-link`, hasta que se borre junto al puente de `web/legacy/`. Solid es dueño del shell (cabecera, sonido, radio,
-toasts, tooltips), de la sesión y de los manifests de sprites, y le pasa a `app.js` cómo navegar con `connectShell`.
-Las rutas migradas viven en `web/pages/`: `/`, en `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y
+El frontend es Solid 2.0. `web/` (Solid, `@solidjs/router` y Vite) se compila a `dist/web/`: la página y sus bundles
+con hash, que el servidor busca antes que `public/`. Su router (`web/App.tsx`) es dueño de la URL: `/equipo` y
+`/tienda` redirigen a `/coleccion` y `/perfil` con su query y su hash, y cualquier ruta desconocida, al inicio. El
+shell (`web/shell/Shell.tsx`) dibuja la cabecera, el sonido, la radio, los toasts y los tooltips alrededor de
+`<main id="app">`, donde dibuja la ruta, y sigue los links `data-link` por el router: un click con modificador, de otro
+origen, con `target="_blank"` o `download` queda para el navegador, y solo un link sube la página al inicio, nunca
+Atrás ni Adelante. Solid también es dueño de la sesión y de los manifests de sprites. Las rutas viven en
+`web/pages/`: `/`, en `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y
 el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
@@ -128,9 +130,8 @@ listo, espectadores, confeti, el WebSocket con reconexión de `live-socket.ts` y
 `setCameFromMatch` (`web/state/tournament-handoff.ts`) y las llaves marcan el resultado antes de seguir a la próxima
 pelea. Una ruta de Solid que pide sesión, como `/torre`, se envuelve en `SignedIn` (`web/pages/home/`), que muestra la
 portada mientras no hay sesión; `/coleccion` manda al inicio, como antes. El aviso de cambios sin guardar del editor
-vive en la página (`useBeforeLeave` y `beforeunload`), y el puente de `web/legacy/` ya no pregunta nada.
-`<main id="app">` tiene un dueño a la vez: una ruta de Solid dibuja ahí, y `LegacyHost` se lo presta a `app.js` con
-`renderRoute` (que hoy solo redirige al inicio) y se lo quita con `leaveRoute`. `web/` no empaqueta los módulos de
+vive en la página (`useBeforeLeave` y `beforeunload`), y un link que el editor frena no deja pendiente la subida al
+inicio. `web/` no empaqueta los módulos de
 `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor (`web/served.ts`), así el navegador
 tiene una sola copia de cada uno, también en el Vite de desarrollo (`vite.config.ts`).
 

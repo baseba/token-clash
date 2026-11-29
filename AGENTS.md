@@ -1,10 +1,9 @@
 # AGENTS.md
 
 Token Clash es un backend de NestJS 12 + TypeScript (ESM) + SQLite con Drizzle, con una carpeta de `src/` por
-dominio, y un frontend que migra por partes a Solid 2.0: `web/` (Solid 2.0 + `@solidjs/router` + Vite, compilado a
-`dist/web/`) es dueño del router y le pasa las rutas que aún no migran a `public/app.js`, JS de módulos sin build, por
-el puente de `web/legacy/`. Es una demo de cómo construir por dominios: el
-código se lee de arriba abajo sin ayuda. No hay más documentación que este archivo y el [README](README.md), que
+dominio, y un frontend de Solid 2.0 en `web/` (Solid 2.0 + `@solidjs/router` + Vite, compilado a `dist/web/`) que
+carga desde el servidor los motores de `public/` y `shared/`, JS de módulos sin build. Es una demo de cómo construir
+por dominios: el código se lee de arriba abajo sin ayuda. No hay más documentación que este archivo y el [README](README.md), que
 explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu primer PR.
 
 ## Las reglas son chequeos

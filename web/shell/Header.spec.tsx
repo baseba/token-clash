@@ -31,7 +31,7 @@ async function mountHeaderAt(url: string) {
 beforeEach(() => forgetSession());
 afterEach(cleanup);
 
-test('the header shows the six tabs with their icon, label and tooltip, as links the legacy app follows', async () => {
+test('the header shows the six tabs with their icon, label and tooltip, as links the shell follows', async () => {
   const { view } = await mountHeaderAt('/');
   const tabs = [...view.container.querySelectorAll<HTMLAnchorElement>('.nav a')];
   expect(tabs.map((tab) => [tab.getAttribute('href'), tab.dataset.nav, tab.getAttribute('aria-label'), tab.dataset.tip, tab.hasAttribute('data-link')])).toEqual([
