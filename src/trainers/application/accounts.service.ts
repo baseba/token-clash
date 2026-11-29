@@ -83,15 +83,24 @@ export class AccountsService {
     const identity = await this.github.identify(grant);
     const owner = this.trainers.findByGithubId(identity.id);
     if (owner && owner !== trainer) throw conflict(`Ese GitHub ya está vinculado a ${owner.name}. Desvincúlalo desde su perfil para usarlo acá.`);
-    trainer.linkGithub(identity);
-    this.trainers.save(trainer);
+    this.changeGithub(trainer, () => trainer.linkGithub(identity));
     return trainer;
   }
 
   unlinkGithub(trainer: Trainer): Trainer {
-    trainer.unlinkGithub();
-    this.trainers.save(trainer);
+    this.changeGithub(trainer, () => trainer.unlinkGithub());
     return trainer;
+  }
+
+  private changeGithub(trainer: Trainer, change: () => void): void {
+    const previous = trainer.github;
+    change();
+    try {
+      this.trainers.save(trainer);
+    } catch (error) {
+      trainer.github = previous;
+      throw error;
+    }
   }
 
   logOut(trainer: Trainer, token: string): void {
