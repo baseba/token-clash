@@ -2,7 +2,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createJevProxy } from './jev-proxy.js';
+import { createEgressProxy } from '../../../platform/egress/egress-proxy.js';
+import { jevRoute, type JevRouteOptions } from './jev-proxy.js';
 
 const KEY = 'proxy-test-key';
 const seen = [];
@@ -17,12 +18,13 @@ const upstream = createServer((req, res) => {
   });
 });
 const quiet = { warn: () => {} };
+const jevProxy = (options: JevRouteOptions) => createEgressProxy([jevRoute(options)], { log: quiet });
 let proxy;
 let base;
 
 before(async () => {
   await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r));
-  proxy = createJevProxy({ apiKey: KEY, upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/v1/systemone`, log: quiet });
+  proxy = jevProxy({ apiKey: KEY, upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/v1/systemone`, log: quiet });
   await new Promise<void>((r) => proxy.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
 });
@@ -57,16 +59,16 @@ test('rejects huge bodies and reports TypeSafe errors and outages', async () => 
   upstreamStatus = 529;
   assert.equal((await fetch(`${base}/v1/systemone`, { method: 'POST', body: '{}' })).status, 529);
   upstreamStatus = 200;
-  const dead = createJevProxy({ apiKey: KEY, upstream: 'http://127.0.0.1:1/v1/systemone', log: quiet });
+  const dead = jevProxy({ apiKey: KEY, upstream: 'http://127.0.0.1:1/v1/systemone', log: quiet });
   await new Promise<void>((r) => dead.listen(0, '127.0.0.1', r));
   assert.equal((await fetch(`http://127.0.0.1:${(dead.address() as AddressInfo).port}/v1/systemone`, { method: 'POST', body: '{}' })).status, 502);
   dead.close();
 });
 
 test('refuses to start without a key, and trims the newline a secret file leaves', async () => {
-  assert.throws(() => createJevProxy({}), /JEV_API_KEY/);
-  assert.throws(() => createJevProxy({ apiKey: '\n' }), /JEV_API_KEY/);
-  const p = createJevProxy({ apiKey: `${KEY}\n`, upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/v1/systemone`, log: quiet });
+  assert.throws(() => jevRoute({}), /JEV_API_KEY/);
+  assert.throws(() => jevRoute({ apiKey: '\n' }), /JEV_API_KEY/);
+  const p = jevProxy({ apiKey: `${KEY}\n`, upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/v1/systemone`, log: quiet });
   await new Promise<void>((r) => p.listen(0, '127.0.0.1', r));
   assert.equal((await fetch(`http://127.0.0.1:${(p.address() as AddressInfo).port}/v1/systemone`, { method: 'POST', body: '{}' })).status, 200);
   assert.equal(seen.at(-1).headers.authorization, `Bearer ${KEY}`);

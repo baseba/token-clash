@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import WebSocket from 'ws';
-import { createJevProxy } from '../src/combat/infrastructure/jev/jev-proxy.js';
+import { jevRoute } from '../src/combat/infrastructure/jev/jev-proxy.js';
+import { createEgressProxy } from '../src/platform/egress/egress-proxy.js';
 import { PROJECT_ROOT } from '../src/shared/paths.js';
 import { appProcess, FAST_TIMINGS, type AppProcess } from './app-process.js';
 
@@ -32,7 +33,7 @@ let PORT: number;
 
 before(async () => {
   await new Promise<void>((r) => fakeJev.listen(0, '127.0.0.1', r));
-  jevProxy = createJevProxy({ apiKey: FAKE_JEV_KEY, upstream: `http://127.0.0.1:${(fakeJev.address() as AddressInfo).port}/v1/systemone` });
+  jevProxy = createEgressProxy([jevRoute({ apiKey: FAKE_JEV_KEY, upstream: `http://127.0.0.1:${(fakeJev.address() as AddressInfo).port}/v1/systemone` })]);
   await new Promise<void>((r) => jevProxy.listen(0, '127.0.0.1', r));
   const proxyPort = (jevProxy.address() as AddressInfo).port;
   app = appProcess({ ...FAST_TIMINGS, SEAT_GRACE_MS: '60000', TRUST_CF_CONNECTING_IP: '1', JEV_API_KEY: '', JEV_API_URL: `http://127.0.0.1:${proxyPort}/v1/systemone` }, 18000);
