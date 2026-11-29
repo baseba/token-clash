@@ -130,6 +130,7 @@ export class Trainer implements TrainerState {
   }
 
   linkGithub(identity: GithubIdentity): void {
+    if (this.github && this.github.id !== identity.id) throw conflict(`Ya tienes vinculado GitHub @${this.github.login}. Desvincúlalo primero para vincular otro.`);
     this.github = { id: identity.id, login: identity.login };
   }
 

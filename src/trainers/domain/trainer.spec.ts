@@ -141,6 +141,16 @@ test('linking GitHub keeps its numeric id and current login, and unlinking forge
   assert.equal(ana.canSignInElsewhere, true, 'the password still works');
 });
 
+test('a trainer with GitHub linked must unlink it before linking a different account', () => {
+  const ana = fresh();
+  ana.linkGithub({ id: 7, login: 'ana' });
+  assert.throws(() => ana.linkGithub({ id: 8, login: 'otra' }), /Ya tienes vinculado GitHub @ana/);
+  assert.deepEqual(ana.github, { id: 7, login: 'ana' });
+  ana.unlinkGithub();
+  ana.linkGithub({ id: 8, login: 'otra' });
+  assert.deepEqual(ana.github, { id: 8, login: 'otra' });
+});
+
 test('two names are the same name when they differ only in case or spacing', () => {
   assert.equal(nameKey('  Ana   Ketchum '), nameKey('ana ketchum'));
   assert.equal(nameKey('ÁNGEL'), nameKey('ángel'));

@@ -630,6 +630,8 @@ test('a trainer links GitHub from the profile and signs in with it on another de
   assert.equal(unlinked.data.me.github, null);
   assert.equal((await call('/api/login/github', { method: 'POST', body: githubGrant('gata'), ip })).status, 401);
   assert.equal((await call('/api/me/github', { method: 'PUT', token: other.data.token, body: githubGrant('gata') })).data.me.github, 'gata', 'once unlinked, another trainer may take it');
+  const replaced = await call('/api/me/github', { method: 'PUT', token: other.data.token, body: githubGrant('nadie') });
+  assert.deepEqual([replaced.status, replaced.data.error], [409, 'Ya tienes vinculado GitHub @gata. Desvincúlalo primero para vincular otro.']);
 });
 
 test('the Mac uploads the save on its own with the trainer name and password, without opening a session', async () => {
