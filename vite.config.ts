@@ -4,17 +4,18 @@ import solid from '@solidjs/vite-plugin';
 const NEST = 'http://127.0.0.1:8080';
 const SERVED_BY_NEST = ['^/api/(?![^?]*\\.tsx?(?:\\?|$))', '/og', '/healthz', '/shared', '/style.css', '/icons', '/upstream', '/trainers', '/animated', '/overworlds', '/tiles', '/anims', '/backgrounds', '/poketokenbar', '/sprites', '/cries', '/sfx', '/music', '/manifest.webmanifest', '/hazlo-tu.png', '^/[\\w-]+\\.js(?:\\?|$)'];
 const DEPLOY_QUERY = /\?v=\w+/;
+const VERSIONED_MODULE = '/shared/creature.js';
 const VITE_IMPORT_QUERY = /^(\/(?:shared\/)?[\w-]+\.js)\?import&(v=\w+)$/;
 
 const oneInstancePerServedModule: Plugin = {
   name: 'one-instance-per-served-module',
   apply: 'serve',
   async transformIndexHtml(html) {
-    const legacyEntry = await fetch(`${NEST}/app.js`)
+    const versionedModule = await fetch(`${NEST}${VERSIONED_MODULE}`)
       .then((res) => res.text())
       .catch(() => '');
-    const deployQuery = DEPLOY_QUERY.exec(legacyEntry)?.[0];
-    if (!deployQuery) throw new Error(`Nest todavía no responde /app.js en ${NEST}: recarga cuando termine de partir`);
+    const deployQuery = DEPLOY_QUERY.exec(versionedModule)?.[0];
+    if (!deployQuery) throw new Error(`Nest todavía no responde ${VERSIONED_MODULE} en ${NEST}: recarga cuando termine de partir`);
     return html.replaceAll('?v=dev', deployQuery);
   },
   configureServer(server) {

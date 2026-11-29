@@ -6,7 +6,7 @@ import { trainerShort } from '../../lib/battle.ts';
 import { me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 import { battlePath, type BattleFrame, type Challenge } from './battle.ts';
-import { SayBox } from './SayBox.tsx';
+import { SayBox } from '../../components/SayBox.tsx';
 
 const OUTCOME_ICON = { draw: 'draw', watch: 'trophy', win: 'trophy', lose: 'skull' } as const;
 

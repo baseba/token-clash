@@ -11,7 +11,7 @@ import { STAT_ROWS, STAT_SHORT, statBreakdown } from '../../lib/format.ts';
 import type { PrepFighter } from './battle.ts';
 import { foeNames, matchupOf, type Foe } from './prep.ts';
 
-export function StatChips(props: { fighter: PrepFighter }) {
+export function StatChips(props: { fighter: CardFighter }) {
   return (
     <div class="stat-chips">
       <For each={STAT_ROWS}>
@@ -59,7 +59,9 @@ export function MatchupBadges(props: { fighter: PrepFighter; foes: readonly Foe[
   );
 }
 
-export function PrepInfoCard(props: { fighter: PrepFighter; own: boolean; foes: readonly Foe[]; close: () => void; action?: JSX.Element }) {
+export type CardFighter = Pick<PrepFighter, 'name' | 'gender' | 'types' | 'abilityInfo' | 'natureInfo' | 'speciesBase' | 'evs' | 'moves' | 'sprite' | 'shiny'> & { stats: PrepFighter['stats'] };
+
+export function PrepInfoCard(props: { fighter: CardFighter; own: boolean; foes: readonly Foe[]; close: () => void; action?: JSX.Element; subtitle?: JSX.Element; matchup?: JSX.Element; extra?: JSX.Element }) {
   const matchup = () => matchupOf(props.fighter, props.foes);
   return (
     <div class="info-card prep-info-card">
@@ -74,6 +76,7 @@ export function PrepInfoCard(props: { fighter: PrepFighter; own: boolean; foes: 
           <h2>
             {props.fighter.name} <GenderMark gender={props.fighter.gender} />
           </h2>
+          {props.subtitle}
           <TypeChips types={props.fighter.types ?? []} />
           <Show when={props.own && props.fighter.abilityInfo}>
             <p class="prep-ability">
@@ -82,26 +85,33 @@ export function PrepInfoCard(props: { fighter: PrepFighter; own: boolean; foes: 
           </Show>
         </div>
       </header>
-      <section class="prep-matchup">
-        <Show when={matchup().strong.length || matchup().weak.length} fallback={<p class="muted">Sin ventajas ni amenazas de tipo contra el otro equipo.</p>}>
-          <Show when={matchup().strong.length}>
-            <p>
-              <span class="tag-strong">
-                <Glyph name="swords" /> Fuerte contra{' '}
-              </span>
-              {foeNames(matchup().strong)}
-            </p>
-          </Show>
-          <Show when={matchup().weak.length}>
-            <p>
-              <span class="tag-weak">
-                <Glyph name="shield" /> Cuidado con{' '}
-              </span>
-              {foeNames(matchup().weak)}
-            </p>
-          </Show>
-        </Show>
-      </section>
+      <Show
+        when={props.matchup}
+        fallback={
+          <section class="prep-matchup">
+            <Show when={matchup().strong.length || matchup().weak.length} fallback={<p class="muted">Sin ventajas ni amenazas de tipo contra el otro equipo.</p>}>
+              <Show when={matchup().strong.length}>
+                <p>
+                  <span class="tag-strong">
+                    <Glyph name="swords" /> Fuerte contra{' '}
+                  </span>
+                  {foeNames(matchup().strong)}
+                </p>
+              </Show>
+              <Show when={matchup().weak.length}>
+                <p>
+                  <span class="tag-weak">
+                    <Glyph name="shield" /> Cuidado con{' '}
+                  </span>
+                  {foeNames(matchup().weak)}
+                </p>
+              </Show>
+            </Show>
+          </section>
+        }
+      >
+        {props.matchup}
+      </Show>
       <Show when={props.own && props.fighter.speciesBase}>
         <section>
           <div class="stats-head">
@@ -131,6 +141,7 @@ export function PrepInfoCard(props: { fighter: PrepFighter; own: boolean; foes: 
           </ul>
         </section>
       </Show>
+      {props.extra}
       <Show when={props.action}>{(action) => <div class="prep-info-action">{action()}</div>}</Show>
     </div>
   );
