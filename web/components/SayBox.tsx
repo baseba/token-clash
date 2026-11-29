@@ -2,7 +2,7 @@ import { createEffect, createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { reducedMotion } from '../lib/motion.ts';
 import { overworld } from '../served.ts';
 
-const TYPE_STEP_MS = 26;
+export const TYPE_STEP_MS = 26;
 const LETTERS_PER_STEP = 2;
 
 export function SayBox(props: { speaker: string; text: string; mini?: string | null; class?: string; onDone?: () => void; onClick?: () => void }) {

@@ -79,6 +79,7 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
     if (!reducedMotion()) {
       setStage('going');
       await wait(1100);
+      if (!tower.alive()) return;
       await cast.leave();
       if (!tower.alive()) return;
     }
@@ -150,7 +151,7 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
               }}
             </For>
           </div>
-          <button class="btn primary" disabled={missing() !== 0} onClick={(event) => void go(event.currentTarget)}>
+          <button class="btn primary" disabled={missing() !== 0 || stage() === 'going'} onClick={(event) => void go(event.currentTarget)}>
             {missing() === 0 ? '¡Vamos!' : `Elige ${missing()} más`}
           </button>
         </div>

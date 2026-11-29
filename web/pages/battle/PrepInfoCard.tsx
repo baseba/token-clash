@@ -87,6 +87,7 @@ export function PrepInfoCard(props: { fighter: CardFighter; own: boolean; foes: 
       </header>
       <Show
         when={props.matchup}
+        keyed
         fallback={
           <section class="prep-matchup">
             <Show when={matchup().strong.length || matchup().weak.length} fallback={<p class="muted">Sin ventajas ni amenazas de tipo contra el otro equipo.</p>}>
@@ -110,7 +111,7 @@ export function PrepInfoCard(props: { fighter: CardFighter; own: boolean; foes: 
           </section>
         }
       >
-        {props.matchup}
+        {(matchup) => matchup}
       </Show>
       <Show when={props.own && props.fighter.speciesBase}>
         <section>

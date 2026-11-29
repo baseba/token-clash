@@ -1,9 +1,9 @@
-import { createSignal, For, getOwner, Show, untrack, runWithOwner } from 'solid-js';
+import { createSignal, flush, For, getOwner, Show, untrack, runWithOwner } from 'solid-js';
 import { Portal, type JSX } from '@solidjs/web';
 import { useNavigate } from '@solidjs/router';
 import { AvatarPic, TrainerImg } from '../../components/AvatarPic.tsx';
 import { Glyph } from '../../components/Glyph.tsx';
-import { SayBox } from '../../components/SayBox.tsx';
+import { SayBox, TYPE_STEP_MS } from '../../components/SayBox.tsx';
 import { TypeChips } from '../../components/TypeChips.tsx';
 import { BATTLE_SIZE } from '../../lib/battle.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
@@ -17,7 +17,6 @@ import { RestPanel } from './TowerPanels.tsx';
 import { TeamRows, TeamStrip } from './TowerTeam.tsx';
 import { TowerFloors, TowerTop } from './TowerTop.tsx';
 
-const TYPE_STEP_MS = 26;
 const TALK_MIN_MS = 2000;
 const TALK_READ_MS = 900;
 const ROOM_BUTTONS = '.tw-room, .tw-sign';
@@ -219,10 +218,12 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
       await cast.approach();
       if (!tower.alive()) return;
       const talked = new Promise<void>((resolve) => setTalk({ speaker: name, text: floor.lines.hello, mini: foe.key, onDone: resolve }));
+      flush();
       sayslot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       await Promise.race([talked.then(() => wait(TALK_READ_MS)), wait(TALK_MIN_MS + floor.lines.hello.length * TYPE_STEP_MS)]);
       if (!tower.alive()) return;
       if (floor.kind !== 'trainer') await cast.showdown(runWithOwner(owner, () => <TrainerImg trainer={foe.key} class="tw-vs-pic" />) as Node, name);
+      if (!tower.alive()) return;
       await cast.closeIn();
       if (!tower.alive()) return;
     }
@@ -285,7 +286,9 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
         </Portal>
       </Show>
       <div ref={sayslot} class="tw-say-slot">
-        <Show when={talk()}>{(shown) => <SayBox speaker={shown().speaker} text={shown().text} mini={shown().mini} onDone={shown().onDone} />}</Show>
+        <Show when={talk()} keyed>
+          {(shown) => <SayBox speaker={shown.speaker} text={shown.text} mini={shown.mini} onDone={shown.onDone} />}
+        </Show>
       </div>
       <div class="tw-cols">
         <div class="card tw-main">{main()}</div>

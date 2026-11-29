@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { cleanup } from '@solidjs/testing-library';
+import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../state/audio.ts';
 import { forgetSession } from '../../state/session.ts';
 import { toastState } from '../../state/toast.ts';
@@ -352,4 +352,52 @@ test('moving on with nothing pending walks up right away', async () => {
   expect(dialogs()).toEqual([]);
   expect(sent.at(-1)).toMatchObject({ path: '/api/tower/move-on' });
   expect(JSON.parse(localStorage.getItem('tower-entries')!).entries).toHaveProperty('4:floor');
+});
+
+test('starting an animated fight renders SayBox before scrolling into view and remounts it cleanly on retry', async () => {
+  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+  let attempts = 0;
+  climbAt(towerRun(), {
+    'POST /api/tower/fight': () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('Error temporal');
+      return { challengeId: 'retry99' };
+    },
+  });
+  const scrolledCounts: number[] = [];
+  const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) {
+    scrolledCounts.push(this.querySelectorAll('.tw-say').length);
+  });
+  const { main, elsewhere } = await mountTower();
+  vi.useFakeTimers();
+  try {
+    const cta = main.querySelector<HTMLButtonElement>('.tw-cta')!;
+    fireEvent.click(cta);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(scrolledCounts).toEqual([1]);
+    expect(cta.disabled).toBe(false);
+    const firstBox = main.querySelector('.tw-say-slot .tw-say');
+    fireEvent.click(cta);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(main.querySelector('.tw-say-slot .tw-say')).not.toBe(firstBox);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(elsewhere()).toBe('/b/retry99');
+    expect(scrolledCounts).toEqual([1, 1]);
+  } finally {
+    vi.useRealTimers();
+    scrollIntoView.mockRestore();
+    matchMedia.mockRestore();
+  }
 });
