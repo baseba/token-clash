@@ -14,6 +14,7 @@ export interface TrainerState {
   name: string;
   tokenHash: string;
   passwordHash?: string;
+  github?: GithubIdentity;
   sessions?: TrainerSession[];
   roster: RosterEntry[];
   team: string[];
@@ -30,6 +31,11 @@ export interface TrainerState {
   equipped?: Equipped;
   duplicates?: Duplicate[];
   recycled?: RecycledRecord[];
+}
+
+export interface GithubIdentity {
+  id: number;
+  login: string;
 }
 
 export interface TrainerSession {
@@ -77,6 +83,7 @@ export class Trainer implements TrainerState {
   name: string;
   tokenHash: string;
   passwordHash?: string;
+  github?: GithubIdentity;
   sessions?: TrainerSession[];
   roster: RosterEntry[];
   team: string[];
@@ -110,6 +117,10 @@ export class Trainer implements TrainerState {
     return !!this.passwordHash;
   }
 
+  get canSignInElsewhere(): boolean {
+    return this.hasPassword || !!this.github;
+  }
+
   get sessionHashes(): string[] {
     return [this.tokenHash, ...(this.sessions ?? []).map((session) => session.tokenHash)];
   }
@@ -118,12 +129,20 @@ export class Trainer implements TrainerState {
     this.passwordHash = passwordHash;
   }
 
+  linkGithub(identity: GithubIdentity): void {
+    this.github = { id: identity.id, login: identity.login };
+  }
+
+  unlinkGithub(): void {
+    this.github = undefined;
+  }
+
   openSession(tokenHash: string, at: number): void {
     this.sessions = [...(this.sessions ?? []), { tokenHash, openedAt: at }].slice(-MAX_SESSIONS);
   }
 
   closeSession(tokenHash: string, replacementHash: string): void {
-    if (!this.hasPassword) throw conflict('Agrega una contraseña antes de cerrar sesión: sin ella no podrías volver a entrar.');
+    if (!this.canSignInElsewhere) throw conflict('Agrega una contraseña o vincula tu GitHub antes de cerrar sesión: sin eso no podrías volver a entrar.');
     if (tokenHash === this.tokenHash) this.tokenHash = replacementHash;
     else this.sessions = (this.sessions ?? []).filter((session) => session.tokenHash !== tokenHash);
   }

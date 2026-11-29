@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { Ivs } from '../../catalog/domain/roster-entry.js';
 import type { Duplicate, RecycledRecord } from '../domain/recycling.js';
 
@@ -10,6 +10,8 @@ export const trainers = sqliteTable(
     name: text().notNull(),
     tokenHash: text('token_hash').notNull().unique(),
     passwordHash: text('password_hash'),
+    githubId: integer('github_id'),
+    githubLogin: text('github_login'),
     team: text({ mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
     wins: integer().notNull().default(0),
     losses: integer().notNull().default(0),
@@ -25,6 +27,7 @@ export const trainers = sqliteTable(
     duplicates: text({ mode: 'json' }).$type<Duplicate[]>().notNull().default(sql`'[]'`),
     recycled: text({ mode: 'json' }).$type<RecycledRecord[]>().notNull().default(sql`'[]'`),
   },
+  (t) => [uniqueIndex('trainers_github_id').on(t.githubId)],
 );
 
 export const rosterEntries = sqliteTable(

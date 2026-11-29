@@ -121,6 +121,26 @@ test('an account without a password cannot log out: it could never come back', (
   assert.equal(old.hasPassword, true);
 });
 
+test('a linked GitHub is a way back in: an account without a password can log out once it has one', () => {
+  const beto = Trainer.restore({ id: 'o3', name: 'Beto', tokenHash: 'h', roster: [], team: [], wins: 0, losses: 0, totalTokens: 0, createdAt: 0 });
+  assert.equal(beto.canSignInElsewhere, false);
+  assert.throws(() => beto.closeSession('h', 'replacement'), /GitHub/);
+  beto.linkGithub({ id: 42, login: 'beto' });
+  assert.equal(beto.canSignInElsewhere, true);
+  beto.closeSession('h', 'replacement');
+  assert.deepEqual(beto.sessionHashes, ['replacement']);
+});
+
+test('linking GitHub keeps its numeric id and current login, and unlinking forgets both', () => {
+  const ana = fresh();
+  ana.linkGithub({ id: 7, login: 'ana' });
+  ana.linkGithub({ id: 7, login: 'ana-renamed' });
+  assert.deepEqual(ana.github, { id: 7, login: 'ana-renamed' });
+  ana.unlinkGithub();
+  assert.equal(ana.github, undefined);
+  assert.equal(ana.canSignInElsewhere, true, 'the password still works');
+});
+
 test('two names are the same name when they differ only in case or spacing', () => {
   assert.equal(nameKey('  Ana   Ketchum '), nameKey('ana ketchum'));
   assert.equal(nameKey('ÁNGEL'), nameKey('ángel'));
