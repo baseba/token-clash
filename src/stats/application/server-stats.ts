@@ -1,6 +1,7 @@
 import { humanCount, type TournamentState } from '../../arena/domain/tournament.js';
 import { isHumanDuel, type ChallengeState } from '../../arena/domain/challenge.js';
 import { TURN_LIMIT } from '../../combat/domain/battle.js';
+import { isContributor } from '../../trainers/domain/contributors.js';
 import type { Equipped, TrainerState } from '../../trainers/domain/trainer.js';
 import { eloRatings, type RatedDuel } from '../domain/elo.js';
 import { byRanking } from '../domain/ranking.js';
@@ -11,7 +12,7 @@ const ACTIVE_NOW_MS = 15 * 60_000;
 const ACTIVE_DAY_MS = 24 * 60 * 60_000;
 const LEADERBOARD_SIZE = 50;
 
-type TrainerLike = Pick<TrainerState, 'id' | 'name' | 'wins' | 'losses' | 'roster'> & Partial<Pick<TrainerState, 'totalTokens' | 'lastSeen'>>;
+type TrainerLike = Pick<TrainerState, 'id' | 'name' | 'wins' | 'losses' | 'roster'> & Partial<Pick<TrainerState, 'totalTokens' | 'lastSeen' | 'github'>>;
 
 export interface StatsSource {
   trainers: Record<string, TrainerLike>;
@@ -38,6 +39,7 @@ export function rankingOf(trainers: TrainerLike[], challenges: readonly Challeng
       return {
         id: trainer.id,
         name: trainer.name,
+        contributor: isContributor(trainer.github),
         elo,
         wins: trainer.wins,
         losses: trainer.losses,
@@ -59,6 +61,7 @@ export function leaderboardOf(trainers: LeaderboardTrainer[], challenges: readon
     .map((trainer) => ({
       id: trainer.id,
       name: trainer.name,
+      contributor: isContributor(trainer.github),
       avatar: trainer.look,
       frame: trainer.equipped?.frame ?? null,
       elo: ratings.get(trainer.id) ?? null,

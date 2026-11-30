@@ -3,6 +3,7 @@ import { abilityOptions, moveOrigins, natureFor, natureInfo, NATURE_KEYS, specie
 import { buildFighter, movepool, movesetFor, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import type { Trainer } from '../domain/trainer.js';
+import { isContributor } from '../domain/contributors.js';
 import { recycleReward } from '../domain/recycling.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
@@ -43,6 +44,7 @@ export function myView(trainer: Trainer, aiLevels: string[]) {
     ...trainerSummary(trainer),
     hasPassword: trainer.hasPassword,
     github: trainer.github?.login ?? null,
+    contributor: isContributor(trainer.github),
     team: trainer.team,
     aiLevels,
     shop: shopSummary(trainer),

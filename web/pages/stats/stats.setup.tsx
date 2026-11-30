@@ -13,6 +13,7 @@ const MINUTE = 60_000;
 export const ranked = (id: string, name: string, elo: number, extra: Partial<RankedTrainer> = {}): RankedTrainer => ({
   id,
   name,
+  contributor: false,
   elo,
   wins: 4,
   losses: 1,
@@ -90,16 +91,17 @@ export const CLIMBS: TowerRecord[] = [
 ];
 
 export const DIRECTORY: DirectoryTrainer[] = [
-  { id: 'ash01', name: 'Ash', avatar: 'red', frame: null, wins: 3, losses: 1 },
-  { id: 'angela', name: 'Ángela', avatar: 'lass', frame: 'gold', wins: 0, losses: 2 },
-  { id: 'brock1', name: 'Brock', avatar: 'brock', frame: null, wins: 6, losses: 2 },
-  { id: 'misty1', name: 'Misty', avatar: 'misty', frame: null, wins: 8, losses: 1 },
-  { id: 'brandon', name: 'Brandon', avatar: 'red', frame: null, wins: 1, losses: 1 },
+  { id: 'ash01', name: 'Ash', contributor: false, avatar: 'red', frame: null, wins: 3, losses: 1 },
+  { id: 'angela', name: 'Ángela', contributor: false, avatar: 'lass', frame: 'gold', wins: 0, losses: 2 },
+  { id: 'brock1', name: 'Brock', contributor: false, avatar: 'brock', frame: null, wins: 6, losses: 2 },
+  { id: 'misty1', name: 'Misty', contributor: false, avatar: 'misty', frame: null, wins: 8, losses: 1 },
+  { id: 'brandon', name: 'Brandon', contributor: true, avatar: 'red', frame: null, wins: 1, losses: 1 },
 ];
 
 export const profile = (id: string, name: string, extra: Partial<TrainerProfile> = {}): TrainerProfile => ({
   id,
   name,
+  contributor: false,
   avatar: 'red',
   lastSeen: NOW - 10 * MINUTE,
   record: { wins: 4, losses: 1, games: 5, winRate: 0.8, rank: 2, elo: 1050 },

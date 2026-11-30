@@ -31,6 +31,7 @@ export interface Me {
   losses: number;
   hasPassword: boolean;
   github?: string | null;
+  contributor?: boolean;
   rosterSize: number;
   shinies: number;
   totalTokens: number;

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { DOWNLOADED_CONTRIBUTORS } from '../../trainers/domain/contributors.js';
 import { serverStats, rankingOf, leaderboardOf, playersOf, tournamentStats } from './server-stats.js';
 
 const trainer = (id, name, wins, losses, roster, totalTokens = 0) => ({ id, name, wins, losses, roster, totalTokens });
@@ -38,7 +39,18 @@ test('the leaderboard lists every trainer with its Elo, the unrated ones last', 
   const summary = (id, name, wins, losses) => ({ ...trainer(id, name, wins, losses, [{}]), look: 'lass', equipped: { frame: 'gold' }, shinies: 0 });
   const rows = leaderboardOf([summary('z', 'Zoe', 0, 0), summary('a', 'Ana', 1, 0), summary('b', 'Beto', 0, 1)], [battle('x1', 'a', 'b', 0) as any]);
   assert.deepEqual(rows.map((row) => [row.name, row.elo]), [['Ana', 1016], ['Beto', 984], ['Zoe', null]]);
-  assert.deepEqual(rows[0], { id: 'a', name: 'Ana', avatar: 'lass', frame: 'gold', elo: 1016, wins: 1, losses: 0, rosterSize: 1, shinies: 0, totalTokens: 0 });
+  assert.deepEqual(rows[0], { id: 'a', name: 'Ana', contributor: false, avatar: 'lass', frame: 'gold', elo: 1016, wins: 1, losses: 0, rosterSize: 1, shinies: 0, totalTokens: 0 });
+});
+
+const [contributor] = DOWNLOADED_CONTRIBUTORS;
+
+test('the ranking and the leaderboard mark who contributed code to the game', { skip: !contributor ? 'corre npm run contributors para bajar la lista' : false }, () => {
+  const ana = { ...trainer('a', 'Ana', 1, 0, [{}]), github: contributor };
+  const beto = { ...trainer('b', 'Beto', 0, 1, [{}]), github: { id: 1, login: 'beto' } };
+  const duels = [battle('x1', 'a', 'b', 0) as any];
+  assert.deepEqual(rankingOf([ana, beto], duels).map((row) => [row.name, row.contributor]), [['Ana', true], ['Beto', false]]);
+  const summary = (row) => ({ ...row, look: 'lass', shinies: 0 });
+  assert.deepEqual(leaderboardOf([summary(ana), summary(beto)], duels).map((row) => [row.name, row.contributor]), [['Ana', true], ['Beto', false]]);
 });
 
 test('accounts that imported the same save count as one player', () => {

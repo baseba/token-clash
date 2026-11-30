@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'so
 import { useParams } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { AvatarPic } from '../../components/AvatarPic.tsx';
+import { ContributorBadge } from '../../components/ContributorBadge.tsx';
 import { Glyph } from '../../components/Glyph.tsx';
 import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
 import { ModeGlyph } from '../../components/ModeGlyph.tsx';
@@ -42,6 +43,7 @@ function TrainerHead(props: { profile: TrainerProfile }) {
         <div class="profile-who">
           <div class="profile-name-line">
             <h1>{props.profile.name}</h1>
+            <ContributorBadge trainer={props.profile} />
             <Show when={isMe(props.profile)}>
               <span class="chip match-you">Tú</span>
             </Show>

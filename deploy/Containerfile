@@ -43,6 +43,8 @@ RUN node scripts/sync-tilesets.js
 COPY --from=build /app/dist/src ./dist/src
 COPY --from=build /app/dist/shared ./dist/shared
 COPY --from=build /app/dist/web ./dist/web
+COPY scripts/sync-contributors.mjs ./scripts/
+RUN node scripts/sync-contributors.mjs || echo 'No se pudo descargar la lista de contributors: la imagen sale sin insignias.'
 RUN mkdir -p /data && chown node:node /data
 USER node
 ENV PORT=8080 DATA_DIR=/data

@@ -1260,6 +1260,7 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 .bk-av.has-sprite .avatar { width: 1.7rem; height: 1.7rem; }
 .who .trainer-name { font-size: inherit; }
 .who .chip.match-you { font-size: .62rem; padding: 0 .35rem; }
+.chip.contributor { font-size: .68rem; padding: .05rem .45rem; color: var(--accent); border-color: rgb(255 207 74 / .55); background: rgb(255 207 74 / .1); vertical-align: middle; }
 .name-l { font-size: .85em; }
 .name-xl { font-size: .72em; }
 .bk-name.name-l { font-size: .76rem; }

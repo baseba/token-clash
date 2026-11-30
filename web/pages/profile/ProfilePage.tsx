@@ -1,6 +1,7 @@
 import { createMemo, createSignal, flush, onCleanup, Show, untrack } from 'solid-js';
 import { api } from '../../api/client.ts';
 import { AvatarPic } from '../../components/AvatarPic.tsx';
+import { ContributorBadge } from '../../components/ContributorBadge.tsx';
 import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
 import { loadAchievements, type TrainerProgress } from '../../lib/achievements.ts';
 import { skinName, trainerLabel } from '../../lib/trainers.ts';
@@ -25,6 +26,7 @@ function ProfileHead(props: { needsPassword: boolean; onAccount: () => void }) {
         <div class="profile-who">
           <div class="profile-name-line">
             <h1>{me()?.name}</h1>
+            <ContributorBadge trainer={me()} />
           </div>
           <div class="row profile-meta">
             <span class="trainer-title skin-title" data-tip={trainerLabel(avatar())}>
