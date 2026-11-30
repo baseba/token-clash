@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AppConfig } from '../../platform/config/app-config.js';
+import { hashPassword } from '../domain/credentials.js';
 import { Trainer, type GithubIdentity } from '../domain/trainer.js';
 import { TrainerRepository } from '../domain/trainer.repository.js';
 import { GithubIdentityClient } from '../infrastructure/github/github-identity.client.js';
 import { AccountsService } from './accounts.service.js';
+import { sha256 } from './session-tokens.js';
 
-class BrokenDiskRepository extends TrainerRepository {
+class MemoryRepository extends TrainerRepository {
   constructor(private readonly trainers: Trainer[]) {
     super();
   }
@@ -22,10 +24,14 @@ class BrokenDiskRepository extends TrainerRepository {
   findByGithubId(githubId: number): Trainer | undefined {
     return this.trainers.find((trainer) => trainer.github?.id === githubId);
   }
-  save(): void {
+  save(): void {}
+  saveLastSeen(): void {}
+}
+
+class BrokenDiskRepository extends MemoryRepository {
+  override save(): void {
     throw new Error('disk full');
   }
-  saveLastSeen(): void {}
 }
 
 class FixedGithub extends GithubIdentityClient {
@@ -59,4 +65,17 @@ test('a first link that fails to save leaves the trainer without GitHub', async 
   const accounts = new AccountsService(new BrokenDiskRepository([ana]), new FixedGithub({ id: 8, login: 'ana' }));
   await assert.rejects(accounts.linkGithub(ana, GRANT), /disk full/);
   assert.equal(ana.github, undefined);
+});
+
+test('the save upload takes the trainer name and password, or a session open from any sign-in', () => {
+  const sessionToken = 'sesionDeGithubSinContrasena1234';
+  const github = Trainer.restore({ id: 't2', name: 'Gata', tokenHash: sha256(sessionToken), github: { id: 9, login: 'gata' }, roster: [], team: [], wins: 0, losses: 0, totalTokens: 0, createdAt: 0 });
+  const password = Trainer.restore({ id: 't3', name: 'Ñandú', tokenHash: 'h', passwordHash: hashPassword('clave:con:dos-puntos'), roster: [], team: [], wins: 0, losses: 0, totalTokens: 0, createdAt: 0 });
+  const accounts = new AccountsService(new MemoryRepository([github, password]), new FixedGithub({ id: 9, login: 'gata' }));
+  const basic = (text: string) => `Basic ${Buffer.from(text, 'utf8').toString('base64')}`;
+  assert.equal(accounts.authenticatePasswordOrSession(`Bearer ${sessionToken}`), github);
+  assert.equal(accounts.authenticatePasswordOrSession(basic('ñandú:clave:con:dos-puntos')), password);
+  assert.equal(accounts.authenticatePasswordOrSession(basic('ñandú:otra-clave')), undefined);
+  assert.equal(accounts.authenticatePasswordOrSession('Bearer tokenQueNadieAbrioNunca1234'), undefined);
+  assert.equal(accounts.authenticatePasswordOrSession(undefined), undefined);
 });

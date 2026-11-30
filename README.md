@@ -49,6 +49,11 @@ su forma final nueva. `install.sh` clona el tag oficial, revisa su commit, aplic
 del jugador; Colección muestra el comando. `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas
 especies con los mismos archivos y tiempos que `public/upstream/essentials.json`.
 
+En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
+autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página
+lo devuelve a `tokenclash-poketokenbar://github`) y sube el save a `/api/sync` con la sesión de `/api/login/github`
+como `Bearer`.
+
 Cuando PokeTokenBar saque una versión nueva, aplica el parche sobre ella y vuelve a exportarlo:
 
 ```sh
@@ -117,7 +122,8 @@ en `web/pages/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala ll
 los dados y la pelea misma), en `web/pages/battle/`, y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/`. `/auth/github/callback`, en
 `web/pages/auth/`, es adonde vuelve GitHub: revisa el `state` que guardó la pestaña (`web/lib/github.ts`, con PKCE)
-y entra o vincula la cuenta. La Torre guarda la subida en
+y entra o vincula la cuenta, salvo que el `state` empiece con `poketokenbar.`: ese inicio lo empezó PokeTokenBar, y
+la página le devuelve la misma query por `tokenclash-poketokenbar://github` sin tocar lo que guardó la pestaña. La Torre guarda la subida en
 `tower-store.ts`, que la vuelve a dibujar entera después de cada respuesta, como antes, y abre sus diálogos desde ahí
 para que se cierren al salir; el mapa de cada piso lo dibuja `tower-map.js` dentro de `tower-map.ts`, que lo reusa
 mientras no cambia el piso, y los letreros de cada camino entran al mapa con un `Portal`. El ranking de la Torre es el

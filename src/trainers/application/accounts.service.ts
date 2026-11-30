@@ -5,7 +5,7 @@ import { checkPassword, hashPassword, passwordMatches } from '../domain/credenti
 import { cleanName, nameKey, Trainer } from '../domain/trainer.js';
 import { TrainerRepository } from '../domain/trainer.repository.js';
 import { GithubIdentityClient, type GithubGrant } from '../infrastructure/github/github-identity.client.js';
-import { bearerToken } from './auth-headers.js';
+import { basicCredentials, bearerToken } from './auth-headers.js';
 import { newToken, sha256 } from './session-tokens.js';
 
 const DECOY_PASSWORD_HASH = hashPassword(newToken());
@@ -38,6 +38,11 @@ export class AccountsService {
   authenticateHeader(header: string | undefined): Trainer | undefined {
     const token = bearerToken(header);
     return token ? this.authenticate(token) : undefined;
+  }
+
+  authenticatePasswordOrSession(header: string | undefined): Trainer | undefined {
+    const credentials = basicCredentials(header);
+    return credentials ? this.verify(credentials) : this.peekToken(bearerToken(header));
   }
 
   register(name: string, password: string): { token: string; trainer: Trainer } {

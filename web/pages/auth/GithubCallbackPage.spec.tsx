@@ -131,3 +131,20 @@ test('a GitHub account linked to nobody shows the server\'s reason and keeps the
   expect(token()).toBeNull();
   expect(view.container.querySelector('a.btn')?.getAttribute('href')).toBe('/');
 });
+
+test('a sign-in PokeTokenBar started goes back to the app with the same query and leaves this tab\'s own sign-in alone', async () => {
+  const sent = answering({});
+  const replace = vi.fn();
+  const realLocation = window.location;
+  vi.stubGlobal('location', new Proxy({}, { get: (_, key) => (key === 'replace' ? replace : realLocation[key as keyof Location]) }));
+  startedOnGithub('login');
+  const query = '?code=code-8&state=poketokenbar.AbC-_9';
+  const view = mountCallback(query);
+  await settle();
+  expect(replace.mock.calls).toEqual([[`tokenclash-poketokenbar://github${query}`]]);
+  expect(view.container.querySelector('h2')?.textContent).toBe('Volviendo a PokeTokenBar…');
+  expect(view.container.querySelector('p.muted')?.textContent).toBe('Si la app ya se abrió, puedes cerrar esta ventana.');
+  expect(sent).toEqual([]);
+  expect(JSON.parse(sessionStorage.getItem('tc_github')!).state, 'the tab\'s pending sign-in is still there').toBe('state-1');
+  expect(token()).toBeNull();
+});

@@ -15,7 +15,7 @@ export function PokeTokenBarGen9Card() {
         <li>Pega esto en la Terminal. Baja PokeTokenBar 2.5.7, le aplica el parche, lo compila y lo deja en Aplicaciones en unos minutos:</li>
       </ol>
       <PokeTokenBarInstallRow />
-      <p>Después, en PokeTokenBar → Ajustes → Token Clash, inicia sesión con tu nombre de entrenador y tu contraseña: tu save se sube solo cada vez que cambia, sin comandos.</p>
+      <p>Después, en PokeTokenBar → Ajustes → Token Clash, inicia sesión con tu nombre de entrenador y tu contraseña, o con GitHub si lo vinculaste en tu perfil: tu save se sube solo cada vez que cambia, sin comandos.</p>
       <p class="muted small">{`Tu Pokédex, tus objetos y tus ajustes se quedan donde están, y si ya tenías el save automático por Terminal, la app encuentra tu sesión y la usa sola. Los graduados que ahora tienen una evolución nueva (${GEN9_GRADUATES}) pasan a su forma final al abrir el save, con el mismo perfil y la misma rareza. Las ramas nuevas, como Kleavor o Sylveon, salen criándolas con esta versión: Token Clash usa la forma que trae tu save.`}</p>
     </div>
   );
