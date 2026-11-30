@@ -6,6 +6,12 @@ import { UPSTREAM } from '../../shared/upstream.js';
 const patch = readFileSync(new URL('../../public/poketokenbar/gen6-9.patch', import.meta.url), 'utf8');
 const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', import.meta.url), 'utf8');
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
+const githubSignIn = readFileSync(new URL('../../web/lib/github.ts', import.meta.url), 'utf8');
+
+const webConstant = (name) => new RegExp(`export const ${name} = '([^']+)'`).exec(githubSignIn)?.[1];
+const GITHUB_CALLBACK_SCHEME = webConstant('POKETOKENBAR_SCHEME');
+const GITHUB_STATE_PREFIX = webConstant('POKETOKENBAR_STATE_PREFIX');
+const SESSION_AUTHORIZATION = 'Bearer';
 
 const STRIP = /^\+ {8}(\d+): \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)(?:, shinyScale: \((\d+), (\d+)\))?(?:, showdown: \[([^\]]+)\])?\),$/gm;
 const strips = new Map([...patch.matchAll(STRIP)].map((match) => [Number(match[1]), {
@@ -88,8 +94,22 @@ test('every patch ships with its own version, which the installer bakes into the
 
 test('the patched app signs in to Token Clash and uploads the save to the same endpoint as the Terminal sync', () => {
   assert.match(patch, /appendingPathComponent\("api\/sync"\)/);
-  assert.match(patch, /"Basic " \+ Data\("\\\(credentials\.name\):\\\(credentials\.password\)"\.utf8\)\.base64EncodedString\(\)/);
+  assert.match(patch, /"Basic " \+ Data\("\\\(name\):\\\(password\)"\.utf8\)\.base64EncodedString\(\)/);
   assert.match(patch, /minimumUploadInterval: TimeInterval = 300/);
+});
+
+test('the patched app signs in with GitHub through the web callback and uploads with the session it gets', () => {
+  const callbackPath = webConstant('GITHUB_CALLBACK_PATH')?.slice(1);
+  assert.ok(GITHUB_CALLBACK_SCHEME && GITHUB_STATE_PREFIX && callbackPath, 'web/lib/github.ts names the scheme, the state prefix and the path GitHub returns to');
+  for (const shipped of [
+    `static let githubCallbackScheme = "${GITHUB_CALLBACK_SCHEME}"`,
+    `static let githubStatePrefix = "${GITHUB_STATE_PREFIX}"`,
+    `case .session(_, let token): "${SESSION_AUTHORIZATION} " + token`,
+    `appendingPathComponent("${callbackPath}")`,
+    'appendingPathComponent("api/auth/github")',
+    'appendingPathComponent("api/login/github")',
+    'URLQueryItem(name: "code_challenge_method", value: "S256")',
+  ]) assert.ok(patch.includes(shipped), shipped);
 });
 
 test('the patched app picks up the sign-in of the Terminal sync, reading what its script stores', () => {

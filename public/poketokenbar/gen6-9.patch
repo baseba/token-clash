@@ -1,7 +1,7 @@
-From bd0236b1afbaf94215c0e8a23ebf3b33d5fee00a Mon Sep 17 00:00:00 2001
+From 31fe7f6adbc648d570fbc19adec862083430f001 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 1/7] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 1/8] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -194,10 +194,10 @@ index 4f2c89a..ac106df 100644
          // 0.018 이라 재측정을 견디면서도 "부스트가 마진을 깎는다"는 성질은 그대로 잡는다.
          let boostedUncommon = weight[.uncommon]! * 0.70
 
-From df9251e83836ef4fc53f0cfb3c7d803feb0fc4e2 Mon Sep 17 00:00:00 2001
+From 7e5565e4223d3d33b62f9b11be7eb578fde3a210 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 2/7] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 2/8] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -886,10 +886,10 @@ index 0000000..c625f0f
 +    }
 +}
 
-From b3a74988999f26375e936bacaccd35c8ef123610 Mon Sep 17 00:00:00 2001
+From 63a3e1095afd99be82357686bb1d111f3c6a9e8e Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 3/7] feat(save): graduates that stopped short of their final
+Subject: [PATCH 3/8] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1031,10 +1031,10 @@ index 0000000..2cbeaa4
 +    }
 +}
 
-From 977b1697d749d9eeb5f272376765c0bfa960a200 Mon Sep 17 00:00:00 2001
+From 039956d1ef124e2a2661c4d40dbad6b2a5ddbec0 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 4/7] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 4/8] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one. build-app.sh also takes extra swift build flags, which the installer uses to build past stale files a partial Command Line Tools update leaves behind.
@@ -1232,10 +1232,10 @@ index aa8cc1c..005b2af 100755
      <key>CFBundleIconFile</key><string>AppIcon</string>
      <key>LSUIElement</key><true/>
 
-From 6fc10ffec967d3125db23ab6d84eb987e9b78cca Mon Sep 17 00:00:00 2001
+From 53c506a1e74c2b2372b91ae31a9321bf7031610b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 5/7] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 5/8] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1692,10 +1692,10 @@ index 0000000..f00e29b
 +    func add() { lock.withLock { count += 1 } }
 +}
 
-From 6e44847a51512b285099953937df90c5feeee103 Mon Sep 17 00:00:00 2001
+From f8e1ffe7a61377f53aa3b74df3ad180dea8e2629 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 6/7] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 6/8] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1943,10 +1943,10 @@ index f00e29b..91162bd 100644
  
  private final class CallCount: @unchecked Sendable {
 
-From 00c9430d0176f5cea4fe9b99b283bb4fe1dc66cb Mon Sep 17 00:00:00 2001
+From 2ee04d5fe0b27295c9a73d6077f811141a31426b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 7/7] feat(update): the update button installs the new patch by
+Subject: [PATCH 7/8] feat(update): the update button installs the new patch by
  itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2141,3 +2141,828 @@ index 0000000..f0de3cd
 +    var value: Int32? { lock.withLock { status } }
 +    func set(_ value: Int32) { lock.withLock { status = value } }
 +}
+
+From f0c443ab0e5aca6af61bdd82217e8040c4c4ec44 Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 12:00:00 +0000
+Subject: [PATCH 8/8] feat(sync): sign in to Token Clash with GitHub
+
+When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../PokeTokenBar/Core/TokenClashStrings.swift |  14 +-
+ .../PokeTokenBar/Core/TokenClashSync.swift    | 300 +++++++++++++++---
+ .../UI/TokenClashSettingsSection.swift        |  21 +-
+ .../TokenClashSyncTests.swift                 | 205 ++++++++++--
+ 4 files changed, 471 insertions(+), 69 deletions(-)
+
+diff --git a/Sources/PokeTokenBar/Core/TokenClashStrings.swift b/Sources/PokeTokenBar/Core/TokenClashStrings.swift
+index 5274b8e..40dd349 100644
+--- a/Sources/PokeTokenBar/Core/TokenClashStrings.swift
++++ b/Sources/PokeTokenBar/Core/TokenClashStrings.swift
+@@ -16,7 +16,15 @@ extension L {
+     var tokenClashUpdateFailed: String { t("업데이트하지 못했어요. 지금 버전은 그대로예요.", "The update failed. This version keeps running.", "アップデートできませんでした。今のバージョンはそのままです。", "No se pudo actualizar. Sigues con esta versión.", "La mise à jour a échoué. Cette version continue.", "Não foi possível atualizar. Você continua nesta versão.", "Die Aktualisierung ist fehlgeschlagen. Diese Version läuft weiter.", "Не удалось обновить. Текущая версия продолжает работать.") }
+     var tokenClashShowLog: String { t("기록 보기", "Show log", "ログを見る", "Ver registro", "Voir le journal", "Ver registro", "Protokoll anzeigen", "Показать журнал") }
+     var tokenClashSyncing: String { t("올리는 중…", "Uploading…", "アップロード中…", "Subiendo…", "Envoi…", "Enviando…", "Wird hochgeladen…", "Загрузка…") }
+-    func tokenClashSignedIn(_ name: String) -> String { t("\(name)(으)로 로그인됨 · 자동 세이브 켜짐", "Signed in as \(name) · automatic save on", "\(name) でログイン中 · 自動セーブ オン", "Sesión iniciada como \(name) · save automático activado", "Connecté en tant que \(name) · sauvegarde auto activée", "Conectado como \(name) · save automático ativado", "Angemeldet als \(name) · automatischer Spielstand an", "Вы вошли как \(name) · автосохранение включено") }
++    var tokenClashSignInWithGitHub: String { t("GitHub로 로그인", "Sign in with GitHub", "GitHub でログイン", "Iniciar sesión con GitHub", "Se connecter avec GitHub", "Entrar com GitHub", "Mit GitHub anmelden", "Войти через GitHub") }
++    var tokenClashSigningInWithGitHub: String { t("GitHub로 로그인하는 중…", "Signing in with GitHub…", "GitHub でログイン中…", "Iniciando sesión con GitHub…", "Connexion avec GitHub…", "Entrando com GitHub…", "Anmeldung mit GitHub…", "Вход через GitHub…") }
++    func tokenClashSignedIn(_ account: TokenClashSync.Account) -> String {
++        let name = account.name
++        switch account.kind {
++        case .password: return t("\(name)(으)로 로그인됨 · 자동 세이브 켜짐", "Signed in as \(name) · automatic save on", "\(name) でログイン中 · 自動セーブ オン", "Sesión iniciada como \(name) · save automático activado", "Connecté en tant que \(name) · sauvegarde auto activée", "Conectado como \(name) · save automático ativado", "Angemeldet als \(name) · automatischer Spielstand an", "Вы вошли как \(name) · автосохранение включено")
++        case .session: return t("\(name)(으)로 로그인됨 (GitHub) · 자동 세이브 켜짐", "Signed in with GitHub as \(name) · automatic save on", "GitHub で \(name) としてログイン中 · 自動セーブ オン", "Sesión iniciada con GitHub como \(name) · save automático activado", "Connecté avec GitHub en tant que \(name) · sauvegarde auto activée", "Conectado com GitHub como \(name) · save automático ativado", "Mit GitHub angemeldet als \(name) · automatischer Spielstand an", "Вы вошли через GitHub как \(name) · автосохранение включено")
++        }
++    }
+     func tokenClashSynced(_ count: Int) -> String { t("\(count)마리 업로드됨", "\(count) Pokémon uploaded", "\(count)匹アップロード済み", "\(count) Pokémon subidos", "\(count) Pokémon envoyés", "\(count) Pokémon enviados", "\(count) Pokémon hochgeladen", "Загружено покемонов: \(count)") }
+     func tokenClashFailure(_ failure: TokenClashSync.Failure) -> String {
+         switch failure {
+@@ -24,6 +32,10 @@ extension L {
+         case .rateLimited: return t("업로드가 너무 많아요. 몇 분 뒤에 다시 시도할게요.", "Too many uploads. It will try again in a few minutes.", "アップロードが多すぎます。数分後に再試行します。", "Demasiadas subidas. Vuelve a intentarlo en unos minutos.", "Trop d'envois. Nouvel essai dans quelques minutes.", "Envios demais. Tenta de novo em alguns minutos.", "Zu viele Uploads. In ein paar Minuten erneut.", "Слишком много загрузок. Повтор через несколько минут.")
+         case .offline: return t("Token Clash에 연결할 수 없어요. 다음에 다시 시도할게요.", "Can't reach Token Clash. It will try again later.", "Token Clash に接続できません。あとで再試行します。", "No pude llegar a Token Clash. Vuelvo a intentarlo más tarde.", "Impossible de joindre Token Clash. Nouvel essai plus tard.", "Não consegui acessar o Token Clash. Tento de novo depois.", "Token Clash nicht erreichbar. Später erneut.", "Не удаётся связаться с Token Clash. Повтор позже.")
+         case .terminalPasswordUnreadable: return t("Llavero에서 터미널 자동 세이브 비밀번호를 읽지 못했어요. 직접 로그인하세요.", "Couldn't read the Terminal sync password from the Keychain. Sign in by hand.", "キーチェーンからターミナル同期のパスワードを読めませんでした。手動でログインしてください。", "No pude leer del Llavero la contraseña del save por Terminal. Inicia sesión a mano.", "Impossible de lire dans le trousseau le mot de passe de la synchro Terminal. Connecte-toi à la main.", "Não consegui ler no Chaveiro a senha do save pelo Terminal. Entre manualmente.", "Das Passwort der Terminal-Synchronisierung ließ sich nicht aus dem Schlüsselbund lesen. Melde dich von Hand an.", "Не удалось прочитать пароль синхронизации из Терминала в Связке ключей. Войдите вручную.")
++        case .githubCancelled: return t("GitHub 로그인을 취소했어요.", "GitHub sign-in cancelled.", "GitHub ログインをキャンセルしました。", "Cancelaste el inicio de sesión con GitHub.", "Connexion GitHub annulée.", "Você cancelou a entrada com GitHub.", "GitHub-Anmeldung abgebrochen.", "Вход через GitHub отменён.")
++        case .githubFailed: return t("GitHub에서 로그인을 확인하지 못했어요. 다시 시도하세요.", "GitHub didn't confirm the sign-in. Try again.", "GitHub でログインを確認できませんでした。もう一度お試しください。", "GitHub no confirmó el inicio de sesión. Vuelve a intentarlo.", "GitHub n'a pas confirmé la connexion. Réessaie.", "O GitHub não confirmou a entrada. Tente de novo.", "GitHub hat die Anmeldung nicht bestätigt. Versuch es noch einmal.", "GitHub не подтвердил вход. Попробуйте ещё раз.")
++        case .githubNotLinked: return t("이 GitHub는 어느 트레이너와도 연결되어 있지 않아요. Token Clash 프로필에서 연결하거나 이름과 비밀번호로 로그인하세요.", "That GitHub isn't linked to any trainer. Link it in your Token Clash profile, or sign in with your name and password.", "この GitHub はどのトレーナーにも連携されていません。Token Clash のプロフィールで連携するか、名前とパスワードでログインしてください。", "Ese GitHub no está vinculado a ningún entrenador. Vincúlalo desde tu perfil de Token Clash, o inicia sesión con tu nombre y contraseña.", "Ce GitHub n'est lié à aucun dresseur. Lie-le depuis ton profil Token Clash, ou connecte-toi avec ton nom et ton mot de passe.", "Esse GitHub não está vinculado a nenhum treinador. Vincule no seu perfil do Token Clash, ou entre com seu nome e senha.", "Dieses GitHub ist mit keinem Trainer verknüpft. Verknüpfe es in deinem Token-Clash-Profil oder melde dich mit Name und Passwort an.", "Этот GitHub не привязан ни к одному тренеру. Привяжите его в профиле Token Clash или войдите по имени и паролю.")
++        case .sessionEnded: return t("Token Clash 세션이 종료됐어요. 다시 로그인하세요.", "Your Token Clash session was closed. Sign in again.", "Token Clash のセッションが終了しました。もう一度ログインしてください。", "Tu sesión de Token Clash se cerró. Vuelve a iniciar sesión.", "Ta session Token Clash a été fermée. Reconnecte-toi.", "Sua sessão do Token Clash foi encerrada. Entre de novo.", "Deine Token-Clash-Sitzung wurde beendet. Melde dich erneut an.", "Сеанс Token Clash завершён. Войдите снова.")
+         case .server(let code): return t("Token Clash 오류 (\(code)).", "Token Clash error (\(code)).", "Token Clash エラー (\(code))。", "Error de Token Clash (\(code)).", "Erreur Token Clash (\(code)).", "Erro do Token Clash (\(code)).", "Token-Clash-Fehler (\(code)).", "Ошибка Token Clash (\(code)).")
+         }
+     }
+diff --git a/Sources/PokeTokenBar/Core/TokenClashSync.swift b/Sources/PokeTokenBar/Core/TokenClashSync.swift
+index e923d47..67a5f7e 100644
+--- a/Sources/PokeTokenBar/Core/TokenClashSync.swift
++++ b/Sources/PokeTokenBar/Core/TokenClashSync.swift
+@@ -1,4 +1,6 @@
+ import AppKit
++import AuthenticationServices
++import CryptoKit
+ import Foundation
+ import Observation
+ import Security
+@@ -6,43 +8,105 @@ import Security
+ @MainActor
+ @Observable
+ final class TokenClashSync {
+-    enum Failure: Equatable, Sendable {
++    enum Failure: Error, Equatable, Sendable {
+         case badCredentials
+         case rateLimited
+         case offline
+         case terminalPasswordUnreadable
++        case githubCancelled
++        case githubFailed
++        case githubNotLinked
++        case sessionEnded
+         case server(Int)
+     }
+ 
+     enum Status: Equatable, Sendable {
+         case idle
++        case signingIn
+         case syncing
+         case synced(rosterSize: Int, at: Date)
+         case failed(Failure)
+     }
+ 
+-    struct Credentials: Equatable, Sendable {
++    enum Credential: Equatable, Sendable {
++        case password(name: String, password: String)
++        case session(name: String, token: String)
++
++        enum Kind: String, Sendable {
++            case password
++            case session
++
++            var keychainService: String {
++                switch self {
++                case .password: TokenClashSync.keychainService
++                case .session: TokenClashSync.sessionKeychainService
++                }
++            }
++        }
++
++        init(kind: Kind, name: String, secret: String) {
++            switch kind {
++            case .password: self = .password(name: name, password: secret)
++            case .session: self = .session(name: name, token: secret)
++            }
++        }
++
++        var kind: Kind {
++            switch self {
++            case .password: .password
++            case .session: .session
++            }
++        }
++
++        var name: String {
++            switch self {
++            case .password(let name, _), .session(let name, _): name
++            }
++        }
++
++        var secret: String {
++            switch self {
++            case .password(_, let password): password
++            case .session(_, let token): token
++            }
++        }
++
++        var authorization: String {
++            switch self {
++            case .password(let name, let password): "Basic " + Data("\(name):\(password)".utf8).base64EncodedString()
++            case .session(_, let token): "Bearer " + token
++            }
++        }
++    }
++
++    struct Account: Equatable, Sendable {
+         let name: String
+-        let password: String
++        let kind: Credential.Kind
+     }
+ 
+     static let shared = TokenClashSync()
+     nonisolated static let keychainService = "token-clash.poketokenbar"
++    nonisolated static let sessionKeychainService = "token-clash.poketokenbar.session"
+     nonisolated static let trainerNameKey = "tokenClashTrainerName"
++    nonisolated static let signInKindKey = "tokenClashSignInKind"
+     nonisolated static let minimumUploadInterval: TimeInterval = 300
+     nonisolated static let checkInterval: TimeInterval = 60
+     nonisolated static let terminalKeychainService = "token-clash"
+     nonisolated static let terminalCheckedKey = "tokenClashTerminalSignInChecked"
+     nonisolated static let terminalSyncAgentName = "com.token-clash.sync.plist"
++    nonisolated static let githubCallbackScheme = "tokenclash-poketokenbar"
++    nonisolated static let githubStatePrefix = "poketokenbar."
+ 
+     let origin: URL?
+-    private(set) var trainerName: String?
++    private(set) var account: Account?
+     private(set) var status: Status = .idle
++    private(set) var githubClientId: String?
+     private let saveFile: URL
+     private let terminalSyncFolder: URL
+     private let launchAgentsFolder: URL
+     private let defaults: UserDefaults
+     private let send: @Sendable (URLRequest) async -> (Data, Int)?
++    private let authorize: @MainActor (URL) async throws(Failure) -> URL
+     private var lastAttempt: Date?
+     private var lastUploadedModification: Date?
+     private var timer: Timer?
+@@ -51,17 +115,23 @@ final class TokenClashSync {
+          terminalSyncFolder: URL = TokenClashSync.defaultTerminalSyncFolder(),
+          launchAgentsFolder: URL = TokenClashSync.defaultLaunchAgentsFolder(),
+          defaults: UserDefaults = .standard,
+-         send: @escaping @Sendable (URLRequest) async -> (Data, Int)? = TokenClashSync.liveSend) {
++         send: @escaping @Sendable (URLRequest) async -> (Data, Int)? = TokenClashSync.liveSend,
++         authorize: @escaping @MainActor (URL) async throws(Failure) -> URL = TokenClashSync.liveAuthorize) {
+         self.origin = origin
+         self.saveFile = saveFile
+         self.terminalSyncFolder = terminalSyncFolder
+         self.launchAgentsFolder = launchAgentsFolder
+         self.defaults = defaults
+         self.send = send
+-        trainerName = defaults.string(forKey: Self.trainerNameKey)
++        self.authorize = authorize
++        account = defaults.string(forKey: Self.trainerNameKey).map {
++            Account(name: $0, kind: Credential.Kind(rawValue: defaults.string(forKey: Self.signInKindKey) ?? "") ?? .password)
++        }
+     }
+ 
+-    var isSignedIn: Bool { trainerName != nil }
++    var isSignedIn: Bool { account != nil }
++
++    var isBusy: Bool { status == .signingIn || status == .syncing }
+ 
+     var terminalTrainerName: String? { Self.terminalTrainerName(in: terminalSyncFolder) }
+ 
+@@ -73,7 +143,7 @@ final class TokenClashSync {
+     func useTerminalSignIn() async -> Bool {
+         guard let name = terminalTrainerName else { return false }
+         defaults.set(name, forKey: Self.terminalCheckedKey)
+-        guard let password = Self.password(for: name, service: Self.terminalKeychainService) else {
++        guard let password = Self.secret(for: name, service: Self.terminalKeychainService) else {
+             status = .failed(.terminalPasswordUnreadable)
+             return false
+         }
+@@ -100,41 +170,62 @@ final class TokenClashSync {
+ 
+     @discardableResult
+     func signIn(name: String, password: String) async -> Bool {
+-        let credentials = Credentials(name: name.trimmingCharacters(in: .whitespacesAndNewlines), password: password)
+-        guard !credentials.name.isEmpty, !credentials.password.isEmpty else {
++        let credential = Credential.password(name: name.trimmingCharacters(in: .whitespacesAndNewlines), password: password)
++        guard !credential.name.isEmpty, !credential.secret.isEmpty else {
+             status = .failed(.badCredentials)
+             return false
+         }
+-        guard await upload(with: credentials) else { return false }
+-        Self.storePassword(credentials.password, for: credentials.name)
+-        defaults.set(credentials.name, forKey: Self.trainerNameKey)
+-        trainerName = credentials.name
+-        start()
++        guard await upload(with: credential) else { return false }
++        remember(credential)
+         return true
+     }
+ 
++    func checkGitHub() async {
++        guard let origin, githubClientId == nil else { return }
++        githubClientId = Self.githubClientId(after: await send(URLRequest(url: origin.appendingPathComponent("api/auth/github"))))
++    }
++
++    func signInWithGitHub() async {
++        guard let origin, let clientId = githubClientId, !isBusy else { return }
++        let state = Self.githubStatePrefix + Self.randomKey()
++        let verifier = Self.randomKey()
++        status = .signingIn
++        do throws(Failure) {
++            let callback = try await authorize(Self.githubAuthorizeURL(origin: origin, clientId: clientId, state: state,
++                                                                       challenge: Self.codeChallenge(for: verifier)))
++            let code = try Self.githubCode(from: callback, state: state).get()
++            let credential = try Self.credential(after: await send(Self.githubLoginRequest(origin: origin, code: code, verifier: verifier))).get()
++            await upload(with: credential)
++            if status != .failed(.sessionEnded) { remember(credential) }
++        } catch {
++            status = .failed(error)
++        }
++    }
++
+     func signOut() {
+-        if let trainerName { Self.deletePassword(for: trainerName) }
+-        defaults.removeObject(forKey: Self.trainerNameKey)
+-        trainerName = nil
++        if let origin, account?.kind == .session, let credential = storedCredential() {
++            let send = send
++            let request = Self.logoutRequest(origin: origin, credential: credential)
++            Task { _ = await send(request) }
++        }
++        forget()
+         status = .idle
+-        lastUploadedModification = nil
+     }
+ 
+     func uploadNow() async {
+-        guard let credentials = storedCredentials() else { return }
+-        await upload(with: credentials)
++        guard let credential = storedCredential() else { return }
++        await upload(with: credential)
+     }
+ 
+     func uploadIfChanged(now: Date = Date()) async {
+-        guard let credentials = storedCredentials(), status != .syncing,
++        guard let credential = storedCredential(), !isBusy,
+               Self.shouldUpload(modifiedAt: modificationDate(), lastUploadedModification: lastUploadedModification,
+                                 lastAttempt: lastAttempt, now: now) else { return }
+-        await upload(with: credentials)
++        await upload(with: credential)
+     }
+ 
+     @discardableResult
+-    private func upload(with credentials: Credentials) async -> Bool {
++    private func upload(with credential: Credential) async -> Bool {
+         guard let origin, let body = try? Data(contentsOf: saveFile) else {
+             status = .failed(.offline)
+             return false
+@@ -142,47 +233,137 @@ final class TokenClashSync {
+         let modification = modificationDate()
+         status = .syncing
+         lastAttempt = Date()
+-        let response = await send(Self.syncRequest(origin: origin, credentials: credentials, body: body))
+-        status = Self.status(after: response, at: Date())
++        let response = await send(Self.syncRequest(origin: origin, credential: credential, body: body))
++        status = Self.status(after: response, sentWith: credential, at: Date())
++        if status == .failed(.sessionEnded) { forget() }
+         guard case .synced = status else { return false }
+         lastUploadedModification = modification
+         return true
+     }
+ 
+-    private func storedCredentials() -> Credentials? {
+-        guard let trainerName, let password = Self.password(for: trainerName) else { return nil }
+-        return Credentials(name: trainerName, password: password)
++    private func remember(_ credential: Credential) {
++        Self.storeSecret(credential.secret, for: credential.name, service: credential.kind.keychainService)
++        defaults.set(credential.name, forKey: Self.trainerNameKey)
++        defaults.set(credential.kind.rawValue, forKey: Self.signInKindKey)
++        account = Account(name: credential.name, kind: credential.kind)
++        start()
++    }
++
++    private func forget() {
++        if let account { Self.deleteSecret(for: account.name, service: account.kind.keychainService) }
++        defaults.removeObject(forKey: Self.trainerNameKey)
++        defaults.removeObject(forKey: Self.signInKindKey)
++        account = nil
++        lastUploadedModification = nil
++    }
++
++    private func storedCredential() -> Credential? {
++        guard let account, let secret = Self.secret(for: account.name, service: account.kind.keychainService) else { return nil }
++        return Credential(kind: account.kind, name: account.name, secret: secret)
+     }
+ 
+     private func modificationDate() -> Date? {
+         (try? FileManager.default.attributesOfItem(atPath: saveFile.path))?[.modificationDate] as? Date
+     }
+ 
+-    nonisolated static func syncRequest(origin: URL, credentials: Credentials, body: Data) -> URLRequest {
++    nonisolated static func syncRequest(origin: URL, credential: Credential, body: Data) -> URLRequest {
+         var request = URLRequest(url: origin.appendingPathComponent("api/sync"), timeoutInterval: 60)
+         request.httpMethod = "POST"
+         request.httpBody = body
+         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+-        request.setValue(basicAuthorization(credentials), forHTTPHeaderField: "Authorization")
++        request.setValue(credential.authorization, forHTTPHeaderField: "Authorization")
+         return request
+     }
+ 
+-    nonisolated static func basicAuthorization(_ credentials: Credentials) -> String {
+-        "Basic " + Data("\(credentials.name):\(credentials.password)".utf8).base64EncodedString()
++    nonisolated static func logoutRequest(origin: URL, credential: Credential) -> URLRequest {
++        var request = URLRequest(url: origin.appendingPathComponent("api/logout"), timeoutInterval: 60)
++        request.httpMethod = "POST"
++        request.setValue(credential.authorization, forHTTPHeaderField: "Authorization")
++        return request
+     }
+ 
+-    nonisolated static func status(after response: (Data, Int)?, at date: Date) -> Status {
++    nonisolated static func status(after response: (Data, Int)?, sentWith credential: Credential, at date: Date) -> Status {
+         guard let (data, code) = response else { return .failed(.offline) }
+         switch code {
+         case 200:
+             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+             return .synced(rosterSize: json?["rosterSize"] as? Int ?? 0, at: date)
+-        case 401: return .failed(.badCredentials)
++        case 401:
++            switch credential.kind {
++            case .password: return .failed(.badCredentials)
++            case .session: return .failed(.sessionEnded)
++            }
+         case 429: return .failed(.rateLimited)
+         default: return .failed(.server(code))
+         }
+     }
+ 
++    nonisolated static func githubClientId(after response: (Data, Int)?) -> String? {
++        guard let (data, code) = response, code == 200,
++              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
++              let clientId = json["clientId"] as? String, !clientId.isEmpty else { return nil }
++        return clientId
++    }
++
++    nonisolated static func githubAuthorizeURL(origin: URL, clientId: String, state: String, challenge: String) -> URL {
++        var components = URLComponents(string: "https://github.com/login/oauth/authorize")!
++        components.queryItems = [
++            URLQueryItem(name: "client_id", value: clientId),
++            URLQueryItem(name: "redirect_uri", value: origin.appendingPathComponent("auth/github/callback").absoluteString),
++            URLQueryItem(name: "state", value: state),
++            URLQueryItem(name: "code_challenge", value: challenge),
++            URLQueryItem(name: "code_challenge_method", value: "S256"),
++        ]
++        return components.url!
++    }
++
++    nonisolated static func githubCode(from callback: URL, state: String) -> Result<String, Failure> {
++        let query = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
++        let value = { (name: String) in query.first { $0.name == name }?.value }
++        guard value("state") == state else { return .failure(.githubFailed) }
++        if value("error") == "access_denied" { return .failure(.githubCancelled) }
++        guard let code = value("code"), !code.isEmpty else { return .failure(.githubFailed) }
++        return .success(code)
++    }
++
++    nonisolated static func githubLoginRequest(origin: URL, code: String, verifier: String) -> URLRequest {
++        var request = URLRequest(url: origin.appendingPathComponent("api/login/github"), timeoutInterval: 60)
++        request.httpMethod = "POST"
++        request.httpBody = try? JSONSerialization.data(withJSONObject: ["code": code, "codeVerifier": verifier])
++        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
++        return request
++    }
++
++    nonisolated static func credential(after response: (Data, Int)?) -> Result<Credential, Failure> {
++        guard let (data, code) = response else { return .failure(.offline) }
++        switch code {
++        case 200:
++            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
++            guard let token = json?["token"] as? String, !token.isEmpty,
++                  let name = (json?["me"] as? [String: Any])?["name"] as? String, !name.isEmpty else { return .failure(.server(code)) }
++            return .success(.session(name: name, token: token))
++        case 400, 503: return .failure(.githubFailed)
++        case 401: return .failure(.githubNotLinked)
++        case 429: return .failure(.rateLimited)
++        default: return .failure(.server(code))
++        }
++    }
++
++    nonisolated static func randomKey() -> String {
++        base64url(Data((0..<32).map { _ in UInt8.random(in: .min ... .max) }))
++    }
++
++    nonisolated static func codeChallenge(for verifier: String) -> String {
++        base64url(Data(SHA256.hash(data: Data(verifier.utf8))))
++    }
++
++    private nonisolated static func base64url(_ data: Data) -> String {
++        data.base64EncodedString()
++            .replacingOccurrences(of: "+", with: "-")
++            .replacingOccurrences(of: "/", with: "_")
++            .replacingOccurrences(of: "=", with: "")
++    }
++
+     nonisolated static func shouldUpload(modifiedAt: Date?, lastUploadedModification: Date?, lastAttempt: Date?,
+                                          now: Date) -> Bool {
+         guard let modifiedAt else { return false }
+@@ -215,18 +396,22 @@ final class TokenClashSync {
+         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+     }
+ 
+-    private nonisolated static func keychainQuery(_ name: String, service: String = keychainService) -> [CFString: Any] {
++    static func liveAuthorize(_ url: URL) async throws(Failure) -> URL {
++        try await GitHubWebSignIn().run(url)
++    }
++
++    private nonisolated static func keychainQuery(_ name: String, service: String) -> [CFString: Any] {
+         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: name]
+     }
+ 
+-    nonisolated static func storePassword(_ password: String, for name: String) {
+-        SecItemDelete(keychainQuery(name) as CFDictionary)
+-        var item = keychainQuery(name)
+-        item[kSecValueData] = Data(password.utf8)
++    nonisolated static func storeSecret(_ secret: String, for name: String, service: String) {
++        SecItemDelete(keychainQuery(name, service: service) as CFDictionary)
++        var item = keychainQuery(name, service: service)
++        item[kSecValueData] = Data(secret.utf8)
+         SecItemAdd(item as CFDictionary, nil)
+     }
+ 
+-    nonisolated static func password(for name: String, service: String = keychainService) -> String? {
++    nonisolated static func secret(for name: String, service: String) -> String? {
+         var query = keychainQuery(name, service: service)
+         query[kSecReturnData] = true
+         query[kSecMatchLimit] = kSecMatchLimitOne
+@@ -235,7 +420,36 @@ final class TokenClashSync {
+         return String(data: data, encoding: .utf8)
+     }
+ 
+-    nonisolated static func deletePassword(for name: String) {
+-        SecItemDelete(keychainQuery(name) as CFDictionary)
++    nonisolated static func deleteSecret(for name: String, service: String) {
++        SecItemDelete(keychainQuery(name, service: service) as CFDictionary)
++    }
++}
++
++@MainActor
++private final class GitHubWebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
++    private var session: ASWebAuthenticationSession?
++    private var continuation: CheckedContinuation<Result<URL, TokenClashSync.Failure>, Never>?
++
++    func run(_ url: URL) async throws(TokenClashSync.Failure) -> URL {
++        try await withCheckedContinuation { continuation in
++            self.continuation = continuation
++            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: TokenClashSync.githubCallbackScheme) { @Sendable callback, error in
++                let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
++                Task { @MainActor in self.finish(callback.map { .success($0) } ?? .failure(cancelled ? .githubCancelled : .githubFailed)) }
++            }
++            session.presentationContextProvider = self
++            self.session = session
++            if !session.start() { finish(.failure(.githubFailed)) }
++        }.get()
++    }
++
++    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
++        NSApp.keyWindow ?? ASPresentationAnchor()
++    }
++
++    private func finish(_ result: Result<URL, TokenClashSync.Failure>) {
++        continuation?.resume(returning: result)
++        continuation = nil
++        session = nil
+     }
+ }
+diff --git a/Sources/PokeTokenBar/UI/TokenClashSettingsSection.swift b/Sources/PokeTokenBar/UI/TokenClashSettingsSection.swift
+index d1136d4..0841097 100644
+--- a/Sources/PokeTokenBar/UI/TokenClashSettingsSection.swift
++++ b/Sources/PokeTokenBar/UI/TokenClashSettingsSection.swift
+@@ -13,7 +13,7 @@ struct TokenClashSettingsSection: View {
+                     .font(.caption).fontWeight(.semibold).foregroundStyle(.secondary)
+                     .textCase(.uppercase).padding(.leading, 4)
+                 VStack(alignment: .leading, spacing: 8) {
+-                    if let trainer = sync.trainerName { signedIn(trainer) } else { signInForm }
++                    if let account = sync.account { signedIn(account) } else { signInForm }
+                     statusLine
+                 }
+                 .padding(.horizontal, 12).padding(.vertical, 10)
+@@ -31,7 +31,7 @@ struct TokenClashSettingsSection: View {
+                     Label(l.tokenClashTerminalFound(terminal), systemImage: "terminal").font(.caption)
+                     Spacer()
+                     Button(l.tokenClashUseTerminal) { Task { await sync.useTerminalSignIn() } }
+-                        .disabled(sync.status == .syncing)
++                        .disabled(sync.isBusy)
+                 }
+             }
+             Text(l.tokenClashSignInHint).font(.caption2).foregroundStyle(.tertiary)
+@@ -41,25 +41,32 @@ struct TokenClashSettingsSection: View {
+             HStack {
+                 Button(l.tokenClashSignIn, action: signIn)
+                     .buttonStyle(.borderedProminent)
+-                    .disabled(name.isEmpty || password.isEmpty || sync.status == .syncing)
++                    .disabled(name.isEmpty || password.isEmpty || sync.isBusy)
+                 Spacer()
+                 Button(l.tokenClashOpen) { sync.openTokenClash() }.buttonStyle(.borderless)
+             }
++            if sync.githubClientId != nil {
++                Button { Task { await sync.signInWithGitHub() } } label: {
++                    Label(l.tokenClashSignInWithGitHub, systemImage: "person.badge.key")
++                }
++                .disabled(sync.isBusy)
++            }
+         }
+         .onAppear {
+             if name.isEmpty {
+                 name = UserDefaults.standard.string(forKey: TokenClashSync.trainerNameKey) ?? sync.terminalTrainerName ?? ""
+             }
+         }
++        .task { await sync.checkGitHub() }
+     }
+ 
+-    private func signedIn(_ trainer: String) -> some View {
++    private func signedIn(_ account: TokenClashSync.Account) -> some View {
+         VStack(alignment: .leading, spacing: 8) {
+-            Label(l.tokenClashSignedIn(trainer), systemImage: "checkmark.circle.fill")
++            Label(l.tokenClashSignedIn(account), systemImage: "checkmark.circle.fill")
+                 .foregroundStyle(.green)
+             HStack {
+                 Button(l.tokenClashUploadNow) { Task { await sync.uploadNow() } }
+-                    .disabled(sync.status == .syncing)
++                    .disabled(sync.isBusy)
+                 Button(l.tokenClashOpen) { sync.openTokenClash() }
+                 Spacer()
+                 Button(l.tokenClashSignOut, role: .destructive) { sync.signOut() }.buttonStyle(.borderless)
+@@ -75,6 +82,8 @@ struct TokenClashSettingsSection: View {
+         switch sync.status {
+         case .idle:
+             EmptyView()
++        case .signingIn:
++            Text(l.tokenClashSigningInWithGitHub).font(.caption).foregroundStyle(.secondary)
+         case .syncing:
+             Text(l.tokenClashSyncing).font(.caption).foregroundStyle(.secondary)
+         case .synced(let count, let at):
+diff --git a/Tests/PokeTokenBarTests/TokenClashSyncTests.swift b/Tests/PokeTokenBarTests/TokenClashSyncTests.swift
+index 91162bd..895a14b 100644
+--- a/Tests/PokeTokenBarTests/TokenClashSyncTests.swift
++++ b/Tests/PokeTokenBarTests/TokenClashSyncTests.swift
+@@ -3,11 +3,12 @@ import XCTest
+ 
+ final class TokenClashSyncTests: XCTestCase {
+     private let origin = URL(string: "https://tokenclash.example")!
+-    private let ana = TokenClashSync.Credentials(name: "Ana", password: "pikachu1")
++    private let ana = TokenClashSync.Credential.password(name: "Ana", password: "pikachu1")
++    private let anaSession = TokenClashSync.Credential.session(name: "Ana", token: "s3ssion-token-0123456789")
+ 
+     func testTheSaveGoesToTheSyncEndpointWithBasicAuth() {
+         let body = Data(#"{"dex":[]}"#.utf8)
+-        let request = TokenClashSync.syncRequest(origin: origin, credentials: ana, body: body)
++        let request = TokenClashSync.syncRequest(origin: origin, credential: ana, body: body)
+         XCTAssertEqual(request.url?.absoluteString, "https://tokenclash.example/api/sync")
+         XCTAssertEqual(request.httpMethod, "POST")
+         XCTAssertEqual(request.httpBody, body)
+@@ -17,11 +18,160 @@ final class TokenClashSyncTests: XCTestCase {
+ 
+     func testEachAnswerOfTheServerBecomesAStatus() {
+         let at = Date(timeIntervalSince1970: 1)
+-        XCTAssertEqual(TokenClashSync.status(after: (Data(#"{"rosterSize":189}"#.utf8), 200), at: at), .synced(rosterSize: 189, at: at))
+-        XCTAssertEqual(TokenClashSync.status(after: (Data(), 401), at: at), .failed(.badCredentials))
+-        XCTAssertEqual(TokenClashSync.status(after: (Data(), 429), at: at), .failed(.rateLimited))
+-        XCTAssertEqual(TokenClashSync.status(after: (Data(), 503), at: at), .failed(.server(503)))
+-        XCTAssertEqual(TokenClashSync.status(after: nil, at: at), .failed(.offline))
++        XCTAssertEqual(TokenClashSync.status(after: (Data(#"{"rosterSize":189}"#.utf8), 200), sentWith: ana, at: at), .synced(rosterSize: 189, at: at))
++        XCTAssertEqual(TokenClashSync.status(after: (Data(), 401), sentWith: ana, at: at), .failed(.badCredentials))
++        XCTAssertEqual(TokenClashSync.status(after: (Data(), 401), sentWith: anaSession, at: at), .failed(.sessionEnded))
++        XCTAssertEqual(TokenClashSync.status(after: (Data(), 429), sentWith: ana, at: at), .failed(.rateLimited))
++        XCTAssertEqual(TokenClashSync.status(after: (Data(), 503), sentWith: ana, at: at), .failed(.server(503)))
++        XCTAssertEqual(TokenClashSync.status(after: nil, sentWith: ana, at: at), .failed(.offline))
++    }
++
++    func testASessionUploadsWithItsBearerTokenAndSignsOutOnTheServer() {
++        let sync = TokenClashSync.syncRequest(origin: origin, credential: anaSession, body: Data())
++        XCTAssertEqual(sync.url?.absoluteString, "https://tokenclash.example/api/sync")
++        XCTAssertEqual(sync.value(forHTTPHeaderField: "Authorization"), "Bearer s3ssion-token-0123456789")
++        let logout = TokenClashSync.logoutRequest(origin: origin, credential: anaSession)
++        XCTAssertEqual(logout.url?.absoluteString, "https://tokenclash.example/api/logout")
++        XCTAssertEqual(logout.httpMethod, "POST")
++        XCTAssertEqual(logout.value(forHTTPHeaderField: "Authorization"), "Bearer s3ssion-token-0123456789")
++    }
++
++    @MainActor
++    func testTheWaySomeoneSignedInIsReadBackAndOlderSignInsAreByPassword() {
++        let defaults = UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!
++        XCTAssertNil(TokenClashSync(origin: origin, defaults: defaults).account)
++        defaults.set("Ana", forKey: TokenClashSync.trainerNameKey)
++        XCTAssertEqual(TokenClashSync(origin: origin, defaults: defaults).account, .init(name: "Ana", kind: .password))
++        defaults.set("session", forKey: TokenClashSync.signInKindKey)
++        XCTAssertEqual(TokenClashSync(origin: origin, defaults: defaults).account, .init(name: "Ana", kind: .session))
++    }
++
++    func testOnlyAServerThatNamesItsGitHubAppOffersGitHub() {
++        XCTAssertEqual(TokenClashSync.githubClientId(after: (Data(#"{"clientId":"Iv1.abc"}"#.utf8), 200)), "Iv1.abc")
++        XCTAssertNil(TokenClashSync.githubClientId(after: (Data(#"{"message":"Not Found"}"#.utf8), 404)))
++        XCTAssertNil(TokenClashSync.githubClientId(after: (Data("{}".utf8), 200)))
++        XCTAssertNil(TokenClashSync.githubClientId(after: nil))
++    }
++
++    func testGitHubIsAskedForAnS256ChallengeAndSendsThePlayerBackToTheWebCallback() throws {
++        let url = TokenClashSync.githubAuthorizeURL(origin: origin, clientId: "Iv1.abc", state: "poketokenbar.mine", challenge: "chal_lenge-1")
++        let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
++        XCTAssertEqual("\(components.scheme ?? "")://\(components.host ?? "")\(components.path)", "https://github.com/login/oauth/authorize")
++        XCTAssertEqual(Self.query(of: url), [
++            "client_id": "Iv1.abc",
++            "redirect_uri": "https://tokenclash.example/auth/github/callback",
++            "state": "poketokenbar.mine",
++            "code_challenge": "chal_lenge-1",
++            "code_challenge_method": "S256",
++        ])
++    }
++
++    func testTheChallengeIsTheBase64urlSHA256OfTheVerifier() {
++        XCTAssertEqual(TokenClashSync.codeChallenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "RFC 7636, appendix B")
++    }
++
++    func testEverySignInKeyIsFreshAndFitsTheVerifierTheServerAccepts() {
++        let first = TokenClashSync.randomKey()
++        XCTAssertNotEqual(first, TokenClashSync.randomKey())
++        XCTAssertNotNil(first.range(of: #"^[A-Za-z0-9_-]{43}$"#, options: .regularExpression), first)
++    }
++
++    func testTheGitHubCallbackCountsOnlyWithTheStateTheAppMade() {
++        let code = { (callback: String) in TokenClashSync.githubCode(from: URL(string: callback)!, state: "poketokenbar.mine") }
++        XCTAssertEqual(code("tokenclash-poketokenbar://github?code=c0de&state=poketokenbar.mine"), .success("c0de"))
++        XCTAssertEqual(code("tokenclash-poketokenbar://github?code=c0de&state=poketokenbar.forged"), .failure(.githubFailed))
++        XCTAssertEqual(code("tokenclash-poketokenbar://github?code=c0de"), .failure(.githubFailed))
++        XCTAssertEqual(code("tokenclash-poketokenbar://github?state=poketokenbar.mine"), .failure(.githubFailed))
++        XCTAssertEqual(code("tokenclash-poketokenbar://github?error=access_denied&state=poketokenbar.mine"), .failure(.githubCancelled))
++        XCTAssertEqual(code("tokenclash-poketokenbar://github?error=access_denied&state=poketokenbar.forged"), .failure(.githubFailed))
++    }
++
++    func testTheGitHubLoginPostsTheCodeWithItsVerifier() throws {
++        let request = TokenClashSync.githubLoginRequest(origin: origin, code: "c0de", verifier: "v3rifier")
++        XCTAssertEqual(request.url?.absoluteString, "https://tokenclash.example/api/login/github")
++        XCTAssertEqual(request.httpMethod, "POST")
++        XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
++        XCTAssertEqual(try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: String], ["code": "c0de", "codeVerifier": "v3rifier"])
++    }
++
++    func testEachAnswerOfTheGitHubLoginBecomesASessionOrSaysWhy() {
++        let signedIn = Data(#"{"token":"s3ssion-token-0123456789","me":{"id":"t1","name":"Ana"}}"#.utf8)
++        XCTAssertEqual(TokenClashSync.credential(after: (signedIn, 200)), .success(anaSession))
++        XCTAssertEqual(TokenClashSync.credential(after: (Data("{}".utf8), 200)), .failure(.server(200)))
++        XCTAssertEqual(TokenClashSync.credential(after: (Data(), 401)), .failure(.githubNotLinked))
++        XCTAssertEqual(TokenClashSync.credential(after: (Data(), 400)), .failure(.githubFailed))
++        XCTAssertEqual(TokenClashSync.credential(after: (Data(), 503)), .failure(.githubFailed))
++        XCTAssertEqual(TokenClashSync.credential(after: (Data(), 429)), .failure(.rateLimited))
++        XCTAssertEqual(TokenClashSync.credential(after: (Data(), 500)), .failure(.server(500)))
++        XCTAssertEqual(TokenClashSync.credential(after: nil), .failure(.offline))
++    }
++
++    @MainActor
++    func testAGitHubSignInSendsTheVerifierOfItsChallengeAndKeepsNothingWhenThatGitHubIsNotLinked() async throws {
++        let defaults = UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!
++        let sent = SentRequests()
++        let sync = TokenClashSync(origin: origin, saveFile: URL(fileURLWithPath: "/nonexistent"), defaults: defaults) { request in
++            sent.add(request)
++            return Self.answer(to: request, login: (Data(#"{"message":"Ese GitHub no está vinculado a ningún entrenador."}"#.utf8), 401))
++        } authorize: { url throws(TokenClashSync.Failure) in
++            sent.add(URLRequest(url: url))
++            return Self.callback(answering: url)
++        }
++        await sync.checkGitHub()
++        await sync.signInWithGitHub()
++        XCTAssertEqual(sync.status, .failed(.githubNotLinked))
++        XCTAssertFalse(sync.isSignedIn)
++        XCTAssertNil(defaults.string(forKey: TokenClashSync.trainerNameKey))
++        XCTAssertEqual(sent.all.map { $0.url?.path }, ["/api/auth/github", "/login/oauth/authorize", "/api/login/github"])
++        let authorize = Self.query(of: try XCTUnwrap(sent.all[1].url))
++        XCTAssertTrue(authorize["state"]?.hasPrefix("poketokenbar.") == true)
++        let login = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(sent.all[2].httpBody)) as? [String: String])
++        XCTAssertEqual(login["code"], "c0de")
++        XCTAssertEqual(TokenClashSync.codeChallenge(for: try XCTUnwrap(login["codeVerifier"])), authorize["code_challenge"])
++    }
++
++    @MainActor
++    func testAGitHubSignInUploadsWithTheSessionAndDropsItWhenTheServerRejectsIt() async throws {
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
++        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
++        let save = folder.appendingPathComponent("save.json")
++        try Data(#"{"dex":[]}"#.utf8).write(to: save)
++        let defaults = UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!
++        let sent = SentRequests()
++        let sync = TokenClashSync(origin: origin, saveFile: save, defaults: defaults) { request in
++            sent.add(request)
++            return Self.answer(to: request, login: (Data(#"{"token":"s3ssion-token-0123456789","me":{"name":"Ana"}}"#.utf8), 200))
++        } authorize: { url throws(TokenClashSync.Failure) in
++            Self.callback(answering: url)
++        }
++        await sync.checkGitHub()
++        await sync.signInWithGitHub()
++        XCTAssertEqual(sent.all.map { $0.url?.path }, ["/api/auth/github", "/api/login/github", "/api/sync"])
++        XCTAssertEqual(sent.all[2].value(forHTTPHeaderField: "Authorization"), "Bearer s3ssion-token-0123456789")
++        XCTAssertEqual(sync.status, .failed(.sessionEnded))
++        XCTAssertFalse(sync.isSignedIn)
++        XCTAssertNil(defaults.string(forKey: TokenClashSync.trainerNameKey))
++    }
++
++    @MainActor
++    func testAGitHubCallbackWithAnotherStateOrACancelNeverReachesTheLogin() async {
++        for (outcome, failure) in [(Result<String, TokenClashSync.Failure>.success("poketokenbar.forged"), TokenClashSync.Failure.githubFailed),
++                                   (.failure(.githubCancelled), .githubCancelled)] {
++            let sent = SentRequests()
++            let sync = TokenClashSync(origin: origin, saveFile: URL(fileURLWithPath: "/nonexistent"),
++                                      defaults: UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!) { request in
++                sent.add(request)
++                return Self.answer(to: request, login: (Data(), 500))
++            } authorize: { _ throws(TokenClashSync.Failure) in
++                URL(string: "tokenclash-poketokenbar://github?code=c0de&state=\(try outcome.get())")!
++            }
++            await sync.checkGitHub()
++            await sync.signInWithGitHub()
++            XCTAssertEqual(sync.status, .failed(failure))
++            XCTAssertFalse(sync.isBusy)
++            XCTAssertEqual(sent.all.map { $0.url?.path }, ["/api/auth/github"])
++        }
+     }
+ 
+     func testTheSaveUploadsOnlyWhenItChangedAndNoMoreThanOnceEveryFiveMinutes() {
+@@ -56,15 +206,15 @@ final class TokenClashSyncTests: XCTestCase {
+ 
+     @MainActor
+     func testAnEmptyNameOrPasswordNeverReachesTheServer() async {
+-        let calls = CallCount()
++        let sent = SentRequests()
+         let sync = TokenClashSync(origin: origin, saveFile: URL(fileURLWithPath: "/nonexistent"),
+-                                  defaults: UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!) { _ in
+-            calls.add()
++                                  defaults: UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!) { request in
++            sent.add(request)
+             return nil
+         }
+         let signedIn = await sync.signIn(name: " ", password: "x")
+         XCTAssertFalse(signedIn)
+-        XCTAssertEqual(calls.value, 0)
++        XCTAssertEqual(sent.all.count, 0)
+     }
+ 
+     func testTheTerminalSyncNameIsReadFromItsUsuarioFile() throws {
+@@ -94,10 +244,10 @@ final class TokenClashSyncTests: XCTestCase {
+         let name = "nadie-\(UUID().uuidString)"
+         try Data(name.utf8).write(to: folder.appendingPathComponent("usuario"))
+         let defaults = UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!
+-        let calls = CallCount()
++        let sent = SentRequests()
+         let sync = TokenClashSync(origin: origin, saveFile: folder.appendingPathComponent("save.json"), terminalSyncFolder: folder,
+-                                  launchAgentsFolder: folder, defaults: defaults) { _ in
+-            calls.add()
++                                  launchAgentsFolder: folder, defaults: defaults) { request in
++            sent.add(request)
+             return nil
+         }
+         XCTAssertEqual(sync.terminalTrainerName, name)
+@@ -105,14 +255,31 @@ final class TokenClashSyncTests: XCTestCase {
+         let adopted = await sync.useTerminalSignIn()
+         XCTAssertFalse(adopted)
+         XCTAssertEqual(sync.status, .failed(.terminalPasswordUnreadable))
+-        XCTAssertEqual(calls.value, 0)
++        XCTAssertEqual(sent.all.count, 0)
+         XCTAssertEqual(defaults.string(forKey: TokenClashSync.terminalCheckedKey), name)
+     }
++
++    private static func query(of url: URL) -> [String: String] {
++        Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
++    }
++
++    private static func callback(answering authorize: URL) -> URL {
++        URL(string: "tokenclash-poketokenbar://github?code=c0de&state=\(query(of: authorize)["state"] ?? "")")!
++    }
++
++    private static func answer(to request: URLRequest, login: (Data, Int)) -> (Data, Int)? {
++        switch request.url?.path {
++        case "/api/auth/github": (Data(#"{"clientId":"Iv1.abc"}"#.utf8), 200)
++        case "/api/login/github": login
++        case "/api/sync": (Data(#"{"message":"Nombre o contraseña incorrectos."}"#.utf8), 401)
++        default: nil
++        }
++    }
+ }
+ 
+-private final class CallCount: @unchecked Sendable {
++private final class SentRequests: @unchecked Sendable {
+     private let lock = NSLock()
+-    private var count = 0
+-    var value: Int { lock.withLock { count } }
+-    func add() { lock.withLock { count += 1 } }
++    private var requests: [URLRequest] = []
++    var all: [URLRequest] { lock.withLock { requests } }
++    func add(_ request: URLRequest) { lock.withLock { requests.append(request) } }
+ }

@@ -49,6 +49,11 @@ su forma final nueva. `install.sh` clona el tag oficial, revisa su commit, aplic
 del jugador; Colección muestra el comando. `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas
 especies con los mismos archivos y tiempos que `public/upstream/essentials.json`.
 
+En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
+autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página
+lo devuelve a `tokenclash-poketokenbar://github`) y sube el save a `/api/sync` con la sesión de `/api/login/github`
+como `Bearer`.
+
 Cuando PokeTokenBar saque una versión nueva, aplica el parche sobre ella y vuelve a exportarlo:
 
 ```sh
