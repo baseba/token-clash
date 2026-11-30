@@ -1,5 +1,5 @@
 [Unit]
-Description=Egress proxy for token-clash: forwards Skynet's questions to Jev (TypeSafe), nothing else
+Description=Egress proxy for token-clash: forwards Skynet's questions to Jev (TypeSafe) and asks GitHub who signed in, nothing else
 
 [Container]
 # Same image as the app; it runs only server/jev-proxy.js.
@@ -13,6 +13,11 @@ Environment=PORT=8081
 # Created once: podman secret create token-clash-jev-key archivo-con-la-clave
 # Only this container has the key; the app doesn't.
 Secret=token-clash-jev-key,type=env,target=JEV_API_KEY
+# "Entrar con GitHub": the app sends the sign-in code here and gets back only the GitHub id and login.
+# Created once: podman secret create token-clash-github-secret archivo-con-el-secret
+# Only this container has the client secret; the app has only the public client ID.
+Environment=GITHUB_CLIENT_ID=Ov23lisJmQdcir1dfd9k
+Secret=token-clash-github-secret,type=env,target=GITHUB_CLIENT_SECRET
 
 ReadOnly=true
 DropCapability=ALL
