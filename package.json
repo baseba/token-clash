@@ -26,8 +26,9 @@
     "overworlds": "node scripts/sync-overworlds.js",
     "tiles": "node scripts/sync-tilesets.js",
     "balls": "node scripts/sync-battle-anims.js --balls",
+    "contributors": "node scripts/sync-contributors.mjs",
     "variants": "node scripts/plan-trainer-variants.mjs && node scripts/sync-trainers.js",
-    "postinstall": "(node scripts/sync-battle-anims.js || echo 'No se pudieron descargar las animaciones: corre npm run anims cuando tengas conexión.') && (node scripts/sync-trainers.js || echo 'No se pudieron descargar los entrenadores: corre npm run trainers cuando tengas conexión.') && (node scripts/sync-animated-sprites.js || echo 'No se pudieron descargar los sprites animados: corre npm run animated cuando tengas conexión.') && (node scripts/sync-overworlds.js || echo 'No se pudieron descargar los sprites de mapa: corre npm run overworlds cuando tengas conexión.') && (node scripts/sync-tilesets.js || echo 'No se pudieron descargar los tiles de los mapas: corre npm run tiles cuando tengas conexión.')"
+    "postinstall": "(node scripts/sync-battle-anims.js || echo 'No se pudieron descargar las animaciones: corre npm run anims cuando tengas conexión.') && (node scripts/sync-trainers.js || echo 'No se pudieron descargar los entrenadores: corre npm run trainers cuando tengas conexión.') && (node scripts/sync-animated-sprites.js || echo 'No se pudieron descargar los sprites animados: corre npm run animated cuando tengas conexión.') && (node scripts/sync-overworlds.js || echo 'No se pudieron descargar los sprites de mapa: corre npm run overworlds cuando tengas conexión.') && (node scripts/sync-tilesets.js || echo 'No se pudieron descargar los tiles de los mapas: corre npm run tiles cuando tengas conexión.') && (node scripts/sync-contributors.mjs || echo 'No se pudo descargar la lista de contributors: corre npm run contributors cuando tengas conexión.')"
   },
   "dependencies": {
     "@nestjs/common": "12.3.2",
