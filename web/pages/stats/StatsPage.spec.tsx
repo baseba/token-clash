@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { CONTRIBUTOR_TIP } from '../../components/ContributorBadge.tsx';
 import { forgetSession, rememberSession, setMe } from '../../state/session.ts';
 import { answering, KEY, settle } from '../home/home.setup.tsx';
-import { EMPTY_STATS, mountStatsRoutes, statsServer, stopFollowingLinks, ashSignedIn } from './stats.setup.tsx';
+import { EMPTY_STATS, mountStatsRoutes, ranked, STATS, statsServer, stopFollowingLinks, ashSignedIn } from './stats.setup.tsx';
 
 class FakeObserver {
   static made: FakeObserver[] = [];
@@ -91,6 +92,17 @@ test('signed out, the stats page shows the server head, the search, the ranking 
   expect(text(podium[0].querySelector('small.muted'))).toBe('120 Pokémon · 3 shiny · 9 M tokens');
   expect([...box('Ranking').querySelectorAll('.rank-list .item')].map((row) => text(row.querySelector('.rank')) + ' ' + text(row.querySelector('.rank-who strong')))).toEqual(['#4 Gary']);
   expect(text(box('Ranking').querySelector('.fold-head .muted.small'))).toBe('Por Elo · solo batallas entre jugadores');
+});
+
+test('the ranking marks who contributed code to the game, on the podium and in the list', async () => {
+  const ranking = [ranked('misty1', 'Misty', 1100, { contributor: true }), ranked('ash01', 'Ash', 1050), ranked('brock1', 'Brock', 1010), ranked('gary01', 'Gary', 990, { contributor: true }), ranked('erika1', 'Erika', 980)];
+  statsServer({ stats: { ...STATS, ranking } });
+  const { box } = await mountStats();
+  const podium = [...box('Ranking').querySelectorAll('.podium-card')];
+  expect(podium.map((card) => text(card.querySelector('.chip.contributor')))).toEqual(['Contributor', null, null]);
+  expect(podium[0].querySelector('.chip.contributor')?.getAttribute('data-tip')).toBe(CONTRIBUTOR_TIP);
+  const rows = [...box('Ranking').querySelectorAll('.rank-list .item')];
+  expect(rows.map((row) => text(row.querySelector('.rank-who strong .chip.contributor')))).toEqual(['Contributor', null]);
 });
 
 test('the stats page lists recent battles, the numbers, the tournaments, the tower and the most used Pokémon', async () => {

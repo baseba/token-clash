@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { CONTRIBUTOR_TIP } from '../../components/ContributorBadge.tsx';
 import { forgetSession, rememberSession, setMe } from '../../state/session.ts';
 import { KEY, settle } from '../home/home.setup.tsx';
 import { DIRECTORY, mountStatsRoutes, statsServer, stopFollowingLinks, ashSignedIn } from './stats.setup.tsx';
@@ -61,6 +62,8 @@ test('typing lists the matching trainers with their avatar, frame and record, an
   expect(links()[0].querySelector('.avatar.avatar-sm')?.classList.contains('ring-gold')).toBe(true);
   expect(links()[0].querySelector('.record')?.textContent).toBe('0V 2D');
   expect(links().map((link) => link.querySelector('.chip.match-you')?.textContent ?? null)).toEqual([null, 'Tú', null]);
+  expect(links().map((link) => link.querySelector('.chip.contributor')?.textContent ?? null)).toEqual([null, null, 'Contributor']);
+  expect(links()[2].querySelector('.chip.contributor')?.getAttribute('data-tip')).toBe(CONTRIBUTOR_TIP);
 });
 
 test('a search with no match says nobody has that name, and clearing the box hides the list', async () => {

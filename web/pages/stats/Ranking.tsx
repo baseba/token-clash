@@ -1,4 +1,5 @@
 import { For, Show } from 'solid-js';
+import { ContributorBadge } from '../../components/ContributorBadge.tsx';
 import { Glyph } from '../../components/Glyph.tsx';
 import { WinLoss } from '../../components/WinLoss.tsx';
 import { Fold } from './Fold.tsx';
@@ -20,6 +21,7 @@ function Podium(props: { top: RankedTrainer[] }) {
               <TrainerLink id={trainer.id} name={trainer.name} />
               <YouNote trainer={trainer} />
             </b>
+            <ContributorBadge trainer={trainer} />
             <EloChip elo={trainer.elo} />
             <WinLoss trainer={trainer} />
             <RateBar trainer={trainer} />
@@ -55,6 +57,7 @@ export function RankingCard(props: { ranking: RankedTrainer[] }) {
                       <strong>
                         <TrainerLink id={trainer.id} name={trainer.name} />
                         <YouNote trainer={trainer} />
+                        <ContributorBadge trainer={trainer} />
                       </strong>
                       <small class="muted">{trainerMeta(trainer)}</small>
                     </span>

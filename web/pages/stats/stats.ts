@@ -9,6 +9,7 @@ export interface Standing {
 }
 
 export interface RankedTrainer extends Standing {
+  contributor: boolean;
   elo: number;
   games: number;
   winRate: number | null;
@@ -108,6 +109,7 @@ export interface TowerRecord {
 }
 
 export interface DirectoryTrainer extends Standing {
+  contributor: boolean;
   avatar: string | null;
   frame: string | null;
 }
@@ -148,6 +150,7 @@ export type BattleResult = 'won' | 'lost' | 'draw';
 export interface TrainerProfile {
   id: string;
   name: string;
+  contributor: boolean;
   avatar: string | null;
   lastSeen: number | null;
   record: { wins: number; losses: number; games: number; winRate: number | null; rank: number | null; elo: number | null };

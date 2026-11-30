@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { CONTRIBUTOR_TIP } from '../../components/ContributorBadge.tsx';
 import { forgetSession, me } from '../../state/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { settle } from '../home/home.setup.tsx';
@@ -72,6 +73,7 @@ test('the head shows the avatar with its frame, the name, the skin title and the
   const head = main.querySelector('section.card.shop-head.profile-head')!;
   expect(head.querySelector('.profile-identity .avatar.avatar-lg.ring-bronze img.trainer-img')).not.toBeNull();
   expect(text(head.querySelector('.profile-name-line h1'))).toBe('Ash');
+  expect(head.querySelector('.profile-name-line .chip.contributor')).toBeNull();
   expect(head.querySelector('.profile-meta .trainer-title.skin-title')?.getAttribute('data-tip')).toBe('Youngster ♂');
   expect(text(head.querySelector('.profile-meta .chip'))).toBe('3V · 1D');
   const account = head.querySelector<HTMLButtonElement>('button.account-open')!;
@@ -79,6 +81,15 @@ test('the head shows the avatar with its frame, the name, the skin title and the
   expect(account.getAttribute('aria-label')).toBe('Tu cuenta');
   expect(account.dataset.tip).toBe('Agrega una contraseña para entrar desde otros dispositivos');
   expect(text(account)).toBe('Cuenta, nombre y contraseña');
+});
+
+test('your own profile shows the contributor badge next to your name when you contributed code to the game', async () => {
+  profileServer({ me: ashWithShop({ github: 'ash-ketchum', contributor: true }) });
+  signInAs(ashWithShop({ github: 'ash-ketchum', contributor: true }));
+  const { main } = await mountPages('/perfil');
+  const badge = main.querySelector('.profile-head .profile-name-line .chip.contributor');
+  expect(text(badge)).toBe('Contributor');
+  expect(badge?.getAttribute('data-tip')).toBe(CONTRIBUTOR_TIP);
 });
 
 test('the shop opens on Poké Balls with the free one first, the balance with its ledger and a link to recycling', async () => {

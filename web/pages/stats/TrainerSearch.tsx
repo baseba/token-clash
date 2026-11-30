@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
 import { AvatarPic } from '../../components/AvatarPic.tsx';
+import { ContributorBadge } from '../../components/ContributorBadge.tsx';
 import { Glyph } from '../../components/Glyph.tsx';
 import { WinLoss } from '../../components/WinLoss.tsx';
 import { matchTrainers, searchable, trainerPath, type DirectoryTrainer } from './stats.ts';
@@ -82,6 +83,7 @@ export function TrainerSearch() {
                   <a class="trainer-result" href={trainerPath(trainer.id)} data-link="">
                     <AvatarPic avatar={trainer.avatar} size="sm" frame={trainer.frame} />
                     <b>{trainer.name}</b>
+                    <ContributorBadge trainer={trainer} />
                     <Show when={isMe(trainer)}>
                       <span class="chip match-you">Tú</span>
                     </Show>

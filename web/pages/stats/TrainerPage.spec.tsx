@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { CONTRIBUTOR_TIP } from '../../components/ContributorBadge.tsx';
 import { forgetSession, rememberSession, setMe } from '../../state/session.ts';
 import { KEY, settle } from '../home/home.setup.tsx';
 import { CLIMBS, mountStatsRoutes, PROFILES, statsServer, stopFollowingLinks, ashSignedIn } from './stats.setup.tsx';
@@ -34,12 +35,21 @@ test('a public profile shows who the trainer is, their record and their ranking,
   expect(head.querySelector('.profile-identity > .avatar.avatar-lg.ring-gold')).not.toBeNull();
   expect(text(head.querySelector('.profile-name-line h1'))).toBe('Ash');
   expect(head.querySelector('.chip.match-you')).toBeNull();
+  expect(head.querySelector('.chip.contributor')).toBeNull();
   expect(head.querySelector('a.btn[href="/perfil"]')).toBeNull();
   const meta = [...head.querySelectorAll('.row.profile-meta > *')];
   expect(meta.map(text)).toEqual(['Red', '#2', '1050 Elo', '4V · 1D']);
   expect(meta[0].className).toBe('trainer-title skin-title');
   expect(meta[0].getAttribute('data-tip')).toBe('Red');
   expect(meta[1].getAttribute('data-tip')).toBe('Su puesto en el ranking de batallas entre jugadores');
+});
+
+test('the profile of who contributed code to the game shows the contributor badge next to the name', async () => {
+  statsServer({ profiles: { ...PROFILES, misty1: { ...PROFILES.misty1, contributor: true } } });
+  const { main } = await mountTrainer('misty1');
+  const badge = main.querySelector('.trainer-head .profile-name-line .chip.contributor');
+  expect(text(badge)).toBe('Contributor');
+  expect(badge?.getAttribute('data-tip')).toBe(CONTRIBUTOR_TIP);
 });
 
 test('a profile lists the trainer stats, recent battles, shop picks, tower climbs and most used Pokémon', async () => {
