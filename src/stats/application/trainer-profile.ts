@@ -1,5 +1,6 @@
 import { isHumanDuel, type ChallengeState } from '../../arena/domain/challenge.js';
 import { DEFAULT_BALL, shopItemOf, type ShopKind } from '../../catalog/domain/shop.js';
+import { isContributor } from '../../trainers/domain/contributors.js';
 import type { Equipped } from '../../trainers/domain/trainer.js';
 import { rankingOf, tournamentStats, type StatsSource } from './server-stats.js';
 
@@ -35,7 +36,7 @@ function favoritesOf(battles: ChallengeState[], id: string) {
 
 export function trainerDirectory(trainers: ProfileTrainer[]) {
   return trainers
-    .map((trainer) => ({ id: trainer.id, name: trainer.name, avatar: trainer.look ?? null, frame: trainer.equipped?.frame ?? null, wins: trainer.wins, losses: trainer.losses }))
+    .map((trainer) => ({ id: trainer.id, name: trainer.name, contributor: isContributor(trainer.github), avatar: trainer.look ?? null, frame: trainer.equipped?.frame ?? null, wins: trainer.wins, losses: trainer.losses }))
     .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
 }
 
@@ -54,6 +55,7 @@ export function trainerProfile(source: ProfileSource, id: string) {
   return {
     id: trainer.id,
     name: trainer.name,
+    contributor: isContributor(trainer.github),
     avatar: trainer.look ?? null,
     lastSeen: trainer.lastSeen ?? null,
     record: { wins: trainer.wins, losses: trainer.losses, games, winRate: games ? trainer.wins / games : null, rank: place >= 0 ? place + 1 : null, elo: ranking[place]?.elo ?? null },

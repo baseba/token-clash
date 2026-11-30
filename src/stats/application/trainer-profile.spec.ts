@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { DOWNLOADED_CONTRIBUTORS } from '../../trainers/domain/contributors.js';
 import { trainerDirectory, trainerProfile } from './trainer-profile.js';
 
 const trainer = (id: string, name: string, wins: number, losses: number, extra = {}) => ({ id, name, wins, losses, roster: [{ finalID: 25, shiny: true }, { finalID: 25 }, { finalID: 133 }], totalTokens: 500, ...extra });
@@ -14,7 +15,7 @@ function source(): any {
   return {
     trainers: {
       ana: trainer('ana', 'Ana', 2, 1, { look: 'lass', equipped: { ball: 'ub', frame: 'gold' } }),
-      beto: trainer('beto', 'Beto', 1, 2),
+      beto: trainer('beto', 'Beto', 1, 2, { github: { id: 1, login: 'beto' } }),
       zoe: trainer('zoe', 'Zoe', 0, 0),
     },
     challenges: {
@@ -58,5 +59,18 @@ test('the shop items in use are named, and the Poké Ball falls back to the defa
 test('the search lists every trainer by name, also who never fought, with only what the ranking already shows', () => {
   const list = trainerDirectory(Object.values(source().trainers));
   assert.deepEqual(list.map((row) => row.name), ['Ana', 'Beto', 'Zoe']);
-  assert.deepEqual(list[0], { id: 'ana', name: 'Ana', avatar: 'lass', frame: 'gold', wins: 2, losses: 1 });
+  assert.deepEqual(list[0], { id: 'ana', name: 'Ana', contributor: false, avatar: 'lass', frame: 'gold', wins: 2, losses: 1 });
+});
+
+test('a trainer whose GitHub is not on the contributors list, or who has no GitHub, is not a contributor', () => {
+  assert.deepEqual(['ana', 'beto', 'zoe'].map((id) => trainerProfile(source(), id)!.contributor), [false, false, false]);
+});
+
+const [contributor] = DOWNLOADED_CONTRIBUTORS;
+
+test('the profile and the search mark who contributed code to the game', { skip: !contributor ? 'corre npm run contributors para bajar la lista' : false }, () => {
+  const withContributor = source();
+  withContributor.trainers.zoe.github = contributor;
+  assert.deepEqual(['ana', 'beto', 'zoe'].map((id) => trainerProfile(withContributor, id)!.contributor), [false, false, true]);
+  assert.deepEqual(trainerDirectory(Object.values(withContributor.trainers)).map((row) => [row.name, row.contributor]), [['Ana', false], ['Beto', false], ['Zoe', true]]);
 });

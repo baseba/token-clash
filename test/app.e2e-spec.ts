@@ -8,6 +8,7 @@ import WebSocket from 'ws';
 import { jevRoute } from '../src/combat/infrastructure/jev/jev-proxy.js';
 import { createEgressProxy } from '../src/platform/egress/egress-proxy.js';
 import { githubIdentityRoute } from '../src/trainers/infrastructure/github/github-identity.route.js';
+import { DOWNLOADED_CONTRIBUTORS } from '../src/trainers/domain/contributors.js';
 import { PROJECT_ROOT } from '../src/shared/paths.js';
 import { appProcess, FAST_TIMINGS, type AppProcess } from './app-process.js';
 
@@ -28,7 +29,8 @@ const fakeJev = createServer((req, res) => {
 });
 
 const FAKE_GITHUB_CLIENT_ID = 'fake-github-client';
-const GITHUB_USERS: Record<string, { id: number; login: string }> = { gata: { id: 4242, login: 'gata' }, nadie: { id: 777, login: 'nadie' }, memoria: { id: 9001, login: 'memoria' } };
+const [CONTRIBUTOR] = DOWNLOADED_CONTRIBUTORS;
+const GITHUB_USERS: Record<string, { id: number; login: string }> = { gata: { id: 4242, login: 'gata' }, nadie: { id: 777, login: 'nadie' }, memoria: { id: 9001, login: 'memoria' }, ...(CONTRIBUTOR && { colaboradora: { id: CONTRIBUTOR.id, login: 'colaboradora' } }) };
 const githubExchanges: URLSearchParams[] = [];
 const fakeGithub = (async (url: string, init: RequestInit) => {
   if (url.endsWith('/access_token')) {
@@ -196,11 +198,13 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   assert.equal(profile.recent[0].id, id);
   assert.equal(profile.recent[0].rival.name, 'Beto <b>');
   assert.equal(profile.using.ball.key, 'pb');
+  assert.equal(profile.contributor, false);
   assert.ok(!('roster' in profile), 'the collection stays private');
   assert.equal((await call('/api/stats/trainers/nadie')).status, 404);
   const directory = (await call('/api/stats/trainers')).data.trainers;
   assert.deepEqual(directory.map((row) => row.name), ['Ana', 'Beto <b>']);
   assert.ok(directory.every((row) => !('roster' in row) && !('balance' in row)));
+  assert.ok(directory.every((row) => row.contributor === false) && lb.data.trainers.every((t) => t.contributor === false) && stats.data.ranking.every((row) => row.contributor === false));
   assert.equal((await fetch(`${base}/entrenador/${a.data.me.id}`)).status, 200);
 });
 
@@ -632,6 +636,17 @@ test('a trainer links GitHub from the profile and signs in with it on another de
   assert.equal((await call('/api/me/github', { method: 'PUT', token: other.data.token, body: githubGrant('gata') })).data.me.github, 'gata', 'once unlinked, another trainer may take it');
   const replaced = await call('/api/me/github', { method: 'PUT', token: other.data.token, body: githubGrant('nadie') });
   assert.deepEqual([replaced.status, replaced.data.error], [409, 'Ya tienes vinculado GitHub @gata. Desvincúlalo primero para vincular otro.']);
+});
+
+test('a trainer whose GitHub contributed code to the game is a contributor in the profile, the search and the leaderboard', { skip: !CONTRIBUTOR ? 'corre npm run contributors para bajar la lista' : false }, async () => {
+  const created = await call('/api/import', { method: 'POST', body: { name: 'Colaboradora', save, ...newAccount() }, ip: '10.9.0.79' });
+  assert.equal(created.data.me.contributor, false);
+  const linked = await call('/api/me/github', { method: 'PUT', token: created.data.token, body: githubGrant('colaboradora') });
+  assert.equal(linked.data.me.contributor, true);
+  const id = created.data.me.id;
+  assert.equal((await call(`/api/stats/trainers/${id}`)).data.trainer.contributor, true);
+  assert.equal((await call('/api/stats/trainers')).data.trainers.find((row) => row.id === id).contributor, true);
+  assert.equal((await call('/api/leaderboard')).data.trainers.find((row) => row.id === id).contributor, true);
 });
 
 test('the Mac uploads the save on its own with the trainer name and password, without opening a session', async () => {
