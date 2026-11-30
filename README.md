@@ -240,13 +240,19 @@ subido la rama, súbela con `git push --force-with-lease`.
 La app corre en Podman, en un contenedor sin puertos publicados, solo lectura, sin capabilities y en una red interna
 sin salida. Solo `cloudflared` (en esa red y en una con salida) la alcanza. Skynet le pregunta a Jev por
 `token-clash-jev`, un proxy en las mismas dos redes que reenvía `POST /v1/systemone` a TypeSafe y le agrega la
-clave: la app no tiene salida ni la clave. Los datos viven en `DATA_DIR/token-clash.db` (SQLite) y nada se borra.
+clave: la app no tiene salida ni la clave. "Entrar con GitHub" pasa por el mismo proxy: `POST /github/identify`
+canjea el código con el client secret, que solo tiene el proxy, y le devuelve a la app el id y el login de GitHub.
+Los datos viven en `DATA_DIR/token-clash.db` (SQLite) y nada se borra.
 Las peleas en curso viven en memoria: reiniciar las corta.
 
 Una sola vez: el túnel (`cloudflared tunnel create token-clash`,
 `cloudflared tunnel route dns token-clash clash.mirrordev.xyz` y su token en el secret
 `cloudflared-token-clash-token` de Podman) y la clave de Jev
 (`podman secret create token-clash-jev-key archivo-con-la-clave`). Sin el proxy, Skynet juega como Muy difícil.
+Para "Entrar con GitHub": una OAuth App en GitHub con el callback `https://clash.mirrordev.xyz/auth/github/callback`,
+su Client ID en `GITHUB_CLIENT_ID` de los dos `.container` y su client secret en Podman
+(`podman secret create token-clash-github-secret archivo-con-el-secret`). Sin el secret, `token-clash-jev` no
+arranca; sin `GITHUB_CLIENT_ID`, la app no muestra el botón.
 
 **Automático.** `token-clash-deploy.timer` corre `deploy/deploy.sh` cada 2 minutos: cuando `origin/main` tiene un
 commit con el CI en verde y no hay peleas en curso, construye la imagen y reinicia, y si no queda sana vuelve a la
