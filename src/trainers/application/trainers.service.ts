@@ -4,7 +4,6 @@ import { invalid } from '../../shared/domain/errors.js';
 import { RARITIES, RETIRED_BALLS } from '../../catalog/domain/shop.js';
 import { RENAMED_TRAINERS, RETIRED_RECOLORS, RETIRED_SHOP_TRAINERS } from '../../catalog/domain/trainer-sprites.js';
 import { AccountsService } from './accounts.service.js';
-import { basicCredentials } from './auth-headers.js';
 import type { Ivs } from '../../catalog/domain/roster-entry.js';
 import { parseSave } from '../domain/save-file.js';
 import { cleanName, type Trainer } from '../domain/trainer.js';
@@ -83,8 +82,7 @@ export class TrainersService implements OnModuleInit {
   }
 
   syncSave(authorization: string | undefined, save: string): Trainer | undefined {
-    const credentials = basicCredentials(authorization);
-    const trainer = credentials && this.accounts.verify(credentials);
+    const trainer = this.accounts.authenticatePasswordOrSession(authorization);
     if (!trainer) return undefined;
     return this.importSave(trainer, { save }).trainer;
   }

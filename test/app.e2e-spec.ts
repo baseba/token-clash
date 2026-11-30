@@ -30,7 +30,7 @@ const fakeJev = createServer((req, res) => {
 
 const FAKE_GITHUB_CLIENT_ID = 'fake-github-client';
 const [CONTRIBUTOR] = DOWNLOADED_CONTRIBUTORS;
-const GITHUB_USERS: Record<string, { id: number; login: string }> = { gata: { id: 4242, login: 'gata' }, nadie: { id: 777, login: 'nadie' }, memoria: { id: 9001, login: 'memoria' }, ...(CONTRIBUTOR && { colaboradora: { id: CONTRIBUTOR.id, login: 'colaboradora' } }) };
+const GITHUB_USERS: Record<string, { id: number; login: string }> = { gata: { id: 4242, login: 'gata' }, nadie: { id: 777, login: 'nadie' }, memoria: { id: 9001, login: 'memoria' }, sincronizadora: { id: 5150, login: 'sincronizadora' }, ...(CONTRIBUTOR && { colaboradora: { id: CONTRIBUTOR.id, login: 'colaboradora' } }) };
 const githubExchanges: URLSearchParams[] = [];
 const fakeGithub = (async (url: string, init: RequestInit) => {
   if (url.endsWith('/access_token')) {
@@ -649,7 +649,7 @@ test('a trainer whose GitHub contributed code to the game is a contributor in th
   assert.equal((await call('/api/leaderboard')).data.trainers.find((row) => row.id === id).contributor, true);
 });
 
-test('the Mac uploads the save on its own with the trainer name and password, without opening a session', async () => {
+test('the Mac uploads the save on its own with the trainer name and password, or with the session it opened through GitHub', async () => {
   const ip = '10.9.0.8';
   const created = await call('/api/import', { method: 'POST', body: { name: 'Ñandú Sync', save, password: 'clave:con:dos-puntos' }, ip });
   const sync = (authorization?: string) => fetch(`${base}/api/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip, ...(authorization ? { Authorization: authorization } : {}) }, body: save });
@@ -660,7 +660,13 @@ test('the Mac uploads the save on its own with the trainer name and password, wi
   assert.deepEqual(await ok.json(), { rosterSize: created.data.me.rosterSize, shinies: created.data.me.shinies, totalTokens: created.data.me.totalTokens });
   assert.equal((await sync(basic('Ñandú Sync:otra-clave'))).status, 401);
   assert.equal((await sync()).status, 401);
-  assert.equal((await sync(`Bearer ${created.data.token}`)).status, 401, 'a session token does not work here');
+  assert.equal((await sync('Bearer tokenQueNadieAbrioNunca1234')).status, 401);
+
+  await call('/api/me/github', { method: 'PUT', token: created.data.token, body: githubGrant('sincronizadora') });
+  const mac = await call('/api/login/github', { method: 'POST', body: githubGrant('sincronizadora'), ip });
+  assert.equal((await sync(`Bearer ${mac.data.token}`)).status, 200);
+  await call('/api/logout', { method: 'POST', token: mac.data.token });
+  assert.equal((await sync(`Bearer ${mac.data.token}`)).status, 401, 'a closed session stops uploading');
   assert.equal((await call('/api/me', { token: created.data.token })).status, 200);
 });
 
