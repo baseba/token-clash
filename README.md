@@ -115,7 +115,9 @@ el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuent
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
 los dados y la pelea misma), en `web/pages/battle/`, y `/torre` (el laboratorio, los resultados de cada piso, los
-caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/`. La Torre guarda la subida en
+caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/`. `/auth/github/callback`, en
+`web/pages/auth/`, es adonde vuelve GitHub: revisa el `state` que guardó la pestaña (`web/lib/github.ts`, con PKCE)
+y entra o vincula la cuenta. La Torre guarda la subida en
 `tower-store.ts`, que la vuelve a dibujar entera después de cada respuesta, como antes, y abre sus diálogos desde ahí
 para que se cierren al salir; el mapa de cada piso lo dibuja `tower-map.js` dentro de `tower-map.ts`, que lo reusa
 mientras no cambia el piso, y los letreros de cada camino entran al mapa con un `Portal`. El ranking de la Torre es el

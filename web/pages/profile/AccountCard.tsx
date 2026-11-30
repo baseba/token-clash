@@ -4,7 +4,8 @@ import { api } from '../../api/client.ts';
 import { Glyph } from '../../components/Glyph.tsx';
 import { PASSWORD_MIN_LENGTH, passwordProblem } from '../../components/auth/password.ts';
 import { TextField } from '../../components/auth/TextField.tsx';
-import { forgetSession, me, setMe, type Me } from '../../state/session.ts';
+import { githubAvailable, goToGithub } from '../../lib/github.ts';
+import { canSignInElsewhere, forgetSession, me, setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 
 function PasswordForm(props: { withCurrent: boolean; onSaved: () => void }) {
@@ -66,15 +67,76 @@ function PasswordForm(props: { withCurrent: boolean; onSaved: () => void }) {
   );
 }
 
+function GithubRow() {
+  const [busy, setBusy] = createSignal(false);
+  const link = async () => {
+    setBusy(true);
+    try {
+      await goToGithub('link');
+    } catch (failure) {
+      toast((failure as Error).message);
+      setBusy(false);
+    }
+  };
+  const unlink = async () => {
+    setBusy(true);
+    try {
+      setMe((await api<{ me: Me }>('/api/me/github', { method: 'DELETE' })).me);
+      toast('Desvinculaste tu GitHub');
+    } catch (failure) {
+      toast((failure as Error).message);
+    }
+    setBusy(false);
+  };
+  return (
+    <div class="account-head account-github">
+      <span class="account-icon" aria-hidden="true">
+        <Glyph name="chain" />
+      </span>
+      <Show
+        when={me()?.github}
+        fallback={
+          <>
+            <div class="account-text">
+              <b>Entra también con GitHub</b>
+              <small>Vincula tu cuenta de GitHub y entra con ella desde cualquier dispositivo, sin escribir la contraseña.</small>
+            </div>
+            <div class="account-actions">
+              <button class="btn sm" type="button" disabled={busy()} onClick={link}>
+                Vincular GitHub
+              </button>
+            </div>
+          </>
+        }
+      >
+        {(login) => (
+          <>
+            <div class="account-text">
+              <b>GitHub vinculado: @{login()}</b>
+              <small>En otro dispositivo, elige «Entrar con GitHub» al iniciar sesión.</small>
+            </div>
+            <div class="account-actions">
+              <button class="btn sm ghost" type="button" disabled={busy()} onClick={unlink}>
+                Desvincular
+              </button>
+            </div>
+          </>
+        )}
+      </Show>
+    </div>
+  );
+}
+
 export function AccountCard(props: { name: string }) {
   const hasPassword = () => Boolean(me()?.hasPassword);
+  const reachable = () => canSignInElsewhere(me());
   const navigate = useNavigate();
   const [open, setOpen] = createSignal(false);
   const [leaving, setLeaving] = createSignal(false);
   let alive = true;
   onCleanup(() => (alive = false));
   const toggle = (label: string) => (
-    <button class={`btn sm${hasPassword() ? '' : ' primary'}`} type="button" aria-expanded={open() ? 'true' : 'false'} onClick={() => setOpen(!open())}>
+    <button class={`btn sm${reachable() ? '' : ' primary'}`} type="button" aria-expanded={open() ? 'true' : 'false'} onClick={() => setOpen(!open())}>
       {open() ? 'Cancelar' : label}
     </button>
   );
@@ -90,6 +152,11 @@ export function AccountCard(props: { name: string }) {
     toast('Cerraste sesión en este dispositivo');
     navigate('/');
   };
+  const logOutButton = () => (
+    <button class="btn sm ghost" type="button" disabled={leaving()} onClick={logOut}>
+      Cerrar sesión
+    </button>
+  );
   return (
     <section class="card account-card" id="cuenta">
       <div class="account-head">
@@ -100,11 +167,24 @@ export function AccountCard(props: { name: string }) {
               <span class="account-icon" aria-hidden="true">
                 <Glyph name="phone" />
               </span>
-              <div class="account-text">
-                <b>Juega desde cualquier dispositivo</b>
-                <small>{`Tu cuenta solo vive en este navegador. Con una contraseña entras como ${props.name} desde cualquier lado, con el mismo save, y no la pierdes si borras los datos del navegador.`}</small>
+              <Show
+                when={reachable()}
+                fallback={
+                  <div class="account-text">
+                    <b>Juega desde cualquier dispositivo</b>
+                    <small>{`Tu cuenta solo vive en este navegador. Con una contraseña entras como ${props.name} desde cualquier lado, con el mismo save, y no la pierdes si borras los datos del navegador.`}</small>
+                  </div>
+                }
+              >
+                <div class="account-text">
+                  <b>Entras como {props.name} con GitHub desde cualquier dispositivo</b>
+                  <small>Agrega una contraseña si también quieres entrar con tu nombre de entrenador.</small>
+                </div>
+              </Show>
+              <div class="account-actions">
+                {toggle('Agregar contraseña')}
+                <Show when={reachable()}>{logOutButton()}</Show>
               </div>
-              <div class="account-actions">{toggle('Agregar contraseña')}</div>
             </>
           }
         >
@@ -117,14 +197,15 @@ export function AccountCard(props: { name: string }) {
           </div>
           <div class="account-actions">
             {toggle('Cambiar contraseña')}
-            <button class="btn sm ghost" type="button" disabled={leaving()} onClick={logOut}>
-              Cerrar sesión
-            </button>
+            {logOutButton()}
           </div>
         </Show>
       </div>
       <Show when={open()}>
         <PasswordForm withCurrent={hasPassword()} onSaved={() => setOpen(false)} />
+      </Show>
+      <Show when={githubAvailable()}>
+        <GithubRow />
       </Show>
     </section>
   );

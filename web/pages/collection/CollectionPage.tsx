@@ -9,7 +9,7 @@ import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.ts
 import { PARTY_SIZE } from '../../lib/battle.ts';
 import { compact } from '../../lib/format.ts';
 import { music } from '../../state/audio.ts';
-import { loadMe, me, setMe, signedOut, type Me, type RosterMon } from '../../state/session.ts';
+import { canSignInElsewhere, loadMe, me, setMe, signedOut, type Me, type RosterMon } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 import { CollectionGrid } from './CollectionGrid.tsx';
 import { addToParty, COLLECTION_PATH, moveSlot, partyOf, swapNote, UNSAVED_MSG } from './collection.ts';
@@ -261,7 +261,7 @@ function Collection(props: { user: Me }) {
         </section>
       </div>
       <CollectionGrid roster={props.user.roster} team={props.user.team} actions={{ selected, select, toggle, rename }} />
-      <Show when={!props.user.hasPassword}>
+      <Show when={!canSignInElsewhere(props.user)}>
         <section>
           <p class="muted small">
             {'Tu cuenta solo vive en este navegador. '}

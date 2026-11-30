@@ -8,7 +8,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from './preview-card.js';
 import { PreviewImages } from './preview-images.js';
 import { WebAssets } from './web-assets.js';
 
-const APP_PAGES = new Set(['/', '/equipo', '/coleccion', '/pokedex', '/stats', '/perfil', '/tienda', '/reciclaje', '/torre']);
+const APP_PAGES = new Set(['/', '/equipo', '/coleccion', '/pokedex', '/stats', '/perfil', '/tienda', '/reciclaje', '/torre', '/auth/github/callback']);
 const SHARE_LINK = /^\/([bt]|entrenador)\/[A-Za-z0-9_-]{4,20}$/;
 const PREVIEWED_LINK = /^\/([bt])\/([A-Za-z0-9_-]{4,20})$/;
 const FALLBACK_IMAGE = { path: '/icons/token-ball-512.png', type: 'image/png', width: 512, height: 512 };

@@ -32,6 +32,15 @@ test('Skynet is on with a key or a proxy URL, off with neither', () => {
   assert.equal(AppConfig.fromEnv({ JEV_API_URL: 'http://token-clash-jev:8081/v1/systemone' }).jev.enabled, true);
 });
 
+test('GitHub sign-in is on only with both the client id and the proxy URL', () => {
+  const identityUrl = 'http://token-clash-jev:8081/github/identify';
+  assert.equal(AppConfig.fromEnv({}).github, null);
+  assert.equal(AppConfig.fromEnv({ GITHUB_CLIENT_ID: 'Iv1.abc' }).github, null);
+  assert.equal(AppConfig.fromEnv({ GITHUB_IDENTITY_URL: identityUrl }).github, null);
+  assert.deepEqual(AppConfig.fromEnv({ GITHUB_CLIENT_ID: 'Iv1.abc', GITHUB_IDENTITY_URL: identityUrl }).github, { clientId: 'Iv1.abc', identityUrl });
+  assert.throws(() => AppConfig.fromEnv({ GITHUB_CLIENT_ID: 'a b' }), /GITHUB_CLIENT_ID/);
+});
+
 test('a value that does not parse stops the server, naming the variable', () => {
   assert.throws(() => AppConfig.fromEnv({ TURN_MS: '60s' }), /TURN_MS="60s"/);
   assert.throws(() => AppConfig.fromEnv({ PORT: '-1' }), /PORT="-1"/);

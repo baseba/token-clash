@@ -26,6 +26,11 @@ export interface JevConfig {
   enabled: boolean;
 }
 
+export interface GithubConfig {
+  clientId: string;
+  identityUrl: string;
+}
+
 const ms = (fallback: number) => z.coerce.number().int().nonnegative().default(fallback);
 const spanish = z.locales.es().localeError;
 const origin = z.string().refine((v) => URL.canParse(v) && new URL(v).origin === v, 'debe ser un origen, como https://clash.example.com (sin / al final)');
@@ -39,6 +44,8 @@ const Env = z.object({
   JEV_API_KEY: z.string().default(''),
   JEV_API_URL: z.url().optional(),
   JEV_MODEL: z.string().optional(),
+  GITHUB_CLIENT_ID: z.string().regex(/^[\w.-]{1,100}$/, 'debe ser el Client ID de la OAuth App de GitHub').optional(),
+  GITHUB_IDENTITY_URL: z.url().optional(),
   TURN_MS: ms(60_000),
   PREVIEW_MS: ms(80_000),
   ROLL_MS: ms(6_000),
@@ -63,6 +70,7 @@ export class AppConfig {
     readonly publicOrigin: string,
     readonly trustCfConnectingIp: boolean,
     readonly jev: JevConfig,
+    readonly github: GithubConfig | null,
     readonly timings: ArenaTimings,
   ) {}
 
@@ -86,6 +94,7 @@ export class AppConfig {
         model: vars.JEV_MODEL ?? null,
         enabled: Boolean(vars.JEV_API_KEY || vars.JEV_API_URL),
       },
+      vars.GITHUB_CLIENT_ID && vars.GITHUB_IDENTITY_URL ? { clientId: vars.GITHUB_CLIENT_ID, identityUrl: vars.GITHUB_IDENTITY_URL } : null,
       {
         turnLimitMs: vars.TURN_MS,
         pickLimitMs: vars.PREVIEW_MS,

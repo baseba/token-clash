@@ -127,17 +127,18 @@ test('a foreign key points at a table of its own schema file: other contexts are
   assert.deepEqual(references.filter(({ local }) => !local).map(({ file, table }) => `${file} → ${table}`), []);
 });
 
-test('only the Jev client leaves the server: nobody else fetches or opens a socket', () => {
+test('only the Jev and GitHub clients leave the server, and the egress proxy serves them: nobody else fetches or opens a socket', () => {
   const networkModules = ['http', 'https', 'http2', 'net', 'tls', 'dns', 'dgram', 'undici', 'ws'];
-  const jev = (file: string) => file.startsWith('combat/infrastructure/jev/');
-  const mayConnect = (file: string, module: string) => jev(file) || (isPackage(module, 'ws') && file.startsWith('realtime/'));
-  const fetching = sources.filter(({ file, code }) => !jev(file) && /(?<![-\w'"])fetch\b(?![-'"])/.test(code)).map(({ file }) => `${file} uses fetch`);
-  const socketClients = sources.filter(({ file, code }) => !jev(file) && /\bnew\s+(?:globalThis\.)?WebSocket\s*\(/.test(code)).map(({ file }) => `${file} opens a WebSocket`);
+  const outboundClient = (file: string) => file.startsWith('combat/infrastructure/jev/') || file.startsWith('trainers/infrastructure/github/');
+  const egressProxy = (file: string) => file === 'platform/egress/egress-proxy.ts';
+  const mayConnect = (file: string, module: string) => outboundClient(file) || (module === 'http' && egressProxy(file)) || (isPackage(module, 'ws') && file.startsWith('realtime/'));
+  const fetching = sources.filter(({ file, code }) => !outboundClient(file) && /(?<![-\w'"])fetch\b(?![-'"])/.test(code)).map(({ file }) => `${file} uses fetch`);
+  const socketClients = sources.filter(({ file, code }) => !outboundClient(file) && /\bnew\s+(?:globalThis\.)?WebSocket\s*\(/.test(code)).map(({ file }) => `${file} opens a WebSocket`);
   const connecting = valueImports.filter(({ file, target }) => {
     const module = target.replace(/^node:/, '');
     return networkModules.some((name) => isPackage(module, name)) && !mayConnect(file, module);
   });
-  assert.ok(valueImports.some((i) => i.file === 'combat/infrastructure/jev/jev-proxy.ts' && i.target === 'node:http'));
+  assert.ok(valueImports.some((i) => i.file === 'platform/egress/egress-proxy.ts' && i.target === 'node:http'));
   assert.ok(!valueImports.some((i) => i.file === 'platform/http/client-ip.ts' && i.target === 'node:http'));
   assert.deepEqual([...fetching, ...socketClients, ...show(connecting)], []);
 });

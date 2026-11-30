@@ -14,6 +14,8 @@ export class DrizzleTrainerRepository extends TrainerRepository {
   private readonly byId = new Map<string, Trainer>();
   private readonly byToken = new Map<string, Trainer>();
   private readonly tokensOf = new Map<string, string[]>();
+  private readonly byGithub = new Map<number, Trainer>();
+  private readonly githubOf = new Map<string, number>();
 
   constructor(@InjectDrizzle() private readonly db: Database) {
     super();
@@ -29,6 +31,12 @@ export class DrizzleTrainerRepository extends TrainerRepository {
     this.byId.set(trainer.id, trainer);
     for (const token of trainer.sessionHashes) this.byToken.set(token, trainer);
     this.tokensOf.set(trainer.id, trainer.sessionHashes);
+    const linked = this.githubOf.get(trainer.id);
+    if (linked !== undefined) this.byGithub.delete(linked);
+    if (trainer.github) {
+      this.byGithub.set(trainer.github.id, trainer);
+      this.githubOf.set(trainer.id, trainer.github.id);
+    } else this.githubOf.delete(trainer.id);
   }
 
   all(): Trainer[] {
@@ -41,6 +49,10 @@ export class DrizzleTrainerRepository extends TrainerRepository {
 
   findByTokenHash(tokenHash: string): Trainer | undefined {
     return this.byToken.get(tokenHash);
+  }
+
+  findByGithubId(githubId: number): Trainer | undefined {
+    return this.byGithub.get(githubId);
   }
 
   save(trainer: Trainer): void {

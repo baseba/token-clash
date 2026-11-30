@@ -42,6 +42,7 @@ export function myView(trainer: Trainer, aiLevels: string[]) {
   return {
     ...trainerSummary(trainer),
     hasPassword: trainer.hasPassword,
+    github: trainer.github?.login ?? null,
     team: trainer.team,
     aiLevels,
     shop: shopSummary(trainer),

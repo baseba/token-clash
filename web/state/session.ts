@@ -30,6 +30,7 @@ export interface Me {
   wins: number;
   losses: number;
   hasPassword: boolean;
+  github?: string | null;
   rosterSize: number;
   shinies: number;
   totalTokens: number;
@@ -46,6 +47,8 @@ const [me, setMe] = createLive<Me | null>(null);
 const [checked, setChecked] = createLive(false);
 
 export { me, setMe, token };
+
+export const canSignInElsewhere = (user: Me | null | undefined): boolean => Boolean(user?.hasPassword || user?.github);
 
 export const signedOut = (): boolean => !token() || (checked() && !me());
 
