@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { setMe } from '../state/session.ts';
 import { trainer } from '../pages/home/home.setup.tsx';
-import { githubAvailable, goToGithub, takeGithubReturn } from './github.ts';
+import { githubAvailable, goToGithub, poketokenbarReturn, takeGithubReturn } from './github.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -53,4 +53,13 @@ test('the GitHub probe asks again after a network failure, but a 404 means this 
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(fresh.githubAvailable()).toBeNull();
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test('a GitHub return that PokeTokenBar started goes back to the app with the exact query, and any other stays on the web', () => {
+  const query = 'code=c%2B1&state=poketokenbar.AbC-_9';
+  expect(poketokenbarReturn(`?${query}`)).toBe(`tokenclash-poketokenbar://github?${query}`);
+  expect(poketokenbarReturn('?error=access_denied&state=poketokenbar.AbC')).toBe('tokenclash-poketokenbar://github?error=access_denied&state=poketokenbar.AbC');
+  expect(poketokenbarReturn('?code=c&state=state-1')).toBeNull();
+  expect(poketokenbarReturn('?code=c&state=xpoketokenbar.AbC')).toBeNull();
+  expect(poketokenbarReturn('?code=c')).toBeNull();
 });

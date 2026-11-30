@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import type { Signed } from '../../components/auth/LoginCard.tsx';
 import { LoadingScreen } from '../../components/LoadingScreen.tsx';
-import { takeGithubReturn, type GithubGrant, type GithubIntent, type GithubReturn } from '../../lib/github.ts';
+import { poketokenbarReturn, takeGithubReturn, type GithubGrant, type GithubIntent, type GithubReturn } from '../../lib/github.ts';
 import { loadMe, me, rememberSession, setMe, type Me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 
@@ -49,9 +49,24 @@ function finishGithubReturn(search: string) {
 
 export function GithubCallbackPage() {
   document.title = 'GitHub · Token Clash';
+  const routerLocation = useLocation();
+  const search = untrack(() => routerLocation.search);
+  const appReturn = poketokenbarReturn(search);
+  if (appReturn) {
+    location.replace(appReturn);
+    return (
+      <div class="card banner" role="status">
+        <h2>Volviendo a PokeTokenBar…</h2>
+        <p class="muted">Si la app ya se abrió, puedes cerrar esta ventana.</p>
+      </div>
+    );
+  }
+  return <GithubReturnToWeb search={search} />;
+}
+
+function GithubReturnToWeb(props: { search: string }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { intent, outcome } = finishGithubReturn(untrack(() => location.search));
+  const { intent, outcome } = finishGithubReturn(props.search);
   const [problem, setProblem] = createSignal<string | null>(null);
   let alive = true;
   onCleanup(() => (alive = false));

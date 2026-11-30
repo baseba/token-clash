@@ -13,6 +13,8 @@ export interface GithubGrant {
 export type GithubReturn = ({ ok: true; intent: GithubIntent; trainerId?: string } & GithubGrant) | { ok: false; intent: GithubIntent; problem: string };
 
 export const GITHUB_CALLBACK_PATH = '/auth/github/callback';
+export const POKETOKENBAR_SCHEME = 'tokenclash-poketokenbar';
+export const POKETOKENBAR_STATE_PREFIX = 'poketokenbar.';
 const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
 const PENDING_KEY = 'tc_github';
 const NOT_YOURS = 'No pudimos comprobar que este inicio de sesión con GitHub lo empezaste tú en este navegador. Vuelve a intentarlo.';
@@ -61,6 +63,11 @@ export async function goToGithub(intent: GithubIntent): Promise<void> {
     code_challenge_method: 'S256',
   });
   location.assign(`${GITHUB_AUTHORIZE_URL}?${query}`);
+}
+
+export function poketokenbarReturn(search: string): string | null {
+  const query = search.replace(/^\?/, '');
+  return new URLSearchParams(query).get('state')?.startsWith(POKETOKENBAR_STATE_PREFIX) ? `${POKETOKENBAR_SCHEME}://github?${query}` : null;
 }
 
 function readPending(): Pending | null {
