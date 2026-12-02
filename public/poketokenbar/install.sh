@@ -94,5 +94,27 @@ git -C "$WORK/PokeTokenBar" -c user.name="Token Clash" -c user.email="token-clas
 say "Compilando e instalando en /Applications (unos minutos)"
 (cd "$WORK/PokeTokenBar" && PTB_NATIVE_ARCH_ONLY=1 PTB_SWIFT_BUILD_FLAGS="$SWIFT_FLAGS" TOKEN_CLASH_ORIGIN="$ORIGIN" TOKEN_CLASH_VERSION="$VERSION" ./scripts/build-app.sh)
 
+SIGNING_NAME="PokeTokenBar Local"
+SIGNING_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
+signing_identity() {
+  security find-identity -p codesigning "$SIGNING_KEYCHAIN" 2>/dev/null | awk -v name="\"$SIGNING_NAME\"" 'index($0, name) { print $2; exit }' || true
+}
+create_signing_identity() {
+  printf '[req]\ndistinguished_name = dn\nx509_extensions = v3\nprompt = no\n[dn]\nCN = %s\n[v3]\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = critical, codeSigning\nbasicConstraints = critical, CA:false\n' "$SIGNING_NAME" > "$WORK/signing.cnf"
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK/signing.key" -out "$WORK/signing.crt" -days 3650 -config "$WORK/signing.cnf" 2>/dev/null &&
+    /usr/bin/openssl pkcs12 -export -inkey "$WORK/signing.key" -in "$WORK/signing.crt" -name "$SIGNING_NAME" -out "$WORK/signing.p12" -passout pass:token-clash 2>/dev/null &&
+    security import "$WORK/signing.p12" -k "$SIGNING_KEYCHAIN" -P token-clash -T /usr/bin/codesign >/dev/null
+}
+SIGNING_ID="$(signing_identity)"
+if [[ -z "$SIGNING_ID" ]] && create_signing_identity; then
+  say "Creé el certificado «${SIGNING_NAME}» en tu llavero, solo para firmar PokeTokenBar"
+  SIGNING_ID="$(signing_identity)"
+fi
+if [[ -n "$SIGNING_ID" ]] && codesign --force --sign "$SIGNING_ID" "/Applications/PokeTokenBar.app" 2>"$WORK/signing.log"; then
+  say "Firmé la app con «${SIGNING_NAME}»: los permisos que le des en el llavero se mantienen en las próximas actualizaciones"
+else
+  printf '\n! No pude firmar la app con un certificado estable, así que el llavero te volverá a pedir permiso después de cada actualización.\n' >&2
+fi
+
 open "/Applications/PokeTokenBar.app"
 say "Listo: PokeTokenBar $VERSION. Tu Pokédex sigue donde estaba, ahora con Kalos, Alola, Galar y Paldea. Cuando Token Clash publique un parche nuevo, la app te avisa."

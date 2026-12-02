@@ -71,6 +71,11 @@ dirección de Token Clash, y la app parchada solo ofrece actualizarse cuando `ve
 botón «Actualizar» corre este mismo instalador en segundo plano (log en `~/Library/Logs/TokenClash/update.log`) y
 reabre la app al terminar, nunca instala la versión oficial.
 
+El instalador firma la app con el certificado «PokeTokenBar Local», que crea una vez en el llavero de sesión del
+jugador y que solo `codesign` puede usar. Con la firma ad-hoc de `build-app.sh`, cada compilación era otra app para el
+llavero, que volvía a pedir permiso para leer la contraseña de Token Clash después de cada actualización. El
+certificado no se marca como confiable: firma igual y así no pide la contraseña del Mac.
+
 ### Chequeo de estructura (`npm run deslop`)
 
 `tools/deslop/` es un port de [`deslop-please`](https://github.com/deterministic-machines/deslop-please) a
