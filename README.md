@@ -72,6 +72,11 @@ botón «Actualizar» corre este mismo instalador en segundo plano (log en `~/Li
 nunca instala la versión oficial. Al terminar, la app se cierra sola y abre la nueva: el `pkill` de `build-app.sh` no
 la alcanza, porque en macOS `pkill` se salta a los procesos de los que desciende, y el instalador es hijo de la app.
 
+El instalador firma la app con el certificado «PokeTokenBar Local», que crea una vez en el llavero de sesión del
+jugador y que solo `codesign` puede usar. Con la firma ad-hoc de `build-app.sh`, cada compilación era otra app para el
+llavero, que volvía a pedir permiso para leer la contraseña de Token Clash después de cada actualización. El
+certificado no se marca como confiable: firma igual y así no pide la contraseña del Mac.
+
 ### Chequeo de estructura (`npm run deslop`)
 
 `tools/deslop/` es un port de [`deslop-please`](https://github.com/deterministic-machines/deslop-please) a

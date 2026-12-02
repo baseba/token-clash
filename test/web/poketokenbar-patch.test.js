@@ -53,6 +53,17 @@ test('the installer builds with an SDK whose SwiftUI macros the Command Line Too
   assert.match(installer, /xcrun swiftc -sdk "\$sdk"/);
 });
 
+test('the installer signs every build with the same certificate, so the Keychain keeps the permissions it was given', () => {
+  const build = installer.indexOf('./scripts/build-app.sh');
+  const sign = installer.indexOf('codesign --force --sign "$SIGNING_ID" "/Applications/PokeTokenBar.app"');
+  const reopen = installer.indexOf('open "/Applications/PokeTokenBar.app"');
+  assert.ok(build > 0 && build < sign && sign < reopen, 'it signs the installed app before opening it');
+  assert.match(installer, /^SIGNING_NAME="PokeTokenBar Local"$/m, 'the identity build-app.sh already looks for');
+  assert.match(installer, /security import "\$WORK\/signing\.p12" -k "\$SIGNING_KEYCHAIN" -P token-clash -T \/usr\/bin\/codesign/, 'only codesign may use the key');
+  assert.doesNotMatch(installer, /add-trusted-cert/, 'an untrusted certificate signs just as well, without asking for the password');
+  assert.doesNotMatch(installer, /\$[A-Z_]+[«»]/, 'a variable right before «» breaks under set -u');
+});
+
 test('PokeTokenBar evolves the same graduates into the same species Token Clash does', async () => {
   const { finalForms } = await import('../../dist/src/catalog/domain/creatures.js');
   const { hash } = await import('../../dist/src/shared/domain/random.js');
