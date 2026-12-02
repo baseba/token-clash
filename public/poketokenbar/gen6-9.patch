@@ -1,7 +1,7 @@
-From 4786b90e460cfc03ef83b94fb8889a9a2572689e Mon Sep 17 00:00:00 2001
+From b4813277d41b027219628faed9d7c8337ccda95e Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 1/8] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 1/9] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -194,10 +194,10 @@ index 4f2c89a..ac106df 100644
          // 0.018 이라 재측정을 견디면서도 "부스트가 마진을 깎는다"는 성질은 그대로 잡는다.
          let boostedUncommon = weight[.uncommon]! * 0.70
 
-From a074df4066919813420f1adad850e5eee05dfd9a Mon Sep 17 00:00:00 2001
+From 473769d093368fe2d8084882f426ea88c464073b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 2/8] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 2/9] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -886,10 +886,10 @@ index 0000000..c625f0f
 +    }
 +}
 
-From fcde06ab8385b1f1180cd33cef403af4fad6eb64 Mon Sep 17 00:00:00 2001
+From 38bca285822b3cc899dbec2778bd342dc0cd8af8 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 3/8] feat(save): graduates that stopped short of their final
+Subject: [PATCH 3/9] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1031,10 +1031,10 @@ index 0000000..2cbeaa4
 +    }
 +}
 
-From 1cec4b2fb43af8aabf717e47dce216a28eaada20 Mon Sep 17 00:00:00 2001
+From 1dfa9ed248c3c7bef17e873db3a0fc0038a49c7e Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 4/8] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 4/9] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one. build-app.sh also takes extra swift build flags, which the installer uses to build past stale files a partial Command Line Tools update leaves behind.
@@ -1232,10 +1232,10 @@ index aa8cc1c..005b2af 100755
      <key>CFBundleIconFile</key><string>AppIcon</string>
      <key>LSUIElement</key><true/>
 
-From b7a808a4cc2d30f40c4259f724d7246e69fe37b7 Mon Sep 17 00:00:00 2001
+From 9b34dc374a77a17816d6ece2ef66f2eb0723d7ba Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 5/8] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 5/9] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1692,10 +1692,10 @@ index 0000000..f00e29b
 +    func add() { lock.withLock { count += 1 } }
 +}
 
-From b3e00c128dcf89367b211ddbc4a8e6234ac207ba Mon Sep 17 00:00:00 2001
+From 25f89b6fb9f73a4ce40c40503b7228ad19f87645 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 6/8] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 6/9] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1943,10 +1943,10 @@ index f00e29b..91162bd 100644
  
  private final class CallCount: @unchecked Sendable {
 
-From 8c26501574910833f1da2055868df583ed103a79 Mon Sep 17 00:00:00 2001
+From ae782ee41ad03da82b2e5e47a03b5097f561fa32 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 7/8] feat(update): the update button installs the new patch by
+Subject: [PATCH 7/9] feat(update): the update button installs the new patch by
  itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2142,10 +2142,10 @@ index 0000000..f0de3cd
 +    func set(_ value: Int32) { lock.withLock { status = value } }
 +}
 
-From ce1191f0fc6e46a301faff0a9f7f571f62c39b88 Mon Sep 17 00:00:00 2001
+From 65ee6bc06b369dd00df8a39e2171b229af631fcd Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 12:00:00 +0000
-Subject: [PATCH 8/8] feat(sync): sign in to Token Clash with GitHub
+Subject: [PATCH 8/9] feat(sync): sign in to Token Clash with GitHub
 
 When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token. One sign-in runs at a time: while GitHub's page is open, Return in the password field and the Terminal pickup start nothing. The app comes to the front before opening the page, which attaches to a visible window of the app.
 
@@ -3154,3 +3154,150 @@ index 91162bd..4fe42ee 100644
 +    var all: [URLRequest] { lock.withLock { requests } }
 +    func add(_ request: URLRequest) { lock.withLock { requests.append(request) } }
  }
+
+From 93bdd918170bd39726e6250f4dca8ba51698f302 Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 12:00:00 +0000
+Subject: [PATCH 9/9] fix(update): quit and reopen the new build once the
+ installer is done
+
+build-app.sh stops the running app with pkill, but macOS pkill skips its own ancestors, and the installer runs as a child of this app, so the old build kept running with the spinner on, and the installer's open only brought it forward. When the installer exits cleanly, the app now starts a small shell that waits for this process to end and opens /Applications/PokeTokenBar.app, then quits normally, so the login agent does not relaunch it and no crash is recorded.
+---
+ .../Core/TokenClashInstaller.swift            | 26 +++++++++++++++--
+ Sources/PokeTokenBar/Core/UpdateChecker.swift | 20 ++++++++++---
+ .../TokenClashInstallerTests.swift            | 29 +++++++++++++++++++
+ 3 files changed, 69 insertions(+), 6 deletions(-)
+
+diff --git a/Sources/PokeTokenBar/Core/TokenClashInstaller.swift b/Sources/PokeTokenBar/Core/TokenClashInstaller.swift
+index 3465b1b..668bd63 100644
+--- a/Sources/PokeTokenBar/Core/TokenClashInstaller.swift
++++ b/Sources/PokeTokenBar/Core/TokenClashInstaller.swift
+@@ -9,10 +9,32 @@ enum TokenClashInstaller {
+ 
+     nonisolated static let path = "/usr/bin:/bin:/usr/sbin:/sbin"
+ 
++    nonisolated static let installedApp = URL(fileURLWithPath: "/Applications/PokeTokenBar.app")
++
++    nonisolated static let reopenScript = """
++    while /bin/kill -0 "$1" 2>/dev/null; do /bin/sleep 0.2; done
++    /usr/bin/open "$2"
++    """
++
+     nonisolated static func arguments(origin: URL) -> [String] {
+         ["-c", script, "token-clash-update", origin.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))]
+     }
+ 
++    nonisolated static func reopenArguments(afterQuitOf pid: Int32, app: URL = installedApp) -> [String] {
++        ["-c", reopenScript, "token-clash-reopen", String(pid), app.path]
++    }
++
++    nonisolated static func reopenAfterThisAppQuits() -> Bool {
++        let reopen = Process()
++        reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
++        reopen.arguments = reopenArguments(afterQuitOf: ProcessInfo.processInfo.processIdentifier)
++        reopen.standardInput = FileHandle.nullDevice
++        reopen.standardOutput = FileHandle.nullDevice
++        reopen.standardError = FileHandle.nullDevice
++        do { try reopen.run() } catch { return false }
++        return true
++    }
++
+     nonisolated static func logFile() -> URL {
+         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+             .appendingPathComponent("Logs/TokenClash/update.log")
+@@ -20,7 +42,7 @@ enum TokenClashInstaller {
+ 
+     @discardableResult
+     nonisolated static func run(origin: URL, log: URL = logFile(),
+-                                onFailure: @escaping @Sendable (Int32) -> Void) -> Bool {
++                                onExit: @escaping @Sendable (Int32) -> Void) -> Bool {
+         try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+         guard FileManager.default.createFile(atPath: log.path, contents: nil),
+               let output = try? FileHandle(forWritingTo: log) else { return false }
+@@ -35,7 +57,7 @@ enum TokenClashInstaller {
+         process.standardError = output
+         process.terminationHandler = { finished in
+             try? output.close()
+-            if finished.terminationStatus != 0 { onFailure(finished.terminationStatus) }
++            onExit(finished.terminationStatus)
+         }
+         do { try process.run() } catch { return false }
+         return true
+diff --git a/Sources/PokeTokenBar/Core/UpdateChecker.swift b/Sources/PokeTokenBar/Core/UpdateChecker.swift
+index 713f515..371ff69 100644
+--- a/Sources/PokeTokenBar/Core/UpdateChecker.swift
++++ b/Sources/PokeTokenBar/Core/UpdateChecker.swift
+@@ -180,10 +180,7 @@ final class UpdateChecker {
+         isUpdating = true
+         AppLog.write("update: running the Token Clash installer for \(update.version)")
+         let started = TokenClashInstaller.run(origin: origin) { status in
+-            Task { @MainActor [weak self] in
+-                self?.isUpdating = false
+-                self?.updateFailure = status
+-            }
++            Task { @MainActor [weak self] in self?.finishUpdate(status: status) }
+         }
+         if !started {
+             isUpdating = false
+@@ -191,6 +188,21 @@ final class UpdateChecker {
+         }
+     }
+ 
++    private func finishUpdate(status: Int32) {
++        guard status == 0 else {
++            isUpdating = false
++            updateFailure = status
++            return
++        }
++        guard TokenClashInstaller.reopenAfterThisAppQuits() else {
++            AppLog.write("update: installed, but could not schedule the reopen → keeping this build running")
++            isUpdating = false
++            return
++        }
++        AppLog.writeAndFlush("update: installed → quitting so the new build opens")
++        NSApp.terminate(nil)
++    }
++
+     func showUpdateLog() {
+         NSWorkspace.shared.open(TokenClashInstaller.logFile())
+     }
+diff --git a/Tests/PokeTokenBarTests/TokenClashInstallerTests.swift b/Tests/PokeTokenBarTests/TokenClashInstallerTests.swift
+index f0de3cd..5c2a86d 100644
+--- a/Tests/PokeTokenBarTests/TokenClashInstallerTests.swift
++++ b/Tests/PokeTokenBarTests/TokenClashInstallerTests.swift
+@@ -10,6 +10,35 @@ final class TokenClashInstallerTests: XCTestCase {
+         XCTAssertTrue(arguments[1].contains("set -o pipefail"), "a failed download must fail the update")
+     }
+ 
++    func testAfterAnInstallTheNewBuildOpensOnlyOnceThisAppHasQuit() {
++        let arguments = TokenClashInstaller.reopenArguments(afterQuitOf: 4242)
++        XCTAssertEqual(arguments.first, "-c")
++        XCTAssertEqual(Array(arguments.suffix(2)), ["4242", "/Applications/PokeTokenBar.app"])
++        XCTAssertTrue(arguments[1].contains(#"while /bin/kill -0 "$1""#))
++        XCTAssertTrue(arguments[1].hasSuffix(#"/usr/bin/open "$2""#))
++    }
++
++    func testTheReopenWaitsForTheQuittingAppBeforeOpeningTheNewOne() throws {
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
++        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
++        let quitting = Process()
++        quitting.executableURL = URL(fileURLWithPath: "/bin/sleep")
++        quitting.arguments = ["1"]
++        try quitting.run()
++        let script = TokenClashInstaller.reopenScript.replacingOccurrences(of: "/usr/bin/open", with: "/usr/bin/touch")
++        let opened = folder.appendingPathComponent("opened")
++        let reopen = Process()
++        reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
++        reopen.arguments = ["-c", script, "token-clash-reopen", String(quitting.processIdentifier), opened.path]
++        try reopen.run()
++        Thread.sleep(forTimeInterval: 0.4)
++        XCTAssertFalse(FileManager.default.fileExists(atPath: opened.path), "the new build must wait for this one to quit")
++        quitting.waitUntilExit()
++        reopen.waitUntilExit()
++        XCTAssertTrue(FileManager.default.fileExists(atPath: opened.path))
++    }
++
+     func testTheLogGoesWithTheOtherTokenClashLogs() {
+         XCTAssertTrue(TokenClashInstaller.logFile().path.hasSuffix("Library/Logs/TokenClash/update.log"))
+     }
