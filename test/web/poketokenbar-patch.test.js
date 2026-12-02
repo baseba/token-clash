@@ -126,3 +126,9 @@ test('the update button of the patched app runs this same installer from the sav
   assert.match(patch, /TokenClashInstaller\.run\(origin: origin\)/);
   assert.match(installer, /^open "\/Applications\/PokeTokenBar\.app"$/m, 'the installer reopens the app the update closed');
 });
+
+test('the patched app quits by itself after updating, since pkill in build-app.sh skips the app that launched the installer', () => {
+  assert.match(patch, /while \/bin\/kill -0 "\$1" 2>\/dev\/null; do \/bin\/sleep 0\.2; done\n\+    \/usr\/bin\/open "\$2"/);
+  assert.match(patch, /guard TokenClashInstaller\.reopenAfterThisAppQuits\(\) else/);
+  assert.match(patch, /NSApp\.terminate\(nil\)\n\+    }/);
+});
