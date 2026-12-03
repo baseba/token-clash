@@ -105,7 +105,9 @@ export function RestPanel(props: { tower: Tower; run: TowerRun }) {
             </button>
           </Show>
         </div>
-        <For each={props.run.rewards}>{(reward) => <RewardRow run={props.run} reward={reward} onPick={() => props.tower.openDialog(rewardDetail(props.tower, props.run, reward))} />}</For>
+        <div class="tw-choices">
+          <For each={props.run.rewards}>{(reward) => <RewardRow run={props.run} reward={reward} onPick={() => props.tower.openDialog(rewardDetail(props.tower, props.run, reward))} />}</For>
+        </div>
       </div>
     </Show>
   );

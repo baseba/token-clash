@@ -2,6 +2,8 @@ import { createEffect, createSignal, flush, For, Show, untrack } from 'solid-js'
 import { Glyph } from '../../components/Glyph.tsx';
 import { BallFrame } from '../../components/PartyRow.tsx';
 import { SayBox } from '../../components/SayBox.tsx';
+import { Sprite } from '../../components/Sprite.tsx';
+import { TypeChips } from '../../components/TypeChips.tsx';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { toast } from '../../state/toast.ts';
 import { isDesk, playerOverworld, PROFESSOR, PROFESSOR_LINES, rememberEntry, setEntrance, takeEntrance, twistOf, type Offer, type TowerRun } from './tower.ts';
@@ -100,6 +102,12 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
   );
   const greeting = twist ? `${PROFESSOR_LINES.hello} ${PROFESSOR_LINES.twist} «${twist.name}». ${twist.text}` : PROFESSOR_LINES.hello;
   const missing = () => run.starters - picked().length;
+  const slots = Array.from({ length: run.starters }, (_, slot) => slot);
+  const goButton = (className: string) => (
+    <button class={className} disabled={missing() !== 0 || stage() === 'going'} onClick={(event) => void go(event.currentTarget)}>
+      {missing() === 0 ? '¡Vamos!' : `Elige ${missing()} más`}
+    </button>
+  );
   return (
     <section class={`tw-page${stage() === 'picking' ? ' picking' : ''}`}>
       <div class="tw-top">
@@ -155,10 +163,49 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
               }}
             </For>
           </div>
-          <button class="btn primary" disabled={missing() !== 0 || stage() === 'going'} onClick={(event) => void go(event.currentTarget)}>
-            {missing() === 0 ? '¡Vamos!' : `Elige ${missing()} más`}
-          </button>
+          {goButton('btn primary')}
         </div>
+      </div>
+      <div class="card tw-left tw-wide-only">
+        <div class="tw-panel-head">
+          <h2>Tu equipo</h2>
+          <span class="party-count">{`${picked().length}/${run.starters}`}</span>
+        </div>
+        <div class="tw-rows">
+          <For each={slots}>
+            {(slot) => (
+              <Show
+                when={offerOf(picked()[slot])}
+                keyed
+                fallback={
+                  <div class="tw-row tw-row-free">
+                    <span class="tw-row-hole" />
+                    <span class="tw-row-text">
+                      <b>{`${slot + 1}º · Espacio libre`}</b>
+                      <small>Elige uno de los que te ofrece el Profesor</small>
+                    </span>
+                  </div>
+                }
+              >
+                {(offer) => (
+                  <button type="button" class="tw-row" aria-label={`Quitar a ${offer.mon.name}`} onClick={() => toggle(offer)}>
+                    <span>
+                      <Sprite mon={offer.mon} />
+                    </span>
+                    <span class="tw-row-text">
+                      <b>
+                        {offer.mon.name} <small>{`Nv ${offer.mon.level}`}</small>
+                      </b>
+                      <TypeChips types={offer.mon.types} />
+                    </span>
+                    <small>Quitar</small>
+                  </button>
+                )}
+              </Show>
+            )}
+          </For>
+        </div>
+        {goButton('btn primary block tw-cta')}
       </div>
     </section>
   );
