@@ -54,7 +54,7 @@ function ClimbSummary(props: { last: TowerRun }) {
 
 export function TowerSummary(props: { last: TowerRun; records: TowerRecord[] }) {
   return (
-    <section class="tw-narrow">
+    <section class="tw-narrow tw-summary">
       <ClimbSummary last={props.last} />
       <a class="btn primary block" href={NEW_CLIMB_PATH} data-link="">
         <Glyph name="flag" /> Otra subida

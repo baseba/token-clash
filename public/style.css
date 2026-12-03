@@ -2526,18 +2526,46 @@ tr.type-shift td { animation: type-row-flash .8s ease; }
 
 .tw-page { display: grid; gap: .8rem; max-width: 1100px; margin-inline: auto; }
 .tw-mobile-only { display: none; }
+.tw-wide-only { display: none !important; }
+.tw-choices { display: grid; gap: .5rem; }
 @media (min-width: 900px) {
+  html:has(.tw-map) { scrollbar-gutter: stable; }
   .tw-page { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
   .tw-page > .tw-top { grid-column: 1 / -1; }
-  .tw-page > .tw-say, .tw-page > .tw-say-slot, .tw-page > .tw-tap-hint { grid-column: 1; }
+  .tw-page > .tw-say, .tw-page > .tw-tap-hint { grid-column: 1; }
+  .tw-page > .tw-say-slot { grid-column: 1; grid-row: 2; align-self: end; z-index: 45; margin: 0 .9rem .9rem; }
+  .tw-page > .tw-say-slot .tw-say { box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
   .tw-page > .tw-say-slot:empty { display: none; }
-  .tw-page > .tw-map { grid-column: 1; }
+  .tw-page > .tw-map { grid-column: 1; grid-row: 2; }
+  .tw-page > .tw-map, .tw-steps > .tw-map { max-width: none; justify-self: stretch; }
+  .tw-page > .tw-map.compact, .tw-steps > .tw-map.compact { --shown: var(--rows); --shift: 0; aspect-ratio: var(--cols) / var(--rows); }
   .tw-page > .tw-cols { display: contents; }
   .tw-page > .tw-cols > .tw-main { grid-column: 1; }
   .tw-page > .tw-cols > .tw-side { grid-column: 2; grid-row: 2 / span 3; }
   .tw-page > .tw-pick { grid-column: 1 / -1; }
   .tw-page:has(> .tw-pick) > .tw-say { grid-column: 2; grid-row: 2; align-self: start; }
   .tw-page:has(> .tw-pick) > .tw-tap-hint { display: none; }
+}
+@keyframes tw-fade-out { to { opacity: 0; } }
+@keyframes tw-fade-in { from { opacity: 0; } }
+@media (min-width: 1200px) {
+  .tw-wide-only { display: grid !important; }
+  .tw-page, .tw-narrow.tw-steps, .tw-narrow.tw-summary { --tw-wide: min(1480px, calc(100vw - 32px)); --tw-rail: clamp(250px, 21vw, 320px); width: var(--tw-wide); max-width: none; margin-inline: calc((100% - var(--tw-wide)) / 2); }
+  .tw-page, .tw-narrow.tw-steps { display: grid; grid-template-columns: var(--tw-rail) minmax(0, 1fr) var(--tw-rail); grid-template-rows: auto auto 1fr; grid-template-areas: "top top top" "left stage right" "left main right"; gap: 1rem; align-items: start; }
+  .tw-narrow.tw-steps { grid-template-rows: auto 1fr; grid-template-areas: "left stage right" "left main right"; min-height: 0; align-content: start; }
+  .tw-page > .tw-top { grid-area: top; }
+  .tw-page > .tw-map, .tw-steps > .tw-map { grid-area: stage; }
+  .tw-page > .tw-say-slot { grid-area: stage; }
+  .tw-page > .tw-cols, .tw-page > .tw-cols > .tw-side { display: contents; }
+  .tw-page > .tw-cols > .tw-main, .tw-page > .tw-pick, .tw-steps > .tw-step-screen { grid-area: main; min-height: 260px; align-content: start; }
+  .tw-page:has(> .tw-pick) > .tw-say { grid-area: right; }
+  .tw-pick .tw-pick-bar { display: none; }
+  .tw-page .tw-left, .tw-steps .tw-left { grid-area: left; position: sticky; top: 1rem; align-content: start; gap: .7rem; padding: 1rem; }
+  .tw-page .tw-right, .tw-steps .tw-right { grid-area: right; position: sticky; top: 1rem; align-content: start; gap: .7rem; padding: 1rem; }
+  .tw-steps .tw-step-screen .tw-rows { display: none; }
+  .tw-narrow.tw-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .tw-summary > .tw-end, .tw-summary > .btn { grid-column: 1; }
+  .tw-summary > :last-child { grid-column: 2; grid-row: 1 / span 2; }
 }
 .tw-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .tw-main { display: grid; gap: .9rem; padding: 1.1rem; }
@@ -2631,6 +2659,10 @@ button.tw-floor-pill:hover { background: var(--card-2); }
 ::view-transition-group(tw-map), ::view-transition-group(tw-top) { animation-duration: .3s; }
 ::view-transition-old(tw-main) { animation: .18s ease-in both tw-out; }
 ::view-transition-new(tw-main) { animation: .26s ease-out both tw-in; }
+@media (min-width: 900px) {
+  ::view-transition-old(tw-main) { animation: .15s ease-in both tw-fade-out; }
+  ::view-transition-new(tw-main) { animation: .2s ease-out both tw-fade-in; }
+}
 @keyframes tw-out { to { opacity: 0; translate: 0 -8px; } }
 @keyframes tw-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes tw-vs-in { from { clip-path: inset(48% 0 48% 0); } }
@@ -2704,7 +2736,7 @@ button.tw-reward:hover, button.tw-reward:focus-visible { border-color: var(--acc
 .tier-epic { background: rgb(190 120 255 / .18); color: #d3a6ff; }
 .tw-reroll { cursor: pointer; font: inherit; font-weight: 800; }
 .tw-room-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--card); font-size: 1.2rem; }
-.tw-room-mini { width: 44px; height: 44px; }
+.tw-room-mini { width: 32px; height: 32px; }
 .tw-room-meta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--muted); font-size: .8rem; font-weight: 700; }
 .tw-room.room-tough, .tw-room.room-hideout { border-color: rgb(255 107 107 / .35); }
 .tw-room.room-deal { border-color: rgb(190 120 255 / .4); }
@@ -2797,6 +2829,17 @@ button.tw-reward:hover, button.tw-reward:focus-visible { border-color: var(--acc
 .tw-rank-item .ow-sprite { width: 32px; height: 32px; }
 .tw-score-list { max-height: 60vh; overflow-y: auto; }
 .tw-room-who { color: var(--muted); font-weight: 700; }
+@media (min-width: 1200px) {
+  .tw-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tw-room-mini { width: 64px; height: 64px; margin: -.4rem; }
+  .tw-reward { grid-template-columns: 52px minmax(0, 1fr); align-content: center; }
+  .tw-room-icon { width: 52px; height: 52px; }
+  .tw-row { grid-template-columns: 52px minmax(0, 1fr) auto; padding: .5rem .7rem; }
+  .tw-row .creature { width: 52px; height: 52px; }
+  .tw-row-free { cursor: default; border-style: dashed; background: none; }
+  .tw-row-hole { width: 40px; height: 40px; margin: 6px; border-radius: 50%; border: 2px dashed var(--line); }
+  .tw-left .tw-row-text .els { justify-content: flex-start; }
+}
 
 .tw-twist { cursor: pointer; }
 @media (max-width: 520px) { .tw-twist-name { display: none; } }

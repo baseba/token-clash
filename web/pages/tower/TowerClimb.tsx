@@ -103,6 +103,13 @@ function NextBattle(props: { run: TowerRun; children: JSX.Element }) {
   );
 }
 
+function roomSprite(key: string): HTMLCanvasElement {
+  const sprite = overworld.overworldSprite(key, { facing: 'down', scale: 1, cls: 'tw-room-mini' });
+  sprite.style.removeProperty('width');
+  sprite.style.removeProperty('height');
+  return sprite;
+}
+
 function RoomRow(props: { room: Room; onPick: () => void }) {
   return (
     <button type="button" class={`tw-reward tw-room room-${props.room.kind}`} onClick={() => props.onPick()}>
@@ -115,7 +122,7 @@ function RoomRow(props: { room: Room; onPick: () => void }) {
           </span>
         }
       >
-        {(foe) => overworld.overworldSprite(foe.key, { facing: 'down', scale: 1, cls: 'tw-room-mini' })}
+        {(foe) => roomSprite(foe.key)}
       </Show>
       <div>
         <b>
@@ -240,7 +247,9 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
         <div class="tw-panel">
           <h2>El camino se divide</h2>
           <p class="nb-note">Cada camino trae un rival o un premio distinto. Lo que no tomes no vuelve.</p>
-          <For each={run.rooms}>{(room) => <RoomRow room={room} onPick={() => chooseRoom(room)} />}</For>
+          <div class="tw-choices">
+            <For each={run.rooms}>{(room) => <RoomRow room={room} onPick={() => chooseRoom(room)} />}</For>
+          </div>
         </div>
       );
     if (resting)
@@ -296,14 +305,14 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
           <div class="tw-mobile-only">
             <TeamStrip tower={tower} run={run} />
           </div>
-          <div class="card tw-desk-only">
+          <div class="card tw-desk-only tw-left">
             <div class="tw-panel-head">
               <h2>Tu equipo</h2>
               <span class="party-count">{`${run.party.length}/${PARTY_LIMIT}`}</span>
             </div>
             <TeamRows tower={tower} run={run} />
           </div>
-          <div class="card tw-desk-only">
+          <div class="card tw-desk-only tw-right">
             <h2>La torre</h2>
             <TowerFloors run={run} ahead={5} />
           </div>

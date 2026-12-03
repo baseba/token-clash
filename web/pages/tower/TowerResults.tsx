@@ -6,11 +6,12 @@ import { STAT_ROWS } from '../../lib/format.ts';
 import type { MoveView } from '../../lib/mon.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { pointsText } from '../stats/stats.ts';
-import { resultKey, sessionFlag, takeEntrance, type Growth, type TowerRun } from './tower.ts';
+import { PARTY_LIMIT, resultKey, sessionFlag, takeEntrance, type Growth, type TowerRun } from './tower.ts';
 import { floorCast } from './tower-map.ts';
 import type { Tower } from './tower-store.ts';
 import { ForgetPicker } from './ForgetPicker.tsx';
 import { TeamRows } from './TowerTeam.tsx';
+import { TowerFloors } from './TowerTop.tsx';
 
 const EVOLVE_MS = 2600;
 const MOVE_SLOTS = 4;
@@ -206,6 +207,17 @@ export function TowerResults(props: { tower: Tower; run: TowerRun }) {
       <Show when={!interactive()}>
         <p class="tw-tap-hint">Toca para seguir</p>
       </Show>
+      <div class="card tw-left tw-wide-only">
+        <div class="tw-panel-head">
+          <h2>Tu equipo</h2>
+          <span class="party-count">{`${run.party.length}/${PARTY_LIMIT}`}</span>
+        </div>
+        <TeamRows tower={tower} run={run} growth={run.lastResult?.growth} />
+      </div>
+      <div class="card tw-right tw-wide-only">
+        <h2>La torre</h2>
+        <TowerFloors run={run} ahead={5} />
+      </div>
     </section>
   );
 }
