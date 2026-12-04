@@ -90,10 +90,10 @@ function invokesCallbacksNow(node: ts.CallExpression | ts.NewExpression, checker
 }
 
 function isConditional(node: ts.Node, parent: ts.Node): boolean {
-  const guarded = ts.isIfStatement(parent) || ts.isSwitchStatement(parent) || ts.isWhileStatement(parent) || ts.isForInStatement(parent) || ts.isForOfStatement(parent);
+  const guarded = ts.isIfStatement(parent) || ts.isWhileStatement(parent) || ts.isForInStatement(parent) || ts.isForOfStatement(parent);
   if (guarded) return parent.expression !== node;
   if (ts.isForStatement(parent)) return parent.initializer !== node;
-  if (ts.isCatchClause(parent)) return true;
+  if (ts.isCaseBlock(parent) || ts.isCatchClause(parent)) return true;
   if (ts.isConditionalExpression(parent)) return parent.condition !== node;
   return ts.isBinaryExpression(parent) && parent.right === node && SHORT_CIRCUITS.has(parent.operatorToken.kind);
 }

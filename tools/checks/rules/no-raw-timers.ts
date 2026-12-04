@@ -154,7 +154,7 @@ function isCleared(symbol: ts.Symbol, references: References, checker: ts.TypeCh
 }
 
 function isZeroDelay(call: ts.CallExpression, checker: ts.TypeChecker): boolean {
-  if (call.arguments.some(ts.isSpreadElement)) return false;
+  if (call.arguments.slice(0, 2).some(ts.isSpreadElement)) return false;
   const delay = call.arguments[1];
   if (delay === undefined) return true;
   const type = checker.getTypeAtLocation(delay);

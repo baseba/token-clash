@@ -5,7 +5,7 @@ import { restrictedCreateEffect } from './restricted-create-effect.js';
 
 const SOLID = [
   'declare function createSignal<T>(value: T): [() => T, (next: T) => void];',
-  'declare function createEffect<T>(compute: () => T, effect: ((value: T) => void | (() => void)) | { effect: (value: T) => void }): void;',
+  'declare function createEffect<T>(compute: () => T, effect: ((value: T) => void | (() => void)) | { effect: (value: T) => void; error?: (cause: unknown) => void }): void;',
   'declare function untrack<T>(read: () => T): T;',
   'declare function runWithOwner<T>(owner: unknown, run: () => T): T;',
   'declare function setTimeout(run: () => void, ms?: number): number;',
@@ -125,6 +125,7 @@ test('an await suspends the writes that follow it in its own branch or loop body
     '    if (id > 0) { const found = await fetchItem(id); setData(found); }',
     '    for (const next of [id]) { await fetchItem(next); setData(next); }',
     '    switch (id) { case 1: { await fetchItem(id); setData(1); break; } default: break; }',
+    '    switch (await fetchItem(id)) { case 1: setData(1); break; default: setChunk(0); }',
     '    if (props.stream) { for await (const next of props.stream) setChunk(next); }',
     '    if (id > 2) { try { setData(await fetchItem(id)); } catch { setFailed(true); } }',
     '  });',
@@ -132,6 +133,11 @@ test('an await suspends the writes that follow it in its own branch or loop body
     '}',
   ].join('\n');
   assert.deepEqual(keys(code), []);
+});
+
+test('an await in one switch case does not suspend the other cases', () => {
+  const code = 'declare function fetchItem(id: number): Promise<number>;\nexport function Page(props: { id: number }) { const [data, setData] = createSignal(0); createEffect(() => props.id, async (id) => { switch (id) { case 1: await fetchItem(id); setData(1); break; case 2: setData(2); break; default: break; } }); return data; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setData)']);
 });
 
 test('a write awaited in the same expression still runs before the suspension', () => {
@@ -173,9 +179,9 @@ test('the effect of an effect bundle is scanned like a plain effect function, in
   assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)', 'web/Page.tsx::Page::writes(setTotal)', 'web/Page.tsx::Page::writes(setOther)']);
 });
 
-test('the error arm of an effect bundle may record the error in a signal', () => {
-  const code = 'export function Page() { const [count, setCount] = createSignal(0); const [failure, setFailure] = createSignal<unknown>(null); createEffect(() => count(), { effect: () => undefined, error: (cause: unknown) => setFailure(cause) } as { effect: () => void }); return [count, failure, setCount]; }';
-  assert.deepEqual(keys(code), []);
+test('the error arm of an effect bundle may record the error in a signal, while its effect arm is still checked', () => {
+  const code = 'export function Page() { const [count, setCount] = createSignal(0); const [failure, setFailure] = createSignal<unknown>(null); createEffect(() => count(), { effect: () => setCount(1), error: (cause) => setFailure(cause) }); return [count, failure]; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)']);
 });
 
 test('a setter handed straight to createEffect as its effect is a write', () => {

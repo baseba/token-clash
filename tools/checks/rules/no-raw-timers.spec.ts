@@ -160,9 +160,9 @@ test('a property declared by an object literal is a place to store a handle, not
   assert.deepEqual(keys(code), ['src/sample.ts::arm::uncleared(setTimeout)']);
 });
 
-test('a timer called with spread arguments has its delay inside the spread', () => {
-  const code = 'export function run(args: [() => void, number]) { const timer = setTimeout(...args); onCleanup(() => clearTimeout(timer)); }';
-  assert.deepEqual(keys(code, 'web/run.ts'), []);
+test('a spread that holds the delay is not a zero delay, a spread after an explicit zero does not hide it', () => {
+  const code = 'export function run(args: [() => void, number], extra: unknown[]) { const timer = setTimeout(...args); onCleanup(() => clearTimeout(timer)); setTimeout(() => undefined, 0, ...extra); }';
+  assert.deepEqual(keys(code, 'web/run.ts'), ['web/run.ts::run::zero-delay(setTimeout)']);
 });
 
 test('a handle returned into an optional callback that ignores it is still dropped', () => {
