@@ -958,8 +958,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'mirror-armor': {
     breakable: true,
-    onTryBoost(engine, me, changes, source) {
-      if (!source || source === me) return;
+    onTryBoost(engine, me, changes, source, effect) {
+      if (!source || source === me || effect === 'mirror-armor') return;
       const reflected: BoostChanges = {};
       for (const key of Object.keys(changes)) {
         if (changes[key] < 0) {
