@@ -1,0 +1,167 @@
+import { createSignal, For, Match, onCleanup, onSettled, Show, Switch, untrack } from 'solid-js';
+import { useLocation, useNavigate, useParams } from '@solidjs/router';
+import { me, token } from '../../auth/session.ts';
+import { AI_LABEL, AI_ORDER, FORMAT_PICKS, PARTY_SIZE, TURN_SECONDS, type AiLevel } from '../../lib/battle.ts';
+import { toast } from '../../state/toast.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { loadingTextFor } from '../../ui/LoadingScreen.tsx';
+import { SignedIn } from '../home/SignedIn.tsx';
+import { connectLive, type LiveSocket } from '../room/live-socket.ts';
+import { battlePath } from '../room/battle/battle.ts';
+import { Banner } from '../room/battle/Banners.tsx';
+
+type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string } | { kind: 'closed' };
+
+type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'error'; error: string };
+
+type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'gone' };
+
+const TICK_MS = 1000;
+
+const elapsed = (ms: number): string => {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+const doublesLevels = (offered: readonly string[]): AiLevel[] => AI_ORDER.filter((level) => level !== 'skynet' && offered.includes(level));
+
+function AiPicker(props: { asking: boolean; play: (level: AiLevel) => void }) {
+  const levels = () => doublesLevels(me()?.aiLevels ?? []);
+  const [level, setLevel] = createSignal<AiLevel>('mid');
+  return (
+    <section class="card">
+      <h2>
+        <Glyph name="robot" /> ¿Nadie aparece?
+      </h2>
+      <p class="muted small">Juega dobles contra la IA ahora mismo. Sales de la cola y peleas con tu equipo.</p>
+      <div class="segmented" role="group" aria-label="Dificultad de la IA">
+        <For each={levels()}>
+          {(shown) => (
+            <button type="button" class="seg-item" aria-pressed={shown === level() ? 'true' : 'false'} onClick={() => setLevel(shown)}>
+              {AI_LABEL[shown]}
+            </button>
+          )}
+        </For>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" disabled={props.asking} onClick={() => props.play(level())}>
+          <Glyph name="robot" /> {`Jugar contra la IA · ${AI_LABEL[level()]}`}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function QueueRoom(props: { id: string }) {
+  const navigate = useNavigate();
+  const id = untrack(() => props.id);
+  document.title = 'Solocola · Token Clash';
+  const [queue, setQueue] = createSignal<Queue>({ stage: 'connecting' });
+  const [clock, setClock] = createSignal(Date.now());
+  const [asking, setAsking] = createSignal(false);
+  const ticking = setInterval(() => setClock(Date.now()), TICK_MS);
+  let socket: LiveSocket | null = null;
+  const send = (message: object): boolean => socket?.send(message) ?? false;
+
+  const show = (state: PartyState) => {
+    switch (state.kind) {
+      case 'gathering':
+        send({ type: 'party-search' });
+        return;
+      case 'searching':
+        setQueue({ stage: 'searching', since: Date.now() - state.waitedMs });
+        return;
+      case 'matched':
+        socket?.stop();
+        navigate(battlePath(state.room));
+        return;
+      case 'closed':
+        socket?.stop();
+        setQueue({ stage: 'gone' });
+        return;
+    }
+  };
+
+  const receive = (frame: QueueFrame) => {
+    switch (frame.type) {
+      case 'party':
+        show(frame.party.state);
+        return;
+      case 'gone':
+        socket?.stop();
+        setQueue({ stage: 'gone' });
+        return;
+      case 'error':
+        setAsking(false);
+        toast(frame.error);
+        return;
+    }
+  };
+
+  const playAgainstAi = (level: AiLevel) => {
+    if (send({ type: 'party-ai', level })) setAsking(true);
+    else toast('Sin conexión: espera un momento y vuelve a intentar.');
+  };
+
+  const cancel = () => {
+    send({ type: 'party-stop' });
+    navigate('/');
+  };
+
+  const searching = () => {
+    const current = queue();
+    return current.stage === 'searching' ? current : null;
+  };
+
+  onSettled(() => {
+    socket = connectLive(() => ({ type: 'party', id, token: token() }), (message) => receive(message as QueueFrame));
+  });
+
+  onCleanup(() => {
+    clearInterval(ticking);
+    socket?.stop();
+  });
+
+  return (
+    <Switch>
+      <Match when={queue().stage === 'gone'}>
+        <Banner title="Esta cola ya no existe" text="Se cerró porque abriste otra o porque pasó un rato sin nadie esperando en ella." action="Buscar de nuevo" />
+      </Match>
+      <Match when={true}>
+        <section class="card queue-card">
+          <h1>
+            <Glyph name="swords" /> Solocola · Dobles
+          </h1>
+          <p class="muted">{`Te emparejamos con el próximo jugador que busque dobles. Cada uno elige ${FORMAT_PICKS.doubles} de sus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos (${TURN_SECONDS.doubles} s).`}</p>
+          <div class="row">
+            <Show when={searching()} fallback={<span class="muted pulse">Conectando…</span>}>
+              {(shown) => (
+                <span class="muted pulse" role="status">
+                  <Glyph name="hourglass" /> {`Buscando rival… ${elapsed(clock() - shown().since)}`}
+                </span>
+              )}
+            </Show>
+          </div>
+        </section>
+        <AiPicker asking={asking()} play={playAgainstAi} />
+        <section>
+          <button type="button" class="btn danger" onClick={cancel}>
+            Cancelar
+          </button>
+        </section>
+      </Match>
+    </Switch>
+  );
+}
+
+export function QueuePage() {
+  const params = useParams<{ id: string }>();
+  const location = useLocation();
+  return (
+    <SignedIn loadingText={loadingTextFor(location.pathname)}>
+      <Show when={params.id} keyed>
+        {(id) => <QueueRoom id={id} />}
+      </Show>
+    </SignedIn>
+  );
+}

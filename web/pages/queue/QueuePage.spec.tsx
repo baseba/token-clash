@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import { untrack } from 'solid-js';
+import { createRouter, useLocation } from '@solidjs/router';
+import { forgetSession, me, rememberSession, setMe } from '../../auth/session.ts';
+import { toastState } from '../../state/toast.ts';
+import { answering, FakeSocket, KEY, settle, trainer } from '../home/home.setup.tsx';
+import { ROOM_ID } from '../room/tournament/tournament.ts';
+import { QueuePage } from './QueuePage.tsx';
+
+const PARTY = 'pty12345';
+const partyFrame = (state: object) => ({ type: 'party', party: { id: PARTY, format: 'doubles', leaderId: 'u1', members: [{ id: 'u1', name: 'Ash' }], state } });
+
+beforeEach(() => {
+  forgetSession();
+  FakeSocket.opened = [];
+  vi.stubGlobal('WebSocket', FakeSocket);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function mountQueue(user = trainer()) {
+  rememberSession(KEY);
+  setMe(user);
+  answering({ 'GET /api/me': () => ({ me: untrack(me) }) });
+  window.history.replaceState(null, '', `/cola/${PARTY}`);
+  const Router = createRouter({
+    routes: [
+      { path: '/cola/:id', matchFilters: { id: ROOM_ID }, component: QueuePage },
+      { path: '*path', component: () => <p class="elsewhere">{useLocation().pathname}</p> },
+    ],
+    explicitLinks: true,
+    scrollRestoration: false,
+  });
+  const view = render(() => <Router>{(route) => <main id="app">{route.children}</main>}</Router>);
+  await settle();
+  await settle();
+  const main = view.container.querySelector<HTMLElement>('main#app')!;
+  const socket = () => FakeSocket.opened.at(-1)!;
+  const receive = async (message: unknown) => {
+    socket().receive(message);
+    await settle();
+  };
+  const levels = () => [...main.querySelectorAll('[role="group"][aria-label="Dificultad de la IA"] button')].map((button) => [button.textContent, button.getAttribute('aria-pressed')]);
+  const button = (text: string) => [...main.querySelectorAll<HTMLButtonElement>('button')].find((shown) => shown.textContent?.includes(text))!;
+  return { main, socket, receive, levels, button, elsewhere: () => main.querySelector('.elsewhere')?.textContent ?? null };
+}
+
+test('the queue page names its party on the socket and starts searching as soon as the party is gathering', async () => {
+  const page = await mountQueue();
+  expect(page.socket().url).toMatch(/\/ws$/);
+  page.socket().open();
+  expect(page.socket().sent).toEqual([{ type: 'party', id: PARTY, token: KEY }]);
+  await page.receive(partyFrame({ kind: 'gathering' }));
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-search' });
+  expect(page.main.querySelector('h1')?.textContent).toBe(' Solocola · Dobles');
+});
+
+test('while searching, the elapsed time counts up and the AI button with its levels is there from the first second, Skynet left out', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'Date'] });
+  const page = await mountQueue(trainer({ aiLevels: ['easy', 'mid', 'hard', 'veryhard', 'skynet'] }));
+  page.socket().open();
+  expect(page.levels()).toEqual([
+    ['Fácil', 'false'],
+    ['Media', 'true'],
+    ['Difícil', 'false'],
+    ['Muy difícil', 'false'],
+  ]);
+  expect(page.button('Jugar contra la IA').textContent).toBe(' Jugar contra la IA · Media');
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe(' Buscando rival… 0:00');
+  vi.advanceTimersByTime(65_000);
+  await settle();
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe(' Buscando rival… 1:05');
+});
+
+test('the AI is played at the chosen level, a refusal lets the trainer try again, and a match goes to the battle', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 3_000 }));
+  fireEvent.click(page.button('Difícil'));
+  await settle();
+  fireEvent.click(page.button('Jugar contra la IA'));
+  await settle();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-ai', level: 'hard' });
+  expect(page.button('Jugar contra la IA').disabled).toBe(true);
+  await page.receive({ type: 'error', error: 'Esa dificultad no está disponible.' });
+  expect(toastState().message).toBe('Esa dificultad no está disponible.');
+  expect(page.button('Jugar contra la IA').disabled).toBe(false);
+  await page.receive(partyFrame({ kind: 'matched', room: 'battle12' }));
+  expect(page.elsewhere()).toBe('/b/battle12');
+  expect(page.socket().closed).toBe(true);
+});
+
+test('cancel stops the search and goes home', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  fireEvent.click(page.button('Cancelar'));
+  await settle();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-stop' });
+  expect(page.elsewhere()).toBe('/');
+});
+
+test('a closed or unknown party says so with a way back, and its socket stops', async () => {
+  for (const frame of [partyFrame({ kind: 'closed' }), { type: 'gone' }]) {
+    const page = await mountQueue();
+    page.socket().open();
+    await page.receive(frame);
+    expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Esta cola ya no existe');
+    expect(page.main.querySelector('.card.banner a.btn')?.textContent).toBe('Buscar de nuevo');
+    expect(page.socket().closed).toBe(true);
+    cleanup();
+  }
+});

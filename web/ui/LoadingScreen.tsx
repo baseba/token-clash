@@ -3,6 +3,7 @@ import { served } from '../served.ts';
 const SECTION_TEXT: [prefix: string, text: string][] = [
   ['/b/', 'Preparando la batalla…'],
   ['/t/', 'Cargando el torneo…'],
+  ['/cola/', 'Entrando a la cola…'],
   ['/entrenador/', 'Buscando al entrenador…'],
 ];
 

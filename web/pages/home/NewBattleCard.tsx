@@ -83,6 +83,8 @@ const FORMAT_NOTES: Record<MatchFormat, string> = {
   doubles: `Dos contra dos a la vez: eliges ${FORMAT_PICKS.doubles} de tus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos.`,
 };
 
+const SOLO_QUEUE_NOTE = `Solocola: te emparejamos con el próximo jugador que busque dobles, con tu equipo de ${PARTY_SIZE}. Eliges ${FORMAT_PICKS.doubles} y cada turno mandas a los dos. Mientras esperas puedes jugar contra la IA.`;
+
 const VISIBILITIES: Choice<Visibility>[] = [
   { value: 'public', icon: 'globe', label: 'Pública' },
   { value: 'private', icon: 'lock', label: 'Privada' },
@@ -148,9 +150,10 @@ export function NewBattleCard(props: { me: Me }) {
 
   const tower = () => rival() === 'tower';
   const tournament = () => rival() === 'tournament';
-  const doublesOffered = () => rival() === 'ai' && aiLevel() !== 'skynet';
+  const doublesOffered = () => rival() === 'friend' || (rival() === 'ai' && aiLevel() !== 'skynet');
   const shownFormat = (): MatchFormat => (doublesOffered() ? format() : 'singles');
   const doubles = () => shownFormat() === 'doubles';
+  const soloQueue = () => rival() === 'friend' && doubles();
   const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
   const roomNote = () => {
     if (visibility() === 'private') return 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
@@ -162,6 +165,7 @@ export function NewBattleCard(props: { me: Me }) {
     const running = climb();
     if (tower()) return running ? ['flag', `Continuar subida · piso ${running.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel()]} · ${lengthLabel(towerLength())}`];
     if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}${doubles() ? ' · Dobles' : ''}`];
+    if (soloQueue()) return ['swords', 'Buscar rival · Solocola'];
     if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}`] : ['lock', `Crear torneo privado de ${size()}`];
     return visibility() === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
   };
@@ -174,6 +178,10 @@ export function NewBattleCard(props: { me: Me }) {
         const length = towerLength();
         await api('/api/tower', { method: 'POST', body: { difficulty: aiLevel(), length: length === 'infinite' ? null : length } });
         return navigate('/torre');
+      }
+      if (soloQueue()) {
+        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: 'doubles' } });
+        return navigate(`/cola/${party.id}`);
       }
       if (tournament()) {
         const { tournament: created, joined } = await api<{ tournament: { id: string }; joined: boolean }>('/api/tournaments', { method: 'POST', body: { mode: mode(), size: size(), visibility: visibility() } });
@@ -204,15 +212,17 @@ export function NewBattleCard(props: { me: Me }) {
             <ChoiceItems kind="pick" options={RIVALS} current={rival()} onPick={setRival} />
           </div>
         </Field>
-        <Field label="Modo" hidden={tower()}>
-          <div class="cards2" role="group" aria-label="Modo de juego">
-            <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
-          </div>
+        <Field label={soloQueue() ? 'Formato' : 'Modo'} hidden={tower()}>
+          <Show when={!soloQueue()}>
+            <div class="cards2" role="group" aria-label="Modo de juego">
+              <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
+            </div>
+          </Show>
           <Show when={doublesOffered()}>
             <div class="segmented nb-format" role="group" aria-label="Formato de la batalla">
               <ChoiceItems kind="seg" options={FORMATS} current={format()} onPick={setFormat} />
             </div>
-            <p class="nb-note">{FORMAT_NOTES[format()]}</p>
+            <p class="nb-note">{soloQueue() ? SOLO_QUEUE_NOTE : FORMAT_NOTES[format()]}</p>
           </Show>
         </Field>
         <Field label="Jugadores" hidden={!tournament()}>
@@ -221,7 +231,7 @@ export function NewBattleCard(props: { me: Me }) {
           </div>
           <p class="nb-note">Llaves de eliminación directa. El dueño puede rellenar los asientos libres con IAs.</p>
         </Field>
-        <Field label="Sala" hidden={rival() === 'ai' || tower()}>
+        <Field label="Sala" hidden={rival() === 'ai' || tower() || soloQueue()}>
           <div class="segmented" role="group" aria-label="Tipo de sala">
             <ChoiceItems kind="seg" options={VISIBILITIES} current={visibility()} onPick={setVisibility} />
           </div>
