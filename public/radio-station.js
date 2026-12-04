@@ -94,8 +94,8 @@ const trackLine = (id) => {
 };
 const listenersLabel = (count) => (count === 1 ? '1 oyente' : `${count} oyentes`);
 
-export function stationsPanel({ h, api, toast, feed }) {
-  const root = h('div', { class: 'station-panel' });
+export function stationsPanel({ element, api, toast, feed }) {
+  const root = element('div', { class: 'station-panel' });
   let stations = null;
 
   async function load() {
@@ -111,15 +111,15 @@ export function stationsPanel({ h, api, toast, feed }) {
   function row(station) {
     const on = feed.tuned === station.ownerId;
     const playing = station.nowPlaying ? trackLine(station.nowPlaying.track) : 'En silencio: el DJ todavía no pone nada.';
-    return h('div', { class: `station-row${on ? ' is-on' : ''}` },
-      h('div', { class: 'station-info' },
-        h('b', { class: 'radio-title' }, on ? h('span', { class: 'live-dot on' }) : null, on ? ' ' : '', station.name),
-        h('span', { class: 'muted small' }, `DJ ${station.ownerName} · ${listenersLabel(station.listeners)}`),
-        h('span', { class: 'small' }, station.nowPlaying ? '♪ ' : '', playing),
+    return element('div', { class: `station-row${on ? ' is-on' : ''}` },
+      element('div', { class: 'station-info' },
+        element('b', { class: 'radio-title' }, on ? element('span', { class: 'live-dot on' }) : null, on ? ' ' : '', station.name),
+        element('span', { class: 'muted small' }, `DJ ${station.ownerName} · ${listenersLabel(station.listeners)}`),
+        element('span', { class: 'small' }, station.nowPlaying ? '♪ ' : '', playing),
       ),
       on
-        ? h('button', { class: 'btn sm danger', type: 'button', onclick: () => tune(null) }, glyph('stop'), ' Dejar de escuchar')
-        : h('button', { class: 'btn sm primary', type: 'button', onclick: () => tune(station.ownerId) }, glyph('headphones'), ' Escuchar'),
+        ? element('button', { class: 'btn sm danger', type: 'button', onclick: () => tune(null) }, glyph('stop'), ' Dejar de escuchar')
+        : element('button', { class: 'btn sm primary', type: 'button', onclick: () => tune(station.ownerId) }, glyph('headphones'), ' Escuchar'),
     );
   }
 
@@ -129,10 +129,10 @@ export function stationsPanel({ h, api, toast, feed }) {
   }
 
   function paint() {
-    if (!stations) return root.replaceChildren(h('p', { class: 'muted' }, 'Buscando estaciones…'));
+    if (!stations) return root.replaceChildren(element('p', { class: 'muted' }, 'Buscando estaciones…'));
     root.replaceChildren(
-      h('p', { class: 'muted small' }, 'Cada estación es de un entrenador: el DJ elige la cola y todos escuchan lo mismo, al mismo tiempo.'),
-      stations.length ? h('div', { class: 'radio-list' }, stations.map(row)) : h('p', { class: 'muted' }, 'No hay estaciones al aire. Abre la tuya en "Mi estación".'),
+      element('p', { class: 'muted small' }, 'Cada estación es de un entrenador: el DJ elige la cola y todos escuchan lo mismo, al mismo tiempo.'),
+      stations.length ? element('div', { class: 'radio-list' }, stations.map(row)) : element('p', { class: 'muted' }, 'No hay estaciones al aire. Abre la tuya en "Mi estación".'),
     );
   }
 
@@ -144,20 +144,20 @@ export function stationsPanel({ h, api, toast, feed }) {
   return { root, load, paint, update };
 }
 
-export function myStationPanel({ h, api, toast, feed, session, onChange }) {
+export function myStationPanel({ element, api, toast, feed, session, onChange }) {
   let station;
-  const message = h('p', { class: 'muted' });
-  const nameInput = h('input', { type: 'text', maxlength: STATION_NAME_MAX, required: true, placeholder: 'Radio Kanto', 'aria-label': 'Nombre de la estación' });
-  const submit = h('button', { class: 'btn sm primary', type: 'submit' });
-  const form = h('form', { class: 'station-form', onsubmit: (event) => {
+  const message = element('p', { class: 'muted' });
+  const nameInput = element('input', { type: 'text', maxlength: STATION_NAME_MAX, required: true, placeholder: 'Radio Kanto', 'aria-label': 'Nombre de la estación' });
+  const submit = element('button', { class: 'btn sm primary', type: 'submit' });
+  const form = element('form', { class: 'station-form', onsubmit: (event) => {
     event.preventDefault();
     const opening = !station;
     act(() => api('/api/radio/station', { method: 'PUT', body: { name: nameInput.value } })).then(() => {
       if (opening && station) feed.tune(station.ownerId);
     });
   } }, nameInput, submit);
-  const details = h('div', { class: 'station-panel' });
-  const root = h('div', { class: 'station-panel' }, message, form, details);
+  const details = element('div', { class: 'station-panel' });
+  const root = element('div', { class: 'station-panel' }, message, form, details);
 
   async function load() {
     const me = session();
@@ -198,12 +198,12 @@ export function myStationPanel({ h, api, toast, feed, session, onChange }) {
 
   function queueRow(trackId, index) {
     const last = index === station.queue.length - 1;
-    return h('div', { class: 'station-queue-item' },
-      h('span', { class: 'radio-title' }, h('span', { class: 'muted' }, `${index + 1}. `), trackTitle(trackId)),
-      h('span', { class: 'row' },
-        h('button', { class: 'btn sm ghost icon-btn', type: 'button', 'aria-label': 'Subir', disabled: index === 0, onclick: () => move(index, index - 1) }, '↑'),
-        h('button', { class: 'btn sm ghost icon-btn', type: 'button', 'aria-label': 'Bajar', disabled: last, onclick: () => move(index, index + 1) }, '↓'),
-        h('button', { class: 'btn sm ghost icon-btn', type: 'button', 'aria-label': 'Quitar', onclick: () => setQueue(station.queue.filter((_, i) => i !== index)) }, '✕'),
+    return element('div', { class: 'station-queue-item' },
+      element('span', { class: 'radio-title' }, element('span', { class: 'muted' }, `${index + 1}. `), trackTitle(trackId)),
+      element('span', { class: 'row' },
+        element('button', { class: 'btn sm ghost icon-btn', type: 'button', 'aria-label': 'Subir', disabled: index === 0, onclick: () => move(index, index - 1) }, '↑'),
+        element('button', { class: 'btn sm ghost icon-btn', type: 'button', 'aria-label': 'Bajar', disabled: last, onclick: () => move(index, index + 1) }, '↓'),
+        element('button', { class: 'btn sm ghost icon-btn', type: 'button', 'aria-label': 'Quitar', onclick: () => setQueue(station.queue.filter((_, i) => i !== index)) }, '✕'),
       ),
     );
   }
@@ -230,22 +230,22 @@ export function myStationPanel({ h, api, toast, feed, session, onChange }) {
     const tunedHere = feed.tuned === station.ownerId;
     const playing = station.nowPlaying;
     details.replaceChildren(
-      h('div', { class: 'radio-now' },
+      element('div', { class: 'radio-now' },
         playing
-          ? h('p', null, h('span', { class: 'live-dot on' }), ' Al aire ', h('b', null, trackTitle(playing.track)), h('span', { class: 'muted' }, ` · ${listenersLabel(station.listeners)}`))
-          : h('p', { class: 'muted' }, 'En silencio: agrega canciones a la cola.'),
-        station.queue.length ? null : playing ? h('p', { class: 'muted small' }, 'La cola está vacía: la última canción sigue en loop.') : null,
-        h('div', { class: 'row' },
-          h('button', { class: 'btn sm', type: 'button', disabled: !station.queue.length, onclick: () => act(() => api('/api/radio/station/skip', { method: 'POST' })) }, glyph('skip'), ' Saltar'),
-          tunedHere ? null : h('button', { class: 'btn sm', type: 'button', onclick: () => { feed.tune(station.ownerId); paint(); } }, glyph('headphones'), ' Escucharla'),
-          h('button', { class: 'btn sm danger', type: 'button', onclick: () => {
+          ? element('p', null, element('span', { class: 'live-dot on' }), ' Al aire ', element('b', null, trackTitle(playing.track)), element('span', { class: 'muted' }, ` · ${listenersLabel(station.listeners)}`))
+          : element('p', { class: 'muted' }, 'En silencio: agrega canciones a la cola.'),
+        station.queue.length ? null : playing ? element('p', { class: 'muted small' }, 'La cola está vacía: la última canción sigue en loop.') : null,
+        element('div', { class: 'row' },
+          element('button', { class: 'btn sm', type: 'button', disabled: !station.queue.length, onclick: () => act(() => api('/api/radio/station/skip', { method: 'POST' })) }, glyph('skip'), ' Saltar'),
+          tunedHere ? null : element('button', { class: 'btn sm', type: 'button', onclick: () => { feed.tune(station.ownerId); paint(); } }, glyph('headphones'), ' Escucharla'),
+          element('button', { class: 'btn sm danger', type: 'button', onclick: () => {
             if (!confirm('¿Cerrar tu estación? Se borra la cola y los oyentes dejan de escucharla.')) return;
             act(() => api('/api/radio/station', { method: 'DELETE' }));
           } }, 'Cerrar estación'),
         ),
       ),
-      h('b', { class: 'small' }, `Cola (${station.queue.length}/${STATION_QUEUE_MAX})`),
-      station.queue.length ? h('div', { class: 'station-queue' }, station.queue.map(queueRow)) : h('p', { class: 'muted small' }, 'Elige canciones de la lista de abajo para agregarlas.'),
+      element('b', { class: 'small' }, `Cola (${station.queue.length}/${STATION_QUEUE_MAX})`),
+      station.queue.length ? element('div', { class: 'station-queue' }, station.queue.map(queueRow)) : element('p', { class: 'muted small' }, 'Elige canciones de la lista de abajo para agregarlas.'),
     );
   }
 

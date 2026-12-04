@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js';
 import { trainerShort } from '../../../names.ts';
 import { ballFx, battleAnims, fx as fxModule, trainerSprites } from '../../../../../served.ts';
-import { h, type Child } from '../../../../../shell/hyperscript.ts';
+import { element, type Child } from '../../../../../shell/hyperscript.ts';
 import { music } from '../../../../../state/audio.ts';
 import type { Arena } from './arena.ts';
 import type { BattleAction, BattleEvent, BattleEventOf, BattleFrame, BattleSide, BattleState, Challenge, Position } from '../../battle.ts';
@@ -118,16 +118,16 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     const activeOf = (side: number) => view.sides[side].team[view.sides[side].active];
     const isYou = (side: number) => frame.you === side;
     const publish = () => setBoard({ frame, snapshot: structuredClone(view) });
-    const mon = (side: number, name: string | undefined): Child[] => (isYou(side) ? ['tu ', h('b', null, name)] : [h('b', null, name), ` de ${trainerShort(view.sides[side].name)}`]);
+    const mon = (side: number, name: string | undefined): Child[] => (isYou(side) ? ['tu ', element('b', null, name)] : [element('b', null, name), ` de ${trainerShort(view.sides[side].name)}`]);
 
     function log(parts: Child, className?: string) {
-      lines.log.append(h('p', { class: className || null }, parts));
+      lines.log.append(element('p', { class: className || null }, parts));
       lines.log.scrollTop = lines.log.scrollHeight;
     }
 
     function say(parts: Child, side: number | null = null, sub = false) {
       const cloned = ([parts] as Child[]).flat(Infinity as 1).map((part) => (part instanceof Node ? part.cloneNode(true) : part)) as Child[];
-      const line = h('span', { class: sub ? 'say-detail' : 'say-main' }, cloned);
+      const line = element('span', { class: sub ? 'say-detail' : 'say-main' }, cloned);
       const main = lines.say.querySelector('.say-main');
       if (sub && main) {
         lines.say.querySelector('.say-detail')?.remove();
