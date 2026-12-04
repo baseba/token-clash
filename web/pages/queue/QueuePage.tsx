@@ -18,6 +18,7 @@ type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | {
 
 const TICK_MS = 1000;
 const LEAVE_FALLBACK_MS = 2_000;
+const OFFLINE = 'Sin conexión: espera un momento y vuelve a intentar.';
 
 const elapsed = (ms: number): string => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -135,12 +136,12 @@ function QueueRoom(props: { id: string }) {
 
   const playAgainstAi = (level: AiLevel) => {
     if (send({ type: 'party-ai', level })) setAsking(true);
-    else toast('Sin conexión: espera un momento y vuelve a intentar.');
+    else toast(OFFLINE);
   };
 
   const searchAgain = () => {
-    setAutoSearch(true);
-    send({ type: 'party-search' });
+    if (send({ type: 'party-search' })) setAutoSearch(true);
+    else toast(OFFLINE);
   };
 
   const cancel = () => {

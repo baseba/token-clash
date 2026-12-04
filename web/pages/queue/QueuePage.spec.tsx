@@ -145,6 +145,18 @@ test('an AI refused before the search echo came back never pauses the search on 
   expect(page.main.textContent).not.toContain('Búsqueda detenida.');
 });
 
+test('searching again while offline says so instead of looking like it worked', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive({ type: 'party-refused', action: 'search', error: 'Algo falló en el servidor. Intenta de nuevo.' });
+  await page.receive(partyFrame({ kind: 'gathering' }));
+  page.socket().close();
+  fireEvent.click(page.button('Buscar de nuevo'));
+  await settle();
+  expect(toastState().message).toBe('Sin conexión: espera un momento y vuelve a intentar.');
+  expect(page.main.querySelector('[role="status"]')?.textContent?.trim()).toBe('Búsqueda detenida.');
+});
+
 test('cancel stops the search and goes home once the server confirms it, without searching again', async () => {
   const page = await mountQueue();
   page.socket().open();
