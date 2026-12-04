@@ -65,6 +65,7 @@ export interface MoveRuleApi {
   clearHazards(sideIndex: number): boolean;
   courtChange(): boolean;
   cureTeam(fighter: BattleFighter): boolean;
+  hasBench(fighter: BattleFighter): boolean;
   switchOut(fighter: BattleFighter, pass?: { boosts?: boolean; volatiles?: boolean; substitute?: number } | null): void;
   sacrifice(fighter: BattleFighter, kind: string): boolean;
   revive(fighter: BattleFighter): boolean;
@@ -111,7 +112,6 @@ const pick = <T>(api: MoveRuleApi, list: readonly T[]): T => list[Math.floor(api
 const positive = (boosts: Boosts): number => (Object.values(boosts) as number[]).reduce((sum, v) => sum + Math.max(0, v), 0);
 const lastMoveOf = (api: MoveRuleApi, fighter: BattleFighter | null | undefined): MoveData | null =>
   (fighter?.volatiles.lastMove ? api.moveData(fighter.volatiles.lastMove) : null);
-const benchAlive = (api: MoveRuleApi, fighter: BattleFighter): boolean => api.side(api.sideOf(fighter)).team.some((o) => o !== fighter && o.hp > 0);
 const stockpiled = (fighter: BattleFighter): number => fighter.volatiles.stockpile?.count ?? 0;
 
 function fixedRatio(ratio: number, table: readonly (readonly [number, number])[]): number {
@@ -610,13 +610,13 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'lunar-dance': { use: (api, me) => api.sacrifice(me, 'lunardance') },
   'revival-blessing': { use: (api, me) => api.revive(me) },
   splash: { use: (api, me) => (api.nothing(me, 'splash'), true) },
-  teleport: { use: (api, me) => (benchAlive(api, me) ? (api.switchOut(me), true) : api.nothing(me, 'noBench')) },
+  teleport: { use: (api, me) => (api.hasBench(me) ? (api.switchOut(me), true) : api.nothing(me, 'noBench')) },
   'baton-pass': {
-    use: (api, me) => (benchAlive(api, me) ? (api.switchOut(me, { boosts: true, volatiles: true }), true) : api.nothing(me, 'noBench')),
+    use: (api, me) => (api.hasBench(me) ? (api.switchOut(me, { boosts: true, volatiles: true }), true) : api.nothing(me, 'noBench')),
   },
   'shed-tail': {
     use(api, me) {
-      if (!benchAlive(api, me)) return api.nothing(me, 'noBench');
+      if (!api.hasBench(me)) return api.nothing(me, 'noBench');
       if (me.hp <= Math.ceil(me.stats.hp / 2)) return api.nothing(me, 'lowHp');
       api.hurt(me, Math.ceil(me.stats.hp / 2), 'cost');
       api.switchOut(me, { substitute: Math.floor(me.stats.hp / 4) });
@@ -627,7 +627,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       const applied = api.boost(target, { atk: -1, satk: -1 }, me);
       if (!Object.keys(applied).length) return api.nothing(me);
-      if (benchAlive(api, me)) api.switchOut(me);
+      if (api.hasBench(me)) api.switchOut(me);
       return true;
     },
   },

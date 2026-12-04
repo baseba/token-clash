@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { type Action, type BattleEvent, type BattleSideInput, type BattleState, createBattle, submit } from './battle.js';
+import { fighterAt } from './engine/state.js';
+
+const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
+let counter = 0;
+const mon = (finalID: number, moves: string[] = ['splash']): any => ({ id: `dm${counter++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
+
+const USER = { side: 0, slot: 0 };
+const LEFT = { side: 1, slot: 0 };
+const FIRST: Action = { type: 'move', move: 0 };
+const BENCHED = () => [mon(143), mon(143), mon(143), mon(143)];
+
+function duel(ours: BattleSideInput['entries'], theirs: BattleSideInput['entries'] = BENCHED(), random: () => number = () => 0.5): BattleState {
+  return createBattle({ id: 'moves', slots: 2, random, sides: [{ trainerId: 'a', name: 'Ana', entries: ours }, { trainerId: 'b', name: 'Beto', entries: theirs }] });
+}
+
+function play(battle: BattleState, ours: Action[], theirs: Action[] = [FIRST, FIRST]): BattleEvent[] {
+  submit(battle, 0, ...ours);
+  return submit(battle, 1, ...theirs) ?? [];
+}
+
+const noBench = (events: BattleEvent[]) => events.some((event) => event.type === 'nothing' && event.reason === 'noBench' && event.side === 0 && event.slot === 0);
+
+test('Shed Tail with no fighter of its own on the bench fails at no cost, even beside a living ally', () => {
+  const battle = duel([mon(143, ['shed-tail']), mon(143)]);
+  const user = fighterAt(battle, USER);
+  const events = play(battle, [FIRST, FIRST]);
+  assert.equal(user.hp, user.stats.hp);
+  assert.ok(noBench(events), JSON.stringify(events));
+});
+
+test('in duo the partner bench is not the bench of the Shed Tail user', () => {
+  const battle = createBattle({
+    id: 'duo',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(143, ['shed-tail'])], partner: { trainerId: 'c', name: 'Carla', entries: [mon(143), mon(143)] } },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143)], partner: { trainerId: 'd', name: 'Dani', entries: [mon(143)] } },
+    ],
+  });
+  const user = fighterAt(battle, USER);
+  submit(battle, 0, FIRST);
+  submit(battle, 1, FIRST);
+  const events = [submit(battle, 2, FIRST), submit(battle, 3, FIRST)].flatMap((step) => step ?? []);
+  assert.equal(user.hp, user.stats.hp);
+  assert.ok(noBench(events), JSON.stringify(events));
+});
+
+test('Teleport and Baton Pass with no fighter of their own on the bench say so', () => {
+  for (const move of ['teleport', 'baton-pass']) {
+    const battle = duel([mon(143, [move]), mon(143)]);
+    assert.ok(noBench(play(battle, [FIRST, FIRST])), move);
+  }
+});
+
+test('Parting Shot with no fighter of its own on the bench lowers the stats and leaves no switch pending', () => {
+  const battle = duel([mon(143, ['parting-shot']), mon(143)]);
+  play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  assert.equal(fighterAt(battle, LEFT).boosts.atk, -1);
+  assert.equal(fighterAt(battle, USER).volatiles.switchNow, undefined);
+  assert.equal(battle.phase, 'choose');
+});

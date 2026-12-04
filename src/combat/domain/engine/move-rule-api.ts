@@ -157,6 +157,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       if (did) emit(battle, { type: 'teamCured', side: sideOf(fighter) });
       return did || api.nothing(fighter);
     },
+    hasBench: (fighter: BattleFighter): boolean => hasBench(battle, fighter),
     switchOut: (fighter: BattleFighter, pass: { boosts?: boolean; volatiles?: boolean; substitute?: number } | null = null): void => {
       fighter.volatiles.switchNow = true;
       if (pass) {
