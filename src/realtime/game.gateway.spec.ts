@@ -155,6 +155,27 @@ test('a connection inside a room or a tournament refuses to enter another one, a
   stop();
 });
 
+test('the lobby list is joined once, from an idle connection or one following a tournament, never from a room', () => {
+  const { gateway, calls, entered, connect, ws, stop } = connectedGateway();
+  const idle = connect();
+  const inRoom = connect();
+  const following = connect();
+  gateway.onHello(ws(inRoom), { t: 'hello', room: 'room-1', token: undefined });
+  gateway.onTour(ws(following), { t: 'tour', id: 'tour-1', token: undefined });
+  for (const socket of [idle, inRoom, following, idle, following]) gateway.onLobby(ws(socket), { t: 'lobby', token: undefined });
+  assert.deepEqual(calls, ['duels.enter', 'tournaments.follow', 'lobby.subscribe', 'lobby.subscribe']);
+  assert.deepEqual(
+    entered.map((connection) => [connection.roomId, connection.tourId]),
+    [
+      ['room-1', null],
+      [null, 'tour-1'],
+    ],
+  );
+  gateway.onHello(ws(idle), { t: 'hello', room: 'room-2', token: undefined });
+  assert.equal(calls.length, 4, 'a connection in the lobby list no longer enters a room');
+  stop();
+});
+
 test('a connection keeps the first trainer it signs in as, so a later sign-in without a token or with another one changes nothing', () => {
   const { gateway, entered, connect, ws, stop } = connectedGateway();
   const mistySocket = connect();

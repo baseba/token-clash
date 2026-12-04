@@ -1,5 +1,5 @@
 import { All, Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { HttpError } from '../../platform/http/http-error.js';
+import { errorBody } from '../../platform/http/http-error.js';
 import { RateLimit } from '../../platform/http/rate-limit.guard.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { Authenticated, CurrentTrainer, MaybeAuthenticated } from '../../trainers/interface/session.guard.js';
@@ -72,16 +72,15 @@ export class TournamentsController {
   @HttpCode(200)
   @Authenticated(NO_SESSION)
   kick(@CurrentTrainer() trainer: Trainer, @Param('id') id: string, @Param('seat') seat: string) {
-    if (!/^\d+$/.test(seat)) throw new HttpError(404, 'No encontrado');
-    return this.after(trainer, id, (T) => this.tournaments.kick(T, trainer, Number(seat)));
+    return { tournament: this.views.tournament(this.tournaments.kick(id, trainer, seat), trainer.id) };
   }
 
   @All([':id', ':id/join', ':id/leave', ':id/ready', ':id/ai', ':id/seats/:seat'])
-  @MaybeAuthenticated()
-  otherMethods(@CurrentTrainer() trainer: Trainer | undefined, @Param('id') id: string) {
+  @HttpCode(405)
+  @Authenticated(NO_SESSION)
+  otherMethods(@Param('id') id: string) {
     this.tournaments.find(id);
-    if (!trainer) throw new HttpError(401, NO_SESSION);
-    throw new HttpError(405, 'Método no permitido');
+    return errorBody('Método no permitido');
   }
 
   private after(trainer: Trainer, id: string, change: (tournament: Tournament) => void) {

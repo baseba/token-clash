@@ -226,7 +226,7 @@ SecurityHeadersMiddleware, ApiProtectionMiddleware   cabeceras, origen y límite
 SessionGuard (@Authenticated)                        Bearer token → Trainer, o 401       (trainers/interface)
 ChallengesController.accept                          lee la URL, llama al caso de uso    (arena/interface)
 ChallengesService.accept                             orquesta                            (arena/application)
-  joinBlocker(challenge, …)                          ¿se puede entrar? regla pura        (arena/domain/lobby.ts)
+  joinableRoom(challenge, …)                         ¿se puede entrar? regla pura        (arena/domain/lobby.ts)
     Challenge.joinBlocker(trainerId)                   las reglas de la sala misma       (arena/domain)
   DuelService.join → Challenge.join(...)             cambia el agregado                  (arena/domain)
     ChallengeRepository.save(challenge)                lo guarda                         (arena/infrastructure)

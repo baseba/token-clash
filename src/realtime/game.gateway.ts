@@ -13,11 +13,11 @@ import { RadioService } from '../radio/application/radio.service.js';
 import type { ClientMessageOf } from './client-messages.js';
 import { ConnectionLimits } from './connection-limits.js';
 
+type Binding = { kind: 'idle' } | { kind: 'lobby' } | { kind: 'room'; roomId: string } | { kind: 'tournament'; tourId: string; inLobby: boolean };
+
 class WsConnection implements ClientConnection, RadioListener {
   #trainerId: string | null = null;
-  #roomId: string | null = null;
-  #tourId: string | null = null;
-  private inLobby = false;
+  #binding: Binding = { kind: 'idle' };
   private alive = true;
 
   constructor(
@@ -32,11 +32,11 @@ class WsConnection implements ClientConnection, RadioListener {
   }
 
   get roomId(): string | null {
-    return this.#roomId;
+    return this.#binding.kind === 'room' ? this.#binding.roomId : null;
   }
 
   get tourId(): string | null {
-    return this.#tourId;
+    return this.#binding.kind === 'tournament' ? this.#binding.tourId : null;
   }
 
   get open(): boolean {
@@ -52,25 +52,35 @@ class WsConnection implements ClientConnection, RadioListener {
   }
 
   get idle(): boolean {
-    return !this.#roomId && !this.#tourId && !this.inLobby;
+    return this.#binding.kind === 'idle';
   }
 
   enterRoom(roomId: string): boolean {
     if (!this.idle) return false;
-    this.#roomId = roomId;
+    this.#binding = { kind: 'room', roomId };
     return true;
   }
 
   follow(tourId: string): boolean {
     if (!this.idle) return false;
-    this.#tourId = tourId;
+    this.#binding = { kind: 'tournament', tourId, inLobby: false };
     return true;
   }
 
   enterLobby(): boolean {
-    if (this.#roomId || this.inLobby) return false;
-    this.inLobby = true;
-    return true;
+    const binding = this.#binding;
+    switch (binding.kind) {
+      case 'idle':
+        this.#binding = { kind: 'lobby' };
+        return true;
+      case 'tournament':
+        if (binding.inLobby) return false;
+        this.#binding = { ...binding, inLobby: true };
+        return true;
+      case 'lobby':
+      case 'room':
+        return false;
+    }
   }
 
   beat(): void {

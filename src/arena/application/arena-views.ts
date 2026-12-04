@@ -22,6 +22,8 @@ export class ArenaViews {
     private readonly skynet: SkynetService,
   ) {}
 
+  nameOf(id: string | null | undefined, fallback: string): string;
+  nameOf(id: string | null | undefined, fallback?: string): string | undefined;
   nameOf(id: string | null | undefined, fallback?: string): string | undefined {
     return this.trainers.byId(id)?.name ?? fallback;
   }
@@ -31,14 +33,15 @@ export class ArenaViews {
     const hostTeam = (challenge.status === 'finished' || challenge.mode !== 'random'
       ? challenge.hostTeam
       : []).map((e) => buildFighter(e));
-    const tournament = challenge.tournamentId ? this.tournaments.findById(challenge.tournamentId) : undefined;
+    const spot = challenge.bracketSpot;
+    const tournament = spot ? this.tournaments.findById(spot.tournamentId) : undefined;
     return {
       id: challenge.id,
       status: challenge.status,
       mode: challenge.mode,
       ai: challenge.ai ?? null,
       visibility: challenge.visibility,
-      tournament: tournament?.bracket ? tournament.label({ round: challenge.round!, index: challenge.match! }) : null,
+      tournament: tournament && spot ? tournament.label(spot) : null,
       createdAt: challenge.createdAt,
       host: { id: challenge.hostId, name: host?.name ?? challenge.hostName, avatar: this.avatarOf(challenge.hostId, challenge), frame: this.frameOf(challenge.hostId) },
       guest: challenge.guestId ? { id: challenge.guestId, name: this.nameOf(challenge.guestId, challenge.guestName), avatar: this.avatarOf(challenge.guestId, challenge), frame: this.frameOf(challenge.guestId) } : null,

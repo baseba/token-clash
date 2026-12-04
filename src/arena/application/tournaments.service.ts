@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { aiLevelOf, buildAiRandomParty, buildAiTeam } from '../../combat/domain/ai.js';
 import { randomParty } from '../../combat/domain/random-party.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
@@ -18,6 +18,7 @@ import type { ClientConnection } from './connection.js';
 import { LobbyService } from './lobby.service.js';
 import { Presence } from './presence.js';
 import { TeamPreviewService } from './team-preview.service.js';
+import { Timers } from './timers.js';
 
 export interface NewTournament {
   mode: BattleMode;
@@ -26,9 +27,10 @@ export interface NewTournament {
 }
 
 @Injectable()
-export class TournamentsService implements OnModuleInit {
+export class TournamentsService implements OnModuleInit, OnModuleDestroy {
   private readonly timings: ArenaTimings;
   private readonly seatTimers = new Map<string, NodeJS.Timeout>();
+  private readonly timers = new Timers();
 
   constructor(
     config: AppConfig,
@@ -49,6 +51,12 @@ export class TournamentsService implements OnModuleInit {
 
   onModuleInit(): void {
     for (const tournament of this.tournaments.all()) if (tournament.recoverAfterRestart()) this.tournaments.save(tournament);
+  }
+
+  onModuleDestroy(): void {
+    for (const timer of this.seatTimers.values()) clearTimeout(timer);
+    this.seatTimers.clear();
+    this.timers.clear();
   }
 
   find(id: string): Tournament {
@@ -104,9 +112,12 @@ export class TournamentsService implements OnModuleInit {
     this.afterSeatsChange(tournament);
   }
 
-  kick(tournament: Tournament, trainer: Trainer, seat: number): void {
-    tournament.kick(trainer.id, seat);
+  kick(id: string, trainer: Trainer, seat: string): Tournament {
+    if (!/^\d+$/.test(seat)) throw notFound('No encontrado');
+    const tournament = this.find(id);
+    tournament.kick(trainer.id, Number(seat));
     this.afterSeatsChange(tournament);
+    return tournament;
   }
 
   follow(ws: ClientConnection, id: string, token: string | undefined): Tournament | null {
@@ -126,8 +137,9 @@ export class TournamentsService implements OnModuleInit {
     const tournament = ws.tourId ? this.tournaments.findById(ws.tourId) : undefined;
     if (!tournament) return;
     this.presence.unfollowTournament(tournament.id, ws);
-    if (tournament.seatOf(ws.trainerId) !== -1 && tournament.status === 'open') {
-      this.watchSeat(tournament, ws.trainerId!);
+    const { trainerId } = ws;
+    if (trainerId && tournament.seatOf(trainerId) !== -1 && tournament.status === 'open') {
+      this.watchSeat(tournament, trainerId);
       this.broadcast(tournament);
     }
   }
@@ -145,7 +157,7 @@ export class TournamentsService implements OnModuleInit {
     this.broadcast(tournament);
     if (!started) return;
     this.lobby.notify();
-    setTimeout(() => this.startMatch(tournament), this.timings.bracketDrawMs).unref();
+    this.timers.after(this.timings.bracketDrawMs, () => this.startMatch(tournament));
   }
 
   private close(tournament: Tournament, trainerId: string): void {
@@ -197,14 +209,15 @@ export class TournamentsService implements OnModuleInit {
   }
 
   private matchFinished({ challenge }: MatchFinished): void {
-    const tournament = challenge.tournamentId ? this.tournaments.findById(challenge.tournamentId) : undefined;
-    if (!tournament || tournament.status !== 'running') return;
+    const spot = challenge.bracketSpot;
+    const tournament = spot ? this.tournaments.findById(spot.tournamentId) : undefined;
+    if (!spot || !tournament || tournament.status !== 'running') return;
     const at = now();
-    const champion = tournament.matchFinished({ round: challenge.round!, index: challenge.match! }, challenge.winnerId ?? null, {
+    const champion = tournament.matchFinished(spot, challenge.winnerId ?? null, {
       now: at,
       nextMatchAt: at + this.timings.betweenMatchesMs,
     });
-    if (champion === null) setTimeout(() => this.startMatch(tournament), this.timings.betweenMatchesMs).unref();
+    if (champion === null) this.timers.after(this.timings.betweenMatchesMs, () => this.startMatch(tournament));
     this.tournaments.save(tournament);
     this.broadcast(tournament);
   }

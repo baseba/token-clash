@@ -226,7 +226,7 @@ test('someone who is not the host hears that first, even after the tournament st
 });
 
 test('restore keeps every field of the state, the optional ones included', () => {
-  const state: Required<TournamentState> = {
+  const state: TournamentState = {
     id: 't',
     hostId: 'h',
     mode: 'team',
@@ -238,10 +238,11 @@ test('restore keeps every field of the state, the optional ones included', () =>
     startedAt: 1,
     bracket: [],
     drawAt: 2,
-    nextAt: 3,
-    current: { round: 0, index: 0, challengeId: 'c1' },
+    nextAt: null,
+    current: null,
     champion: 0,
     finishedAt: 4,
   };
-  assert.deepEqual({ ...Tournament.restore(state) }, state);
+  assert.deepEqual(Tournament.restore(state).state, state);
+  assert.deepEqual(JSON.parse(JSON.stringify(Tournament.restore(state))), state);
 });
