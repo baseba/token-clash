@@ -151,3 +151,23 @@ test('an attack aimed at the ally hits the ally', () => {
   assert.deepEqual(movesIn(events).find((event) => event.key === 'tackle')?.targets, [{ side: 0, slot: 0 }]);
   assert.ok(pikachu.hp < pikachu.stats.hp);
 });
+
+const damageTo = (events: BattleEvent[], side: number): number[] => events.flatMap((event) => (event.type === 'damage' && event.side === side ? [event.amount] : []));
+
+test('a spread move works out its power for each target without carrying it over to the next', () => {
+  const battle = createBattle({
+    id: 'misty',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(35, ['misty-explosion']), mon(143, ['protect']), mon(1), mon(7)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash']), mon(143, ['splash']), mon(10), mon(16)] },
+    ],
+  });
+  battle.field.terrain = 'misty';
+  battle.field.terrainTurns = 5;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const hits = damageTo(submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [], 1);
+  assert.equal(hits.length, 2);
+  assert.equal(hits[0], hits[1]);
+});

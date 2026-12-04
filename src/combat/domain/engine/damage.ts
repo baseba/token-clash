@@ -448,7 +448,8 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     return null;
   }
   if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
-  move.power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
+  const power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
+  const powered = { ...move, power };
   if (move.id === 'spectral-thief') stealBoosts(battle, me, target);
   const eff = chain(battle, target, 'onEffectiveness', typeEff || 1, move, me);
   const count = rules?.hits ? rules.hits(api, me) : rollHits(battle, me, move);
@@ -458,12 +459,12 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   let toSub = false;
   for (let i = 0; i < count && target.hp > 0 && me.hp > 0; i++) {
     if (i > 0 && move.checksEachHit && !flag(battle, me, 'maxHits') && !hits(battle, me, target, move)) break;
-    const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? move.power * 0.25 : move.power;
+    const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? power * 0.25 : power;
     const { dmg, crit } = fixed !== undefined
       ? { dmg: fixed, crit: false }
       : move.ohko || move.fixedDamage
         ? { dmg: fixedDamage(me, target, move), crit: false }
-        : computeDamage(battle, me, target, move, eff, hitPower);
+        : computeDamage(battle, me, target, powered, eff, hitPower);
     if (target.volatiles.substitute && !bypassesSub(battle, me, move)) {
       const absorbed = Math.min(target.volatiles.substitute, dmg);
       target.volatiles.substitute -= absorbed;
