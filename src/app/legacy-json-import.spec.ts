@@ -61,8 +61,8 @@ function roundTrip(legacy: any) {
   assert.equal(readFileSync(join(dir, 'db.json'), 'utf8'), JSON.stringify(legacy));
   const read = {
     trainers: Object.fromEntries(new DrizzleTrainerRepository(db).all().map((t) => [t.id, { ...t }])),
-    challenges: Object.fromEntries(new DrizzleChallengeRepository(db).all().map((c) => [c.id, { ...c }])),
-    tournaments: Object.fromEntries(new DrizzleTournamentRepository(db).all().map((t) => [t.id, { ...t }])),
+    challenges: Object.fromEntries(new DrizzleChallengeRepository(db).all().map((c) => [c.id, { ...c.state }])),
+    tournaments: Object.fromEntries(new DrizzleTournamentRepository(db).all().map((t) => [t.id, { ...t.state }])),
   };
   return { result, read };
 }

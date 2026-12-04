@@ -5,7 +5,7 @@ import { notFound } from '../../shared/domain/errors.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
 import { Challenge, isHumanDuel, type BattleMode, type Visibility } from '../domain/challenge.js';
-import { joinBlocker, matchFor } from '../domain/lobby.js';
+import { joinableRoom, matchFor } from '../domain/lobby.js';
 import { humanCount } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
 import { DuelService } from './duel.service.js';
@@ -88,11 +88,9 @@ export class ChallengesService implements OnModuleInit, OnModuleDestroy {
   }
 
   accept(trainer: Trainer, id: string): Challenge {
-    const challenge = this.challenges.findById(id);
-    const blocked = joinBlocker(challenge, { trainerId: trainer.id, now: now(), hostWaiting: this.presence.hostWaiting });
-    if (blocked) throw blocked;
-    this.duels.join(challenge!, trainer);
-    return challenge!;
+    const challenge = joinableRoom(this.challenges.findById(id), { trainerId: trainer.id, now: now(), hostWaiting: this.presence.hostWaiting });
+    this.duels.join(challenge, trainer);
+    return challenge;
   }
 
   history(trainer: Trainer, { offset, limit }: { offset: number; limit: number }) {

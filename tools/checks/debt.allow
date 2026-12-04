@@ -2,11 +2,8 @@
 # An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
 # A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
 
-# Challenge y Tournament (con su State) y la vista de la torre en web/ son las máquinas de estado del dominio: cada una pasa a unión discriminada en su propio PR.
-implicit-state-bag src/arena/domain/challenge.ts::Challenge
+# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro. La vista de la torre en web/ pasa a unión discriminada en su propio PR.
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
-implicit-state-bag src/arena/domain/tournament.ts::Tournament
-implicit-state-bag src/arena/domain/tournament.ts::TournamentState
 # En los movimientos y los Pokémon, kind y status son la categoría y el estado alterado, no una fase: la regla los ve igual.
 implicit-state-bag src/catalog/domain/creatures.ts::MoveEntry
 implicit-state-bag src/catalog/domain/creatures.ts::MoveSecondary
@@ -71,20 +68,6 @@ no-floating-promises web/shell/RadioDialog.tsx::RadioDialog.show::floating(stati
 no-floating-promises web/shell/Shell.tsx::Shell::floating(loadSprites)
 no-floating-promises web/shell/SoundBar.tsx::SoundBar::floating(notify)
 no-floating-promises web/state/audio.ts::listenForAudio.click::floating(music.ui)
-# Los servicios de duelo, pelea en vivo, lobby, vista previa y torneos sueltan sus temporizadores sin handle o nunca los limpian (`.unref()` solo deja que el proceso termine): cada uno los guarda y los limpia en `onModuleDestroy`, en su propio PR.
-no-raw-timers src/arena/application/duel.service.ts::DuelService.left::discarded(setTimeout)
-no-raw-timers src/arena/application/live-battle.service.ts::LiveBattleService.finish::discarded(setTimeout)
-no-raw-timers src/arena/application/live-battle.service.ts::LiveBattleService.nextAiTurn.check::discarded(setTimeout)
-no-raw-timers src/arena/application/live-battle.service.ts::LiveBattleService.nextAiTurn::discarded(setTimeout)
-no-raw-timers src/arena/application/lobby.service.ts::LobbyService.notify::uncleared(setTimeout)
-no-raw-timers src/arena/application/lobby.service.ts::LobbyService.notifyAfterGrace::discarded(setTimeout)
-no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.openWhenArrived::discarded(setTimeout)
-no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.scheduleAiPick::discarded(setTimeout)
-no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.scheduleAiPick::discarded(setTimeout)#2
-no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.scheduleAiPick::discarded(setTimeout)#3
-no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.startCountdown::discarded(setTimeout)
-no-raw-timers src/arena/application/tournaments.service.ts::TournamentsService.afterSeatsChange::discarded(setTimeout)
-no-raw-timers src/arena/application/tournaments.service.ts::TournamentsService.matchFinished::discarded(setTimeout)
 # En web/, `wait`, `sleep` y `playClass` son esperas de animación que nadie cancela, y TeamPanel y AccountCard esperan un tick para que el clic que abrió el menú no lo cierre y para enfocar el campo: las esperas se juntan en una cancelable en `web/lib/motion.ts`, y los ticks pasan al evento que esperan.
 no-raw-timers web/auth/AccountCard.tsx::PasswordForm.focus::zero-delay(setTimeout)
 no-raw-timers web/lib/motion.ts::wait::discarded(setTimeout)
@@ -119,33 +102,6 @@ no-single-letter-names web/pages/room/tournament/tournament.ts::TournamentMatch:
 # `h` es la función de hyperscript que usan las vistas armadas a mano: se renombra en todas a la vez.
 no-single-letter-names web/shell/hyperscript.ts::h::h
 # Las aserciones `!` y los casts dobles anteriores a este chequeo: se borran archivo por archivo, y uno nuevo falla.
-no-type-escape src/arena/application/arena-views.ts::ArenaViews.challenge.tournament.index::non-null
-no-type-escape src/arena/application/arena-views.ts::ArenaViews.challenge.tournament.round::non-null
-no-type-escape src/arena/application/challenges.service.ts::ChallengesService.accept::non-null
-no-type-escape src/arena/application/challenges.service.ts::ChallengesService.accept::non-null#2
-no-type-escape src/arena/application/duel.service.ts::DuelService.join.hostTeam::non-null
-no-type-escape src/arena/application/lobby.service.ts::LobbyService.allowWatchers.key::non-null
-no-type-escape src/arena/application/lobby.service.ts::LobbyService.allowWatchers.sockets::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.open.phase.preview.sides.avatar::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.open.phase.preview.sides.entries::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.open.phase.preview.sides.frame::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.open.phase.preview.sides.name::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.open.phase.preview.sides.name::non-null#2
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.open.phase.preview.sides.trainerId::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.openWhenArrived.pending.players::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.reroll::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.startCountdown.phase.players::non-null
-no-type-escape src/arena/application/team-preview.service.ts::TeamPreviewService.startCountdown.phase.players::non-null#2
-no-type-escape src/arena/application/tournaments.service.ts::TournamentsService.matchFinished.champion.index::non-null
-no-type-escape src/arena/application/tournaments.service.ts::TournamentsService.matchFinished.champion.round::non-null
-no-type-escape src/arena/application/tournaments.service.ts::TournamentsService.unfollow::non-null
-no-type-escape src/arena/domain/tournament.ts::Tournament.label.bracket::non-null
-no-type-escape src/arena/domain/tournament.ts::Tournament.matchFinished.champion::non-null
-no-type-escape src/arena/domain/tournament.ts::Tournament.matchFinished.match::non-null
-no-type-escape src/arena/domain/tournament.ts::Tournament.matchFinished::non-null
-no-type-escape src/arena/domain/tournament.ts::Tournament.startNextMatch.a::non-null
-no-type-escape src/arena/domain/tournament.ts::Tournament.startNextMatch.b::non-null
-no-type-escape src/arena/interface/challenges.controller.ts::ChallengesController.close.challenge::non-null
 no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.entries.family.name::non-null
 no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.row::non-null
 no-type-escape src/combat/domain/ai.ts::expectedMoves.probe::as-unknown-as
@@ -375,8 +331,7 @@ no-unvalidated-parse web/pages/room/battle/battle.ts::clone::JSON.parse
 no-unvalidated-parse web/pages/room/live-socket.ts::connectLive.connect::JSON.parse
 no-unvalidated-parse web/pages/stats/Fold.tsx::savedFolds::JSON.parse
 no-unvalidated-parse web/pages/tower/tower.ts::entriesOf.saved::JSON.parse
-# WsConnection, BattlePage, combat y prep-state coordinan a mano su estado con señales y campos sueltos: cada uno pide su propia máquina de estado.
-parallel-state-signals src/realtime/game.gateway.ts::WsConnection
+# BattlePage, combat y prep-state coordinan a mano su estado con señales y campos sueltos: cada uno pide su propia máquina de estado.
 parallel-state-signals web/pages/collection/CollectionPage.tsx::Collection
 parallel-state-signals web/pages/home/NewBattleCard.tsx::NewBattleCard
 parallel-state-signals web/pages/home/OpenRoomsCard.tsx::createRoomsFeed
@@ -420,7 +375,3 @@ restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setGlo
 restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setState)
 restricted-create-effect web/ui/SayBox.tsx::SayBox::mount-hack
 restricted-create-effect web/ui/SayBox.tsx::SayBox::writes(setShown)
-# Los 401, 404 y 405 que el controller lanza a mano se mudan a su caso de uso, o a platform/http/ los que son solo HTTP, uno por PR.
-thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.kick::throw
-thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.otherMethods::throw
-thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.otherMethods::throw#2

@@ -37,7 +37,7 @@ export class ChallengesController {
   @Delete('challenges/:id')
   @MaybeAuthenticated()
   close(@CurrentTrainer() trainer: Trainer | undefined, @Param('id') id: string) {
-    return { challenge: this.views.challenge(this.challenges.close(trainer, checked(id)), trainer!.id) };
+    return { challenge: this.views.challenge(this.challenges.close(trainer, checked(id)), trainer?.id) };
   }
 
   @Post('challenges/:id/accept')

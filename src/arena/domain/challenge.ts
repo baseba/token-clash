@@ -26,28 +26,80 @@ export interface FinalBattleState {
   [key: string]: unknown;
 }
 
-export interface ChallengeState {
+interface ChallengeBasics {
   id: string;
   hostId: string;
   hostName: string;
   hostTeam: RosterEntry[];
-  status: ChallengeStatus;
   createdAt: number;
   mode: BattleMode;
   visibility: Visibility;
   ai?: string | null;
   aiOnly?: boolean;
-  guestId?: string;
-  guestName?: string;
-  guestTeam?: RosterEntry[];
   tournamentId?: string;
   round?: number;
   match?: number;
+  staging?: Staging;
+}
+
+export interface Guest {
+  id: string;
+  name: string;
+  team: RosterEntry[];
+}
+
+interface Seated {
+  guestId: string;
+  guestName: string;
+  guestTeam: RosterEntry[];
+}
+
+interface Unseated {
+  guestId?: undefined;
+  guestName?: undefined;
+  guestTeam?: undefined;
+}
+
+interface Unfinished {
+  winnerId?: undefined;
+  turns?: undefined;
+  final?: undefined;
+  finishedAt?: undefined;
+}
+
+interface OpenChallenge extends ChallengeBasics, Unseated, Unfinished {
+  status: 'open';
+}
+
+interface PlayingChallenge extends ChallengeBasics, Seated, Unfinished {
+  status: 'active' | 'abandoned';
+}
+
+interface FinishedChallenge extends ChallengeBasics, Seated {
+  status: 'finished';
+  winnerId?: string | null;
+  turns: number;
+  final: FinalBattleState;
+  finishedAt: number;
+}
+
+interface Closed extends ChallengeBasics, Unfinished {
+  status: 'cancelled' | 'expired';
+}
+
+type ClosedChallenge = Closed & (Seated | Unseated);
+
+type ChallengeSnapshot = OpenChallenge | PlayingChallenge | FinishedChallenge | ClosedChallenge;
+
+export interface ChallengeState extends ChallengeBasics {
+  status: ChallengeStatus;
+  guestId?: string;
+  guestName?: string;
+  guestTeam?: RosterEntry[];
   winnerId?: string | null;
   turns?: number;
   final?: FinalBattleState;
   finishedAt?: number;
-  staging?: Staging;
 }
 
 export function aiName(level: string, taken: string[] = [], random = Math.random): { base: string; name: string } {
@@ -65,55 +117,150 @@ interface Player {
   name: string;
 }
 
-export class Challenge implements ChallengeState {
-  id: string;
-  hostId: string;
-  hostName: string;
-  hostTeam: RosterEntry[];
-  status: ChallengeStatus;
-  createdAt: number;
-  mode: BattleMode;
-  visibility: Visibility;
-  ai?: string | null;
-  aiOnly?: boolean;
-  guestId?: string;
-  guestName?: string;
-  guestTeam?: RosterEntry[];
-  tournamentId?: string;
-  round?: number;
-  match?: number;
-  winnerId?: string | null;
-  turns?: number;
-  final?: FinalBattleState;
-  finishedAt?: number;
-  staging?: Staging;
+const basicsOf = ({ status, guestId, guestName, guestTeam, winnerId, turns, final, finishedAt, ...basics }: ChallengeState): ChallengeBasics => basics;
 
-  private constructor(state: ChallengeState) {
-    this.id = state.id;
-    this.hostId = state.hostId;
-    this.hostName = state.hostName;
-    this.hostTeam = state.hostTeam;
-    this.status = state.status;
-    this.createdAt = state.createdAt;
-    this.mode = state.mode;
-    this.visibility = state.visibility;
-    this.ai = state.ai;
-    this.aiOnly = state.aiOnly;
-    this.guestId = state.guestId;
-    this.guestName = state.guestName;
-    this.guestTeam = state.guestTeam;
-    this.tournamentId = state.tournamentId;
-    this.round = state.round;
-    this.match = state.match;
-    this.winnerId = state.winnerId;
-    this.turns = state.turns;
-    this.final = state.final;
-    this.finishedAt = state.finishedAt;
-    this.staging = state.staging;
+const guestOf = (state: Seated): Guest => ({ id: state.guestId, name: state.guestName, team: state.guestTeam });
+
+const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null =>
+  guestId !== undefined && guestName !== undefined && guestTeam !== undefined ? { guestId, guestName, guestTeam } : null;
+
+const unknownStatus = (id: string, status: never): never => {
+  throw invalid(`La pelea ${id} tiene un estado desconocido: ${String(status)}.`);
+};
+
+function snapshotOf(state: ChallengeState): ChallengeSnapshot {
+  const basics = basicsOf(state);
+  const seated = seatedIn(state);
+  const { status, turns, final, finishedAt, winnerId } = state;
+  switch (status) {
+    case 'open':
+      return { ...basics, status };
+    case 'cancelled':
+    case 'expired':
+      return seated ? { ...basics, status, ...seated } : { ...basics, status };
+    case 'active':
+    case 'abandoned':
+      if (!seated) throw invalid(`La pelea ${state.id} no tiene rival.`);
+      return { ...basics, status, ...seated };
+    case 'finished':
+      if (!seated || turns === undefined || final === undefined || finishedAt === undefined) throw invalid(`La pelea ${state.id} terminó sin su resultado.`);
+      return { ...basics, status, ...seated, turns, final, finishedAt, ...(winnerId !== undefined ? { winnerId } : {}) };
+    default:
+      return unknownStatus(state.id, status);
+  }
+}
+
+export class Challenge {
+  #state: ChallengeSnapshot;
+
+  private constructor(state: ChallengeSnapshot) {
+    this.#state = state;
   }
 
   static restore(state: ChallengeState): Challenge {
-    return new Challenge(state);
+    return new Challenge(snapshotOf(state));
+  }
+
+  get state(): Readonly<ChallengeState> {
+    return this.#state;
+  }
+
+  toJSON(): Readonly<ChallengeState> {
+    return this.#state;
+  }
+
+  get id(): string {
+    return this.#state.id;
+  }
+
+  get hostId(): string {
+    return this.#state.hostId;
+  }
+
+  get hostName(): string {
+    return this.#state.hostName;
+  }
+
+  get hostTeam(): RosterEntry[] {
+    return this.#state.hostTeam;
+  }
+
+  get status(): ChallengeStatus {
+    return this.#state.status;
+  }
+
+  get createdAt(): number {
+    return this.#state.createdAt;
+  }
+
+  get mode(): BattleMode {
+    return this.#state.mode;
+  }
+
+  get visibility(): Visibility {
+    return this.#state.visibility;
+  }
+
+  get ai(): string | null | undefined {
+    return this.#state.ai;
+  }
+
+  get aiOnly(): boolean | undefined {
+    return this.#state.aiOnly;
+  }
+
+  get tournamentId(): string | undefined {
+    return this.#state.tournamentId;
+  }
+
+  get round(): number | undefined {
+    return this.#state.round;
+  }
+
+  get match(): number | undefined {
+    return this.#state.match;
+  }
+
+  get staging(): Staging | undefined {
+    return this.#state.staging;
+  }
+
+  get guestId(): string | undefined {
+    return this.#state.guestId;
+  }
+
+  get guestName(): string | undefined {
+    return this.#state.guestName;
+  }
+
+  get guestTeam(): RosterEntry[] | undefined {
+    return this.#state.guestTeam;
+  }
+
+  get guest(): Guest | null {
+    const seated = seatedIn(this.#state);
+    return seated && guestOf(seated);
+  }
+
+  get winnerId(): string | null | undefined {
+    return this.#state.winnerId;
+  }
+
+  get turns(): number | undefined {
+    return this.#state.turns;
+  }
+
+  get final(): FinalBattleState | undefined {
+    return this.#state.final;
+  }
+
+  get finishedAt(): number | undefined {
+    return this.#state.finishedAt;
+  }
+
+  get bracketSpot(): { tournamentId: string; round: number; index: number } | null {
+    const { tournamentId, round, match } = this.#state;
+    return tournamentId !== undefined && round !== undefined && match !== undefined ? { tournamentId, round, index: match } : null;
   }
 
   static open(input: { id: string; host: Player; hostTeam: RosterEntry[]; mode: BattleMode; visibility: Visibility; at: number }): Challenge {
@@ -195,57 +342,61 @@ export class Challenge implements ChallengeState {
   join(guest: Player, teams: { hostTeam?: RosterEntry[]; guestTeam: RosterEntry[] }): void {
     const blocked = this.joinBlocker(guest.id);
     if (blocked) throw blocked;
-    if (teams.hostTeam) this.hostTeam = teams.hostTeam;
-    this.guestTeam = teams.guestTeam;
-    this.status = 'active';
-    this.guestId = guest.id;
-    this.guestName = guest.name;
+    const basics = basicsOf(this.#state);
+    this.#state = { ...basics, hostTeam: teams.hostTeam ?? basics.hostTeam, status: 'active', guestId: guest.id, guestName: guest.name, guestTeam: teams.guestTeam };
   }
 
   reopen(): void {
-    this.assertActive();
-    this.status = 'open';
-    if (this.mode === 'random') this.hostTeam = [];
-    delete this.guestId;
-    delete this.guestName;
-    delete this.guestTeam;
+    const basics = basicsOf(this.playing());
+    this.#state = { ...basics, hostTeam: this.mode === 'random' ? [] : basics.hostTeam, status: 'open' };
   }
 
   cancel(byTrainerId: string | undefined, { readyCheck }: { readyCheck: boolean }): void {
     const waiting = this.status === 'open' || (this.status === 'active' && readyCheck);
     if (byTrainerId !== this.hostId || !waiting || this.tournamentId) throw forbidden('No puedes cerrar esta sala.');
-    this.status = 'cancelled';
+    this.close('cancelled');
   }
 
   expire(at: number, { readyCheck }: { readyCheck: boolean }): boolean {
     const waiting = this.status === 'open' || (this.status === 'active' && readyCheck);
     if (!waiting || this.tournamentId || this.ai || at - this.createdAt < ROOM_MAX_AGE_MS) return false;
-    this.status = 'expired';
+    this.close('expired');
     return true;
   }
 
   finish(result: { winnerId: string | null; turns: number; final: FinalBattleState; at: number }): void {
-    this.assertActive();
-    this.status = 'finished';
-    this.finishedAt = result.at;
-    this.turns = result.turns;
-    this.final = result.final;
-    if (result.winnerId !== null) this.winnerId = result.winnerId;
-  }
-
-  private assertActive(): void {
-    if (this.status !== 'active') throw conflict('Esta pelea no está en curso.');
+    this.#state = {
+      ...this.playing(),
+      status: 'finished',
+      finishedAt: result.at,
+      turns: result.turns,
+      final: result.final,
+      ...(result.winnerId !== null ? { winnerId: result.winnerId } : {}),
+    };
   }
 
   recoverAfterRestart(): boolean {
-    if (this.status === 'active') {
-      this.status = 'abandoned';
+    const state = this.#state;
+    if (state.status === 'active') {
+      this.#state = { ...state, status: 'abandoned' };
       return true;
     }
-    if (this.status !== 'open' || !Array.isArray(this.hostTeam)) return false;
-    const team = uniqueSpecies(this.hostTeam);
-    if (team.length === this.hostTeam.length) return false;
-    this.hostTeam = team;
+    if (state.status !== 'open' || !Array.isArray(state.hostTeam)) return false;
+    const team = uniqueSpecies(state.hostTeam);
+    if (team.length === state.hostTeam.length) return false;
+    this.#state = { ...state, hostTeam: team };
     return true;
+  }
+
+  private close(status: ClosedChallenge['status']): void {
+    const basics = basicsOf(this.#state);
+    const seated = seatedIn(this.#state);
+    this.#state = seated ? { ...basics, status, ...seated } : { ...basics, status };
+  }
+
+  private playing(): PlayingChallenge {
+    const state = this.#state;
+    if (state.status !== 'active') throw conflict('Esta pelea no está en curso.');
+    return state;
   }
 }

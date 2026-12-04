@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { aiLevelOf, aiPicks, aiRerollCandidates, aiRerollIndex, type AiLevel } from '../../combat/domain/ai.js';
 import { reroll } from '../../combat/domain/random-party.js';
 import { canReroll, createPreview, fillMissing, pick, picksNeeded, previewReady } from '../../combat/domain/team-preview.js';
@@ -11,11 +11,13 @@ import type { ClientConnection } from './connection.js';
 import { LiveBattleService } from './live-battle.service.js';
 import { Presence, someoneAbsent, type CountdownPhase, type PreviewPhase, type Room } from './presence.js';
 import { broadcast, broadcastToViewers, refuse, sideIn } from './room-frames.js';
+import { Timers } from './timers.js';
 
 @Injectable()
-export class TeamPreviewService {
+export class TeamPreviewService implements OnModuleDestroy {
   private readonly logger = new Logger(TeamPreviewService.name);
   private readonly timings: ArenaTimings;
+  private readonly timers = new Timers();
 
   constructor(
     config: AppConfig,
@@ -27,33 +29,38 @@ export class TeamPreviewService {
     this.timings = config.timings;
   }
 
+  onModuleDestroy(): void {
+    this.timers.clear();
+  }
+
   startCountdown(room: Room, tournament: TournamentLabel | null = null): void {
     const { challenge } = room;
+    const { guest } = challenge;
+    if (!guest) return;
     const phase: CountdownPhase = {
       kind: 'countdown',
       startedAt: now(),
       endsAt: now() + this.timings.countdownMs,
-      players: [
-        this.views.countdownPlayer(challenge.hostId, challenge.hostName, challenge),
-        this.views.countdownPlayer(challenge.guestId!, challenge.guestName!, challenge),
-      ],
+      players: [this.views.countdownPlayer(challenge.hostId, challenge.hostName, challenge), this.views.countdownPlayer(guest.id, guest.name, challenge)],
       tournament,
       waiting: null,
     };
     room.phase = phase;
-    setTimeout(() => this.openWhenArrived(room, phase), this.timings.countdownMs);
+    this.timers.after(this.timings.countdownMs, () => this.openWhenArrived(room, phase));
     broadcast(room, { t: 'countdown' });
   }
 
   open(room: Room): void {
     const { challenge } = room;
+    const { guest } = challenge;
+    if (!guest) return;
     const phase: PreviewPhase = {
       kind: 'preview',
       preview: createPreview({
         mode: challenge.mode,
         sides: [
-          { trainerId: challenge.hostId, name: this.views.nameOf(challenge.hostId, challenge.hostName)!, avatar: this.views.avatarOf(challenge.hostId, challenge), frame: this.views.frameOf(challenge.hostId), entries: challenge.hostTeam },
-          { trainerId: challenge.guestId!, name: this.views.nameOf(challenge.guestId, challenge.guestName)!, avatar: this.views.avatarOf(challenge.guestId!, challenge), frame: this.views.frameOf(challenge.guestId!), entries: challenge.guestTeam! },
+          { trainerId: challenge.hostId, name: this.views.nameOf(challenge.hostId, challenge.hostName), avatar: this.views.avatarOf(challenge.hostId, challenge), frame: this.views.frameOf(challenge.hostId), entries: challenge.hostTeam },
+          { trainerId: guest.id, name: this.views.nameOf(guest.id, guest.name), avatar: this.views.avatarOf(guest.id, challenge), frame: this.views.frameOf(guest.id), entries: guest.team },
         ],
       }),
       deadline: null,
@@ -111,7 +118,7 @@ export class TeamPreviewService {
     const sideIndex = sideIn(preview.sides, ws.trainerId);
     if (sideIndex === null) return;
     try {
-      reroll(preview, sideIndex, index, this.trainers.byId(ws.trainerId!)?.roster ?? []);
+      reroll(preview, sideIndex, index, this.trainers.byId(ws.trainerId)?.roster ?? []);
     } catch (error) {
       return refuse(ws, error, this.logger);
     }
@@ -129,7 +136,7 @@ export class TeamPreviewService {
     const { challenge } = room;
     const pending = challenge.tournamentId
       ? pendingArrivals({
-          players: [challenge.hostId, challenge.guestId!].filter((id) => !aiLevelOf(id)),
+          players: [challenge.hostId, challenge.guest?.id].filter((id): id is string => id !== undefined && !aiLevelOf(id)),
           followers: this.tournamentFollowers(challenge.tournamentId),
           present: [...room.sockets].filter((ws) => ws.open).map((ws) => ws.trainerId),
         })
@@ -140,7 +147,7 @@ export class TeamPreviewService {
       countdown.waiting = waiting;
       countdown.endsAt = now();
       if (changed) broadcast(room, { t: 'countdown' });
-      setTimeout(() => this.openWhenArrived(room, countdown), 500);
+      this.timers.after(500, () => this.openWhenArrived(room, countdown));
       return;
     }
     if (challenge.status === 'active') this.open(room);
@@ -168,37 +175,31 @@ export class TeamPreviewService {
     const step = this.timings.aiPickMs / (count + 2);
     const planned = room.challenge.staging?.aiPicks?.filter((index) => index >= 0 && index < side.entries.length).slice(0, count) ?? [];
     let choice: number[] = [];
-    setTimeout(
-      () => {
-        if (!still()) return;
-        if (planned.length === count) {
-          choice = planned;
-          return;
-        }
-        if (canReroll(preview, sideIndex)) {
-          reroll(preview, sideIndex, aiRerollIndex({ difficulty: level, own: side.entries }), aiRerollCandidates(side.entries));
-          broadcast(room, { t: 'preview' });
-        }
-        choice = aiPicks({ difficulty: level, own: side.entries });
-      },
-      this.timings.diceAnimationMs + step,
-    ).unref();
-    Array.from({ length: count }).forEach((_, i) => {
-      setTimeout(
-        () => {
-          if (!still()) return;
-          side.draft = choice.slice(0, i + 1);
-          broadcastToViewers(room, preview);
-        },
-        this.timings.diceAnimationMs + step * (i + 2),
-      ).unref();
+    this.timers.after(this.timings.diceAnimationMs + step, () => {
+      if (!still()) return;
+      if (planned.length === count) {
+        choice = planned;
+        return;
+      }
+      if (canReroll(preview, sideIndex)) {
+        reroll(preview, sideIndex, aiRerollIndex({ difficulty: level, own: side.entries }), aiRerollCandidates(side.entries));
+        broadcast(room, { t: 'preview' });
+      }
+      choice = aiPicks({ difficulty: level, own: side.entries });
     });
-    setTimeout(() => {
+    Array.from({ length: count }).forEach((_, i) => {
+      this.timers.after(this.timings.diceAnimationMs + step * (i + 2), () => {
+        if (!still()) return;
+        side.draft = choice.slice(0, i + 1);
+        broadcastToViewers(room, preview);
+      });
+    });
+    this.timers.after(this.timings.diceAnimationMs + this.timings.aiPickMs, () => {
       if (!still()) return;
       pick(preview, sideIndex, choice.length ? choice : aiPicks({ difficulty: level, own: side.entries }));
       if (previewReady(preview)) this.reveal(room, phase);
       else broadcast(room, { t: 'preview' });
-    }, this.timings.diceAnimationMs + this.timings.aiPickMs).unref();
+    });
   }
 
   private reveal(room: Room, phase: PreviewPhase): void {

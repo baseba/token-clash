@@ -1,4 +1,4 @@
-import { conflict, type DomainError, notFound } from '../../shared/domain/errors.js';
+import { conflict, notFound } from '../../shared/domain/errors.js';
 import type { BattleMode, Challenge } from './challenge.js';
 import { isFull, type Tournament } from './tournament.js';
 
@@ -28,14 +28,14 @@ export function matchFor<T extends RoomLike>(rooms: T[], { trainerId, mode }: { 
   return { own: same.find((c) => c.hostId === trainerId) ?? null, rival: same.find((c) => c.hostId !== trainerId) ?? null };
 }
 
-export function joinBlocker(
+export function joinableRoom(
   room: Challenge | undefined,
   { trainerId, now, hostWaiting = () => false }: { trainerId: string; now: number; hostWaiting?: HostWaiting<Challenge> },
-): DomainError | null {
-  if (!room) return notFound('Esa sala ya no existe.');
+): Challenge {
+  if (!room) throw notFound('Esa sala ya no existe.');
   const blocked = room.joinBlocker(trainerId);
-  if (blocked) return blocked;
+  if (blocked) throw blocked;
   if (room.visibility === 'public' && !hostPresent(room, now, hostWaiting))
-    return conflict('El anfitrión ya no está en la sala. Busca otra o abre la tuya.');
-  return null;
+    throw conflict('El anfitrión ya no está en la sala. Busca otra o abre la tuya.');
+  return room;
 }

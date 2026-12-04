@@ -432,6 +432,16 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
   assert.deepEqual(filled.seats.map((s) => s.ready), [false, false, true, true]);
   assert.ok(filled.seats.slice(2).every((s) => / ai - fácil$/.test(s.name)));
   assert.notEqual(filled.seats[2].name, filled.seats[3].name);
+  const refused = async (path: string, init: { method: string; token?: string }) => {
+    const reply = await call(path, init);
+    return [reply.status, reply.data.error];
+  };
+  assert.deepEqual(await refused(`/api/tournaments/${T.id}/seats/uno`, { method: 'DELETE', token: a.data.token }), [404, 'No encontrado']);
+  assert.deepEqual(await refused(`/api/tournaments/nope/seats/uno`, { method: 'DELETE', token: a.data.token }), [404, 'No encontrado']);
+  assert.deepEqual(await refused(`/api/tournaments/${T.id}`, { method: 'PUT', token: a.data.token }), [405, 'Método no permitido']);
+  assert.deepEqual(await refused(`/api/tournaments/${T.id}/seats/1`, { method: 'PUT', token: a.data.token }), [405, 'Método no permitido']);
+  assert.deepEqual(await refused(`/api/tournaments/${T.id}`, { method: 'PUT' }), [401, 'Primero importa tu equipo.']);
+  assert.deepEqual(await refused(`/api/tournaments/nope`, { method: 'PUT', token: a.data.token }), [404, 'Ese torneo no existe.']);
   const kicked = (await call(`/api/tournaments/${T.id}/seats/1`, { method: 'DELETE', token: a.data.token })).data.tournament;
   assert.equal(kicked.seats.length, 3);
   await call(`/api/tournaments/${T.id}/ai`, { method: 'POST', token: a.data.token, body: { level: 'mid' } });

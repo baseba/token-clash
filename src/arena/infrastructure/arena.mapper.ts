@@ -1,6 +1,6 @@
 import { compact } from '../../platform/database/compact.js';
 import { Challenge, type BattleMode, type ChallengeStatus, type Visibility } from '../domain/challenge.js';
-import { Tournament, type Bracket, type TournamentStatus } from '../domain/tournament.js';
+import { Tournament, type Bracket, type TournamentState, type TournamentStatus } from '../domain/tournament.js';
 import type { challenges, ChallengeRow, MatchRow, SeatRow, tournamentMatches, TournamentRow, tournaments, tournamentSeats } from './arena.schema.js';
 
 export function challengeToDomain(row: ChallengeRow): Challenge {
@@ -58,38 +58,45 @@ export function challengeToRow(challenge: Challenge): typeof challenges.$inferIn
 }
 
 export function tournamentToDomain(row: TournamentRow, seats: SeatRow[], matches: MatchRow[]): Tournament {
-  let bracket: Bracket | undefined;
-  if (matches.length) {
-    bracket = [];
-    for (const row of [...matches].sort((x, y) => x.round - y.round || x.position - y.position)) {
-      (bracket[row.round] ??= [])[row.position] = {
-        a: row.seatA,
-        b: row.seatB,
-        winner: row.winner,
-        challengeId: row.challengeId,
-        ...(row.coinFlip ? { coinFlip: true } : {}),
-      };
-    }
+  return Tournament.restore(tournamentStateOf(row, seats, matches));
+}
+
+function bracketOf(matches: MatchRow[]): Bracket | null {
+  if (!matches.length) return null;
+  const bracket: Bracket = [];
+  for (const row of [...matches].sort((x, y) => x.round - y.round || x.position - y.position)) {
+    (bracket[row.round] ??= [])[row.position] = {
+      a: row.seatA,
+      b: row.seatB,
+      winner: row.winner,
+      challengeId: row.challengeId,
+      ...(row.coinFlip ? { coinFlip: true } : {}),
+    };
   }
-  return Tournament.restore({
-    ...compact({
-      id: row.id,
-      hostId: row.hostId,
-      mode: row.mode as BattleMode,
-      size: row.size,
-      visibility: row.visibility as Visibility,
-      status: row.status as TournamentStatus,
-      createdAt: row.createdAt,
-      startedAt: row.startedAt ?? undefined,
-      bracket,
-      drawAt: row.drawAt ?? undefined,
-      nextAt: row.nextAt ?? undefined,
-      current: row.current ?? undefined,
-      champion: row.champion ?? undefined,
-      finishedAt: row.finishedAt ?? undefined,
-    }),
+  return bracket;
+}
+
+function tournamentStateOf(row: TournamentRow, seats: SeatRow[], matches: MatchRow[]): TournamentState {
+  const basics = {
+    id: row.id,
+    hostId: row.hostId,
+    mode: row.mode as BattleMode,
+    size: row.size,
+    visibility: row.visibility as Visibility,
+    createdAt: row.createdAt,
     seats: [...seats].sort((a, b) => a.position - b.position).map((s) => ({ id: s.seatId, name: s.name, ai: s.ai ?? null, ...(s.aiBase ? { aiBase: s.aiBase } : {}), ready: s.ready })),
-  });
+  };
+  const status = row.status as TournamentStatus;
+  if (status === 'open' || status === 'cancelled') return { ...basics, status };
+  if (status !== 'running' && status !== 'abandoned' && status !== 'finished') throw new Error(`El torneo ${row.id} tiene un estado desconocido: ${row.status}.`);
+  const bracket = bracketOf(matches);
+  const { startedAt, drawAt } = row;
+  if (bracket === null || startedAt === null || drawAt === null) throw new Error(`El torneo ${row.id} está ${status} sin su llave.`);
+  const drawn = { ...basics, startedAt, bracket, drawAt };
+  if (status === 'running' || status === 'abandoned') return { ...drawn, status, nextAt: row.nextAt, current: row.current };
+  const { champion, finishedAt } = row;
+  if (champion === null || finishedAt === null) throw new Error(`El torneo ${row.id} terminó sin campeón.`);
+  return { ...drawn, status, nextAt: null, current: null, champion, finishedAt };
 }
 
 export function tournamentToRows(tournament: Tournament): {
