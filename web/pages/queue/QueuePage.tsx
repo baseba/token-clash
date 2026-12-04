@@ -12,9 +12,9 @@ import { Banner } from '../room/battle/Banners.tsx';
 
 type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string } | { kind: 'closed' };
 
-type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'error'; error: string };
+type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'foreign' } | { type: 'error'; error: string };
 
-type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'gone' };
+type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'gone' } | { stage: 'foreign' };
 
 const TICK_MS = 1000;
 
@@ -91,8 +91,9 @@ function QueueRoom(props: { id: string }) {
         show(frame.party.state);
         return;
       case 'gone':
+      case 'foreign':
         socket?.stop();
-        setQueue({ stage: 'gone' });
+        setQueue({ stage: frame.type });
         return;
       case 'error':
         if (asking()) setAsking(false);
@@ -135,6 +136,9 @@ function QueueRoom(props: { id: string }) {
     <Switch>
       <Match when={queue().stage === 'gone'}>
         <Banner title="Esta cola ya no existe" text="Se cerró porque abriste otra o porque pasó un rato sin nadie esperando en ella." action="Buscar de nuevo" />
+      </Match>
+      <Match when={queue().stage === 'foreign'}>
+        <Banner title="Esta cola es de otro jugador" text="Cada uno busca rival desde su propia cola. Abre la tuya desde Nueva batalla." action="Ir al inicio" />
       </Match>
       <Match when={true}>
         <section class="card queue-card">

@@ -420,7 +420,7 @@ test('the solo queue: two trainers meet in one doubles battle, a lone one plays 
   const anaQueue = queuer(anaParty.data.party.id, ana.data.token);
   await anaQueue.searching;
   await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.ok(stranger.frames.some((frame) => frame.error === 'Esa cola es de otro jugador.'));
+  assert.deepEqual(stranger.frames, [{ type: 'foreign' }]);
   assert.ok(!anaQueue.frames.some((frame) => frame.party?.state.kind === 'matched'), 'a lone searcher waits');
   stranger.ws.close();
 

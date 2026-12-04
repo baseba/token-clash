@@ -75,7 +75,7 @@ export class QueueService implements OnModuleDestroy {
     if (token !== undefined) ws.signIn(this.accounts.authenticate(token));
     const party = this.parties.get(partyId);
     if (!party) return ws.send({ type: 'gone' });
-    if (!party.isMember(ws.trainerId)) return ws.send({ type: 'error', error: 'Esa cola es de otro jugador.' });
+    if (!party.isMember(ws.trainerId)) return ws.send({ type: 'foreign' });
     if (!ws.enterParty(party.id)) return;
     this.socketsOf(party).add(ws);
     this.cancelAbsence(party);

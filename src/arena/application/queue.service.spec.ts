@@ -212,6 +212,7 @@ test('only a member binds to a party, and the AI starts the leader\'s battle fro
   const ana = world.searching('ana');
   const stranger = world.connect(ana.partyId, 'beto');
   assert.equal(stranger.partyId, null);
+  assert.deepEqual(stranger.frames, [{ type: 'foreign' }]);
   world.queue.playAgainstAi(ana.ws, 'easy');
   assert.deepEqual(ana.ws.lastState, { kind: 'matched', room: 'ai-room' });
   world.searching('beto');

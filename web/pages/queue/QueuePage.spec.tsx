@@ -132,6 +132,15 @@ test('cancel stops the search and goes home', async () => {
   expect(page.elsewhere()).toBe('/');
 });
 
+test('another trainer\'s party says so and stops instead of showing a queue it cannot use', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive({ type: 'foreign' });
+  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Esta cola es de otro jugador');
+  expect(page.main.querySelector('[role="group"][aria-label="Dificultad de la IA"]')).toBeNull();
+  expect(page.socket().closed).toBe(true);
+});
+
 test('a closed or unknown party says so with a way back, and its socket stops', async () => {
   for (const frame of [partyFrame({ kind: 'closed' }), { type: 'gone' }]) {
     const page = await mountQueue();
