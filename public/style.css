@@ -2908,9 +2908,16 @@ button.tw-reward:hover, button.tw-reward:focus-visible { border-color: var(--acc
 .aim-hint { margin: .5rem 0; }
 .wait-choice .wait-move + .wait-move { margin-top: -.1rem; }
 @media (max-width: 640px) {
-  .hud-stack { width: 40%; gap: 3px; }
+  .hud-stack { width: 40%; gap: 2px; }
+  .hud-stack.foe { top: 2%; }
   .hud-stack.me { bottom: calc(max(15%, 38px) + 2%); }
+  .hud-stack .hud { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 4px; padding: 2px 5px 3px; border-radius: 6px; }
+  .hud-stack .hud .nm { grid-column: 1 / -1; font-size: 10px; gap: 3px; }
+  .hud-stack .hud .sub { grid-column: 1 / -1; margin: 1px 0; }
+  .hud-stack .hud .sub:not(:has(.cond)) { display: none; }
   .hud-stack .hud .sub .dots { display: none; }
+  .hud-stack .hud .hpnum { margin: 0; font-size: 8px; line-height: 1; }
+  .hud-stack .hud .info-btn { width: 14px; height: 14px; font-size: .55rem; }
   .hud-stack .hud .conds { display: none; }
   .battle-controls > .slot-steps { margin: 0; }
   .aim-hint { display: none; }
