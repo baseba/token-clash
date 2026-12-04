@@ -94,9 +94,16 @@ function statusEffectOf(move: AnyMove): StatusMoveEffect {
   return { effect: 'debuff' };
 }
 
-function spendPP(battle: BattleState, me: BattleFighter, move: AnyMove): void {
+const ALWAYS_PRESSURED = new Set(['imprison', 'snatch', 'spikes', 'stealth-rock', 'toxic-spikes', 'tera-blast']);
+
+function pressuredBy(battle: BattleState, me: BattleFighter, move: AnyMove, targets: BattleFighter[]): BattleFighter[] {
+  if (battle.slots === 1 || ALWAYS_PRESSURED.has(move.id)) return foesOf(battle, me);
+  return targets.filter((target) => sideIndexOf(battle, target) !== sideIndexOf(battle, me));
+}
+
+function spendPP(battle: BattleState, me: BattleFighter, move: AnyMove, targets: BattleFighter[]): void {
   if (move.key === STRUGGLE.key) return;
-  const pressing = foesOf(battle, me).filter((foe) => abilityKey(battle, foe) === 'pressure').length;
+  const pressing = pressuredBy(battle, me, move, targets).filter((foe) => abilityKey(battle, foe) === 'pressure').length;
   me.pp[move.key] = Math.max(0, (me.pp[move.key] ?? 0) - 1 - pressing);
 }
 
@@ -293,7 +300,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   const skipsCharge = (isSun(weather) && (base.id === 'solar-beam' || base.id === 'solar-blade')) || (isRain(weather) && base.id === 'electro-shot');
   const startsCharge = move.flags.includes('charge') && !charged && !skipsCharge;
   if (startsCharge) {
-    spendPP(battle, me, move);
+    spendPP(battle, me, move, resolveTargets(battle, me, move, action.aim ?? null).targets);
     me.volatiles.charging = moveIdx;
     emit(battle, { type: 'charging', ...where(battle, me), name: nameOf(me), move: move.name, key: base.key, hidden: !!HIDDEN_BY[base.id] });
     if (CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
@@ -304,7 +311,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   announceMove(battle, me, base, move, aimed, why ? { why } : {});
 
   delete me.volatiles.charging;
-  if (!charged && !continuing) spendPP(battle, me, move);
+  if (!charged && !continuing) spendPP(battle, me, move, aimed.targets);
 
   if (((move.selfDestruct && move.kind !== 'status') || base.id === 'mind-blown') && anyActiveHas(battle, 'damp')) {
     emit(battle, { type: 'nothing', ...where(battle, me) });

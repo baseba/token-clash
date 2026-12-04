@@ -39,14 +39,33 @@ test('Mold Breaker ignores the abilities of every target of a spread move until 
   assert.deepEqual([fighterAt(battle, LEFT).boosts.spd, fighterAt(battle, RIGHT).boosts.spd], [-1, -1]);
 });
 
-test('each foe with Pressure costs one more PP', () => {
-  const { battle, play } = field(['tackle']);
-  fighterAt(battle, LEFT).ability = 'pressure';
-  fighterAt(battle, RIGHT).ability = 'pressure';
-  const user = fighterAt(battle, USER);
-  const before = user.pp.tackle;
-  play([{ type: 'move', move: 0, aim: LEFT }, FIRST]);
-  assert.equal(user.pp.tackle, before - 3);
+function ppSpent(user: string[], aim: Action, pressing: { side: number; slot: number }[]): number {
+  const { battle, play } = field(user);
+  for (const at of pressing) fighterAt(battle, at).ability = 'pressure';
+  const fighter = fighterAt(battle, USER);
+  const key = fighter.moves[0].key;
+  const before = fighter.pp[key];
+  play([aim, FIRST]);
+  return before - fighter.pp[key];
+}
+
+test('a foe with Pressure costs one more PP only when the move targets it', () => {
+  assert.equal(ppSpent(['tackle'], { type: 'move', move: 0, aim: LEFT }, [LEFT, RIGHT]), 2);
+  assert.equal(ppSpent(['tackle'], { type: 'move', move: 0, aim: RIGHT }, [LEFT]), 1);
+});
+
+test('a spread move pays one more PP for each foe with Pressure it hits', () => {
+  assert.equal(ppSpent(['rock-slide'], FIRST, [LEFT, RIGHT]), 3);
+  assert.equal(ppSpent(['rock-slide'], FIRST, [LEFT]), 2);
+});
+
+test('a move on the user or its side pays no Pressure, and an ally with Pressure never adds any', () => {
+  assert.equal(ppSpent(['swords-dance'], FIRST, [LEFT, RIGHT]), 1);
+  assert.equal(ppSpent(['earthquake'], FIRST, [ALLY]), 1);
+});
+
+test('Spikes pays Pressure for every foe that has it, as in the games', () => {
+  assert.equal(ppSpent(['spikes'], FIRST, [LEFT, RIGHT]), 3);
 });
 
 test('a move imprisoned by either foe cannot be chosen', () => {
@@ -94,4 +113,9 @@ test('Snatch from the second foe steals a self move', () => {
   const events = play([FIRST, FIRST]);
   assert.ok(events.some((event) => event.type === 'snatched' && event.side === 1 && event.slot === 1));
   assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, RIGHT).boosts.atk], [0, 2]);
+});
+
+test('a two-turn move pays Pressure on the turn it charges, only for the foe it aims at', () => {
+  assert.equal(ppSpent(['solar-beam'], { type: 'move', move: 0, aim: LEFT }, [LEFT]), 2);
+  assert.equal(ppSpent(['solar-beam'], { type: 'move', move: 0, aim: RIGHT }, [LEFT]), 1);
 });
