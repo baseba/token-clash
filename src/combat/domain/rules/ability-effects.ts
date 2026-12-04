@@ -1291,7 +1291,7 @@ function blocksPriority(): AbilityEffect {
   return {
     breakable: true,
     onTryHit(engine, me, move, attacker) {
-      if (move.effectivePriority <= 0 || attacker === me) return false;
+      if (move.effectivePriority <= 0 || attacker === me || attacker === engine.ally(me)) return false;
       engine.show(me);
       engine.immune(me);
       return true;

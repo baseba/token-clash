@@ -201,6 +201,16 @@ test('a spread move hits every target before Rough Skin or Rocky Helmet answers,
   }
 });
 
+test('a spread move whose user faints to the first foe’s Spiky Shield still lands on the second foe before its secondary effect', () => {
+  const { battle, events } = swipeIntoPunisher((field) => (fighterAt(field, LEFT).volatiles.protect = { turn: field.turn, kind: 'spiky-shield' }));
+  assert.equal(fighterAt(battle, { side: 0, slot: 0 }).hp, 0);
+  assert.equal(damageTo(events, 1).length, 1);
+  assert.ok(damageTo(events, 1)[0] > 0);
+  assert.deepEqual([fighterAt(battle, LEFT).boosts.atk, fighterAt(battle, RIGHT).boosts.atk], [0, -1]);
+  const firstOnRight = (type: BattleEvent['type']) => events.findIndex((event) => event.type === type && 'slot' in event && event.side === RIGHT.side && event.slot === RIGHT.slot);
+  assert.ok(firstOnRight('damage') >= 0 && firstOnRight('damage') < firstOnRight('boost'), JSON.stringify(events));
+});
+
 function rockSlide(rightFainted: boolean): number {
   const battle = createBattle({
     id: 'spread',

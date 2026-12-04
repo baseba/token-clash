@@ -11,7 +11,7 @@ import { addVolatile, boost, run, setStatus, setTerrain, setWeather, speedOf } f
 import { abilityKey, anyActiveHas, flag, showAbility } from './abilities.js';
 import { makeMoveApi } from './move-rule-api.js';
 import { shownTarget } from './fighter-view.js';
-import { type Aimed, hitsFighters, resolveTargets, ruleTarget, sharedWithAllies } from './targeting.js';
+import { type Aimed, coversWholeField, hitsFighters, resolveTargets, ruleTarget, sharedWithAllies } from './targeting.js';
 
 const CONFUSION_POWER = 40;
 
@@ -97,7 +97,7 @@ function statusEffectOf(move: AnyMove): StatusMoveEffect {
 const ALWAYS_PRESSURED = new Set(['imprison', 'snatch', 'spikes', 'stealth-rock', 'toxic-spikes', 'tera-blast']);
 
 function pressuredBy(battle: BattleState, me: BattleFighter, move: AnyMove, targets: BattleFighter[]): BattleFighter[] {
-  if (battle.slots === 1 || ALWAYS_PRESSURED.has(move.id)) return foesOf(battle, me);
+  if (battle.slots === 1 || ALWAYS_PRESSURED.has(move.id) || coversWholeField(move)) return foesOf(battle, me);
   return targets.filter((target) => sideIndexOf(battle, target) !== sideIndexOf(battle, me));
 }
 
@@ -329,6 +329,19 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   }
 }
 
+function allyRefuses(battle: BattleState, me: BattleFighter, ally: BattleFighter, move: BattleMove): boolean {
+  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([ally]) : null;
+  try {
+    if (run(battle, ally, 'onTryHit', move, me)) return true;
+    if (!flag(battle, ally, 'blocksStatusMoves')) return false;
+    showAbility(battle, ally);
+    emit(battle, { type: 'immune', ...where(battle, ally) });
+    return true;
+  } finally {
+    battle.moldBreaker = null;
+  }
+}
+
 function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, target: BattleFighter | null, recipients: BattleFighter[] = [me]): void {
   const snatcher = move.flags.includes('snatch') ? activeFighters(battle).find((other) => other !== me && other.volatiles.snatch === battle.turn) : undefined;
   if (snatcher) {
@@ -337,7 +350,7 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, ta
     return selfStatus(battle, snatcher, move, ruleTarget(battle, snatcher, []));
   }
   if (recipients.length > 1) {
-    for (const recipient of recipients) selfStatus(battle, recipient, move, recipient);
+    for (const recipient of recipients) if (recipient === me || !allyRefuses(battle, me, recipient, move)) selfStatus(battle, recipient, move, recipient);
     return;
   }
   const use = MOVE_RULES[move.id]?.use;

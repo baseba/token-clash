@@ -473,7 +473,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   let lastHit = 0;
   let landed = 0;
   let toSub = false;
-  for (let i = 0; i < count && target.hp > 0 && me.hp > 0; i++) {
+  for (let i = 0; i < count && target.hp > 0 && (answers !== null || me.hp > 0); i++) {
     if (i > 0 && move.checksEachHit && !flag(battle, me, 'maxHits') && !hits(battle, me, target, move)) break;
     const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? power * 0.25 : power;
     const { dmg, crit } = fixed !== undefined

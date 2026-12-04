@@ -98,6 +98,43 @@ test('Howl raises the Attack of the user and its ally', () => {
   assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, 1]);
 });
 
+test('an ally with Soundproof or Good as Gold is immune to Howl unless the user has Mold Breaker, and a Soundproof user still boosts both', () => {
+  const rows = [
+    { user: 'thick-fat', ally: 'soundproof', allyBoost: 0 },
+    { user: 'mold-breaker', ally: 'soundproof', allyBoost: 1 },
+    { user: 'thick-fat', ally: 'good-as-gold', allyBoost: 0 },
+    { user: 'mold-breaker', ally: 'good-as-gold', allyBoost: 1 },
+    { user: 'soundproof', ally: 'thick-fat', allyBoost: 1 },
+  ];
+  for (const { user, ally, allyBoost } of rows) {
+    const battle = duel([mon(143, ['howl']), mon(143)]);
+    fighterAt(battle, USER).ability = user;
+    fighterAt(battle, ALLY).ability = ally;
+    const events = play(battle, [FIRST, FIRST]);
+    const label = `${user} user, ${ally} ally`;
+    assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, allyBoost], label);
+    assert.equal(immuneAt(events, ALLY), allyBoost === 0, label);
+  }
+});
+
+test('Armor Tail, Dazzling and Queenly Majesty let an ally’s Prankster moves through but refuse a foe’s Quick Attack', () => {
+  for (const guard of ['armor-tail', 'dazzling', 'queenly-majesty']) {
+    const battle = duel([mon(143, ['heal-pulse', 'howl', 'splash']), mon(143)], [mon(143, ['splash', 'quick-attack']), mon(143), mon(143), mon(143)]);
+    fighterAt(battle, USER).ability = 'prankster';
+    fighterAt(battle, ALLY).ability = guard;
+    fighterAt(battle, ALLY).hp = 100;
+    const healed = play(battle, [{ type: 'move', move: 0, aim: ALLY }, FIRST]);
+    const howled = play(battle, [{ type: 'move', move: 1 }, FIRST]);
+    assert.ok(fighterAt(battle, ALLY).hp > 100, guard);
+    assert.equal(fighterAt(battle, ALLY).boosts.atk, 1, guard);
+    assert.equal(immuneAt([...healed, ...howled], ALLY), false, guard);
+    const hpBefore = fighterAt(battle, ALLY).hp;
+    const attacked = play(battle, [{ type: 'move', move: 2 }, FIRST], [{ type: 'move', move: 1, aim: ALLY }, FIRST]);
+    assert.equal(fighterAt(battle, ALLY).hp, hpBefore, guard);
+    assert.ok(immuneAt(attacked, ALLY), guard);
+  }
+});
+
 test('Life Dew heals the user and its ally, and Jungle Healing also cures them', () => {
   for (const move of ['life-dew', 'jungle-healing']) {
     const battle = duel([mon(143, [move]), mon(7)]);

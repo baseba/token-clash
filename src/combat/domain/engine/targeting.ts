@@ -47,6 +47,8 @@ export const reachOf = (move: MoveData): Reach => reachRule(move).hits;
 
 export const hitsFighters = (move: MoveData): boolean => reachOf(move) !== 'nobody';
 
+export const coversWholeField = (move: MoveData): boolean => moveReach(move.id) === 'all';
+
 export const sharedWithAllies = (move: MoveData): boolean => {
   const rule = reachRule(move);
   return rule.hits === 'every' && rule.self;
