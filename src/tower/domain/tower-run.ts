@@ -11,7 +11,7 @@ import { BATTLE_SIZE } from '../../combat/domain/battle.js';
 import { evolutionPath, expForLevel, expYield, formAtLevel, levelForExp, levelMovesUpTo, movesAtLevel } from './growth.js';
 import { labOffers, lineOf, natureOf, offerMoves, recruitOffers, type Offer } from './lab.js';
 import { floorScore, totalPoints, type FloorScore } from './score.js';
-import { cordEvolution, isNature, lockedAbilities, MOVE_REWARDS, PARTY_REWARDS, restRewards, STAT_REWARDS, stoneEvolution, trainingAfter, TWIST_REWARDS, type RestContext, type Reward } from './rewards.js';
+import { cordEvolution, isNature, lockedAbilities, PARTY_REWARDS, restRewards, stoneEvolution, train, TWIST_REWARDS, type RestContext, type Reward, type TrainingChange } from './rewards.js';
 
 export type RunPhase =
   | { status: 'drafting' }
@@ -442,7 +442,7 @@ export class TowerRun implements TowerRunState {
     const reward = this.rewards.find((candidate) => candidate.id === rewardId);
     if (!reward) throw invalid('Ese premio no existe.');
     if (!PARTY_REWARDS.includes(reward.kind) && !reward.fits.includes(choice.uid)) throw invalid('Ese Pokémon no puede usar este premio.');
-    const growth = this.applyReward(reward, choice, roster);
+    const growth = this.applyReward(reward, choice, phase.lastResult, roster);
     this.picks -= 1;
     this.rewards = this.picks > 0 ? this.rewards.filter((candidate) => candidate.id !== rewardId) : [];
     const changed = new Set(growth.map((entry) => entry.uid));
@@ -451,9 +451,9 @@ export class TowerRun implements TowerRunState {
     return growth;
   }
 
-  private applyReward(reward: Reward, choice: RewardChoice, roster: readonly RosterEntry[]): Growth[] {
-    const lastFloor = () => this.floorAt(this.floor - 1, this.lastResult?.room ?? null);
-    const levelUp = (mon: TowerMon) => this.grow(mon, Math.max(mon.exp, expForLevel(Math.min(levelCap(this.floor), mon.level + (reward.levels ?? 1)))));
+  private applyReward(reward: Reward, choice: RewardChoice, lastResult: FloorResult, roster: readonly RosterEntry[]): Growth[] {
+    const lastFloor = () => this.floorAt(this.floor - 1, lastResult.room ?? null);
+    const levelUp = (mon: TowerMon, levels: number) => this.grow(mon, Math.max(mon.exp, expForLevel(Math.min(levelCap(this.floor), mon.level + levels))));
     switch (reward.kind) {
       case 'egg':
         this.offers = this.recruits(lastFloor(), roster, rng(`${this.seed}:egg:${this.floor}`));
@@ -466,53 +466,69 @@ export class TowerRun implements TowerRunState {
         return [];
       case 'expShare':
       case 'candyJar':
-        return this.party.filter((member) => reward.fits.includes(member.uid)).map(levelUp);
-    }
-    const mon = this.member(choice.uid);
-    if (MOVE_REWARDS.includes(reward.kind)) {
-      this.teach(mon, reward.move as string, choice.replace ?? null);
-      return [];
-    }
-    if (STAT_REWARDS.includes(reward.kind)) {
-      this.applyTraining(mon, reward);
-      return [];
-    }
-    switch (reward.kind) {
+        return this.party.filter((member) => reward.fits.includes(member.uid)).map((member) => levelUp(member, reward.levels));
       case 'candy':
       case 'expCandy':
-        return [levelUp(mon)];
+        return [levelUp(this.member(choice.uid), reward.levels)];
+      case 'tm':
+      case 'tutor':
+      case 'eggMove':
+      case 'powerTm':
+      case 'mushroom':
+      case 'memory':
+      case 'gem':
+      case 'supportTm':
+      case 'quickClaw':
+      case 'teraShard':
+        this.teach(this.member(choice.uid), reward.move, choice.replace ?? null);
+        return [];
+      case 'vitamin':
+      case 'machoBrace':
+      case 'vitaminBag':
+      case 'weights':
+      case 'bottleCap':
+      case 'goldCap':
+      case 'idealMint':
+        this.applyTraining(this.member(choice.uid), reward);
+        return [];
       case 'capsule':
       case 'patch': {
+        const mon = this.member(choice.uid);
         const options = lockedAbilities(mon, reward.kind === 'patch');
         if (!choice.ability || !options.includes(choice.ability)) throw invalid('Elige una habilidad que aún no tenga.');
         mon.abilities = [...new Set([...mon.abilities, choice.ability])];
         mon.ability = choice.ability;
         return [];
       }
-      case 'stone':
+      case 'stone': {
+        const mon = this.member(choice.uid);
         return [this.evolveNow(mon, stoneEvolution({ speciesId: mon.speciesId, finalId: mon.entry.finalID, level: mon.level }))];
-      case 'linkingCord':
+      }
+      case 'linkingCord': {
+        const mon = this.member(choice.uid);
         return [this.evolveNow(mon, cordEvolution({ speciesId: mon.speciesId, finalId: mon.entry.finalID, level: mon.level }))];
-      case 'mint':
+      }
+      case 'mint': {
+        const mon = this.member(choice.uid);
         if (!choice.nature || !isNature(choice.nature)) throw invalid('Elige una naturaleza.');
         mon.nature = choice.nature;
         return [];
-      case 'shinyCharm':
+      }
+      case 'shinyCharm': {
+        const mon = this.member(choice.uid);
         mon.entry = { ...mon.entry, shiny: true };
         return [];
+      }
       case 'commonItem':
       case 'rareItem':
       case 'epicItem':
-        mon.item = reward.item ?? mon.item ?? null;
-        return [];
-      default:
+        this.member(choice.uid).item = reward.item;
         return [];
     }
   }
 
-  private applyTraining(mon: TowerMon, reward: Reward): void {
-    const after = trainingAfter(reward, { uid: mon.uid, speciesId: mon.speciesId, ivs: mon.entry.ivs, evs: mon.evs, nature: mon.nature });
-    if (!after) return;
+  private applyTraining(mon: TowerMon, change: TrainingChange): void {
+    const after = train(change, { uid: mon.uid, speciesId: mon.speciesId, ivs: mon.entry.ivs, evs: mon.evs, nature: mon.nature });
     mon.entry = { ...mon.entry, ivs: after.ivs };
     mon.evs = after.evs;
     mon.nature = after.nature;

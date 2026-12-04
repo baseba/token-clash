@@ -2,10 +2,6 @@
 # An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
 # A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
 
-# Estos switch sobre el tipo de recompensa de la torre se cierran cuando Reward pase a ser una unión discriminada.
-exhaustive-union-switch src/tower/domain/rewards.ts::teachableBy::switch(kind)
-exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)
-exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)#2
 # Challenge, Tournament y TowerRun (con su State y su vista en web/) son las máquinas de estado del dominio: cada una pasa a unión discriminada en su propio PR, con su mapper.
 implicit-state-bag src/arena/domain/challenge.ts::Challenge
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
@@ -19,7 +15,6 @@ implicit-state-bag src/combat/domain/battle-types.ts::BattleState
 implicit-state-bag src/combat/domain/battle-types.ts::MoveData
 implicit-state-bag src/combat/domain/battle-types.ts::MoveEvent
 implicit-state-bag src/combat/domain/battle-types.ts::PublicMove
-implicit-state-bag src/tower/domain/rewards.ts::Reward
 implicit-state-bag web/lib/mon.ts::MoveSecondary
 implicit-state-bag web/lib/mon.ts::MoveView
 implicit-state-bag web/pages/battle/battle.ts::Challenge
@@ -197,15 +192,6 @@ no-type-escape src/stats/domain/achievements.ts::buildUnlocks::non-null#3
 no-type-escape src/stats/domain/achievements.ts::recordOf.flawlessWins.team::non-null
 no-type-escape src/stats/domain/achievements.ts::recordOf.lowLevelWins.fought::non-null
 no-type-escape src/stats/domain/achievements.ts::spriteProgress.item::non-null
-no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as
-no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as#2
-no-type-escape src/tower/domain/rewards.ts::makeReward.item::non-null
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement.after::non-null
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#2
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#3
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#4
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#5
 no-type-escape src/trainers/domain/save-file.ts::entryFrom.abilitySlot::non-null
 no-type-escape src/trainers/domain/save-file.ts::entryFrom.gender::non-null
 no-type-escape src/trainers/domain/save-file.ts::entryFrom.nature::non-null
