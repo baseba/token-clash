@@ -4,7 +4,7 @@ import { isRain, isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState } from '../battle-types.js';
 import { dragOut, faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setTypes, STAGE_LIMIT, typeEffectiveness, weatherFor } from './effects.js';
-import { clamp, emit, freshBoosts, hasBench, nameOf, sideIndexOf } from './state.js';
+import { clamp, emit, freshBoosts, hasBench, nameOf, sideIndexOf, where } from './state.js';
 import { addVolatile, boost, chain, clearTerrain, mul, run, setStatus } from './ability-engine.js';
 import { abilityDef, anyActiveHas, flag, otherActiveHas, showAbility } from './abilities.js';
 
@@ -129,26 +129,26 @@ function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter,
     if (move.id === 'wake-up-slap' && target.status?.kind === 'slp') cure(battle, target);
     if (move.id === 'clear-smog' && Object.values(target.boosts).some(Boolean)) {
       target.boosts = freshBoosts();
-      emit(battle, { type: 'boostsReset', side: 1 - sideIndex, name: nameOf(target) });
+      emit(battle, { type: 'boostsReset', ...where(battle, target), name: nameOf(target) });
     }
     if (move.grounds && !target.volatiles.smackedDown && (target.types.includes('flying') || flag(battle, target, 'levitates') || target.volatiles.magnetRise || target.volatiles.telekinesis)) {
       target.volatiles.smackedDown = true;
       delete target.volatiles.magnetRise;
       delete target.volatiles.telekinesis;
-      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'smackdown' });
+      emit(battle, { type: 'volatile', ...where(battle, target), name: nameOf(target), kind: 'smackdown' });
     }
     if (move.binds && !target.volatiles.bound) {
       target.volatiles.bound = { turns: 4 + Math.floor(battle.random() * 2), by: me, move: move.name };
-      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'bound', move: move.name });
+      emit(battle, { type: 'volatile', ...where(battle, target), name: nameOf(target), kind: 'bound', move: move.name });
     }
     if (move.traps && !target.volatiles.trappedBy) {
       target.volatiles.trappedBy = me;
-      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'trapped' });
+      emit(battle, { type: 'volatile', ...where(battle, target), name: nameOf(target), kind: 'trapped' });
       if (move.id === 'jaw-lock' && !me.volatiles.trappedBy) me.volatiles.trappedBy = target;
     }
     if (move.id === 'salt-cure' && !target.volatiles.saltCure) {
       target.volatiles.saltCure = true;
-      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'saltcure' });
+      emit(battle, { type: 'volatile', ...where(battle, target), name: nameOf(target), kind: 'saltcure' });
     }
     afterHitOnTarget(battle, me, target, move);
   }
@@ -417,12 +417,12 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
       return undefined;
     }
     if (typeEff === 0 && !move.ignoresImmunity) {
-      emit(battle, { type: 'immune', side: 1 - sideIndex });
+      emit(battle, { type: 'immune', ...where(battle, target) });
       crash();
       return undefined;
     }
     if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {
-      emit(battle, { type: 'immune', side: 1 - sideIndex, terrain: 'psychic' });
+      emit(battle, { type: 'immune', ...where(battle, target), terrain: 'psychic' });
       return undefined;
     }
     if (!hits(battle, me, target, move)) {
@@ -458,10 +458,10 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
         total += absorbed;
         landed += 1;
         toSub = true;
-        emit(battle, { type: 'subDamage', side: 1 - sideIndex, name: nameOf(target), amount: absorbed, eff, crit });
+        emit(battle, { type: 'subDamage', ...where(battle, target), name: nameOf(target), amount: absorbed, eff, crit });
         if (target.volatiles.substitute <= 0) {
           delete target.volatiles.substitute;
-          emit(battle, { type: 'volatileEnd', side: 1 - sideIndex, name: nameOf(target), kind: 'substitute' });
+          emit(battle, { type: 'volatileEnd', ...where(battle, target), name: nameOf(target), kind: 'substitute' });
         }
         continue;
       }
@@ -474,8 +474,8 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
       total += dealt;
       lastHit = dealt;
       landed += 1;
-      emit(battle, { type: 'damage', side: 1 - sideIndex, amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
-      if (endured) emit(battle, { type: 'endured', side: 1 - sideIndex, name: nameOf(target) });
+      emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
+      if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
       if (dealt > 0) {
         const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
         target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
@@ -487,7 +487,7 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
       if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
       run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
     }
-    if (landed > 1) emit(battle, { type: 'hits', side: 1 - sideIndex, count: landed });
+    if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
     if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
 
     if (!toSub) applySecondaries(battle, me, target, move);

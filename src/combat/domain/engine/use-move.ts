@@ -6,7 +6,7 @@ import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveEvent, OrderR
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits } from './damage.js';
 import { faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setScreen, statusImmune, typeEffectiveness } from './effects.js';
-import { emit, foeOf, nameOf, onField, sideIndexOf } from './state.js';
+import { emit, foeOf, nameOf, onField, sideIndexOf, where } from './state.js';
 import { addVolatile, boost, run, setStatus, setTerrain, setWeather } from './ability-engine.js';
 import { abilityKey, anyActiveHas, flag, showAbility } from './abilities.js';
 import { makeMoveApi } from './move-rule-api.js';
@@ -319,11 +319,10 @@ export function useMove(battle: BattleState, me: BattleFighter, moveIdx: number,
 }
 
 function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove): void {
-  const sideIndex = sideIndexOf(battle, me);
   const snatcher = foeOf(battle, me);
   if (snatcher && snatcher.volatiles.snatch === battle.turn && move.flags.includes('snatch')) {
     delete snatcher.volatiles.snatch;
-    emit(battle, { type: 'snatched', side: 1 - sideIndex, name: nameOf(snatcher), move: move.name });
+    emit(battle, { type: 'snatched', ...where(battle, snatcher), name: nameOf(snatcher), move: move.name });
     return selfStatus(battle, snatcher, move);
   }
   const use = MOVE_RULES[move.id]?.use;
@@ -400,17 +399,17 @@ function statusMove(battle: BattleState, me: BattleFighter, foe: BattleFighter |
   battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? { target: foe } : null;
   try {
     if (move.effectivePriority > move.priority && foe.types.includes('dark')) {
-      emit(battle, { type: 'immune', side: 1 - sideIndex });
+      emit(battle, { type: 'immune', ...where(battle, foe) });
       return false;
     }
     if (move.id === 'thunder-wave' && typeEffectiveness(battle, move, me, foe) === 0) {
-      emit(battle, { type: 'immune', side: 1 - sideIndex });
+      emit(battle, { type: 'immune', ...where(battle, foe) });
       return false;
     }
     if (run(battle, foe, 'onTryHit', move, me)) return false;
     if (flag(battle, foe, 'blocksStatusMoves')) {
       showAbility(battle, foe);
-      emit(battle, { type: 'immune', side: 1 - sideIndex });
+      emit(battle, { type: 'immune', ...where(battle, foe) });
       return false;
     }
     if ((move.accuracy != null || hiddenFrom(foe, move)) && !hits(battle, me, foe, move)) {
@@ -421,7 +420,7 @@ function statusMove(battle: BattleState, me: BattleFighter, foe: BattleFighter |
       showAbility(battle, foe, 'bounce');
       target = me;
     } else if (foe.volatiles.magicCoat === battle.turn && move.flags.includes('reflectable')) {
-      emit(battle, { type: 'bounced', side: 1 - sideIndex, name: nameOf(foe), move: move.name });
+      emit(battle, { type: 'bounced', ...where(battle, foe), name: nameOf(foe), move: move.name });
       target = me;
     }
   } finally {
