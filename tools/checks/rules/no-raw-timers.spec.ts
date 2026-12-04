@@ -142,6 +142,70 @@ test('timers called through self or window are the same timers', () => {
   assert.deepEqual(keys(code, 'web/poll.ts'), ['web/poll.ts::poll::discarded(setInterval)', 'web/poll.ts::poll::discarded(setTimeout)']);
 });
 
+test('a handle placed in an object or an array is handed off', () => {
+  const code = [
+    'interface Entry { timer: number }',
+    'export class Rooms {',
+    '  private readonly rooms = new Map<string, Entry>();',
+    '  private queue: number[] = [];',
+    '  open(id: string) { const timer = setTimeout(() => this.rooms.delete(id), 9000); this.rooms.set(id, { timer }); this.queue = [...this.queue, setTimeout(() => undefined, 5)]; }',
+    '  close(id: string) { clearTimeout(this.rooms.get(id)?.timer); this.queue.forEach(clearTimeout); }',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
+test('a handle returned into an optional callback that ignores it is still dropped', () => {
+  const code = 'declare function listen(handlers: { onClick?: () => void }): void;\nexport function wire(run: () => void) { listen({ onClick: () => setTimeout(run, 100) }); }';
+  assert.deepEqual(keys(code), ['src/sample.ts::wire.onClick::discarded(setTimeout)']);
+});
+
+test('a handle given to a method of another object is that object\'s to clear', () => {
+  const code = 'declare const tracker: { track(handle: number): void };\nexport function schedule(run: () => void) { tracker.track(setTimeout(run, 1000)); const handle = setTimeout(run, 2000); tracker.track(handle); }';
+  assert.deepEqual(keys(code), []);
+});
+
+test('a handle read back out of its collection and then cleared is cleared', () => {
+  const code = [
+    'export class Rooms {',
+    '  private readonly timers = new Map<string, number>();',
+    '  private readonly queue: number[] = [];',
+    '  private readonly byIndex: Record<string, number> = {};',
+    '  arm(id: string) { this.timers.set(id, setTimeout(() => undefined, 100)); this.queue.push(setTimeout(() => undefined, 100)); this.byIndex[id] = setTimeout(() => undefined, 100); }',
+    '  disarm(id: string) {',
+    '    const timer = this.timers.get(id);',
+    '    if (timer !== undefined) { clearTimeout(timer); this.timers.delete(id); }',
+    '    const oldest = this.queue.shift();',
+    '    clearTimeout(oldest);',
+    '    const indexed = this.byIndex[id];',
+    '    clearTimeout(indexed);',
+    '  }',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
+test('a property cleared through a union or a readonly view is the same property', () => {
+  const code = [
+    'interface Live { kind: "live"; timer: number | null }',
+    'interface Idle { kind: "idle"; timer: number | null }',
+    'export function arm(room: Live) { room.timer = setTimeout(() => undefined, 100); }',
+    'export function disarm(room: Readonly<Live> | Idle) { clearTimeout(room.timer ?? undefined); }',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
+test('a delay of undefined is no delay, and a timer on the right of a comma is still dropped', () => {
+  const code = 'declare function log(): void;\nexport function run(work: () => void) { setTimeout(work, undefined); (log(), setTimeout(work, 100)); }';
+  assert.deepEqual(keys(code), ['src/sample.ts::run::zero-delay(setTimeout)', 'src/sample.ts::run::discarded(setTimeout)']);
+});
+
+test('the promise setTimeout of node:timers/promises is not a raw timer', () => {
+  const files = 'declare module "node:timers/promises" { export function setTimeout(ms?: number): Promise<void>; }\n';
+  const code = `${files}import { setTimeout as sleep } from "node:timers/promises";\nimport { setTimeout } from "node:timers/promises";\nexport async function pause() { await setTimeout(1000); await sleep(); }`;
+  assert.deepEqual(keysOf(noRawTimers, code), []);
+});
+
 test('a local function that happens to be called setTimeout on another object is not a timer', () => {
   const code = 'declare const scheduler: { setTimeout(run: () => void, ms: number): number };\nexport function run() { scheduler.setTimeout(() => undefined, 100); }';
   assert.deepEqual(keys(code), []);

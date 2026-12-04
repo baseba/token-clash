@@ -7,6 +7,7 @@ const SOLID = [
   'declare function createSignal<T>(value: T): [() => T, (next: T) => void];',
   'declare function createEffect<T>(compute: () => T, effect: ((value: T) => void | (() => void)) | { effect: (value: T) => void }): void;',
   'declare function untrack<T>(read: () => T): T;',
+  'declare function runWithOwner<T>(owner: unknown, run: () => T): T;',
   'declare function setTimeout(run: () => void, ms?: number): number;',
   'declare function clearTimeout(handle: number): void;',
   'declare const button: { addEventListener(type: string, listener: () => void): void };',
@@ -21,7 +22,7 @@ test('a signal setter called synchronously in an effect is hidden derived state'
   const [diagnostic, ...rest] = diagnose(restrictedCreateEffect, `${SOLID}${code}`, 'web/Page.tsx');
   assert.deepEqual(rest, []);
   assert.equal(diagnostic.key, 'web/Page.tsx::Page::writes(setQuery)');
-  assert.equal(diagnostic.line, 10);
+  assert.equal(diagnostic.line, 11);
   assert.match(diagnostic.message, /`createEffect` calls the signal setter `setQuery` synchronously, which hides derived state: derive the value with `createMemo`/);
 });
 
@@ -76,23 +77,41 @@ test('callbacks run on the spot by array methods, untrack and an immediately inv
   assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setLast)', 'web/Page.tsx::Page::writes(setTotal)', 'web/Page.tsx::Page::writes(setReady)', 'web/Page.tsx::Page::writes(setSeen)']);
 });
 
-test('an async function writes synchronously only until its first await', () => {
+test('an async function writes synchronously until the first await it always reaches', () => {
   const code = [
     'export function Page() {',
     '  const [glowing, setGlowing] = createSignal(false);',
     '  const [done, setDone] = createSignal(false);',
     '  const [value, setValue] = createSignal(0);',
+    '  const [late, setLate] = createSignal(0);',
     '  createEffect(() => undefined as number | undefined, () => {',
     '    void (async () => {',
     '      if (glowing()) { setGlowing(true); await Promise.resolve(); }',
     '      setDone(true);',
     '      setValue(await Promise.resolve(1));',
+    '      setLate(2);',
     '    })();',
     '  });',
-    '  return [glowing, done, value];',
+    '  return [glowing, done, value, late];',
     '}',
   ].join('\n');
-  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setGlowing)']);
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setGlowing)', 'web/Page.tsx::Page::writes(setDone)']);
+});
+
+test('an await in a branch, a loop body or a short circuit does not end the synchronous part', () => {
+  const code = [
+    'export function Page(props: { ids: number[] }) {',
+    '  const [data, setData] = createSignal(0);',
+    '  createEffect(() => props.ids, async (ids) => {',
+    '    for (const id of ids) await Promise.resolve(id);',
+    '    if (ids.length > 0) await Promise.resolve();',
+    '    const ready = ids.length > 0 && (await Promise.resolve(true));',
+    '    setData(ready ? 1 : 0);',
+    '  });',
+    '  return data;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setData)']);
 });
 
 test('a write awaited in the same expression still runs before the suspension', () => {
@@ -118,9 +137,51 @@ test('each setter is reported once per effect, however often it is called', () =
   assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setA)', 'web/Page.tsx::Page::writes(setB)', 'web/Page.tsx::Page::writes(setA)#2']);
 });
 
-test('the effect of an effect bundle is scanned like a plain effect function', () => {
-  const code = 'export function Page() { const [count, setCount] = createSignal(0); createEffect(() => count(), { effect: () => setCount(0) }); return count; }';
-  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)']);
+test('the effect of an effect bundle is scanned like a plain effect function, in every form', () => {
+  const code = [
+    'export function Page() {',
+    '  const [count, setCount] = createSignal(0);',
+    '  const [total, setTotal] = createSignal(0);',
+    '  const [other, setOther] = createSignal(0);',
+    '  const effect = () => setTotal(1);',
+    '  createEffect(() => count(), { effect: () => setCount(0) });',
+    '  createEffect(() => count(), { effect });',
+    '  createEffect(() => count(), { effect: setOther });',
+    '  return [count, total, other];',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)', 'web/Page.tsx::Page::writes(setTotal)', 'web/Page.tsx::Page::writes(setOther)']);
+});
+
+test('a setter handed straight to createEffect as its effect is a write', () => {
+  const code = 'export function Page(props: { query: string }) { const [query, setQuery] = createSignal(\'\'); createEffect(() => props.query, setQuery); return query; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setQuery)']);
+});
+
+test('a Promise executor and runWithOwner run their callback on the spot', () => {
+  const code = 'export function Page() { const [a, setA] = createSignal(0); const [b, setB] = createSignal(0); createEffect(() => a(), () => { void new Promise<void>((resolve) => { setA(1); resolve(); }); runWithOwner(null, () => setB(1)); }); return [a, b]; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setA)', 'web/Page.tsx::Page::writes(setB)']);
+});
+
+test('a local function that only shares a synchronous caller name is not one', () => {
+  const code = 'export function Page() { const [a, setA] = createSignal(0); const flush = (run: () => void) => Promise.resolve().then(run); createEffect(() => a(), () => { void flush(() => setA(1)); }); return a; }';
+  assert.deepEqual(keys(code), []);
+});
+
+test('a generator helper does not run its body when called, and an overloaded helper is followed to its body', () => {
+  const code = [
+    'export function Page() {',
+    '  const [a, setA] = createSignal(0);',
+    '  const [b, setB] = createSignal(0);',
+    '  function* steps() { setA(1); yield 1; }',
+    '  function reset(): void;',
+    '  function reset(value: number): void;',
+    '  function reset(value = 0) { setB(value); }',
+    '  createEffect(() => a(), () => { steps(); reset(); });',
+    '  return [a, b];',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setB)']);
 });
 
 test('a recursive helper is followed once', () => {

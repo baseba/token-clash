@@ -117,7 +117,7 @@ variables de módulo, y los generadores.
 | `no-type-escape` | `any` explícito, un cast doble (`as unknown as`) y la aserción `!`. |
 | `implicit-state-bag` | Un tipo o una clase con un campo `state`, `phase`, `stage`, `status` o `kind` de literales junto a cuatro o más campos opcionales o nulables, en vez de una unión discriminada. |
 | `parallel-state-signals` | Una función o un módulo con tres o más `createSignal` booleanos o nulables, o una clase con tres o más campos privados así: una máquina de estado escondida. |
-| `restricted-create-effect` | Un `createEffect` que llama en el acto al setter de un `createSignal`, directo, por una función del mismo archivo o en un callback que corre ahí mismo (`forEach`, `untrack`, una función invocada al tiro, lo anterior al primer `await`): va `createMemo` o el evento que cambia el valor. También uno con un cómputo constante (`() => undefined`) que hace de `onMount`: va `onSettled`. |
+| `restricted-create-effect` | Un `createEffect` que llama en el acto al setter de un `createSignal`: directo, como su efecto, por una función del mismo archivo o en un callback que corre ahí mismo (`forEach`, `untrack`, `runWithOwner`, el ejecutor de una `Promise`, una función invocada al tiro, lo anterior al primer `await` que siempre se alcanza). Va `createMemo` o el evento que cambia el valor. También uno con un cómputo constante (`() => undefined`) que hace de `onMount`: va `onSettled`. |
 | `no-raw-timers` | Un `setTimeout` o `setInterval` cuyo handle se pierde, o se guarda sin que nada en el archivo lo limpie con `clearTimeout` o `clearInterval`, y uno sin demora o con demora `0`. |
 
 La deuda que ya existía está en `tools/checks/debt.allow`, una línea por hallazgo (`<regla> <archivo>::<ámbito>`),
@@ -129,8 +129,9 @@ el de una línea que se va pasa a la siguiente de su regla. Una regla nueva es u
 con su spec al lado, y una entrada en `tools/checks/registry.ts`.
 
 Las reglas de estado todavía no ven los campos heredados con `extends` ni los tipos armados con `&`.
-`restricted-create-effect` no sigue funciones de otros archivos ni setters que llegan por props, y `no-raw-timers` da por
-manejado un handle que se devuelve o se pasa a otra función.
+`restricted-create-effect` no sigue funciones de otros archivos, métodos ni setters que llegan por props. `no-raw-timers` da
+por manejado un handle que se devuelve, que queda en un objeto o un arreglo, o que se pasa a una función o a un método que
+no lo guarda en su receptor (guardar es `add`, `push`, `unshift`, `set` o `splice`), y no sigue uno sacado con destructuring.
 
 ## Cómo está armado
 

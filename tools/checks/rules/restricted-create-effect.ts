@@ -1,8 +1,8 @@
 import ts from 'typescript';
-import { CREATE_SIGNAL, type Finding, type Rule, type Source, eachNode, isCallTo, unwrapped } from '../rule.js';
+import { CREATE_SIGNAL, type Finding, type Rule, type Source, eachNode, isCallTo, unwrapped, valueSymbol } from '../rule.js';
 
 const CREATE_EFFECT: ReadonlySet<string> = new Set(['createEffect']);
-const SYNCHRONOUS_CALLERS: ReadonlySet<string> = new Set(['untrack', 'flush']);
+const SYNCHRONOUS_CALLERS: ReadonlySet<string> = new Set(['untrack', 'flush', 'runWithOwner']);
 const SYNCHRONOUS_LIBRARY_METHODS: ReadonlySet<string> = new Set([
   'every',
   'filter',
@@ -20,6 +20,7 @@ const SYNCHRONOUS_LIBRARY_METHODS: ReadonlySet<string> = new Set([
   'toSorted',
 ]);
 const LIBRARY_COLLECTIONS: ReadonlySet<string> = new Set(['Array', 'ReadonlyArray', 'Map', 'ReadonlyMap', 'Set', 'ReadonlySet']);
+const SHORT_CIRCUITS: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken]);
 const CONSTANTS: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword]);
 
 type Body = ts.FunctionLikeDeclaration & { body: ts.ConciseBody };
@@ -35,28 +36,30 @@ const hasBody = (node: ts.Node): node is Body => ts.isFunctionLike(node) && 'bod
 
 const isFunctionLiteral = (node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression => ts.isArrowFunction(node) || ts.isFunctionExpression(node);
 
-function declarationOf(identifier: ts.Identifier, checker: ts.TypeChecker): ts.Declaration | undefined {
-  const symbol = checker.getSymbolAtLocation(identifier);
+function declarationsOf(identifier: ts.Identifier, checker: ts.TypeChecker): ts.Declaration[] {
+  const symbol = valueSymbol(identifier, checker);
   const target = symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(symbol) : symbol;
-  return target?.declarations?.[0];
+  return target?.declarations ?? [];
 }
 
 function signalSetter(callee: ts.Expression, checker: ts.TypeChecker): string | undefined {
   if (!ts.isIdentifier(callee)) return undefined;
-  const declaration = declarationOf(callee, checker);
+  const [declaration] = declarationsOf(callee, checker);
   if (declaration === undefined || !ts.isBindingElement(declaration) || !ts.isArrayBindingPattern(declaration.parent)) return undefined;
   const holder = declaration.parent.parent;
   const fromSignal = ts.isVariableDeclaration(holder) && holder.initializer !== undefined && isCallTo(unwrapped(holder.initializer), CREATE_SIGNAL);
   return fromSignal && declaration.parent.elements.indexOf(declaration) === 1 ? callee.text : undefined;
 }
 
+function implementationOf(declaration: ts.Declaration): Body | undefined {
+  const initializer = ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined ? unwrapped(declaration.initializer) : declaration;
+  return hasBody(initializer) && !('asteriskToken' in initializer && initializer.asteriskToken !== undefined) ? initializer : undefined;
+}
+
 function localFunction(callee: ts.Expression, walk: Walk): Body | undefined {
   if (!ts.isIdentifier(callee)) return undefined;
-  const declaration = declarationOf(callee, walk.checker);
-  if (declaration === undefined || declaration.getSourceFile() !== walk.source) return undefined;
-  if (hasBody(declaration)) return declaration;
-  const initializer = ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined ? unwrapped(declaration.initializer) : undefined;
-  return initializer !== undefined && hasBody(initializer) ? initializer : undefined;
+  const local = declarationsOf(callee, walk.checker).filter((declaration) => declaration.getSourceFile() === walk.source);
+  return local.map(implementationOf).find((body) => body !== undefined);
 }
 
 function isLibraryMethod(callee: ts.Expression, checker: ts.TypeChecker): boolean {
@@ -67,8 +70,31 @@ function isLibraryMethod(callee: ts.Expression, checker: ts.TypeChecker): boolea
   return declarations.length > 0 && declarations.every(isLibrary);
 }
 
-function invokesCallbacksNow(callee: ts.Expression, checker: ts.TypeChecker): boolean {
-  return (ts.isIdentifier(callee) && SYNCHRONOUS_CALLERS.has(callee.text)) || isLibraryMethod(callee, checker);
+function isSynchronousCaller(callee: ts.Expression, checker: ts.TypeChecker): boolean {
+  if (!ts.isIdentifier(callee) || !SYNCHRONOUS_CALLERS.has(callee.text)) return false;
+  const declarations = declarationsOf(callee, checker);
+  const isAmbient = (declaration: ts.Declaration) => declaration.getSourceFile().isDeclarationFile || (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) !== 0;
+  return declarations.length > 0 && declarations.every(isAmbient);
+}
+
+function invokesCallbacksNow(node: ts.CallExpression | ts.NewExpression, checker: ts.TypeChecker): boolean {
+  const callee = node.expression;
+  if (ts.isNewExpression(node)) return ts.isIdentifier(callee) && callee.text === 'Promise';
+  return isSynchronousCaller(callee, checker) || isLibraryMethod(callee, checker);
+}
+
+function isConditional(node: ts.Node, parent: ts.Node): boolean {
+  const guarded = ts.isIfStatement(parent) || ts.isSwitchStatement(parent) || ts.isWhileStatement(parent) || ts.isForInStatement(parent) || ts.isForOfStatement(parent);
+  if (guarded) return parent.expression !== node;
+  if (ts.isForStatement(parent)) return parent.initializer !== node;
+  if (ts.isCatchClause(parent)) return true;
+  if (ts.isConditionalExpression(parent)) return parent.condition !== node;
+  return ts.isBinaryExpression(parent) && parent.right === node && SHORT_CIRCUITS.has(parent.operatorToken.kind);
+}
+
+function alwaysReached(node: ts.Node, body: Body): boolean {
+  for (let current = node; current !== body.body; current = current.parent) if (isConditional(current, current.parent)) return false;
+  return true;
 }
 
 function suspensionPoint(body: Body): number {
@@ -76,8 +102,8 @@ function suspensionPoint(body: Body): number {
   let point = Infinity;
   const visit = (node: ts.Node): void => {
     if (ts.isFunctionLike(node)) return;
-    if (ts.isAwaitExpression(node)) point = Math.min(point, node.expression.getEnd());
-    if (ts.isForOfStatement(node) && node.awaitModifier !== undefined) point = Math.min(point, node.expression.getEnd());
+    const operand = ts.isAwaitExpression(node) ? node.expression : ts.isForOfStatement(node) && node.awaitModifier !== undefined ? node.expression : undefined;
+    if (operand !== undefined && alwaysReached(node, body)) point = Math.min(point, operand.getEnd());
     ts.forEachChild(node, visit);
   };
   visit(body.body);
@@ -88,44 +114,43 @@ function record(setter: string, via: string[], walk: Walk): void {
   if (!walk.writes.has(setter)) walk.writes.set(setter, via);
 }
 
+function scanOnce(body: Body, via: string[], walk: Walk): void {
+  if (walk.entered.has(body)) return;
+  walk.entered.add(body);
+  scan(body, via, walk);
+}
+
 function enter(target: ts.Expression, via: string[], walk: Walk): void {
   const callee = unwrapped(target);
   const setter = signalSetter(callee, walk.checker);
   if (setter !== undefined) return record(setter, via, walk);
-  const literal = hasBody(callee) && isFunctionLiteral(callee) ? callee : undefined;
-  const helper = literal ?? localFunction(callee, walk);
-  if (helper === undefined || walk.entered.has(helper)) return;
-  walk.entered.add(helper);
-  scan(helper, literal === undefined && ts.isIdentifier(callee) ? [...via, callee.text] : via, walk);
+  if (hasBody(callee) && isFunctionLiteral(callee)) return scanOnce(callee, via, walk);
+  const helper = localFunction(callee, walk);
+  if (helper !== undefined && ts.isIdentifier(callee)) scanOnce(helper, [...via, callee.text], walk);
 }
 
 function scan(body: Body, via: string[], walk: Walk): void {
   const suspended = suspensionPoint(body);
   const visit = (node: ts.Node): void => {
     if (ts.isFunctionLike(node)) return;
-    if (ts.isCallExpression(node) && node.getEnd() <= suspended) {
-      enter(node.expression, via, walk);
-      if (invokesCallbacksNow(node.expression, walk.checker)) node.arguments.forEach((argument) => enter(argument, via, walk));
+    const invocation = ts.isCallExpression(node) || ts.isNewExpression(node);
+    if (invocation && node.getEnd() <= suspended) {
+      if (ts.isCallExpression(node)) enter(node.expression, via, walk);
+      if (invokesCallbacksNow(node, walk.checker)) node.arguments?.forEach((argument) => enter(argument, via, walk));
     }
     ts.forEachChild(node, visit);
   };
   visit(body.body);
 }
 
-function effectBodies(call: ts.CallExpression, walk: Walk): Body[] {
-  return call.arguments.flatMap((argument): Body[] => {
-    const inner = unwrapped(argument);
-    if (hasBody(inner) && isFunctionLiteral(inner)) return [inner];
-    if (!ts.isObjectLiteralExpression(inner)) {
-      const helper = localFunction(inner, walk);
-      return helper === undefined ? [] : [helper];
-    }
-    return inner.properties.flatMap((property): Body[] => {
-      if (hasBody(property)) return [property];
-      const value = ts.isPropertyAssignment(property) ? unwrapped(property.initializer) : undefined;
-      return value !== undefined && hasBody(value) && isFunctionLiteral(value) ? [value] : [];
-    });
-  });
+function enterEffectArgument(argument: ts.Expression, walk: Walk): void {
+  const inner = unwrapped(argument);
+  if (!ts.isObjectLiteralExpression(inner)) return enter(inner, [], walk);
+  for (const property of inner.properties) {
+    if (hasBody(property)) scanOnce(property, [], walk);
+    else if (ts.isShorthandPropertyAssignment(property)) enter(property.name, [], walk);
+    else if (ts.isPropertyAssignment(property)) enter(property.initializer, [], walk);
+  }
 }
 
 function isConstant(body: ts.ConciseBody): boolean {
@@ -156,10 +181,7 @@ function judge(call: ts.CallExpression, source: Source, checker: ts.TypeChecker)
     });
   }
   const walk: Walk = { checker, source: source.syntax, writes: new Map(), entered: new Set() };
-  for (const body of effectBodies(call, walk)) {
-    walk.entered.add(body);
-    scan(body, [], walk);
-  }
+  call.arguments.forEach((argument) => enterEffectArgument(argument, walk));
   for (const [setter, via] of walk.writes) {
     const path = via.length === 0 ? '' : ` through ${via.map((name) => `\`${name}\``).join(' → ')}`;
     findings.push({

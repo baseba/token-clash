@@ -31,7 +31,7 @@ implicit-state-bag web/pages/tournament/tournament.ts::Tournament
 implicit-state-bag web/pages/tower/tower-map.ts::MapOptions
 implicit-state-bag web/pages/tower/tower.ts::Floor
 implicit-state-bag web/pages/tower/tower.ts::TowerRun
-# Los servicios de duelo, pelea en vivo, lobby, vista previa y torneos sueltan sus temporizadores sin handle (`.unref()` solo deja que el proceso termine): cada uno los guarda y los limpia en `onModuleDestroy`, en su propio PR.
+# Los servicios de duelo, pelea en vivo, lobby, vista previa y torneos sueltan sus temporizadores sin handle o nunca los limpian (`.unref()` solo deja que el proceso termine): cada uno los guarda y los limpia en `onModuleDestroy`, en su propio PR.
 no-raw-timers src/arena/application/duel.service.ts::DuelService.left::discarded(setTimeout)
 no-raw-timers src/arena/application/live-battle.service.ts::LiveBattleService.finish::discarded(setTimeout)
 no-raw-timers src/arena/application/live-battle.service.ts::LiveBattleService.nextAiTurn.check::discarded(setTimeout)
@@ -45,10 +45,9 @@ no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.
 no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.startCountdown::discarded(setTimeout)
 no-raw-timers src/arena/application/tournaments.service.ts::TournamentsService.afterSeatsChange::discarded(setTimeout)
 no-raw-timers src/arena/application/tournaments.service.ts::TournamentsService.matchFinished::discarded(setTimeout)
-# `wait`, `sleep` y `playClass` son esperas cortas de animación que nadie cancela: se juntan en una sola en `web/lib/motion.ts` que se pueda cancelar.
+# En web/, `wait`, `sleep` y `playClass` son esperas de animación que nadie cancela, y TeamPanel y AccountCard esperan un tick para que el clic que abrió el menú no lo cierre y para enfocar el campo: las esperas se juntan en una cancelable en `web/lib/motion.ts`, y los ticks pasan al evento que esperan.
 no-raw-timers web/lib/motion.ts::wait::discarded(setTimeout)
 no-raw-timers web/lib/play-class.ts::playClass::discarded(setTimeout)
-# TeamPanel espera un tick para que el clic que abrió el menú no lo cierre, y AccountCard para enfocar el campo: cada uno pasa al evento que espera.
 no-raw-timers web/pages/battle/TeamPanel.tsx::TeamChoice.armed::zero-delay(setTimeout)
 no-raw-timers web/pages/battle/battle.ts::sleep::discarded(setTimeout)
 no-raw-timers web/pages/profile/AccountCard.tsx::PasswordForm.focus::zero-delay(setTimeout)
@@ -383,3 +382,4 @@ restricted-create-effect web/pages/tower/TowerLab.tsx::TowerLab::mount-hack
 restricted-create-effect web/pages/tower/TowerLab.tsx::TowerLab::writes(setStage)
 restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::mount-hack
 restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setGlowing)
+restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setState)
