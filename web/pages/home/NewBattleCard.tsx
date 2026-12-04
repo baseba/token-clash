@@ -3,14 +3,13 @@ import type { JSX } from '@solidjs/web';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../ui/Glyph.tsx';
-import { AI_LABEL, AI_ORDER, BATTLE_SIZE, MODE_ICON, MODE_LABEL, PARTY_SIZE, type AiLevel, type BattleMode } from '../../lib/battle.ts';
+import { AI_LABEL, AI_ORDER, FORMAT_PICKS, MODE_ICON, MODE_LABEL, PARTY_SIZE, TURN_SECONDS, type AiLevel, type BattleMode, type MatchFormat } from '../../lib/battle.ts';
 import { plural } from '../../lib/format.ts';
 import { towerCast } from '../../served.ts';
 import type { Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Rival = 'friend' | 'ai' | 'tournament' | 'tower';
-type Format = 'singles' | 'doubles';
 type Visibility = 'public' | 'private';
 type TowerLength = number | 'infinite';
 
@@ -74,16 +73,14 @@ const MODES: Choice<BattleMode>[] = [
   { value: 'random', icon: MODE_ICON.random, label: MODE_LABEL.random, desc: `Los dados sortean ${PARTY_SIZE} de tu colección, con movimientos y habilidad al azar.` },
 ];
 
-const DOUBLES_PICKS = 4;
-
-const FORMATS: Choice<Format>[] = [
+const FORMATS: Choice<MatchFormat>[] = [
   { value: 'singles', label: 'Individual' },
   { value: 'doubles', label: 'Dobles' },
 ];
 
-const FORMAT_NOTES: Record<Format, string> = {
+const FORMAT_NOTES: Record<MatchFormat, string> = {
   singles: 'Uno contra uno: sale un Pokémon por lado.',
-  doubles: `Dos contra dos a la vez: eliges ${DOUBLES_PICKS} de tus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos.`,
+  doubles: `Dos contra dos a la vez: eliges ${FORMAT_PICKS.doubles} de tus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos.`,
 };
 
 const VISIBILITIES: Choice<Visibility>[] = [
@@ -140,7 +137,7 @@ export function NewBattleCard(props: { me: Me }) {
   const [visibility, setVisibility] = createSignal<Visibility>('public');
   const [size, setSize] = createSignal(8);
   const [aiLevel, setAiLevel] = createSignal<AiLevel>('mid');
-  const [format, setFormat] = createSignal<Format>('singles');
+  const [format, setFormat] = createSignal<MatchFormat>('singles');
   const [towerLength, setTowerLength] = createSignal<TowerLength>(25);
   const [climb, setClimb] = createSignal<Climb | null>(null);
   const [starting, setStarting] = createSignal(false);
@@ -151,7 +148,8 @@ export function NewBattleCard(props: { me: Me }) {
 
   const tower = () => rival() === 'tower';
   const tournament = () => rival() === 'tournament';
-  const doubles = () => rival() === 'ai' && format() === 'doubles';
+  const shownFormat = (): MatchFormat => (rival() === 'ai' ? format() : 'singles');
+  const doubles = () => shownFormat() === 'doubles';
   const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
   const roomNote = () => {
     if (visibility() === 'private') return 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
@@ -196,7 +194,7 @@ export function NewBattleCard(props: { me: Me }) {
       <div class="nb-head">
         <h2>Nueva batalla</h2>
         <p class="muted small">
-          Cada uno ve los {PARTY_SIZE} del otro y elige {doubles() ? DOUBLES_PICKS : BATTLE_SIZE} · turnos de 60 s
+          Cada uno ve los {PARTY_SIZE} del otro y elige {FORMAT_PICKS[shownFormat()]} · turnos de {TURN_SECONDS[shownFormat()]} s
         </p>
       </div>
       <div class="nb-form">

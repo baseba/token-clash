@@ -6,7 +6,7 @@ import { Glyph } from '../../../../ui/Glyph.tsx';
 import { InvitePanel } from '../../InvitePanel.tsx';
 import { ModeGlyph } from '../../../../ui/ModeGlyph.tsx';
 import { MonCard } from '../../../../roster/MonCard.tsx';
-import { MODE_LABEL, PARTY_SIZE } from '../../../../lib/battle.ts';
+import { MODE_LABEL, PARTY_SIZE, TURN_SECONDS } from '../../../../lib/battle.ts';
 import type { MonView } from '../../../../api/mon.ts';
 import { shareMessage } from '../../../../served.ts';
 import { me, type Me } from '../../../../auth/session.ts';
@@ -186,7 +186,7 @@ function GuestLobby(props: { challenge: Challenge; onAccepted: () => void }) {
         </h1>
         <div class="row">
           <ModeChip challenge={props.challenge} />
-          <span class="muted">Pelea en vivo por turnos. Si alguien no elige en 60 s, su Pokémon ataca solo.</span>
+          <span class="muted">Pelea en vivo por turnos. Si alguien no elige en {TURN_SECONDS.singles} s, su Pokémon ataca solo.</span>
         </div>
       </section>
       <section class="vs">

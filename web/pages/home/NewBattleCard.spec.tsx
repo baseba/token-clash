@@ -94,7 +94,7 @@ test('against the AI the battle can be doubles at any level, which picks four an
     ['Dobles', 'false'],
   ]);
   await card.pick('Formato de la batalla', 'Dobles');
-  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 4 · turnos de 60 s');
+  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 4 · turnos de 90 s');
   expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toBe('Dos contra dos a la vez: eliges 4 de tus 6, los 2 primeros salen juntos y cada turno mandas a los dos.');
   for (const level of ['Fácil', 'Media', 'Difícil', 'Muy difícil']) {
     await card.pick('Dificultad de la IA', level);
