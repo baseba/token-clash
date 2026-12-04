@@ -329,6 +329,15 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   }
 }
 
+function allyRefuses(battle: BattleState, me: BattleFighter, ally: BattleFighter, move: BattleMove): boolean {
+  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([ally]) : null;
+  try {
+    return !!run(battle, ally, 'onTryHit', move, me);
+  } finally {
+    battle.moldBreaker = null;
+  }
+}
+
 function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, target: BattleFighter | null, recipients: BattleFighter[] = [me]): void {
   const snatcher = move.flags.includes('snatch') ? activeFighters(battle).find((other) => other !== me && other.volatiles.snatch === battle.turn) : undefined;
   if (snatcher) {
@@ -337,12 +346,7 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, ta
     return selfStatus(battle, snatcher, move, ruleTarget(battle, snatcher, []));
   }
   if (recipients.length > 1) {
-    for (const recipient of recipients) {
-      battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([recipient]) : null;
-      const refused = recipient !== me && !!run(battle, recipient, 'onTryHit', move, me);
-      battle.moldBreaker = null;
-      if (!refused) selfStatus(battle, recipient, move, recipient);
-    }
+    for (const recipient of recipients) if (recipient === me || !allyRefuses(battle, me, recipient, move)) selfStatus(battle, recipient, move, recipient);
     return;
   }
   const use = MOVE_RULES[move.id]?.use;
