@@ -342,8 +342,9 @@ const share = (goals: Goal[]) => goals.reduce((sum, g) => sum + g.have / g.need,
 
 export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
   return TRAINER_SPRITES.map((key) => {
-    const item = isShopTrainer(key) ? shopItemOf('trainer', key) : null;
-    if (item) {
+    if (isShopTrainer(key)) {
+      const item = shopItemOf('trainer', key);
+      if (!item) throw unavailable(`${key} se vende en la tienda pero no tiene artículo.`);
       const owned = record.owned.includes(item.id);
       const buy = { text: `Comprarlo en tu perfil por ${(item.price / 1_000_000).toLocaleString('es')} M de tokens`, have: owned ? 1 : 0, need: 1 };
       const first = item.requires ? [{ text: `Desbloquear a ${displayName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];

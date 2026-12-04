@@ -14,7 +14,7 @@ export const RADIO_TRACK_IDS = (radio.RADIO_TRACKS as readonly { id: RadioTrackI
 const DURATIONS_FILE = 'src/radio/data/radio-durations.json';
 
 const isDurationTable = (value: unknown): value is Record<RadioTrackId, number> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((duration) => typeof duration === 'number');
+  typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((duration) => typeof duration === 'number' && Number.isFinite(duration));
 
 export function durationsIn(json: unknown): Record<RadioTrackId, number> {
   if (!isDurationTable(json)) throw unavailable(`${DURATIONS_FILE} no es una tabla de duraciones: corre npm run radio.`);

@@ -1,6 +1,7 @@
 import { All, Body, Controller, Delete, Get, Headers, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { SkynetService } from '../../combat/application/skynet.service.js';
+import { errorBody } from '../../platform/http/http-error.js';
 import { RateLimit } from '../../platform/http/rate-limit.guard.js';
 import { AccountsService } from '../application/accounts.service.js';
 import { ShopService } from '../application/shop.service.js';
@@ -136,7 +137,7 @@ export class TrainersController {
   @Authenticated()
   monOtherMethods(@CurrentTrainer() trainer: Trainer, @Param('id') id: string) {
     trainer.entry(id);
-    return { error: 'Método no permitido' };
+    return errorBody('Método no permitido');
   }
 
   @Get('pokedex')

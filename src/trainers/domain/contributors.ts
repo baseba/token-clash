@@ -7,7 +7,7 @@ import type { GithubIdentity } from './trainer.js';
 export const CONTRIBUTORS_FILE = join(PROJECT_ROOT, 'src/trainers/data/contributors.json');
 
 const isGithubIdentity = (value: unknown): value is GithubIdentity =>
-  typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'number' && 'login' in value && typeof value.login === 'string';
+  typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'number' && Number.isSafeInteger(value.id) && 'login' in value && typeof value.login === 'string';
 
 export function contributorsIn(json: unknown): readonly GithubIdentity[] {
   if (!Array.isArray(json) || !json.every(isGithubIdentity)) throw unavailable(`${CONTRIBUTORS_FILE} no es una lista de cuentas de GitHub: corre npm run contributors.`);

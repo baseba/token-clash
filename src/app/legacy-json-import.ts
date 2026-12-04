@@ -18,9 +18,11 @@ const META_KEY = 'legacy_json_import';
 
 type LegacyChallenge = Omit<ChallengeState, 'mode' | 'visibility'> & Partial<Pick<ChallengeState, 'mode' | 'visibility'>>;
 
-const hasId = (row: unknown) => typeof row === 'object' && row !== null && 'id' in row && typeof row.id === 'string';
-const rowsOf = <Row>() => z.record(z.string(), z.custom<Row>(hasId)).optional();
-const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(), challenges: rowsOf<LegacyChallenge>(), tournaments: rowsOf<TournamentState>() });
+const rowsOf = <Row>(shape: z.ZodType) => z.record(z.string(), z.custom<Row>((row) => shape.safeParse(row).success)).optional();
+const LegacyTrainer = z.looseObject({ id: z.string(), name: z.string(), tokenHash: z.string(), createdAt: z.number(), roster: z.array(z.looseObject({ id: z.string() })).optional() });
+const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), hostId: z.string(), hostName: z.string(), hostTeam: z.array(z.looseObject({ id: z.string() })), createdAt: z.number() });
+const LegacyTournament = z.looseObject({ id: z.string(), hostId: z.string(), mode: z.string(), size: z.number(), visibility: z.string(), status: z.string(), createdAt: z.number(), seats: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
+const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(LegacyTrainer), challenges: rowsOf<LegacyChallenge>(LegacyChallengeRow), tournaments: rowsOf<TournamentState>(LegacyTournament) });
 
 const withDefaults = (challenge: LegacyChallenge): ChallengeState => ({ ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private' });
 

@@ -24,7 +24,7 @@ test('the contributors file is read as a list of GitHub ids and logins, and anyt
   const rows = [listed, { id: 249806540, login: 'j-uribe' }];
   assert.equal(contributorsIn(rows), rows);
   assert.deepEqual(contributorsIn([]), []);
-  for (const broken of [{}, null, [{ id: '48297670', login: 'baseba' }], [{ id: 48297670 }], [listed, 'baseba']]) {
+  for (const broken of [{}, null, [{ id: '48297670', login: 'baseba' }], [{ id: 48297670 }], [listed, 'baseba'], [{ id: Number.NaN, login: 'nadie' }]]) {
     assert.throws(() => contributorsIn(broken), (error: unknown) => error instanceof DomainError && error.kind === 'unavailable' && /npm run contributors/.test(error.message));
   }
 });

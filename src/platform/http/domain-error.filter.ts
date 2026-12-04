@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger, NotFoundException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { DomainError, type DomainErrorKind } from '../../shared/domain/errors.js';
+import { errorBody } from './http-error.js';
 
 const STATUS: Record<DomainErrorKind, number> = { invalid: 400, unauthorized: 401, forbidden: 403, 'not-found': 404, conflict: 409, gone: 410, unavailable: 503 };
 
@@ -14,7 +15,7 @@ export class DomainErrorFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
     if (res.headersSent) return;
     const api = req.path.startsWith('/api/');
-    const reply = (status: number, error: string) => (api ? res.status(status).json({ error }) : res.status(status).type('text/plain; charset=utf-8').send(error));
+    const reply = (status: number, error: string) => (api ? res.status(status).json(errorBody(error)) : res.status(status).type('text/plain; charset=utf-8').send(error));
 
     if (err instanceof DomainError) return void reply(STATUS[err.kind], err.message);
     if (err instanceof NotFoundException) {

@@ -84,11 +84,11 @@ test('a fresh install with no db.json just starts empty', () => {
   assert.equal(new DrizzleTrainerRepository(db).all().length, 0);
 });
 
-test('a db.json whose rows are not records with an id stops the import before writing anything, and the next boot tries again', () => {
+test('a db.json whose rows miss what the tables need stops the import before writing anything, and the next boot tries again', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tc-broken-'));
   const db = openDatabase(join(dir, 'token-clash.db'));
   const legacy = syntheticLegacy();
-  for (const broken of [{ ...legacy, trainers: [legacy.trainers.t1] }, { ...legacy, challenges: { c1: 'c1' } }, { ...legacy, tournaments: { T1: { ...legacy.tournaments.T1, id: 1 } } }]) {
+  for (const broken of [{ ...legacy, trainers: [legacy.trainers.t1] }, { ...legacy, challenges: { c1: 'c1' } }, { ...legacy, tournaments: { T1: { ...legacy.tournaments.T1, id: 1 } } }, { ...legacy, tournaments: { T2: { id: 'T2' } } }, { ...legacy, trainers: { t1: { ...legacy.trainers.t1, roster: 'bad' } } }, { ...legacy, trainers: { t1: { ...legacy.trainers.t1, tokenHash: undefined } } }]) {
     writeFileSync(join(dir, 'db.json'), JSON.stringify(broken));
     assert.throws(() => importLegacyJson(db, dir));
     assert.equal(new DrizzleTrainerRepository(db).all().length, 0);

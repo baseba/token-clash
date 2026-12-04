@@ -20,7 +20,7 @@ test('a song that is not on the radio has no length: asking for it says not foun
 test('the durations file is read as a table of milliseconds per song, and anything else stops the server with a hint', () => {
   const table = { 'bw/victory_gym': 58_253 };
   assert.equal(durationsIn(table), table);
-  for (const broken of [null, [58_253], 'bw/victory_gym', { 'bw/victory_gym': '58253' }]) {
+  for (const broken of [null, [58_253], 'bw/victory_gym', { 'bw/victory_gym': '58253' }, { 'bw/victory_gym': Infinity }]) {
     assert.throws(() => durationsIn(broken), { kind: 'unavailable', message: /npm run radio/ });
   }
 });

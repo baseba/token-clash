@@ -112,7 +112,6 @@ no-single-letter-names src/combat/domain/battle-types.ts::BattleEvent::n
 no-single-letter-names src/combat/domain/battle-types.ts::BattleEvent::t
 no-single-letter-names src/combat/domain/battle-types.ts::MoveEvent::t
 no-single-letter-names src/realtime/client-messages.ts::ClientMessageOf::t
-# `t` (y el `n` de la magnitud) es el campo de los mensajes del WebSocket y de los eventos de pelea que leen el navegador y las repeticiones fijadas: se renombra en los dos lados a la vez, en su propio PR.
 no-single-letter-names web/components/room/chat.ts::ChatSend::t
 no-single-letter-names web/pages/battle/alerts.ts::RoomFrame::t
 no-single-letter-names web/pages/battle/battle.ts::BattleEvent::n
