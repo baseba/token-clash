@@ -122,8 +122,7 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
   }
 }
 
-function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, total: number): void {
-  const sideIndex = sideIndexOf(battle, me);
+function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): void {
   if (target.hp > 0) {
     if (move.id === 'smelling-salts' && target.status?.kind === 'par') cure(battle, target);
     if (move.id === 'wake-up-slap' && target.status?.kind === 'slp') cure(battle, target);
@@ -152,10 +151,8 @@ function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter,
     }
     afterHitOnTarget(battle, me, target, move);
   }
-  if (move.id === 'stone-axe') setStealthRock(battle, 1 - sideIndex);
+  if (move.id === 'stone-axe') setStealthRock(battle, 1 - sideIndexOf(battle, me));
   if (move.id === 'fell-stinger' && target.hp <= 0 && me.hp > 0) boost(battle, me, { atk: 3 }, me);
-  afterSelf(battle, me, move);
-  if (move.forceSwitch && target.hp > 0 && total > 0) dragOut(battle, target);
 }
 
 const DIRE_CLAW_CHANCE = 0.5;
@@ -391,127 +388,153 @@ function fixedDamage(me: BattleFighter, target: BattleFighter, move: AnyMove): n
   return Number(move.fixedDamage);
 }
 
-export function attack(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove, api: MoveRuleApi): number | undefined {
+interface Strike {
+  target: BattleFighter;
+  total: number;
+  lastHit: number;
+  toSub: boolean;
+}
+
+export function attack(battle: BattleState, me: BattleFighter, targets: BattleFighter[], move: BattleMove, api: MoveRuleApi): number {
   const sideIndex = sideIndexOf(battle, me);
-  if (!target) {
+  if (!targets.length) {
     emit(battle, { type: 'notarget', side: sideIndex });
-    return 0;
-  }
-  if (move.ohko && target.level > me.level) {
-    emit(battle, { type: 'nothing', side: sideIndex });
     return 0;
   }
   const weather = currentWeather(battle);
   if ((weather === 'heavyrain' && move.type === 'fire') || (weather === 'harshsun' && move.type === 'water')) {
     emit(battle, { type: 'fizzle', side: sideIndex, weather });
-    return undefined;
+    return 0;
   }
-  if (blockedByProtection(battle, me, target, move)) return 0;
+  try {
+    const strikes: Strike[] = [];
+    for (const target of targets) {
+      const struck = strike(battle, me, target, move, api);
+      if (struck) strikes.push(struck);
+    }
+    return strikes.length ? afterStrikes(battle, me, strikes, move, api) : 0;
+  } finally {
+    battle.moldBreaker = null;
+  }
+}
+
+function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi): Strike | null {
+  const sideIndex = sideIndexOf(battle, me);
+  if (move.ohko && target.level > me.level) {
+    emit(battle, { type: 'nothing', side: sideIndex });
+    return null;
+  }
+  if (blockedByProtection(battle, me, target, move)) return null;
   const rules = MOVE_RULES[move.id];
   const typeEff = typeEffectiveness(battle, move, me, target);
   const crash = () => move.crashes && me.hp > 0 && hurt(battle, me, me.stats.hp / 2, 'crash');
   battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? { target } : null;
-  try {
-    if (run(battle, target, 'onTryHit', move, me)) {
-      crash();
-      return undefined;
-    }
-    if (typeEff === 0 && !move.ignoresImmunity) {
-      emit(battle, { type: 'immune', ...where(battle, target) });
-      crash();
-      return undefined;
-    }
-    if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {
-      emit(battle, { type: 'immune', ...where(battle, target), terrain: 'psychic' });
-      return undefined;
-    }
-    if (!hits(battle, me, target, move)) {
-      emit(battle, { type: 'miss', side: sideIndex });
-      crash();
-      return undefined;
-    }
-    const fixed = rules?.damage ? rules.damage(api, me, target, move) : undefined;
-    if (fixed === null) {
-      emit(battle, { type: 'nothing', side: sideIndex });
-      return 0;
-    }
-    if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
-    move.power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
-    if (move.id === 'spectral-thief') stealBoosts(battle, me, target);
-    const eff = chain(battle, target, 'onEffectiveness', typeEff || 1, move, me);
-    const count = rules?.hits ? rules.hits(api, me) : rollHits(battle, me, move);
-    let total = 0;
-    let lastHit = 0;
-    let landed = 0;
-    let toSub = false;
-    for (let i = 0; i < count && target.hp > 0 && me.hp > 0; i++) {
-      if (i > 0 && move.checksEachHit && !flag(battle, me, 'maxHits') && !hits(battle, me, target, move)) break;
-      const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? move.power * 0.25 : move.power;
-      const { dmg, crit } = fixed !== undefined
-        ? { dmg: fixed, crit: false }
-        : move.ohko || move.fixedDamage
-          ? { dmg: fixedDamage(me, target, move), crit: false }
-          : computeDamage(battle, me, target, move, eff, hitPower);
-      if (target.volatiles.substitute && !bypassesSub(battle, me, move)) {
-        const absorbed = Math.min(target.volatiles.substitute, dmg);
-        target.volatiles.substitute -= absorbed;
-        total += absorbed;
-        landed += 1;
-        toSub = true;
-        emit(battle, { type: 'subDamage', ...where(battle, target), name: nameOf(target), amount: absorbed, eff, crit });
-        if (target.volatiles.substitute <= 0) {
-          delete target.volatiles.substitute;
-          emit(battle, { type: 'volatileEnd', ...where(battle, target), name: nameOf(target), kind: 'substitute' });
-        }
-        continue;
-      }
-      let dealt = Math.min(target.hp, chain(battle, target, 'onDamage', dmg, move, me));
-      if (move.leavesOne && dealt >= target.hp) dealt = Math.max(0, target.hp - 1);
-      const endured = target.volatiles.endure === battle.turn && dealt >= target.hp && target.hp > 0;
-      if (endured) dealt = target.hp - 1;
-      const before = target.hp;
-      target.hp -= dealt;
-      total += dealt;
-      lastHit = dealt;
-      landed += 1;
-      emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
-      if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
-      if (dealt > 0) {
-        const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
-        target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
-        target.timesHit = (target.timesHit ?? 0) + 1;
-        if (target.volatiles.locked?.kind === 'bide') target.volatiles.locked.damage += dealt;
-        if (target.volatiles.rage && target.hp > 0) boost(battle, target, { atk: 1 }, target);
-      }
-      if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
-      if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
-      run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
-    }
-    if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
-    if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
-
-    if (!toSub) applySecondaries(battle, me, target, move);
-    if (move.self && me.hp > 0) boost(battle, me, move.self, me);
-    if (move.recoil && total > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(total * move.recoil), 'recoil');
-    if (move.drain && total > 0 && me.hp > 0) {
-      const amount = Math.max(1, Math.round(total * move.drain));
-      if (flag(battle, target, 'oozes')) {
-        showAbility(battle, target);
-        hurt(battle, me, amount, 'ooze');
-      } else heal(battle, me, amount);
-    }
-    if (me.hp > 0 && !toSub) run(battle, me, 'onAfterMoveHit', move, target, total);
-    if (target.hp <= 0) faint(battle, target, me, move, lastHit);
-    if (!toSub) afterHit(battle, me, target, move, total);
-    else afterSelf(battle, me, move);
-    if ((move.id === 'rapid-spin' || move.id === 'mortal-spin') && me.hp > 0) {
-      clearHazards(battle, sideIndex);
-      delete me.volatiles.bound;
-      delete me.volatiles.leechSeed;
-    }
-    rules?.hit?.(api, me, target, move, total);
-    return total;
-  } finally {
-    battle.moldBreaker = null;
+  if (run(battle, target, 'onTryHit', move, me)) {
+    crash();
+    return null;
   }
+  if (typeEff === 0 && !move.ignoresImmunity) {
+    emit(battle, { type: 'immune', ...where(battle, target) });
+    crash();
+    return null;
+  }
+  if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {
+    emit(battle, { type: 'immune', ...where(battle, target), terrain: 'psychic' });
+    return null;
+  }
+  if (!hits(battle, me, target, move)) {
+    emit(battle, { type: 'miss', side: sideIndex });
+    crash();
+    return null;
+  }
+  const fixed = rules?.damage ? rules.damage(api, me, target, move) : undefined;
+  if (fixed === null) {
+    emit(battle, { type: 'nothing', side: sideIndex });
+    return null;
+  }
+  if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
+  move.power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
+  if (move.id === 'spectral-thief') stealBoosts(battle, me, target);
+  const eff = chain(battle, target, 'onEffectiveness', typeEff || 1, move, me);
+  const count = rules?.hits ? rules.hits(api, me) : rollHits(battle, me, move);
+  let total = 0;
+  let lastHit = 0;
+  let landed = 0;
+  let toSub = false;
+  for (let i = 0; i < count && target.hp > 0 && me.hp > 0; i++) {
+    if (i > 0 && move.checksEachHit && !flag(battle, me, 'maxHits') && !hits(battle, me, target, move)) break;
+    const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? move.power * 0.25 : move.power;
+    const { dmg, crit } = fixed !== undefined
+      ? { dmg: fixed, crit: false }
+      : move.ohko || move.fixedDamage
+        ? { dmg: fixedDamage(me, target, move), crit: false }
+        : computeDamage(battle, me, target, move, eff, hitPower);
+    if (target.volatiles.substitute && !bypassesSub(battle, me, move)) {
+      const absorbed = Math.min(target.volatiles.substitute, dmg);
+      target.volatiles.substitute -= absorbed;
+      total += absorbed;
+      landed += 1;
+      toSub = true;
+      emit(battle, { type: 'subDamage', ...where(battle, target), name: nameOf(target), amount: absorbed, eff, crit });
+      if (target.volatiles.substitute <= 0) {
+        delete target.volatiles.substitute;
+        emit(battle, { type: 'volatileEnd', ...where(battle, target), name: nameOf(target), kind: 'substitute' });
+      }
+      continue;
+    }
+    let dealt = Math.min(target.hp, chain(battle, target, 'onDamage', dmg, move, me));
+    if (move.leavesOne && dealt >= target.hp) dealt = Math.max(0, target.hp - 1);
+    const endured = target.volatiles.endure === battle.turn && dealt >= target.hp && target.hp > 0;
+    if (endured) dealt = target.hp - 1;
+    const before = target.hp;
+    target.hp -= dealt;
+    total += dealt;
+    lastHit = dealt;
+    landed += 1;
+    emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
+    if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
+    if (dealt > 0) {
+      const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
+      target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
+      target.timesHit = (target.timesHit ?? 0) + 1;
+      if (target.volatiles.locked?.kind === 'bide') target.volatiles.locked.damage += dealt;
+      if (target.volatiles.rage && target.hp > 0) boost(battle, target, { atk: 1 }, target);
+    }
+    if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
+    if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
+    run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
+  }
+  if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
+  return { target, total, lastHit, toSub };
+}
+
+function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi): number {
+  if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
+  const reached = strikes.filter((struck) => !struck.toSub);
+  for (const { target } of reached) applySecondaries(battle, me, target, move);
+  if (move.self && me.hp > 0) boost(battle, me, move.self, me);
+  const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
+  if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
+  for (const { target, total } of strikes) drain(battle, me, target, move, total);
+  for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
+  for (const { target, lastHit } of strikes) if (target.hp <= 0) faint(battle, target, me, move, lastHit);
+  for (const { target } of reached) afterHit(battle, me, target, move);
+  afterSelf(battle, me, move);
+  for (const { target, total } of reached) if (move.forceSwitch && target.hp > 0 && total > 0) dragOut(battle, target);
+  if ((move.id === 'rapid-spin' || move.id === 'mortal-spin') && me.hp > 0) {
+    clearHazards(battle, sideIndexOf(battle, me));
+    delete me.volatiles.bound;
+    delete me.volatiles.leechSeed;
+  }
+  for (const { target, total } of strikes) MOVE_RULES[move.id]?.hit?.(api, me, target, move, total);
+  return dealt;
+}
+
+function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, total: number): void {
+  if (!move.drain || total <= 0 || me.hp <= 0) return;
+  const amount = Math.max(1, Math.round(total * move.drain));
+  if (flag(battle, target, 'oozes')) {
+    showAbility(battle, target);
+    hurt(battle, me, amount, 'ooze');
+  } else heal(battle, me, amount);
 }

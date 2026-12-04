@@ -197,7 +197,7 @@ function perform(
   else if (move.aimable && move.target === 'self') {
     if (!heal(battle, me, me.stats.hp / 2)) emit(battle, { type: 'nothing', side: sideIndex });
   } else {
-    dealt = attack(battle, me, foe, move, moveApi(battle)) || 0;
+    dealt = attack(battle, me, foe ? [foe] : [], move, moveApi(battle));
     if (dealt && move.flags.includes('recharge') && me.hp > 0 && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
     if (move.recoilMaxHp && me.hp > 0) hurt(battle, me, Math.round(me.stats.hp * move.recoilMaxHp), 'recoil');
     me.volatiles.lastFailed = !dealt;
