@@ -7,7 +7,7 @@ import { speedOf } from './ability-engine.js';
 type ReachRule =
   | { hits: 'nobody' }
   | { hits: 'one'; foes: boolean; ally: boolean; self: boolean }
-  | { hits: 'every'; foes: boolean; ally: boolean }
+  | { hits: 'every'; foes: boolean; ally: boolean; self: boolean }
   | { hits: 'randomFoe' }
   | { hits: 'lastAttacker' };
 
@@ -20,9 +20,9 @@ const REACH: Record<MoveReach, ReachRule> = {
   adjacentFoe: { hits: 'one', foes: true, ally: false, self: false },
   adjacentAlly: { hits: 'one', foes: false, ally: true, self: false },
   adjacentAllyOrSelf: { hits: 'one', foes: false, ally: true, self: true },
-  allAdjacentFoes: { hits: 'every', foes: true, ally: false },
-  allAdjacent: { hits: 'every', foes: true, ally: true },
-  allies: NOBODY,
+  allAdjacentFoes: { hits: 'every', foes: true, ally: false, self: false },
+  allAdjacent: { hits: 'every', foes: true, ally: true, self: false },
+  allies: { hits: 'every', foes: false, ally: true, self: true },
   allySide: NOBODY,
   allyTeam: NOBODY,
   foeSide: NOBODY,
@@ -46,6 +46,11 @@ export type Reach = ReachRule['hits'];
 export const reachOf = (move: MoveData): Reach => reachRule(move).hits;
 
 export const hitsFighters = (move: MoveData): boolean => reachOf(move) !== 'nobody';
+
+export const sharedWithAllies = (move: MoveData): boolean => {
+  const rule = reachRule(move);
+  return rule.hits === 'every' && rule.self;
+};
 
 const sameSide = (battle: BattleState, one: BattleFighter, other: BattleFighter): boolean => sideIndexOf(battle, one) === sideIndexOf(battle, other);
 
@@ -86,7 +91,9 @@ const livingAllies = (battle: BattleState, user: BattleFighter): BattleFighter[]
 
 export function spreadTargets(battle: BattleState, user: BattleFighter, move: MoveData): BattleFighter[] {
   const rule = reachRule(move);
-  return rule.hits === 'every' ? [...(rule.foes ? foesOf(battle, user) : []), ...(rule.ally ? livingAllies(battle, user) : [])] : [];
+  if (rule.hits !== 'every') return [];
+  const team = activeFighters(battle).filter((fighter) => sameSide(battle, fighter, user) && (fighter === user ? rule.self : rule.ally));
+  return [...(rule.foes ? foesOf(battle, user) : []), ...team];
 }
 
 function chosen(battle: BattleState, user: BattleFighter, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): BattleFighter | null {

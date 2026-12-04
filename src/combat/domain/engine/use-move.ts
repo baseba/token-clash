@@ -11,7 +11,7 @@ import { addVolatile, boost, run, setStatus, setTerrain, setWeather, speedOf } f
 import { abilityKey, anyActiveHas, flag, showAbility } from './abilities.js';
 import { makeMoveApi } from './move-rule-api.js';
 import { shownTarget } from './fighter-view.js';
-import { type Aimed, hitsFighters, resolveTargets, ruleTarget } from './targeting.js';
+import { type Aimed, hitsFighters, resolveTargets, ruleTarget, sharedWithAllies } from './targeting.js';
 
 const CONFUSION_POWER = 40;
 
@@ -326,12 +326,16 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   }
 }
 
-function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, target: BattleFighter | null): void {
+function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, target: BattleFighter | null, recipients: BattleFighter[] = [me]): void {
   const snatcher = move.flags.includes('snatch') ? activeFighters(battle).find((other) => other !== me && other.volatiles.snatch === battle.turn) : undefined;
   if (snatcher) {
     delete snatcher.volatiles.snatch;
     emit(battle, { type: 'snatched', ...where(battle, snatcher), name: nameOf(snatcher), move: move.name });
     return selfStatus(battle, snatcher, move, ruleTarget(battle, snatcher, []));
+  }
+  if (recipients.length > 1) {
+    for (const recipient of recipients) selfStatus(battle, recipient, move, recipient);
+    return;
   }
   const use = MOVE_RULES[move.id]?.use;
   if (use) return failLoudly(battle, me, () => use(moveApi(battle), me, target, move));
@@ -403,6 +407,10 @@ function statusMove(battle: BattleState, me: BattleFighter, target: BattleFighte
 function statusOnEach(battle: BattleState, me: BattleFighter, targets: BattleFighter[], move: BattleMove): boolean {
   if (!hitsFighters(move)) {
     selfStatus(battle, me, move, null);
+    return true;
+  }
+  if (sharedWithAllies(move)) {
+    selfStatus(battle, me, move, me, targets);
     return true;
   }
   if (!targets.length) {

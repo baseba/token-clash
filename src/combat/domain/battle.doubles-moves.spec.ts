@@ -112,3 +112,21 @@ test('Quick Guard lets an ally priority move through and still blocks a foe one'
   const blocked = events.filter((event) => event.type === 'protected' && event.side === 0 && event.slot === 0).length;
   assert.deepEqual([struck, blocked], [1, 1]);
 });
+
+test('Howl raises the Attack of the user and its ally', () => {
+  const battle = duel([mon(143, ['howl']), mon(143)]);
+  play(battle, [FIRST, FIRST]);
+  assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, 1]);
+});
+
+test('Life Dew heals the user and its ally, and Jungle Healing also cures them', () => {
+  for (const move of ['life-dew', 'jungle-healing']) {
+    const battle = duel([mon(143, [move]), mon(7)]);
+    for (const at of [USER, ALLY]) fighterAt(battle, at).hp = 100;
+    fighterAt(battle, ALLY).status = { kind: 'psn', turns: 0 };
+    play(battle, [FIRST, FIRST]);
+    assert.ok(fighterAt(battle, USER).hp > 100, move);
+    assert.ok(fighterAt(battle, ALLY).hp > 100, move);
+    assert.equal(fighterAt(battle, ALLY).status?.kind ?? null, move === 'jungle-healing' ? null : 'psn', move);
+  }
+});
