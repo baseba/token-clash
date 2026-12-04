@@ -18,6 +18,7 @@ function compile(files: Record<string, string>): Project {
   const textOf = (fileName: string): string | undefined => (fileName.startsWith(ROOT) ? files[fileName.slice(ROOT.length)] : undefined);
   host.fileExists = (fileName) => textOf(fileName) !== undefined || ts.sys.fileExists(fileName);
   host.readFile = (fileName) => textOf(fileName) ?? ts.sys.readFile(fileName);
+  host.directoryExists = (directory) => (directory.startsWith(ROOT.slice(0, -1)) ? Object.keys(files).some((path) => `${ROOT}${path}`.startsWith(`${directory}/`)) : ts.sys.directoryExists(directory));
   host.getSourceFile = (fileName, version) => {
     const text = textOf(fileName);
     if (text !== undefined) return ts.createSourceFile(fileName, text, version, true);
@@ -32,9 +33,9 @@ function compile(files: Record<string, string>): Project {
   return { checker: program.getTypeChecker(), sources };
 }
 
-export function diagnose(rule: Rule & { name: RuleName }, code: string, path = 'src/sample.ts'): Diagnostic[] {
-  return check([compile({ [path]: code })], [rule]);
-}
+export const diagnoseFiles = (rule: Rule & { name: RuleName }, files: Record<string, string>): Diagnostic[] => check([compile(files)], [rule]);
+
+export const diagnose = (rule: Rule & { name: RuleName }, code: string, path = 'src/sample.ts'): Diagnostic[] => diagnoseFiles(rule, { [path]: code });
 
 export const keysOf = (rule: Rule & { name: RuleName }, code: string, path?: string): string[] => diagnose(rule, code, path).map((diagnostic) => diagnostic.key);
 
