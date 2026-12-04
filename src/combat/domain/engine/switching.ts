@@ -80,7 +80,6 @@ export function doSwitch(battle: BattleState, at: Position, to: number): boolean
   slot.fighter = to;
   prepareEntry(battle, at);
   const fighter = fighterAt(battle, at);
-  battle.chosen.set(fighter, battle.chosen.get(old) ?? null);
   if (pass) {
     const { boosts, ...vols } = pass;
     if (boosts) fighter.boosts = { ...boosts };

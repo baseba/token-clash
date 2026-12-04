@@ -173,6 +173,30 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
   assert.ok(dragged);
 });
 
+test('Golpe Bajo and Yo Primero fail against a fighter that came in through Ida y Vuelta that turn, because it chose no move', () => {
+  const pivotTeam = () => [mon('pivot', 123, ['u-turn']), mon('newcomer', 41, ['bite'])];
+  const cameInBefore = (events, moveKey) => {
+    const entered = events.findIndex((event) => event.type === 'switch' && event.side === 1);
+    const used = events.findIndex((event) => event.type === 'move' && event.side === 0 && event.key === moveKey);
+    return entered !== -1 && entered < used;
+  };
+
+  const asleep = battle(wall(['sleep-talk', 'sucker-punch']), pivotTeam());
+  asleep.sides[0].team[0].status = { kind: 'slp', turns: 3 };
+  const suckerPunched = turn(asleep, 'sleep-talk', 'u-turn');
+  assert.equal(asleep.sides[1].slots[0].fighter, 1);
+  assert.ok(cameInBefore(suckerPunched, 'sucker-punch'));
+  assert.ok(failed(suckerPunched, 0, 'suckerPunch'));
+  assert.equal(hitOn(suckerPunched, 1).length, 0);
+
+  const copier = battle(wall(['me-first']), pivotTeam());
+  const copied = turn(copier, 'me-first', 'u-turn');
+  assert.equal(copier.sides[1].slots[0].fighter, 1);
+  assert.ok(cameInBefore(copied, 'me-first'));
+  assert.ok(!copied.some((event) => event.type === 'move' && event.side === 0 && event.key === 'u-turn'));
+  assert.equal(hitOn(copied, 1).length, 0);
+});
+
 test('Meteorobola takes the type of the weather, Plancha uses the Defense, Llama Final removes Fire', () => {
   const b = battle(mon('c', 351, ['weather-ball', 'rain-dance']), wall());
   turn(b, 'rain-dance', 'growl');
