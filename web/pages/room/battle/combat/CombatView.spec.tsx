@@ -90,6 +90,15 @@ test('a live turn shows both fighters, the moves with type advantage and PP, the
   expect(controls.querySelector('.wait-status')?.textContent).toBe('Esperando a Misty');
 });
 
+test('a double click on a move sends one action for the turn', async () => {
+  const page = await openCombat();
+  const move = page.main.querySelectorAll<HTMLButtonElement>('.card.battle-controls .moves .move')[0];
+  fireEvent.click(move);
+  fireEvent.click(move);
+  await settleTimers();
+  expect(page.room().sent.filter((message) => (message as { t: string }).t === 'act')).toEqual([{ t: 'act', action: { type: 'move', move: 0 } }]);
+});
+
 test('a turn of events plays in order: the log, the say box, HP tweens, the weather pill and its sheet, then the next choice', async () => {
   const page = await openCombat();
   const after = stateOf({ turn: 3, field: { weather: 'rain' } });

@@ -439,10 +439,12 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       return 'No puedes cambiar ahora.';
     },
     act(action: BattleAction, label: string) {
+      if (turn.kind !== 'choosing') return;
       setTurn({ kind: 'sent', label });
       io.sendAction(action);
     },
     aim(slot: number | null) {
+      if (turn.kind !== 'choosing') return;
       setTurn({ kind: 'choosing', aiming: slot });
     },
     switchTo(index: number): boolean {
