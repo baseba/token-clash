@@ -82,7 +82,7 @@ function Stats(props: { stats: ServerStats; climbs: TowerRecord[] }) {
 
 export function StatsPage() {
   document.title = 'Stats · Token Clash';
-  loadMe();
+  void loadMe();
   const [view, setView] = createSignal<StatsView>({ phase: 'loading' });
   let current = true;
   onCleanup(() => (current = false));

@@ -12,7 +12,7 @@ async function rename(name: string): Promise<string | null> {
   const oldName = me()?.name ?? '';
   try {
     const renamed = (await api<{ me: Me }>('/api/me', { method: 'PUT', body: { name } })).me;
-    setMe({ ...me()!, ...renamed });
+    setMe({ ...me(), ...renamed });
   } catch (failure) {
     toast((failure as Error).message);
     return null;

@@ -117,7 +117,7 @@ export function advanceTarget(tournament: Pick<Tournament, 'rounds'>, played: Ma
   return { round: played.round + 1, index: Math.floor(played.index / 2), side: played.index % 2 ? 'b' : 'a' };
 }
 
-export const isDrawing = (tournament: Pick<Tournament, 'drawAt'>, serverNow: number, window: number): boolean => Boolean(tournament.drawAt) && serverNow - tournament.drawAt! < window;
+export const isDrawing = (tournament: Pick<Tournament, 'drawAt'>, serverNow: number, window: number): boolean => Boolean(tournament.drawAt && serverNow - tournament.drawAt < window);
 
 export const secondsLeft = (nextAt: number, serverNow: number): number => Math.max(0, Math.ceil((nextAt - serverNow) / 1000));
 

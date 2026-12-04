@@ -40,7 +40,7 @@ function createPending(action: () => SeatAction | undefined) {
   const run = () => {
     setPending(true);
     const done = action()?.();
-    if (done) done.then((ok) => ok || setPending(false));
+    if (done) void done.then((ok) => ok || setPending(false));
   };
   return { pending, run, reset: () => setPending(false) };
 }

@@ -34,7 +34,7 @@ export function listenForAudio(doc: Document = document): () => void {
   const click = (event: Event) => {
     const el = (event.target as Element | null)?.closest?.<HTMLElement>(CLICKABLE);
     const kind = el && clickSound(el);
-    if (kind) music.ui(kind);
+    if (kind) void music.ui(kind);
   };
   const UNLOCKING = ['pointerdown', 'keydown'];
   UNLOCKING.forEach((type) => doc.addEventListener(type, unlock, { capture: true }));

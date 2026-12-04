@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, flush, Show, untrack } from 'solid-js';
+import { createMemo, createSignal, flush, onSettled, Show, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
@@ -97,16 +97,32 @@ interface Opened {
   uid: string;
 }
 
+type Tool = 'gen9' | 'reimport';
+
 function Collection(props: { user: Me }) {
   const location = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(untrack(() => location.search));
   const firstPick = untrack(() => params.get('p') || props.user.team[0] || props.user.roster[0]?.uid || null);
-  const [opened, setOpened] = createSignal<Opened | null>(firstPick ? { uid: firstPick } : null);
-  const [sheetOpen, setSheetOpen] = createSignal(Boolean(params.get('p')));
+  const pick = () => new URLSearchParams(location.search).get('p');
+  const [opened, setOpened] = createSignal<Opened | null>((previous) => {
+    const uid = pick();
+    if (uid) return uid === previous?.uid ? previous : { uid };
+    if (previous !== undefined) return previous;
+    return firstPick ? { uid: firstPick } : null;
+  });
+  const sheetOpen = () => Boolean(pick());
   const [pop, setPop] = createSignal<string | null>(null);
-  const [gen9Open, setGen9Open] = createSignal(untrack(() => location.hash) === POKETOKENBAR_HASH);
-  const [reimportOpen, setReimportOpen] = createSignal(false);
+  const [openTools, setOpenTools] = createSignal<ReadonlySet<Tool>>((previous) => {
+    const open = previous ?? new Set<Tool>();
+    return location.hash === POKETOKENBAR_HASH && !open.has('gen9') ? new Set<Tool>([...open, 'gen9']) : open;
+  });
+  const toggleTool = (tool: Tool) =>
+    setOpenTools((open) => {
+      const next = new Set(open);
+      if (!next.delete(tool)) next.add(tool);
+      return next;
+    });
   const selected = () => opened()?.uid ?? null;
   const party = createMemo(() => partyOf(props.user.roster, props.user.team));
   const idleEditor: EditorHandle = { dirty: () => false, discard: () => undefined };
@@ -164,12 +180,10 @@ function Collection(props: { user: Me }) {
     cry(spriteOf(uid));
     setOpened({ uid });
     navigate(`${COLLECTION_PATH}?p=${uid}`, { replace: true, scroll: false });
-    setSheetOpen(true);
   }
 
   function closeSheet() {
     if (!discardConfirmed()) return;
-    setSheetOpen(false);
     navigate(COLLECTION_PATH, { replace: true, scroll: false });
   }
 
@@ -184,31 +198,12 @@ function Collection(props: { user: Me }) {
   }
 
   function reloadAfterImport() {
-    setReimportOpen(false);
+    setOpenTools((open) => new Set([...open].filter((tool) => tool !== 'reimport')));
     const current = selected();
     const uid = current && props.user.roster.some((mon) => mon.uid === current) ? current : props.user.team[0] || props.user.roster[0]?.uid || null;
     setOpened(uid ? { uid } : null);
   }
 
-  createEffect(
-    () => new URLSearchParams(location.search).get('p'),
-    (uid) => {
-      if (!uid) {
-        setSheetOpen(false);
-        return;
-      }
-      if (uid === untrack(selected)) return;
-      setOpened({ uid });
-      setSheetOpen(true);
-    },
-    { defer: true },
-  );
-  createEffect(
-    () => location.hash,
-    (hash) => {
-      if (hash === POKETOKENBAR_HASH) setGen9Open(true);
-    },
-  );
   useBeforeLeave((event) => {
     if (event.defaultPrevented) return;
     if (typeof event.to === 'string') {
@@ -218,30 +213,27 @@ function Collection(props: { user: Me }) {
     }
     if (!discardConfirmed()) event.preventDefault();
   });
-  createEffect(
-    () => undefined,
-    () => {
-      const warn = (event: BeforeUnloadEvent) => {
-        if (dirty()) event.preventDefault();
-      };
-      window.addEventListener('beforeunload', warn);
-      cry(arrivalCry);
-      return () => window.removeEventListener('beforeunload', warn);
-    },
-  );
+  onSettled(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (dirty()) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    cry(arrivalCry);
+    return () => window.removeEventListener('beforeunload', warn);
+  });
 
   return (
     <>
-      <PageHead user={props.user} gen9={gen9Open()} reimport={reimportOpen()} onGen9={() => setGen9Open((open) => !open)} onReimport={() => setReimportOpen((open) => !open)} />
-      <div class="reimport" hidden={!reimportOpen()}>
+      <PageHead user={props.user} gen9={openTools().has('gen9')} reimport={openTools().has('reimport')} onGen9={() => toggleTool('gen9')} onReimport={() => toggleTool('reimport')} />
+      <div class="reimport" hidden={!openTools().has('reimport')}>
         <UpdateSavePanel onDone={reloadAfterImport} />
       </div>
-      <div class="reimport" id={POKETOKENBAR_ANCHOR} hidden={!gen9Open()}>
+      <div class="reimport" id={POKETOKENBAR_ANCHOR} hidden={!openTools().has('gen9')}>
         <PokeTokenBarGen9Card />
       </div>
       <PartyBoard party={party()} actions={{ selected, pop, select, move, remove: toggle }} ref={(el) => (partyRow = el)} />
       <div class={`mon-sheet${sheetOpen() ? ' is-open' : ''}`}>
-        <SheetBar user={props.user} selected={selected()} onBack={closeSheet} onSelect={select} onLead={(from) => move(from, 0)} />
+        <SheetBar user={props.user} selected={selected()} onBack={closeSheet} onSelect={select} onLead={(from) => void move(from, 0)} />
         <section class="mon-panel" ref={(el) => (panel = el)}>
           <Show when={opened()} keyed fallback={<p class="muted">Elige un Pokémon para ver sus movimientos.</p>}>
             {(shown) => (
@@ -283,7 +275,7 @@ function GoHome() {
 
 export function CollectionPage(): JSX.Element {
   document.title = TITLE;
-  loadMe();
+  void loadMe();
   return (
     <Show
       when={me()}

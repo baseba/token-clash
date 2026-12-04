@@ -18,7 +18,7 @@ export function Home(props: { me: Accessor<Me> }) {
     return props.me().team.flatMap((uid) => byId.get(uid) ?? []);
   };
   const askForCredentials = untrack(() => credentialsNudgeWanted(props.me()));
-  loadAchievements(untrack(props.me));
+  void loadAchievements(untrack(props.me));
   return (
     <>
       <section>

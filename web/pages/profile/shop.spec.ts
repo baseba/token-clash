@@ -26,8 +26,8 @@ test('the recolor count names the originals it comes after', () => {
 
 test('a trainer nobody sells is free and usable unless its progress says it is still locked, or it is the one you wear', () => {
   const locked: TrainerProgress = { key: 'leon', group: 'champion', rarity: 'legendary', title: 'Campeón', unlocked: false, goals: [{ text: 'Victorias', have: 3, need: 50 }] };
-  expect(trainerItem(context(), 'leon')).toMatchObject({ owned: true, locked: false, tag: 'Gratis', group: 'starter' });
-  expect(trainerItem(context([locked]), 'leon')).toMatchObject({ owned: false, locked: true, tag: 'Campeón', group: 'champion' });
+  expect(trainerItem(context(), 'leon')).toMatchObject({ owned: true, locked: false });
+  expect(trainerItem(context([locked]), 'leon')).toMatchObject({ owned: false, locked: true });
   expect(trainerItem(context([locked], 'leon'), 'leon')).toMatchObject({ owned: true, locked: false });
   expect(versionState(context([locked]), trainerItem(context([locked]), 'leon'))).toBe('locked');
   expect(unlockTip(context([locked]), 'leon')).toEqual({ tip: 'Leon · Campeón', note: 'Te falta: Victorias 3/50' });

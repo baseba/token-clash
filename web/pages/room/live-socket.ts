@@ -10,6 +10,8 @@ export interface LiveSocket {
   stop: () => void;
 }
 
+const isMessage = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export function connectLive(hello: () => object, onMessage: (message: Record<string, unknown>) => void): LiveSocket {
   let socket: WebSocket | null = null;
   let closed = false;
@@ -26,7 +28,9 @@ export function connectLive(hello: () => object, onMessage: (message: Record<str
       opened.send(JSON.stringify(hello()));
     };
     opened.onmessage = (event: MessageEvent<string>) => {
-      if (!closed) onMessage(JSON.parse(event.data));
+      if (closed) return;
+      const message: unknown = JSON.parse(event.data);
+      if (isMessage(message)) onMessage(message);
     };
     opened.onclose = () => {
       if (closed) return;

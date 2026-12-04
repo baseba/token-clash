@@ -1,7 +1,7 @@
 import { createSignal, Show } from 'solid-js';
 import { api } from '../api/client.ts';
 import { githubAvailable, goToGithub } from './github.ts';
-import { me, rememberSession, setMe, type Me } from './session.ts';
+import { rememberSession, setMe, type Me } from './session.ts';
 import { toast } from '../state/toast.ts';
 import { TextField } from './TextField.tsx';
 
@@ -23,7 +23,7 @@ export function LoginCard(props: { onDone?: () => void }) {
       const signed = await api<Signed>('/api/login', { method: 'POST', body: { name: user.value, password: password.value } });
       rememberSession(signed.token);
       setMe(signed.me);
-      toast(`Hola de nuevo, ${me()!.name}`);
+      toast(`Hola de nuevo, ${signed.me.name}`);
       props.onDone?.();
     } catch (failure) {
       setProblem((failure as Error).message);

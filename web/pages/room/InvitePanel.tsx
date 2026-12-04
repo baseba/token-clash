@@ -41,10 +41,10 @@ export function InvitePanel(props: { invite: Invite; okMessage: string }) {
         </p>
       </div>
       <div class="invite-actions">
-        <button class="btn primary" type="button" onClick={() => copy(props.invite.text, props.okMessage, props.invite.html)}>
+        <button class="btn primary" type="button" onClick={() => void copy(props.invite.text, props.okMessage, props.invite.html)}>
           Copiar invitación
         </button>
-        <button class="btn ghost sm" type="button" onClick={() => copy(props.invite.link, 'Link copiado')}>
+        <button class="btn ghost sm" type="button" onClick={() => void copy(props.invite.link, 'Link copiado')}>
           Copiar solo el link
         </button>
       </div>

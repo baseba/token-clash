@@ -45,16 +45,28 @@ function NatureEffect(props: { editor: MonEditor; stat: StatKey; word: string; u
 function NatureNote(props: { editor: MonEditor }) {
   const picked = () => props.editor.nature();
   const savedNature = () => props.editor.mon().natureOptions.find((option) => option.key === props.editor.mon().savedNature) ?? null;
+  const shifted = () => {
+    const shown = picked();
+    return shown.up === null ? null : shown;
+  };
+  const savedElsewhere = () => {
+    const saved = savedNature();
+    return saved && saved.key !== picked().key ? saved : undefined;
+  };
   const kicker = () => (picked().key === props.editor.mon().savedNature ? 'La de tu save' : picked().key === props.editor.saved().nature ? 'La que tiene ahora' : 'Vista previa');
   return (
     <div class="nature-card" aria-live="polite">
       <small class="nc-kicker">{kicker()}</small>
       <b class="nc-name">{picked().name}</b>
-      <Show when={picked().up && picked().down} fallback={<p class="muted small">Neutra: ningún stat cambia.</p>}>
-        <NatureEffect editor={props.editor} stat={picked().up!} word="+10 %" up />
-        <NatureEffect editor={props.editor} stat={picked().down!} word="−10 %" up={false} />
+      <Show when={shifted()} fallback={<p class="muted small">Neutra: ningún stat cambia.</p>}>
+        {(shift) => (
+          <>
+            <NatureEffect editor={props.editor} stat={shift().up} word="+10 %" up />
+            <NatureEffect editor={props.editor} stat={shift().down} word="−10 %" up={false} />
+          </>
+        )}
       </Show>
-      <Show when={savedNature() && savedNature()!.key !== picked().key ? savedNature() : undefined}>
+      <Show when={savedElsewhere()}>
         {(saved) => (
           <button type="button" class="btn sm ghost nc-reset" onClick={() => props.editor.pickNature(saved().key)}>
             {`Volver a ${saved().name}, la de tu save`}

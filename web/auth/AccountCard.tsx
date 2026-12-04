@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
+import { createSignal, onCleanup, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { api } from '../api/client.ts';
 import { Glyph } from '../ui/Glyph.tsx';
@@ -14,13 +14,7 @@ function PasswordForm(props: { withCurrent: boolean; onSaved: () => void }) {
   let current: HTMLInputElement | undefined;
   let password!: HTMLInputElement;
   let repeated!: HTMLInputElement;
-  createEffect(
-    () => undefined,
-    () => {
-      const focus = setTimeout(() => (current ?? password).focus());
-      return () => clearTimeout(focus);
-    },
-  );
+  onSettled(() => (current ?? password).focus());
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const withCurrent = props.withCurrent;

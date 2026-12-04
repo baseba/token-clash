@@ -42,11 +42,23 @@ const AGES_REFRESH_MS = 20_000;
 const RETRY_BASE_MS = 500;
 const RETRY_MAX_MS = 8000;
 
+interface Lobby {
+  rooms: OpenRoom[];
+  battles: LiveBattle[];
+}
+
+interface RoomsFrame {
+  rooms: OpenRoom[];
+  live?: LiveBattle[];
+}
+
+const isRoomsFrame = (value: unknown): value is RoomsFrame =>
+  typeof value === 'object' && value !== null && 't' in value && value.t === 'rooms' && 'rooms' in value && Array.isArray(value.rooms) && (!('live' in value) || value.live === undefined || Array.isArray(value.live));
+
 const roomKey = (room: OpenRoom) => `${room.kind}:${room.id}:${room.filled ?? ''}:${room.mine}`;
 
 function createRoomsFeed() {
-  const [rooms, setRooms] = createSignal<OpenRoom[] | null>(null);
-  const [battles, setBattles] = createSignal<LiveBattle[] | null>(null);
+  const [lobby, setLobby] = createSignal<Lobby | null>(null);
   const [connected, setConnected] = createSignal(false);
   const [now, setNow] = createSignal(Date.now());
   let frames = 0;
@@ -65,11 +77,10 @@ function createRoomsFeed() {
       opened.send(JSON.stringify({ t: 'lobby', token: token() }));
     };
     opened.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      if (message.t !== 'rooms') return;
+      const message: unknown = JSON.parse(event.data);
+      if (!isRoomsFrame(message)) return;
       frames += 1;
-      setRooms(message.rooms);
-      setBattles(message.live ?? []);
+      setLobby({ rooms: message.rooms, battles: message.live ?? [] });
     };
     opened.onclose = () => {
       setConnected(false);
@@ -103,7 +114,7 @@ function createRoomsFeed() {
     stop();
   });
   connect();
-  return { rooms, battles, connected, now, framesSeen: () => frames };
+  return { rooms: () => lobby()?.rooms ?? null, battles: () => lobby()?.battles ?? null, connected, now, framesSeen: () => frames };
 }
 
 function RoomRow(props: { room: OpenRoom; fresh: boolean; now: number }) {

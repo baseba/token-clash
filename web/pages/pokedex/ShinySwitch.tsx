@@ -8,9 +8,12 @@ import type { PokedexEntry } from './pokedex.ts';
 
 const SHINY_KEY = 'tc_dex_shiny';
 
+const isDexIds = (value: unknown): value is number[] => Array.isArray(value) && value.every((id) => typeof id === 'number');
+
 function savedShinies(): Set<number> {
   try {
-    return new Set(JSON.parse(storage.getItem(SHINY_KEY) || '[]'));
+    const saved: unknown = JSON.parse(storage.getItem(SHINY_KEY) || '[]');
+    return new Set(isDexIds(saved) ? saved : []);
   } catch {
     return new Set();
   }

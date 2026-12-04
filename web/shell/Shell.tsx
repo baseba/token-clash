@@ -65,7 +65,7 @@ export function Shell(props: { children?: JSX.Element }) {
   createEffect(
     () => location.pathname,
     (pathname) => {
-      loadSprites();
+      void loadSprites();
       const track = musicFor(pathname);
       if (track) music.play(track);
     },

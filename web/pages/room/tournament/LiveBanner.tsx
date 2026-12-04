@@ -1,4 +1,4 @@
-import { createEffect, Match, Show, Switch } from 'solid-js';
+import { Match, onSettled, Show, Switch } from 'solid-js';
 import { Glyph } from '../../../ui/Glyph.tsx';
 import { confettiOn } from '../confetti.ts';
 import { trainerShort } from '../names.ts';
@@ -7,13 +7,13 @@ import { DRAW_LABEL_WINDOW_MS, isDrawing, playsIn, secondsLeft, type Tournament,
 
 function ChampionCard(props: { board: TournamentBoard; tournament: Tournament }) {
   let card!: HTMLElement;
-  createEffect(
-    () => undefined,
-    () => {
-      if (props.board.takeConfetti()) confettiOn(card);
-    },
-  );
-  const champion = () => props.tournament.seats[props.tournament.champion!];
+  onSettled(() => {
+    if (props.board.takeConfetti()) confettiOn(card);
+  });
+  const champion = () => {
+    const seat = props.tournament.champion;
+    return seat === null ? undefined : props.tournament.seats[seat];
+  };
   return (
     <section ref={card} class="card tour-live is-champ">
       <h2>

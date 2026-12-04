@@ -6,7 +6,7 @@ import { Landing } from './Landing.tsx';
 
 export function HomePage() {
   document.title = 'Token Clash';
-  loadMe();
+  void loadMe();
   return (
     <Show
       when={me()}

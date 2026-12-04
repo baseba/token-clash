@@ -19,7 +19,7 @@ function BuyConfirm(props: { item: ShopItem }) {
     setBuying(true);
     try {
       profile.refresh((await api<{ shop: Shop }>('/api/shop/buy', { method: 'POST', body: { item: props.item.id } })).shop);
-      music.ui('buy');
+      void music.ui('buy');
       profile.close();
       toast([glyphs.glyph('cart'), ` Compraste ${itemLabel(props.item)}`]);
     } catch (failure) {

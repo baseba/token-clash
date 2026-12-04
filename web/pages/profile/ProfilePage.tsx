@@ -98,7 +98,7 @@ function Profile(props: { shop: Shop }) {
   onCleanup(() => (alive = false));
   const user = untrack(me);
   if (user)
-    loadAchievements(user).then((sprites) => {
+    void loadAchievements(user).then((sprites) => {
       if (alive && sprites) setProgress(new Map(sprites.map((sprite) => [sprite.key, sprite])));
     });
   return (

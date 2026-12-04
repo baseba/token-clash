@@ -110,6 +110,7 @@ test('with a password the card changes it with the current one and shows a refus
   fireEvent.click(button(card, 'Cambiar contraseña'));
   await settle();
   expect(card.querySelector('label[for="apass"]')?.textContent).toBe('Contraseña nueva');
+  expect(document.activeElement).toBe(card.querySelector('#acur'));
   type(card.querySelector<HTMLInputElement>('#acur')!, 'oldsecret');
   type(card.querySelector<HTMLInputElement>('#apass')!, 'newsecret1');
   type(card.querySelector<HTMLInputElement>('#apass2')!, 'newsecret1');

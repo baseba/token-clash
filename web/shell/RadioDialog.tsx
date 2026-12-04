@@ -20,6 +20,13 @@ type RadioTab = keyof typeof RADIO_TABS;
 const KINDS: Record<string, string> = radio.RADIO_KINDS;
 const REGIONS: Record<string, string> = radio.RADIO_REGIONS;
 type RadioTrack = (typeof radio.RADIO_TRACKS)[number];
+
+interface Listening {
+  playing: RadioTrack['id'] | null;
+  tuned: string | null;
+  station: StationView | null;
+  mineOpen: boolean;
+}
 const TRACKS = radio.RADIO_TRACKS;
 
 export function RadioDialog() {
@@ -41,23 +48,24 @@ export function RadioDialog() {
   });
   const stations = radioStation.stationsPanel({ h, api, toast, feed });
   const mine = radioStation.myStationPanel({ h, api, toast, feed, session: me, onChange: () => refresh() });
-  const [playing, setPlaying] = createSignal<RadioTrack['id'] | null>(music.radio);
-  const [tuned, setTuned] = createSignal<string | null>(feed.tuned);
-  const [station, setStation] = createSignal<StationView | null>(feed.station);
-  const [mineOpen, setMineOpen] = createSignal<boolean>(mine.open);
-  const refresh = () => {
-    setPlaying(music.radio);
-    setTuned(feed.tuned);
-    setStation(feed.station);
-    setMineOpen(mine.open);
-  };
+  const listening = (): Listening => ({ playing: music.radio, tuned: feed.tuned, station: feed.station, mineOpen: mine.open });
+  const [heard, setHeard] = createSignal<Listening>(listening());
+  const refresh = () => setHeard(listening());
+  const playing = createMemo(() => heard().playing);
+  const tuned = createMemo(() => heard().tuned);
+  const station = createMemo(() => heard().station);
+  const mineOpen = createMemo(() => heard().mineOpen);
 
   const track = () => (radio.radioTrack(playing()) as RadioTrack | null) ?? null;
   const shown = createMemo(() => {
     const words = query().trim().toLowerCase();
     return TRACKS.filter((item) => (!kind() || item.kind === kind()) && (!region() || item.region === region()) && (!words || `${item.title} ${REGIONS[item.region]}`.toLowerCase().includes(words)));
   });
-  const tip = () => (tuned() ? `Escuchando: ${station()?.name ?? 'una estación'}` : track() ? `Radio: ${track()!.title}` : 'Radio');
+  const tip = () => {
+    const current = track();
+    if (tuned()) return `Escuchando: ${station()?.name ?? 'una estación'}`;
+    return current ? `Radio: ${current.title}` : 'Radio';
+  };
 
   const tune = (id: RadioTrack['id'] | null) => {
     if (id) feed.tune(null);
@@ -68,9 +76,9 @@ export function RadioDialog() {
     setTab(next);
     if (next === 'stations') {
       stations.paint();
-      stations.load();
+      void stations.load();
     }
-    if (next === 'mine') mine.load();
+    if (next === 'mine') void mine.load();
   };
   const openDialog = () => {
     if (!dialog.open) dialog.showModal();
@@ -172,13 +180,15 @@ export function RadioDialog() {
                   <span class="live-dot on" /> Escuchas la estación <b>{station()?.name ?? '…'}</b>
                   <span class="muted">. Elegir una canción deja de escucharla.</span>
                 </p>
-              ) : track() ? (
-                <p>
-                  <span class="live-dot on" /> Sonando <b>{track()!.title}</b>
-                  <span class="muted"> · {REGIONS[track()!.region]}</span>
-                </p>
               ) : (
-                <p class="muted">Apagada: suena la música de cada pantalla. Elige una canción para que suene en todo el sitio.</p>
+                <Show when={track()} fallback={<p class="muted">Apagada: suena la música de cada pantalla. Elige una canción para que suene en todo el sitio.</p>}>
+                  {(current) => (
+                    <p>
+                      <span class="live-dot on" /> Sonando <b>{current().title}</b>
+                      <span class="muted"> · {REGIONS[current().region]}</span>
+                    </p>
+                  )}
+                </Show>
               )}
               <div class="row">
                 <button class="btn sm" type="button" onClick={shuffle}>

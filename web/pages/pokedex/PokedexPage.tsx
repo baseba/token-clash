@@ -51,7 +51,7 @@ function LoadedPokedex() {
 
 export function PokedexPage() {
   document.title = 'Pokédex · Token Clash';
-  loadMe();
+  void loadMe();
   return (
     <Show
       when={me()}

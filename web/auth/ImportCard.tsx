@@ -34,17 +34,18 @@ export function ImportCard(props: { onDone?: () => void; compact?: boolean }) {
     if (!file) return;
     const name = nameInput.value.trim();
     if (!signedIn && !name) return refuse('Primero ponte un nombre de entrenador.', nameInput);
-    const passwordError = signedIn ? null : passwordProblem(password!.value);
+    const typed = password?.value ?? '';
+    const passwordError = signedIn ? null : passwordProblem(typed);
     if (passwordError) return refuse(passwordError, password);
     if (file.size > SAVE_MAX_BYTES) return refuse('Ese archivo pesa más de 8 MB; no parece un save.');
     setDropText('Leyendo…');
     try {
       const save = await file.text();
-      const imported = await api<Imported>('/api/import', { method: 'POST', body: { name, save, ...(signedIn ? {} : { password: password!.value }) } });
+      const imported = await api<Imported>('/api/import', { method: 'POST', body: { name, save, ...(signedIn ? {} : { password: typed }) } });
       await savestore.rememberSave(save);
       if (imported.token) rememberSession(imported.token);
       setMe(imported.me);
-      toast(`¡Listo! ${me()!.rosterSize} Pokémon importados`);
+      toast(`¡Listo! ${imported.me.rosterSize} Pokémon importados`);
       props.onDone?.();
     } catch (failure) {
       setProblem((failure as Error).message);
@@ -88,7 +89,7 @@ export function ImportCard(props: { onDone?: () => void; compact?: boolean }) {
         onDrop={(event) => {
           event.preventDefault();
           setOver(false);
-          handle(event.dataTransfer?.files[0]);
+          void handle(event.dataTransfer?.files[0]);
         }}
       >
         <strong>
@@ -96,7 +97,7 @@ export function ImportCard(props: { onDone?: () => void; compact?: boolean }) {
         </strong>
         <span class="muted small">{dropText()}</span>
       </div>
-      <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={() => handle(fileInput.files?.[0])} />
+      <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={() => void handle(fileInput.files?.[0])} />
       <p class="error" hidden={!problem()}>
         {problem()}
       </p>

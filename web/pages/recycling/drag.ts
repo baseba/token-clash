@@ -87,7 +87,7 @@ export function startDrag(event: PointerEvent, source: HTMLElement, target: Drag
       return;
     }
     const back = source.getBoundingClientRect();
-    animateOnce(dragged, [{ transform: dragged.style.transform }, { transform: `translate(${back.left}px, ${back.top}px)` }], { duration: SNAP_BACK_MS, easing: 'ease-out' }).finally(() => {
+    void animateOnce(dragged, [{ transform: dragged.style.transform }, { transform: `translate(${back.left}px, ${back.top}px)` }], { duration: SNAP_BACK_MS, easing: 'ease-out' }).finally(() => {
       dragged.remove();
       source.classList.remove('is-dragging');
     });
