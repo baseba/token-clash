@@ -197,6 +197,15 @@ test('another trainer\'s party says so and stops instead of showing a queue it c
   expect(page.socket().closed).toBe(true);
 });
 
+test('a party closed for a reason shows that reason', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive({ type: 'gone', reason: 'Para pelear dobles necesitas al menos 2 Pokémon.' });
+  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Saliste de la cola');
+  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Para pelear dobles necesitas al menos 2 Pokémon.');
+  expect(page.socket().closed).toBe(true);
+});
+
 test('a closed or unknown party says so with a way back, and its socket stops', async () => {
   for (const frame of [partyFrame({ kind: 'closed' }), { type: 'gone' }]) {
     const page = await mountQueue();

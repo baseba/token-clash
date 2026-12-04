@@ -12,9 +12,9 @@ import { Banner } from '../room/battle/Banners.tsx';
 
 type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string } | { kind: 'closed' };
 
-type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'foreign' } | { type: 'party-refused'; action: 'search' | 'stop' | 'ai'; error: string } | { type: 'error'; error: string };
+type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone'; reason?: string } | { type: 'foreign' } | { type: 'party-refused'; action: 'search' | 'stop' | 'ai'; error: string } | { type: 'error'; error: string };
 
-type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'leaving' } | { stage: 'gone' } | { stage: 'foreign' };
+type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'leaving' } | { stage: 'gone'; reason: string | null } | { stage: 'foreign' };
 
 const TICK_MS = 1000;
 const LEAVE_FALLBACK_MS = 2_000;
@@ -91,7 +91,7 @@ function QueueRoom(props: { id: string }) {
       case 'closed':
         if (leaving) return goHome();
         socket?.stop();
-        setQueue({ stage: 'gone' });
+        setQueue({ stage: 'gone', reason: null });
         return;
     }
   };
@@ -116,9 +116,12 @@ function QueueRoom(props: { id: string }) {
         show(frame.party.state);
         return;
       case 'gone':
+        socket?.stop();
+        setQueue({ stage: 'gone', reason: frame.reason ?? null });
+        return;
       case 'foreign':
         socket?.stop();
-        setQueue({ stage: frame.type });
+        setQueue({ stage: 'foreign' });
         return;
       case 'party-refused':
         refused(frame.action);
@@ -146,6 +149,11 @@ function QueueRoom(props: { id: string }) {
     leaveFallback = setTimeout(goHome, LEAVE_FALLBACK_MS);
   };
 
+  const gone = () => {
+    const current = queue();
+    return current.stage === 'gone' ? current : null;
+  };
+
   const searching = () => {
     const current = queue();
     return current.stage === 'searching' ? current : null;
@@ -163,8 +171,12 @@ function QueueRoom(props: { id: string }) {
 
   return (
     <Switch>
-      <Match when={queue().stage === 'gone'}>
-        <Banner title="Esta cola ya no existe" text="Se cerró porque abriste otra o porque pasó un rato sin nadie esperando en ella." action="Buscar de nuevo" />
+      <Match when={gone()}>
+        {(shown) => (
+          <Show when={shown().reason} fallback={<Banner title="Esta cola ya no existe" text="Se cerró porque abriste otra o porque pasó un rato sin nadie esperando en ella." action="Buscar de nuevo" />}>
+            {(reason) => <Banner title="Saliste de la cola" text={reason()} action="Ir al inicio" />}
+          </Show>
+        )}
       </Match>
       <Match when={queue().stage === 'foreign'}>
         <Banner title="Esta cola es de otro jugador" text="Cada uno busca rival desde su propia cola. Abre la tuya desde Nueva batalla." action="Ir al inicio" />

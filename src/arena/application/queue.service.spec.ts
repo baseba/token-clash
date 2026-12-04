@@ -201,8 +201,7 @@ test('a leader whose team shrank below two while waiting is told why and leaves 
   world.teams.set('ana', 1);
   const beto = world.searching('beto');
   assert.deepEqual(world.started, []);
-  assert.deepEqual(ana.ws.frames.filter((frame) => frame.type === 'error').map((frame) => frame.error), ['Para pelear dobles necesitas al menos 2 Pokémon.']);
-  assert.deepEqual(ana.ws.lastState, { kind: 'closed' });
+  assert.deepEqual(ana.ws.frames.at(-1), { type: 'gone', reason: 'Para pelear dobles necesitas al menos 2 Pokémon.' });
   assert.deepEqual(world.connect(ana.partyId, 'ana').frames, [{ type: 'gone' }]);
   assert.deepEqual(beto.ws.lastState?.kind, 'searching');
   world.searching('caro');

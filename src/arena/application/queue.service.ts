@@ -172,8 +172,9 @@ export class QueueService implements OnModuleDestroy {
   }
 
   private dismiss(party: Party, reason: DomainError): null {
-    for (const ws of this.socketsOf(party)) if (ws.open) ws.send({ type: 'error', error: reason.message });
-    this.leave(party, party.leaderId);
+    party.leave(party.leaderId);
+    for (const ws of this.socketsOf(party)) if (ws.open) ws.send({ type: 'gone', reason: reason.message });
+    this.drop(party);
     return null;
   }
 
