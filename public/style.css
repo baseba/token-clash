@@ -2893,7 +2893,9 @@ button.tw-reward:hover, button.tw-reward:focus-visible { border-color: var(--acc
 .spot.aim-option .creature img { filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 4px var(--accent)); animation: aim-pulse 1s ease-in-out infinite; }
 @keyframes aim-pulse { 50% { opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .spot.aim-option .creature img { animation: none; } }
-.hud-stack { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: .8cqw; width: 30%; }
+.hud-stack { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: .8cqw; width: 33%; }
+.hud-stack .hud .nm { font-size: 2cqw; }
+.hud-stack .hud .nm-end { flex: none; }
 .hud-stack.foe { left: 2%; top: 3%; }
 .hud-stack.me { right: 2%; bottom: 17.5%; }
 .hud-stack .hud { position: static; width: auto; }
