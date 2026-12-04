@@ -16,7 +16,7 @@ export interface AbilityEngine {
   foes(fighter: BattleFighter): BattleFighter[];
   has(fighter: BattleFighter, key: string): boolean;
   anyActiveHas(key: string): boolean;
-  show(fighter: BattleFighter, note?: string | null, details?: AbilityDetails): void;
+  show(fighter: BattleFighter, note?: string | null, details?: AbilityDetails, source?: BattleFighter): void;
   immune(fighter: BattleFighter): number;
   boost(fighter: BattleFighter, changes: Boosts, source?: BattleFighter | null, opts?: BoostOptions): Boosts;
   damage(fighter: BattleFighter, amount: number, cause?: string): number;
@@ -401,9 +401,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   trace: {
     noTrace: true,
     onStart(engine, me) {
-      const key = engine.foes(me).map((foe) => foe.ability).find((ability) => ability && EFFECTS[ability] && !EFFECTS[ability].noTrace);
-      if (!key) return;
-      engine.show(me, 'trace', { copied: key });
+      const source = engine.foes(me).find((foe) => foe.ability && EFFECTS[foe.ability] && !EFFECTS[foe.ability].noTrace);
+      const key = source?.ability;
+      if (!source || !key) return;
+      engine.show(me, 'trace', { copied: key }, source);
       engine.setAbility(me, key);
       EFFECTS[key].onStart?.(engine, me);
     },
@@ -593,10 +594,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   forewarn: {
     onStart(engine, me) {
-      const moves = engine.foes(me).flatMap((foe) => foe.moves);
-      if (!moves.length) return;
-      const best = moves.reduce((a, m) => ((m.power || 0) > (a.power || 0) ? m : a), moves[0]);
-      engine.show(me, 'forewarn', { move: best.name });
+      const known = engine.foes(me).flatMap((foe) => foe.moves.map((move) => ({ foe, move })));
+      if (!known.length) return;
+      const best = known.reduce((a, b) => ((b.move.power || 0) > (a.move.power || 0) ? b : a), known[0]);
+      engine.show(me, 'forewarn', { move: best.move.name }, best.foe);
     },
   },
   unaware: { breakable: true, unaware: true },

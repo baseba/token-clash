@@ -2,7 +2,7 @@ import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import { ABILITIES, type AbilityEffect } from '../rules/ability-effects.js';
 import { ITEMS } from '../rules/item-effects.js';
 import type { AbilityDetails, BattleFighter, BattleState } from '../battle-types.js';
-import { activeFighters, emit, foesOf, nameOf, where } from './state.js';
+import { activeFighters, emit, nameOf, where } from './state.js';
 
 export function abilityKey(battle: BattleState, fighter: BattleFighter): string | null {
   const key = fighter.ability;
@@ -28,14 +28,11 @@ export function showAbility(
   fighter: BattleFighter,
   note: string | null = null,
   details: AbilityDetails = {},
+  source: BattleFighter | null = null,
 ): void {
   const info = abilityInfo(fighter.ability);
   fighter.revealedAbilities.add(fighter.ability);
-  for (const foe of foesOf(battle, fighter)) {
-    if (details.copied && foe.ability === details.copied) foe.revealedAbilities.add(details.copied);
-    const known = details.move && foe.moves.find((m) => m.name === details.move);
-    if (known) foe.revealedMoves.add(known.key);
-  }
+  if (source) revealFrom(source, details);
   emit(battle, {
     type: 'ability',
     ...where(battle, fighter),
@@ -46,6 +43,12 @@ export function showAbility(
     ...details,
     ...(details.copied ? { copied: abilityInfo(details.copied)?.name } : {}),
   });
+}
+
+function revealFrom(source: BattleFighter, details: AbilityDetails): void {
+  if (details.copied && source.ability === details.copied) source.revealedAbilities.add(details.copied);
+  const known = details.move && source.moves.find((m) => m.name === details.move);
+  if (known) source.revealedMoves.add(known.key);
 }
 
 export function setAbility(battle: BattleState, fighter: BattleFighter, key: string | null): void {

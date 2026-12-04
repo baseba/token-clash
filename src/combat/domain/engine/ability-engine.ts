@@ -81,7 +81,7 @@ function makeWiring(battle: BattleState): AbilityWiring {
     foes: (fighter: BattleFighter) => foesOf(battle, fighter),
     has: (fighter: BattleFighter, key: string) => abilityKey(battle, fighter) === key,
     anyActiveHas: (key: string) => anyActiveHas(battle, key),
-    show: (fighter: BattleFighter, note?: string | null, details?: AbilityDetails) => showAbility(battle, fighter, note, details),
+    show: (fighter: BattleFighter, note?: string | null, details?: AbilityDetails, source?: BattleFighter) => showAbility(battle, fighter, note, details, source),
     immune: (fighter: BattleFighter) => emit(battle, { type: 'immune', ...where(battle, fighter) }),
     boost: (fighter: BattleFighter, changes: Boosts, source?: BattleFighter | null, opts?: BoostOptions) =>
       boostWithTriggers(triggers, battle, fighter, changes, source, opts),
