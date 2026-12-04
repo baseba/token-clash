@@ -197,11 +197,18 @@ function PrepInfoDialog(props: { prep: Prep; frame: () => PreviewFrame }) {
       <Show when={props.prep.info()}>
         {(target) => {
           const fighter = () => props.frame().preview.sides[target().side]?.party[target().slot] ?? target().fighter;
-          const action = () => {
-            const index = target().index;
-            const you = props.frame().you;
-            return index !== null && you !== null ? <PrepAction prep={props.prep} frame={props.frame} you={you} index={index} close={close} /> : undefined;
-          };
+          const pickable = createMemo(
+            () => {
+              const index = target().index;
+              const you = props.frame().you;
+              return index !== null && you !== null ? { index, you } : null;
+            },
+            { equals: (a, b) => a?.index === b?.index && a?.you === b?.you },
+          );
+          const action = createMemo(() => {
+            const chosen = pickable();
+            return chosen ? <PrepAction prep={props.prep} frame={props.frame} you={chosen.you} index={chosen.index} close={close} /> : undefined;
+          });
           return (
             <PrepInfoCard
               fighter={fighter()}
