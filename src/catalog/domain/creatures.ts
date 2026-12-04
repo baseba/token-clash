@@ -19,13 +19,16 @@ export type MajorStatus = (typeof MAJOR_STATUSES)[number];
 const WEATHERS = ['sun', 'rain', 'sand', 'hail', 'snow', 'harshsun', 'heavyrain', 'winds'] as const;
 export type Weather = (typeof WEATHERS)[number];
 
-const isNumber = (value: unknown): boolean => typeof value === 'number';
-const isString = (value: unknown): boolean => typeof value === 'string';
-const tupleOf = <T extends unknown[]>(...items: ((value: unknown) => boolean)[]) =>
-  z.custom<T>((value) => Array.isArray(value) && value.length === items.length && items.every((matches, i) => matches(value[i])));
+type Guard<T> = (value: unknown) => value is T;
+const isNumber: Guard<number> = (value) => typeof value === 'number';
+const isString: Guard<string> = (value) => typeof value === 'string';
+const tupleOf = <T extends unknown[]>(...items: { [K in keyof T]: Guard<T[K]> }) => {
+  const guards: Guard<unknown>[] = items;
+  return z.custom<T>((value) => Array.isArray(value) && value.length === guards.length && guards.every((matches, i) => matches(value[i])));
+};
 
 const BOOSTS = z.partialRecord(z.enum(BOOST_KEYS), z.number());
-const HIT_RANGE = tupleOf<[number, number]>(isNumber, isNumber);
+const HIT_RANGE = tupleOf(isNumber, isNumber);
 const MAJOR_STATUS = z.enum(MAJOR_STATUSES);
 
 const MOVE_SECONDARY = z.union([
@@ -89,7 +92,7 @@ export type MoveEntry = AttackEntry | StatusEntry;
 
 type StatLine = [hp: number, attack: number, defense: number, spAttack: number, spDefense: number, speed: number];
 const STAT_LINE = tupleOf<StatLine>(isNumber, isNumber, isNumber, isNumber, isNumber, isNumber);
-const LEARNED_AT = tupleOf<[string, number]>(isString, isNumber);
+const LEARNED_AT = tupleOf(isString, isNumber);
 
 const RAW_SPECIES = z.strictObject({
   name: z.string(),

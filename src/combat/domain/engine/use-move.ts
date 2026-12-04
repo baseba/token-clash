@@ -108,11 +108,11 @@ export function failReason(battle: BattleState, me: BattleFighter, foe: BattleFi
   const sideIndex = sideIndexOf(battle, me);
   if (move.firstTurnOnly && !firstAction) return 'notFirstTurn';
   if (move.id === 'sucker-punch' || move.id === 'thunderclap') {
-    const theirs = battle.chosen?.[1 - sideIndex];
+    const theirs = battle.chosen[1 - sideIndex];
     if (!foe || battle.moved.has(foe) || !theirs || theirs.kind === 'status') return 'suckerPunch';
   }
   if (move.id === 'upper-hand') {
-    const theirs = battle.chosen?.[1 - sideIndex];
+    const theirs = battle.chosen[1 - sideIndex];
     if (!foe || battle.moved.has(foe) || !theirs || theirs.kind === 'status' || theirs.priority <= 0) return 'upperHand';
   }
   if (move.id === 'poltergeist' && !foe?.item) return 'noItem';
