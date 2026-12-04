@@ -2,7 +2,7 @@ import type { Weather } from '../../../catalog/domain/creatures.js';
 import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
-import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, StatusMoveEffect } from '../battle-types.js';
+import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits, targetRefusal } from './damage.js';
 import { faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setScreen, statusImmune, typeEffectiveness } from './effects.js';
@@ -186,7 +186,7 @@ function perform(
       me.volatiles.lastFailed = true;
       return;
     }
-    runCalled(battle, me, called.key, { powerMult: called.powerMult });
+    runCalled(battle, me, called.key, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
     return;
   }
   if (rules?.before?.(moveApi(battle), me, target, move) === 'skip') return;
@@ -245,14 +245,14 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; instructed?: boolean } = {}): void {
+function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; instructed?: boolean; aim?: Position | null } = {}): void {
   const base = moveData(key);
   if (!base || me.hp <= 0) return;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
   run(battle, me, 'onModifyMove', move);
-  const aimed = resolveTargets(battle, me, move, null);
+  const aimed = resolveTargets(battle, me, move, opts.aim ?? null);
   announceMove(battle, me, base, move, aimed, { called: true });
   perform(battle, me, base, move, aimed, null, false, { called: true });
 }

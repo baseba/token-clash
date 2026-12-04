@@ -85,3 +85,9 @@ test('Captivate skips a foe of the same gender and charms the other', () => {
   assert.ok(immuneAt(events, LEFT), JSON.stringify(events));
   assert.deepEqual([fighterAt(battle, LEFT).boosts.satk, fighterAt(battle, RIGHT).boosts.satk], [0, -2]);
 });
+
+test('Nature Power sends the move it calls at the foe it was aimed at', () => {
+  const battle = duel([mon(143, ['nature-power']), mon(143)]);
+  play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  assert.deepEqual([hurtAt(battle, LEFT), hurtAt(battle, RIGHT)], [true, false]);
+});
