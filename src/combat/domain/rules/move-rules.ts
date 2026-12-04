@@ -182,7 +182,7 @@ function setBoosts(api: MoveRuleApi, fighter: BattleFighter, boosts: Boosts): bo
   return true;
 }
 
-const protect: MoveRule = { use: (api, me, foe, move) => api.protect(me, move.id) };
+const protect: MoveRule = { use: (api, me, _foe, move) => api.protect(me, move.id) };
 
 export const MOVE_RULES: Record<string, MoveRule> = {
   protect,
@@ -209,7 +209,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
 
-  spikes: { use: (api, me, foe) => api.hazard(me, 'spikes') },
+  spikes: { use: (api, me) => api.hazard(me, 'spikes') },
   'stealth-rock': { use: (api, me) => api.hazard(me, 'stealthrock') },
   'toxic-spikes': { use: (api, me) => api.hazard(me, 'toxicspikes') },
   'sticky-web': { use: (api, me) => api.hazard(me, 'stickyweb') },
@@ -354,9 +354,9 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
 
-  taunt: { useOn: (api, me, foe) => setVol(api, foe, 'taunt', { turns: 3 }) },
-  torment: { useOn: (api, me, foe) => setVol(api, foe, 'torment', true) },
-  'heal-block': { useOn: (api, me, foe) => setVol(api, foe, 'healBlock', { turns: 5 }, 'healblock') },
+  taunt: { useOn: (api, _me, foe) => setVol(api, foe, 'taunt', { turns: 3 }) },
+  torment: { useOn: (api, _me, foe) => setVol(api, foe, 'torment', true) },
+  'heal-block': { useOn: (api, _me, foe) => setVol(api, foe, 'healBlock', { turns: 5 }, 'healblock') },
   imprison: {
     use: (api, me, foe) =>
       (foe && foe.moves.some((m) => me.moves.some((x) => x.key === m.key)) ? setVol(api, me, 'imprison', true) : api.nothing(me)),
@@ -399,9 +399,9 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       return setVol(api, foe, 'curse', true);
     },
   },
-  foresight: { useOn: (api, me, foe) => setVol(api, foe, 'foresight', true) },
-  'odor-sleuth': { useOn: (api, me, foe) => setVol(api, foe, 'foresight', true) },
-  'miracle-eye': { useOn: (api, me, foe) => setVol(api, foe, 'miracleEye', true, 'miracleeye') },
+  foresight: { useOn: (api, _me, foe) => setVol(api, foe, 'foresight', true) },
+  'odor-sleuth': { useOn: (api, _me, foe) => setVol(api, foe, 'foresight', true) },
+  'miracle-eye': { useOn: (api, _me, foe) => setVol(api, foe, 'miracleEye', true, 'miracleeye') },
   'mean-look': {
     useOn(api, me, foe) {
       if (foe.volatiles.trappedBy) return api.nothing(me);
@@ -603,8 +603,8 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       return true;
     },
   },
-  'healing-wish': { use: (api, me, foe, move) => api.sacrifice(me, 'healingwish') },
-  'lunar-dance': { use: (api, me, foe, move) => api.sacrifice(me, 'lunardance') },
+  'healing-wish': { use: (api, me) => api.sacrifice(me, 'healingwish') },
+  'lunar-dance': { use: (api, me) => api.sacrifice(me, 'lunardance') },
   'revival-blessing': { use: (api, me) => api.revive(me) },
   splash: { use: (api, me) => (api.nothing(me, 'splash'), true) },
   teleport: { use: (api, me) => (benchAlive(api, me) ? (api.switchOut(me), true) : api.nothing(me, 'noBench')) },
@@ -631,18 +631,18 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   roar: { useOn: (api, me, foe) => api.dragOut(foe) || api.nothing(me, 'noBench') },
   whirlwind: { useOn: (api, me, foe) => api.dragOut(foe) || api.nothing(me, 'noBench') },
 
-  'super-fang': { damage: (api, me, target) => Math.max(1, Math.floor(target.hp / 2)) },
-  'natures-madness': { damage: (api, me, target) => Math.max(1, Math.floor(target.hp / 2)) },
-  ruination: { damage: (api, me, target) => Math.max(1, Math.floor(target.hp / 2)) },
-  endeavor: { damage: (api, me, target) => (target.hp > me.hp ? target.hp - me.hp : null) },
-  'final-gambit': { damage: (api, me) => me.hp, hit: (api, me) => api.faint(me) },
+  'super-fang': { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
+  'natures-madness': { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
+  ruination: { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
+  endeavor: { damage: (_api, me, target) => (target.hp > me.hp ? target.hp - me.hp : null) },
+  'final-gambit': { damage: (_api, me) => me.hp, hit: (api, me) => api.faint(me) },
   psywave: { damage: (api, me) => Math.max(1, Math.floor((me.level * (50 + Math.floor(api.random() * 101))) / 100)) },
-  counter: { damage: (api, me, target) => (me.turnHit?.by === target && me.turnHit.physical ? me.turnHit.amount * 2 : null) },
-  'mirror-coat': { damage: (api, me, target) => (me.turnHit?.by === target && me.turnHit.special ? me.turnHit.amount * 2 : null) },
-  'metal-burst': { damage: (api, me, target) => (me.turnHit?.by === target ? Math.floor(me.turnHit.amount * 1.5) : null) },
-  comeuppance: { damage: (api, me, target) => (me.turnHit?.by === target ? Math.floor(me.turnHit.amount * 1.5) : null) },
+  counter: { damage: (_api, me, target) => (me.turnHit?.by === target && me.turnHit.physical ? me.turnHit.amount * 2 : null) },
+  'mirror-coat': { damage: (_api, me, target) => (me.turnHit?.by === target && me.turnHit.special ? me.turnHit.amount * 2 : null) },
+  'metal-burst': { damage: (_api, me, target) => (me.turnHit?.by === target ? Math.floor(me.turnHit.amount * 1.5) : null) },
+  comeuppance: { damage: (_api, me, target) => (me.turnHit?.by === target ? Math.floor(me.turnHit.amount * 1.5) : null) },
   bide: {
-    before(api, me, foe, move) {
+    before(api, me, _foe, move) {
       const lock = me.volatiles.locked?.kind === 'bide' ? me.volatiles.locked : null;
       if (!lock) {
         me.volatiles.locked = { move: move.slot, kind: 'bide', turns: 2, damage: 0 };
@@ -657,36 +657,36 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       move.bideDamage = lock.damage * 2;
       return null;
     },
-    damage: (api, me, target, move) => ((move.bideDamage ?? 0) > 0 ? move.bideDamage : null),
+    damage: (_api, _me, _target, move) => ((move.bideDamage ?? 0) > 0 ? move.bideDamage : null),
   },
 
-  'crush-grip': { power: (api, me, target) => Math.max(1, Math.floor((120 * target.hp) / target.stats.hp)) },
-  'hard-press': { power: (api, me, target) => Math.max(1, Math.floor((100 * target.hp) / target.stats.hp)) },
-  'triple-axel': { hitPower: (api, me, hit) => 20 * (hit + 1) },
-  'wring-out': { power: (api, me, target) => Math.max(1, Math.floor((120 * target.hp) / target.stats.hp)) },
-  flail: { power: (api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150], [0, 200]]) },
-  reversal: { power: (api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150], [0, 200]]) },
+  'crush-grip': { power: (_api, _me, target) => Math.max(1, Math.floor((120 * target.hp) / target.stats.hp)) },
+  'hard-press': { power: (_api, _me, target) => Math.max(1, Math.floor((100 * target.hp) / target.stats.hp)) },
+  'triple-axel': { hitPower: (_api, _me, hit) => 20 * (hit + 1) },
+  'wring-out': { power: (_api, _me, target) => Math.max(1, Math.floor((120 * target.hp) / target.stats.hp)) },
+  flail: { power: (_api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150], [0, 200]]) },
+  reversal: { power: (_api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150], [0, 200]]) },
   'electro-ball': {
     power: (api, me, target) => fixedRatio(api.speed(me) / Math.max(1, api.speed(target)), [[4, 150], [3, 120], [2, 80], [1, 60], [0, 40]]),
   },
   'gyro-ball': { power: (api, me, target) => Math.min(150, Math.floor((25 * api.speed(target)) / Math.max(1, api.speed(me))) + 1) },
-  'low-kick': { power: (api, me, target) => weightPower(api.weight(target)) },
-  'grass-knot': { power: (api, me, target) => weightPower(api.weight(target)) },
+  'low-kick': { power: (api, _me, target) => weightPower(api.weight(target)) },
+  'grass-knot': { power: (api, _me, target) => weightPower(api.weight(target)) },
   'heavy-slam': { power: (api, me, target) => fixedRatio(api.weight(me) / api.weight(target), [[5, 120], [4, 100], [3, 80], [2, 60], [0, 40]]) },
   'heat-crash': { power: (api, me, target) => fixedRatio(api.weight(me) / api.weight(target), [[5, 120], [4, 100], [3, 80], [2, 60], [0, 40]]) },
   return: { power: () => FULL_FRIENDSHIP_POWER },
   frustration: { power: () => FULL_FRIENDSHIP_POWER },
-  'trump-card': { power: (api, me, target, move) => [200, 80, 60, 50][me.pp[move.key] ?? 4] ?? 40 },
-  punishment: { power: (api, me, target) => Math.min(200, 60 + 20 * positive(target.boosts)) },
+  'trump-card': { power: (_api, me, _target, move) => [200, 80, 60, 50][me.pp[move.key] ?? 4] ?? 40 },
+  punishment: { power: (_api, _me, target) => Math.min(200, 60 + 20 * positive(target.boosts)) },
   magnitude: {
-    before(api, me, foe, move) {
+    before(api, me, _foe, move) {
       const roll = api.random();
       const [magnitude, power] = MAGNITUDES.find(([, , p]) => roll < p)!;
       move.power = power;
       api.emit({ t: 'magnitude', side: api.sideOf(me), n: magnitude });
       return null;
     },
-    power: (api, me, target, move) => move.power,
+    power: (_api, _me, _target, move) => move.power,
   },
   present: {
     before(api, me, foe, move) {
@@ -698,11 +698,11 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       move.power = roll < 0.6 ? 40 : roll < 0.9 ? 80 : 120;
       return null;
     },
-    power: (api, me, target, move) => move.power,
+    power: (_api, _me, _target, move) => move.power,
   },
   'spit-up': {
-    fail: (api, me) => (stockpiled(me) ? null : 'noStockpile'),
-    power: (api, me) => 100 * stockpiled(me),
+    fail: (_api, me) => (stockpiled(me) ? null : 'noStockpile'),
+    power: (_api, me) => 100 * stockpiled(me),
     hit: (api, me) => api.dropStockpile(me),
   },
   'beat-up': {
@@ -714,11 +714,11 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
   rollout: {
-    power(api, me, target, move) {
+    power(_api, me, _target, move) {
       const count = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked.count : 0;
       return move.power * 2 ** count * (me.volatiles.defenseCurl ? 2 : 1);
     },
-    after(api, me, foe, move, dealt) {
+    after(_api, me, _foe, move, dealt) {
       const lock = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked : null;
       if (!dealt) delete me.volatiles.locked;
       else if (!lock) me.volatiles.locked = { move: move.slot, kind: 'rollout', count: 1 };
@@ -726,7 +726,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
   uproar: {
-    after(api, me, foe, move) {
+    after(api, me, _foe, move) {
       const lock = me.volatiles.locked?.kind === 'uproar' ? me.volatiles.locked : null;
       if (!lock) {
         me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 2 };
@@ -741,12 +741,12 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
   rage: {
-    after(api, me) {
+    after(_api, me) {
       me.volatiles.rage = true;
     },
   },
-  'future-sight': { before: (api, me, foe, move) => (api.future(me, move), 'skip') },
-  'doom-desire': { before: (api, me, foe, move) => (api.future(me, move), 'skip') },
+  'future-sight': { before: (api, me, _foe, move) => (api.future(me, move), 'skip') },
+  'doom-desire': { before: (api, me, _foe, move) => (api.future(me, move), 'skip') },
 
   'sleep-talk': {
     call(api, me) {
@@ -773,13 +773,13 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
   'mirror-move': {
-    call(api, me, foe) {
+    call(api, _me, foe) {
       const move = lastMoveOf(api, foe);
       return move && move.supported && move.flags.includes('mirror') ? { key: move.key } : { fail: null };
     },
   },
   'me-first': {
-    call(api, me, foe) {
+    call(api, _me, foe) {
       if (!foe) return { fail: null };
       const theirs = api.chosen(api.sideOf(foe));
       if (!theirs || api.moved(foe) || theirs.kind === 'status' || theirs.flags.includes('failmefirst')) return { fail: null };

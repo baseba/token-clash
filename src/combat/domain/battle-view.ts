@@ -56,7 +56,7 @@ export function publicState(battle: BattleState, viewer: number | null = null) {
       conds: { ...side.conds },
       ...(side.wish ? { wish: true } : {}),
       ...(side.future ? { future: side.future.name } : {}),
-      team: side.team.map((f, i) => fighterView(battle, s, i, viewer === s || battle.status === 'finished', viewer === null)),
+      team: side.team.map((_, i) => fighterView(battle, s, i, viewer === s || battle.status === 'finished', viewer === null)),
     })),
   };
 }

@@ -176,10 +176,10 @@ function RewardBody(props: { tower: Tower; run: TowerRun; reward: Reward; close:
     if (await props.tower.call(button, '/api/tower/reward', { body: { reward: reward.id, ...choice } })) props.close();
   };
   const effect = (mon: TowerMon) => {
-    if (reward.kind === 'mint') return setStep({ kind: 'mint', mon });
-    if (reward.kind === 'capsule' || reward.kind === 'patch') return setStep({ kind: 'ability', mon });
-    if (MOVE_REWARDS.includes(reward.kind) && mon.equipped.length >= 4) return setStep({ kind: 'forget', mon });
-    void send(null, { uid: mon.uid });
+    if (reward.kind === 'mint') setStep({ kind: 'mint', mon });
+    else if (reward.kind === 'capsule' || reward.kind === 'patch') setStep({ kind: 'ability', mon });
+    else if (MOVE_REWARDS.includes(reward.kind) && mon.equipped.length >= 4) setStep({ kind: 'forget', mon });
+    else void send(null, { uid: mon.uid });
   };
   const chosen = () => {
     const shown = step();

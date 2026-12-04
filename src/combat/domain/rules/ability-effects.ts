@@ -160,21 +160,21 @@ const droppedBelowHalf = (fighter: BattleFighter, before: number): boolean =>
 const highestStat = (fighter: BattleFighter): StatKey =>
   (['atk', 'def', 'satk', 'sdef', 'spd'] as const).reduce<StatKey>((best, k) => (fighter.stats[k] > fighter.stats[best] ? k : best), 'atk');
 
-const typePower = (type: string, mult: number): AbilityEffect => ({ onBasePower: (engine, me, move) => (move.type === type ? mult : 1) });
-const flagPower = (flag: string, mult: number): AbilityEffect => ({ onBasePower: (engine, me, move) => (has(move, flag) ? mult : 1) });
-const pinch = (type: string): AbilityEffect => ({ onBasePower: (engine, me, move) => (move.type === type && me.hp <= me.stats.hp / 3 ? 1.5 : 1) });
+const typePower = (type: string, mult: number): AbilityEffect => ({ onBasePower: (_engine, _me, move) => (move.type === type ? mult : 1) });
+const flagPower = (flag: string, mult: number): AbilityEffect => ({ onBasePower: (_engine, _me, move) => (has(move, flag) ? mult : 1) });
+const pinch = (type: string): AbilityEffect => ({ onBasePower: (_engine, me, move) => (move.type === type && me.hp <= me.stats.hp / 3 ? 1.5 : 1) });
 const weatherSpeed = (test: (weather: Weather | null) => boolean): AbilityEffect => ({
-  onSpeed: (engine, me, spd) => (test(engine.weather()) ? spd * 2 : spd),
+  onSpeed: (engine, _me, spd) => (test(engine.weather()) ? spd * 2 : spd),
 });
 
 const skin = (type: string): AbilityEffect => ({
-  onModifyMove(engine, me, move) {
+  onModifyMove(_engine, _me, move) {
     if (move.type === 'normal' && isAttack(move)) {
       move.type = type;
       move.skinBoost = true;
     }
   },
-  onBasePower: (engine, me, move) => (move.skinBoost ? 1.2 : 1),
+  onBasePower: (_engine, _me, move) => (move.skinBoost ? 1.2 : 1),
 });
 
 const blockStatus = (blocked: (status: string, engine: AbilityEngine, me: BattleFighter) => boolean): AbilityEffect => ({
@@ -212,7 +212,7 @@ const contactStatus = (status: MajorStatus, chance = 0.3): AbilityEffect =>
   contactChance(chance, (E, me, attacker) => E.setStatus(attacker, status, me, { ability: me }));
 
 const hitBoost = (test: (move: BattleMove) => boolean, boost: Boosts): AbilityEffect => ({
-  onDamagingHit(engine, me, move, attacker) {
+  onDamagingHit(engine, me, move) {
     if (me.hp > 0 && test(move)) engine.boost(me, boost, me, { ability: me });
   },
 });
@@ -253,7 +253,7 @@ const blockDrops = (stats: BoostKey[] | null, { breakable = true, effects = null
 });
 
 const ignoresIntimidate: AbilityEffect = {
-  onTryBoost(engine, me, changes, source, effect) {
+  onTryBoost(engine, me, changes, _source, effect) {
     if (effect === 'intimidate' && changes.atk < 0) {
       delete changes.atk;
       engine.show(me, 'noDrop');
@@ -308,7 +308,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'battle-armor': { breakable: true, critImmune: true },
   sturdy: {
     breakable: true,
-    onDamage(engine, me, move, attacker, dmg) {
+    onDamage(engine, me, _move, _attacker, dmg) {
       if (full(me) && dmg >= me.hp && me.hp > 1) {
         engine.show(me, 'endure');
         return me.hp - 1;
@@ -321,14 +321,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'sand-veil': {
     breakable: true,
     weatherImmune: ['sand'],
-    onEvasion: (engine, me, move, attacker, acc) => (engine.weather() === 'sand' ? acc * 0.8 : acc),
+    onEvasion: (engine, _me, _move, _attacker, acc) => (engine.weather() === 'sand' ? acc * 0.8 : acc),
   },
   static: contactStatus('par'),
   'volt-absorb': absorb('electric', { heal: 1 / 4 }),
   'water-absorb': absorb('water', { heal: 1 / 4 }),
   oblivious: merge(blockStatus((s) => s === 'attract'), ignoresIntimidate),
   'cloud-nine': announce('weatherOff'),
-  'compound-eyes': { onAccuracy: (engine, me, move, target, acc) => acc * 1.3 },
+  'compound-eyes': { onAccuracy: (_engine, _me, _move, _target, acc) => acc * 1.3 },
   insomnia: blockStatus((s) => s === 'slp'),
   'color-change': {
     onDamagingHit(engine, me, move) {
@@ -340,7 +340,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   immunity: blockStatus(poisoned),
   'flash-fire': merge(absorb('fire', { flashFire: true }), {
-    onBasePower: (engine, me, move) => (me.volatiles.flashFire && move.type === 'fire' ? 1.5 : 1),
+    onBasePower: (_engine, me, move) => (me.volatiles.flashFire && move.type === 'fire' ? 1.5 : 1),
   }),
   'shield-dust': { breakable: true, blocksSecondaries: true },
   'own-tempo': merge(blockStatus((s) => s === 'confusion'), ignoresIntimidate),
@@ -352,7 +352,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       engine.boost(foe, { atk: -1 }, me, { effect: 'intimidate' });
     },
   },
-  'shadow-tag': { onTrapFoe: (engine, me, foe) => !engine.has(foe, 'shadow-tag') && !foe.types.includes('ghost') },
+  'shadow-tag': { onTrapFoe: (engine, _me, foe) => !engine.has(foe, 'shadow-tag') && !foe.types.includes('ghost') },
   'rough-skin': hurtAttackerOnContact,
   'wonder-guard': {
     breakable: true,
@@ -409,12 +409,12 @@ const EFFECTS: Record<string, AbilityEffect> = {
       EFFECTS[key].onStart?.(engine, me);
     },
   },
-  'huge-power': { onAttack: (engine, me, move) => (physical(move) ? 2 : 1) },
+  'huge-power': { onAttack: (_engine, _me, move) => (physical(move) ? 2 : 1) },
   'poison-point': contactStatus('psn'),
   'inner-focus': merge(blockStatus((s) => s === 'flinch'), ignoresIntimidate),
   'magma-armor': blockStatus((s) => s === 'frz'),
   'water-veil': blockStatus((s) => s === 'brn'),
-  'magnet-pull': { onTrapFoe: (engine, me, foe) => foe.types.includes('steel') },
+  'magnet-pull': { onTrapFoe: (_engine, _me, foe) => foe.types.includes('steel') },
   soundproof: {
     breakable: true,
     onTryHit(engine, me, move) {
@@ -427,13 +427,13 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'rain-dish': { onEndTurn: (engine, me) => isRain(engine.weather()) && engine.heal(me, fraction(me, 1 / 16)) },
   'sand-stream': setsWeather('sand'),
   pressure: announce('pressure'),
-  'thick-fat': { breakable: true, onIncoming: (engine, me, move) => (move.type === 'fire' || move.type === 'ice' ? 0.5 : 1) },
+  'thick-fat': { breakable: true, onIncoming: (_engine, _me, move) => (move.type === 'fire' || move.type === 'ice' ? 0.5 : 1) },
   'early-bird': { wakesFaster: true },
   'flame-body': contactStatus('brn'),
   'keen-eye': merge(blockDrops(['acc']), { ignoresEvasion: true }),
   'hyper-cutter': blockDrops(['atk']),
   truant: {
-    onStart(engine, me) {
+    onStart(_engine, me) {
       me.volatiles.truantRest = false;
     },
     onBeforeMove(engine, me) {
@@ -447,8 +447,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   hustle: {
-    onAttack: (engine, me, move) => (physical(move) ? 1.5 : 1),
-    onAccuracy: (engine, me, move, target, acc) => (physical(move) ? acc * 0.8 : acc),
+    onAttack: (_engine, _me, move) => (physical(move) ? 1.5 : 1),
+    onAccuracy: (_engine, _me, move, _target, acc) => (physical(move) ? acc * 0.8 : acc),
   },
   'cute-charm': contactChance(0.3, (E, me, attacker) => E.addVolatile(attacker, 'attract', me, { ability: me })),
   forecast: {
@@ -464,8 +464,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
       }
     },
   },
-  guts: { ignoresBurn: true, onAttack: (engine, me, move) => (me.status && physical(move) ? 1.5 : 1) },
-  'marvel-scale': { breakable: true, onDefense: (engine, me, move) => (me.status && physical(move) ? 1.5 : 1) },
+  guts: { ignoresBurn: true, onAttack: (_engine, me, move) => (me.status && physical(move) ? 1.5 : 1) },
+  'marvel-scale': { breakable: true, onDefense: (_engine, me, move) => (me.status && physical(move) ? 1.5 : 1) },
   'liquid-ooze': { oozes: true },
   overgrow: pinch('grass'),
   blaze: pinch('fire'),
@@ -473,16 +473,16 @@ const EFFECTS: Record<string, AbilityEffect> = {
   swarm: pinch('bug'),
   'rock-head': { noRecoil: true },
   drought: setsWeather('sun'),
-  'arena-trap': { onTrapFoe: (engine, me, foe) => engine.grounded(foe) },
+  'arena-trap': { onTrapFoe: (engine, _me, foe) => engine.grounded(foe) },
   'vital-spirit': blockStatus((s) => s === 'slp'),
   'white-smoke': blockDrops(null),
-  'pure-power': { onAttack: (engine, me, move) => (physical(move) ? 2 : 1) },
+  'pure-power': { onAttack: (_engine, _me, move) => (physical(move) ? 2 : 1) },
   'shell-armor': { breakable: true, critImmune: true },
   'air-lock': announce('weatherOff'),
-  'tangled-feet': { breakable: true, onEvasion: (engine, me, move, attacker, acc) => (me.volatiles.confusion ? acc * 0.5 : acc) },
+  'tangled-feet': { breakable: true, onEvasion: (_engine, me, _move, _attacker, acc) => (me.volatiles.confusion ? acc * 0.5 : acc) },
   'motor-drive': absorb('electric', { boost: { spd: 1 } }),
   rivalry: {
-    onBasePower(engine, me, move, target) {
+    onBasePower(_engine, me, _move, target) {
       if (!me.gender || !target.gender) return 1;
       return me.gender === target.gender ? 1.25 : 0.75;
     },
@@ -491,25 +491,25 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'snow-cloak': {
     breakable: true,
     weatherImmune: ['snow', 'hail'],
-    onEvasion: (engine, me, move, attacker, acc) => (isIcy(engine.weather()) ? acc * 0.8 : acc),
+    onEvasion: (engine, _me, _move, _attacker, acc) => (isIcy(engine.weather()) ? acc * 0.8 : acc),
   },
   'anger-point': {
-    onDamagingHit(engine, me, move, attacker, { crit }) {
+    onDamagingHit(engine, me, _move, _attacker, { crit }) {
       if (crit && me.hp > 0) {
         engine.show(me);
         engine.boost(me, { atk: 12 }, me);
       }
     },
   },
-  heatproof: { breakable: true, halvesBurn: true, onIncoming: (engine, me, move) => (move.type === 'fire' ? 0.5 : 1) },
+  heatproof: { breakable: true, halvesBurn: true, onIncoming: (_engine, _me, move) => (move.type === 'fire' ? 0.5 : 1) },
   simple: {
     breakable: true,
-    onChangeBoost(engine, me, changes) {
+    onChangeBoost(_engine, _me, changes) {
       for (const key of Object.keys(changes)) changes[key] *= 2;
     },
   },
   'dry-skin': merge(absorb('water', { heal: 1 / 4 }), {
-    onIncoming: (engine, me, move) => (move.type === 'fire' ? 1.25 : 1),
+    onIncoming: (_engine, _me, move) => (move.type === 'fire' ? 1.25 : 1),
     onEndTurn(engine, me) {
       const weather = engine.weather();
       if (isRain(weather)) engine.heal(me, fraction(me, 1 / 8));
@@ -552,7 +552,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'solar-power': {
-    onAttack: (engine, me, move) => (special(move) && isSun(engine.weather()) ? 1.5 : 1),
+    onAttack: (engine, _me, move) => (special(move) && isSun(engine.weather()) ? 1.5 : 1),
     onEndTurn(engine, me) {
       if (isSun(engine.weather())) {
         engine.show(me);
@@ -560,24 +560,24 @@ const EFFECTS: Record<string, AbilityEffect> = {
       }
     },
   },
-  'quick-feet': { ignoresParalysisSpeed: true, onSpeed: (engine, me, spd) => (me.status ? spd * 1.5 : spd) },
+  'quick-feet': { ignoresParalysisSpeed: true, onSpeed: (_engine, me, spd) => (me.status ? spd * 1.5 : spd) },
   normalize: {
-    onModifyMove(engine, me, move) {
+    onModifyMove(_engine, _me, move) {
       if (isAttack(move)) {
         move.type = 'normal';
         move.skinBoost = true;
       }
     },
-    onBasePower: (engine, me, move) => (move.skinBoost ? 1.2 : 1),
+    onBasePower: (_engine, _me, move) => (move.skinBoost ? 1.2 : 1),
   },
-  sniper: { onAttackerFinal: (engine, me, move, target, { crit }) => (crit ? 1.5 : 1) },
+  sniper: { onAttackerFinal: (_engine, _me, _move, _target, { crit }) => (crit ? 1.5 : 1) },
   'magic-guard': { noIndirectDamage: true },
   'no-guard': { alwaysHits: true },
   stall: { onFractionalPriority: () => -1 },
-  technician: { onBasePower: (engine, me, move) => (move.power <= 60 ? 1.5 : 1) },
+  technician: { onBasePower: (_engine, _me, move) => (move.power <= 60 ? 1.5 : 1) },
   'leaf-guard': blockStatus((s, E) => isMajorStatus(s) && isSun(E.weather())),
   'mold-breaker': merge(announce('moldBreaker'), { moldBreaker: true }),
-  'super-luck': { onCritStage: (engine, me, move, target, stage) => stage + 1 },
+  'super-luck': { onCritStage: (_engine, _me, _move, _target, stage) => stage + 1 },
   aftermath: {
     onFaint(engine, me, attacker, move) {
       if (!attacker || attacker.hp <= 0 || !move || !contact(engine, move, attacker) || engine.anyActiveHas('damp')) return;
@@ -600,15 +600,15 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   unaware: { breakable: true, unaware: true },
-  'tinted-lens': { onAttackerFinal: (engine, me, move, target, { eff }) => (eff < 1 ? 2 : 1) },
-  filter: { breakable: true, onDefenderFinal: (engine, me, move, attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
+  'tinted-lens': { onAttackerFinal: (_engine, _me, _move, _target, { eff }) => (eff < 1 ? 2 : 1) },
+  filter: { breakable: true, onDefenderFinal: (_engine, _me, _move, _attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
   'slow-start': {
     onStart(engine, me) {
       me.volatiles.slowStart = 5;
       engine.show(me, 'slowStart');
     },
-    onAttack: (engine, me, move) => (me.volatiles.slowStart && physical(move) ? 0.5 : 1),
-    onSpeed: (engine, me, spd) => (me.volatiles.slowStart ? spd * 0.5 : spd),
+    onAttack: (_engine, me, move) => (me.volatiles.slowStart && physical(move) ? 0.5 : 1),
+    onSpeed: (_engine, me, spd) => (me.volatiles.slowStart ? spd * 0.5 : spd),
     onEndTurn(engine, me) {
       if (!me.volatiles.slowStart) return;
       me.volatiles.slowStart -= 1;
@@ -621,13 +621,13 @@ const EFFECTS: Record<string, AbilityEffect> = {
     weatherImmune: ['snow', 'hail'],
     onEndTurn: (engine, me) => isIcy(engine.weather()) && engine.heal(me, fraction(me, 1 / 16)),
   },
-  'solid-rock': { breakable: true, onDefenderFinal: (engine, me, move, attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
+  'solid-rock': { breakable: true, onDefenderFinal: (_engine, _me, _move, _attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
   'snow-warning': setsWeather('hail'),
-  reckless: { onBasePower: (engine, me, move) => (move.recoil ? 1.2 : 1) },
+  reckless: { onBasePower: (_engine, _me, move) => (move.recoil ? 1.2 : 1) },
   'flower-gift': {
     breakable: true,
-    onAttack: (engine, me, move) => (physical(move) && isSun(engine.weather()) ? 1.5 : 1),
-    onDefense: (engine, me, move) => (special(move) && isSun(engine.weather()) ? 1.5 : 1),
+    onAttack: (engine, _me, move) => (physical(move) && isSun(engine.weather()) ? 1.5 : 1),
+    onDefense: (engine, _me, move) => (special(move) && isSun(engine.weather()) ? 1.5 : 1),
     onStart: (engine, me) => cherrimForm(engine, me),
     onWeatherChange: (engine, me) => cherrimForm(engine, me),
   },
@@ -640,10 +640,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
       }
     },
   },
-  'sheer-force': { sheerForce: true, onBasePower: (engine, me, move) => (move.secondary?.length ? 1.3 : 1) },
+  'sheer-force': { sheerForce: true, onBasePower: (_engine, _me, move) => (move.secondary?.length ? 1.3 : 1) },
   contrary: {
     breakable: true,
-    onChangeBoost(engine, me, changes) {
+    onChangeBoost(_engine, _me, changes) {
       for (const key of Object.keys(changes)) changes[key] = -changes[key];
     },
   },
@@ -652,7 +652,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       if (source && source !== me && Object.values(changes).some((v) => v < 0)) engine.boost(me, { atk: 2 }, me, { ability: me });
     },
   },
-  defeatist: { onAttack: (engine, me) => (me.hp <= me.stats.hp / 2 ? 0.5 : 1) },
+  defeatist: { onAttack: (_engine, me) => (me.hp <= me.stats.hp / 2 ? 0.5 : 1) },
   'cursed-body': {
     onDamagingHit(engine, me, move, attacker) {
       if (attacker.hp > 0 && move.key && !attacker.volatiles.disabled && engine.rand() < 0.3)
@@ -660,9 +660,9 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'weak-armor': hitBoost(physical, { def: -1, spd: 2 }),
-  multiscale: { breakable: true, onDefenderFinal: (engine, me) => (full(me) ? 0.5 : 1) },
-  'toxic-boost': { onBasePower: (engine, me, move) => (poisoned(me.status) && physical(move) ? 1.5 : 1) },
-  'flare-boost': { onBasePower: (engine, me, move) => (me.status === 'brn' && special(move) ? 1.5 : 1) },
+  multiscale: { breakable: true, onDefenderFinal: (_engine, me) => (full(me) ? 0.5 : 1) },
+  'toxic-boost': { onBasePower: (_engine, me, move) => (poisoned(me.status) && physical(move) ? 1.5 : 1) },
+  'flare-boost': { onBasePower: (_engine, me, move) => (me.status === 'brn' && special(move) ? 1.5 : 1) },
   moody: {
     onEndTurn(engine, me) {
       const stats: BoostKey[] = ['atk', 'def', 'satk', 'sdef', 'spd'];
@@ -684,7 +684,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   regenerator: { onSwitchOut: (engine, me) => me.hp > 0 && engine.heal(me, fraction(me, 1 / 3), { silent: true }) },
   'big-pecks': blockDrops(['def']),
   'sand-rush': merge(weatherSpeed((w) => w === 'sand'), { weatherImmune: ['sand'] }),
-  analytic: { onBasePower: (engine, me, move, target) => (engine.hasMoved(target) ? 1.3 : 1) },
+  analytic: { onBasePower: (engine, _me, _move, target) => (engine.hasMoved(target) ? 1.3 : 1) },
   illusion: {
     noTrace: true,
     disguisesOnEntry: true,
@@ -713,15 +713,15 @@ const EFFECTS: Record<string, AbilityEffect> = {
   moxie: onKoBoost({ atk: 1 }),
   justified: hitBoost((m) => m.type === 'dark', { atk: 1 }),
   rattled: merge(hitBoost((m) => ['bug', 'ghost', 'dark'].includes(m.type as string), { spd: 1 }), {
-    onAfterEachBoost(engine, me, changes, source, effect) {
+    onAfterEachBoost(engine, me, _changes, _source, effect) {
       if (effect === 'intimidate') engine.boost(me, { spd: 1 }, me, { ability: me });
     },
   }),
   'sap-sipper': absorb('grass', { boost: { atk: 1 } }),
-  prankster: { onModifyPriority: (engine, me, move, prio) => (move.category === 'status' ? prio + 1 : prio) },
+  prankster: { onModifyPriority: (_engine, _me, move, prio) => (move.category === 'status' ? prio + 1 : prio) },
   'sand-force': {
     weatherImmune: ['sand'],
-    onBasePower: (engine, me, move) => (engine.weather() === 'sand' && ['rock', 'ground', 'steel'].includes(move.type as string) ? 1.3 : 1),
+    onBasePower: (engine, _me, move) => (engine.weather() === 'sand' && ['rock', 'ground', 'steel'].includes(move.type as string) ? 1.3 : 1),
   },
   'iron-barbs': hurtAttackerOnContact,
   'zen-mode': formChanger((engine, me) => {
@@ -732,7 +732,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       engine.changeForm(me, want);
     }
   }),
-  'victory-star': { onAccuracy: (engine, me, move, target, acc) => acc * 1.1 },
+  'victory-star': { onAccuracy: (_engine, _me, _move, _target, acc) => acc * 1.1 },
   turboblaze: merge(announce('turboblaze'), { moldBreaker: true }),
   teravolt: merge(announce('teravolt'), { moldBreaker: true }),
   'aroma-veil': blockStatus((s) => s === 'disable'),
@@ -760,7 +760,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   ),
   protean: changesTypeBeforeMoving(),
-  'fur-coat': { breakable: true, onDefense: (engine, me, move) => (physical(move) ? 2 : 1) },
+  'fur-coat': { breakable: true, onDefense: (_engine, _me, move) => (physical(move) ? 2 : 1) },
   bulletproof: {
     breakable: true,
     onTryHit(engine, me, move) {
@@ -790,9 +790,9 @@ const EFFECTS: Record<string, AbilityEffect> = {
       }
     },
   },
-  'gale-wings': { onModifyPriority: (engine, me, move, prio) => (move.type === 'flying' && full(me) ? prio + 1 : prio) },
+  'gale-wings': { onModifyPriority: (_engine, me, move, prio) => (move.type === 'flying' && full(me) ? prio + 1 : prio) },
   'mega-launcher': flagPower('pulse', 1.5),
-  'grass-pelt': { breakable: true, onDefense: (engine, me, move) => (engine.terrain() === 'grassy' && physical(move) ? 1.5 : 1) },
+  'grass-pelt': { breakable: true, onDefense: (engine, _me, move) => (engine.terrain() === 'grassy' && physical(move) ? 1.5 : 1) },
   'tough-claws': { onBasePower: (engine, me, move) => (contact(engine, move, me) ? 1.3 : 1) },
   pixilate: skin('fairy'),
   gooey: contactChance(1, (engine, me, attacker) => {
@@ -811,7 +811,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'wimp-out': escapesBelowHalf(),
   'emergency-exit': escapesBelowHalf(),
   'water-compaction': hitBoost((m) => m.type === 'water', { def: 2 }),
-  merciless: { onCritStage: (engine, me, move, target, stage) => (poisoned(target.status) ? 3 : stage) },
+  merciless: { onCritStage: (_engine, _me, _move, target, stage) => (poisoned(target.status) ? 3 : stage) },
   'shields-down': merge(
     formChanger((engine, me) => {
       if (me.speciesId !== 774 || me.hp <= 0) return;
@@ -829,14 +829,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
       },
     },
   ),
-  stakeout: { onBasePower: (engine, me, move, target) => (target.volatiles.enteredTurn === engine.battle.turn ? 2 : 1) },
+  stakeout: { onBasePower: (engine, _me, _move, target) => (target.volatiles.enteredTurn === engine.battle.turn ? 2 : 1) },
   'water-bubble': merge(blockStatus((s) => s === 'brn'), {
-    onIncoming: (engine, me, move) => (move.type === 'fire' ? 0.5 : 1),
-    onBasePower: (engine, me, move) => (move.type === 'water' ? 2 : 1),
+    onIncoming: (_engine, _me, move) => (move.type === 'fire' ? 0.5 : 1),
+    onBasePower: (_engine, _me, move) => (move.type === 'water' ? 2 : 1),
   }),
   steelworker: typePower('steel', 1.5),
   berserk: {
-    onDamagingHit(engine, me, move, attacker, { before }) {
+    onDamagingHit(engine, me, _move, _attacker, { before }) {
       if (droppedBelowHalf(me, before)) engine.boost(me, { satk: 1 }, me, { ability: me });
     },
   },
@@ -853,13 +853,13 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'liquid-voice': {
-    onModifyMove(engine, me, move) {
+    onModifyMove(_engine, _me, move) {
       if (has(move, 'sound')) move.type = 'water';
     },
   },
-  triage: { onModifyPriority: (engine, me, move, prio) => (has(move, 'heal') || move.drain ? prio + 3 : prio) },
+  triage: { onModifyPriority: (_engine, _me, move, prio) => (has(move, 'heal') || move.drain ? prio + 3 : prio) },
   galvanize: skin('electric'),
-  'surge-surfer': { onSpeed: (engine, me, spd) => (engine.terrain() === 'electric' ? spd * 2 : spd) },
+  'surge-surfer': { onSpeed: (engine, _me, spd) => (engine.terrain() === 'electric' ? spd * 2 : spd) },
   schooling: formChanger((engine, me) => {
     if (me.speciesId !== 746 || me.hp <= 0 || me.level < 20) return;
     const want = me.hp > me.stats.hp / 4 ? 'wishiwashi-school' : null;
@@ -872,7 +872,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     unsuppressable: true,
     noTrace: true,
     breakable: true,
-    onDamage(engine, me, move, attacker, dmg) {
+    onDamage(engine, me, move, _attacker, dmg) {
       if (me.speciesId !== 778 || me.disguiseBusted || !isAttack(move)) return dmg;
       me.disguiseBusted = true;
       engine.show(me, 'disguise');
@@ -907,14 +907,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'queenly-majesty': blocksPriority(),
   'innards-out': {
-    onFaint(engine, me, attacker, move, dmg) {
+    onFaint(engine, me, attacker, _move, dmg) {
       if (!attacker || attacker.hp <= 0 || !dmg) return;
       engine.show(me);
       engine.damage(attacker, dmg, 'ability');
     },
   },
   dancer: {
-    onFoeMove(engine, me, foe, move) {
+    onFoeMove(engine, me, _foe, move) {
       if (!has(move, 'dance') || me.hp <= 0 || move.kind !== 'status' || move.target !== 'self' || !move.boosts) return;
       engine.show(me);
       engine.boost(me, move.boosts, me);
@@ -922,7 +922,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   fluffy: {
     breakable: true,
-    onIncoming(engine, me, move, attacker) {
+    onIncoming(engine, _me, move, attacker) {
       let multiplier = contact(engine, move, attacker) ? 0.5 : 1;
       if (move.type === 'fire') multiplier *= 2;
       return multiplier;
@@ -944,14 +944,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'misty-surge': setsTerrain('misty'),
   'grassy-surge': setsTerrain('grassy'),
   'full-metal-body': blockDrops(null, { breakable: false }),
-  'shadow-shield': { onDefenderFinal: (engine, me) => (full(me) ? 0.5 : 1) },
-  'prism-armor': { onDefenderFinal: (engine, me, move, attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
-  neuroforce: { onAttackerFinal: (engine, me, move, target, { eff }) => (eff > 1 ? 1.25 : 1) },
+  'shadow-shield': { onDefenderFinal: (_engine, me) => (full(me) ? 0.5 : 1) },
+  'prism-armor': { onDefenderFinal: (_engine, _me, _move, _attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
+  neuroforce: { onAttackerFinal: (_engine, _me, _move, _target, { eff }) => (eff > 1 ? 1.25 : 1) },
   'intrepid-sword': oncePerBattle({ atk: 1 }),
   'dauntless-shield': oncePerBattle({ def: 1 }),
   libero: changesTypeBeforeMoving(),
   'cotton-down': {
-    onDamagingHit(engine, me, move, attacker) {
+    onDamagingHit(engine, me, _move, attacker) {
       if (attacker.hp <= 0) return;
       engine.show(me);
       engine.boost(attacker, { spd: -1 }, me);
@@ -982,7 +982,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       engine.show(me, me.volatiles.gulp === 'arrokuda' ? 'gulpArrokuda' : 'gulpPikachu');
       engine.changeForm(me, me.volatiles.gulp === 'arrokuda' ? 'cramorant-gulping' : 'cramorant-gorging');
     },
-    onDamagingHit(engine, me, move, attacker) {
+    onDamagingHit(engine, me, _move, attacker) {
       if (!me.volatiles.gulp || attacker.hp <= 0) return;
       const prey = me.volatiles.gulp;
       delete me.volatiles.gulp;
@@ -1005,20 +1005,20 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'steam-engine': hitBoost((m) => m.type === 'fire' || m.type === 'water', { spd: 6 }),
   'punk-rock': {
     breakable: true,
-    onBasePower: (engine, me, move) => (has(move, 'sound') ? 1.3 : 1),
-    onIncoming: (engine, me, move) => (has(move, 'sound') ? 0.5 : 1),
+    onBasePower: (_engine, _me, move) => (has(move, 'sound') ? 1.3 : 1),
+    onIncoming: (_engine, _me, move) => (has(move, 'sound') ? 0.5 : 1),
   },
   'sand-spit': {
     onDamagingHit(engine, me) {
       if (engine.weather() !== 'sand') engine.setWeather('sand', me);
     },
   },
-  'ice-scales': { breakable: true, onIncoming: (engine, me, move) => (special(move) ? 0.5 : 1) },
+  'ice-scales': { breakable: true, onIncoming: (_engine, _me, move) => (special(move) ? 0.5 : 1) },
   'ice-face': {
     unsuppressable: true,
     noTrace: true,
     breakable: true,
-    onDamage(engine, me, move, attacker, dmg) {
+    onDamage(engine, me, move, _attacker, dmg) {
       if (me.speciesId !== 875 || me.form || !physical(move)) return dmg;
       engine.show(me, 'iceFaceBroken');
       engine.changeForm(me, 'eiscue-noice', { permanent: true });
@@ -1055,8 +1055,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'gorilla-tactics': {
-    onAttack: (engine, me, move) => (physical(move) ? 1.5 : 1),
-    onAfterMove(engine, me, move) {
+    onAttack: (_engine, _me, move) => (physical(move) ? 1.5 : 1),
+    onAfterMove(_engine, me, move) {
       if (move.key && me.volatiles.lockedMove == null) me.volatiles.lockedMove = move.key;
     },
   },
@@ -1093,14 +1093,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'thermal-exchange': merge(blockStatus((s) => s === 'brn'), hitBoost((m) => m.type === 'fire', { atk: 1 })),
   'anger-shell': {
-    onDamagingHit(engine, me, move, attacker, { before }) {
+    onDamagingHit(engine, me, _move, _attacker, { before }) {
       if (droppedBelowHalf(me, before)) {
         engine.show(me);
         engine.boost(me, { atk: 1, satk: 1, spd: 1, def: -1, sdef: -1 }, me);
       }
     },
   },
-  'purifying-salt': merge(blockStatus(isMajorStatus), { onIncoming: (engine, me, move) => (move.type === 'ghost' ? 0.5 : 1) }),
+  'purifying-salt': merge(blockStatus(isMajorStatus), { onIncoming: (_engine, _me, move) => (move.type === 'ghost' ? 0.5 : 1) }),
   'well-baked-body': absorb('fire', { boost: { def: 2 } }),
   'wind-rider': {
     breakable: true,
@@ -1113,7 +1113,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'guard-dog': {
     breakable: true,
-    onTryBoost(engine, me, changes, source, effect) {
+    onTryBoost(engine, me, changes, _source, effect) {
       if (effect === 'intimidate' && changes.atk < 0) {
         changes.atk = 1;
         engine.show(me);
@@ -1129,7 +1129,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'zero-to-hero': {
     unsuppressable: true,
     noTrace: true,
-    onSwitchOut(engine, me) {
+    onSwitchOut(_engine, me) {
       if (me.speciesId === 964 && me.form !== 'palafin-hero') me.heroPending = true;
     },
     onStart(engine, me) {
@@ -1150,10 +1150,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'sword-of-ruin': announce('ruin'),
   'tablets-of-ruin': announce('ruin'),
   'beads-of-ruin': announce('ruin'),
-  'orichalcum-pulse': merge(setsWeather('sun'), { onAttack: (engine, me, move) => (physical(move) && isSun(engine.weather()) ? 4 / 3 : 1) }),
-  'hadron-engine': merge(setsTerrain('electric'), { onAttack: (engine, me, move) => (special(move) && engine.terrain() === 'electric' ? 4 / 3 : 1) }),
+  'orichalcum-pulse': merge(setsWeather('sun'), { onAttack: (engine, _me, move) => (physical(move) && isSun(engine.weather()) ? 4 / 3 : 1) }),
+  'hadron-engine': merge(setsTerrain('electric'), { onAttack: (engine, _me, move) => (special(move) && engine.terrain() === 'electric' ? 4 / 3 : 1) }),
   opportunist: {
-    onFoeBoost(engine, me, foe, changes, effect) {
+    onFoeBoost(engine, me, _foe, changes, effect) {
       if (effect === 'opportunist' || me.hp <= 0) return;
       const ups = Object.fromEntries(Object.entries(changes).filter(([, v]) => v > 0));
       if (!Object.keys(ups).length) return;
@@ -1177,7 +1177,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'armor-tail': blocksPriority(),
   'earth-eater': absorb('ground', { heal: 1 / 4 }),
   'mycelium-might': {
-    onFractionalPriority: (engine, me, move) => (move.category === 'status' ? -1 : 0),
+    onFractionalPriority: (_engine, _me, move) => (move.category === 'status' ? -1 : 0),
   },
   'minds-eye': merge(blockDrops(['acc']), { hitsGhost: true, ignoresEvasion: true }),
   'supersweet-syrup': {
@@ -1190,7 +1190,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'toxic-chain': {
-    onAfterMoveHit(engine, me, move, target) {
+    onAfterMoveHit(engine, me, _move, target) {
       if (target.hp > 0 && engine.rand() < 0.3) engine.setStatus(target, 'tox', me, { ability: me });
     },
   },
@@ -1205,7 +1205,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'tera-shell': {
     breakable: true,
-    onEffectiveness(engine, me, move, attacker, eff) {
+    onEffectiveness(engine, me, _move, _attacker, eff) {
       if (!full(me) || eff === 0) return eff;
       engine.show(me);
       return 0.5;
@@ -1220,7 +1220,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   dragonize: skin('dragon'),
   'mega-sol': { actsInSun: true },
   'spicy-spray': {
-    onDamagingHit(engine, me, move, attacker) {
+    onDamagingHit(engine, me, _move, attacker) {
       if (attacker.hp > 0) engine.setStatus(attacker, 'brn', me, { ability: me });
     },
   },
@@ -1238,7 +1238,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     onKoBoost((me) => ({ [highestStat(me)]: 1 })),
   ),
   'fire-mane': typePower('fire', 1.5),
-  'aura-guard': { breakable: true, onIncoming: (engine, me, move, attacker) => (contact(engine, move, attacker) ? 0.5 : 1) },
+  'aura-guard': { breakable: true, onIncoming: (engine, _me, move, attacker) => (contact(engine, move, attacker) ? 0.5 : 1) },
 };
 
 function forecastType(engine: AbilityEngine, me: BattleFighter): void {
@@ -1293,7 +1293,7 @@ function blocksPriority(): AbilityEffect {
 
 function escapesBelowHalf(): AbilityEffect {
   return {
-    onDamagingHit(engine, me, move, attacker, { before }) {
+    onDamagingHit(engine, me, _move, _attacker, { before }) {
       if (droppedBelowHalf(me, before) && engine.hasBench(me)) {
         engine.show(me);
         me.volatiles.switchNow = true;

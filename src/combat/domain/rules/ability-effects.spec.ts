@@ -245,9 +245,9 @@ test('physical moves use Attack/Defense and special moves Sp. Atk/Sp. Def', () =
   };
   const base = special(() => {});
   assert.equal(special((me) => (me.stats.atk *= 10)), base);
-  assert.equal(special((me, foe) => (foe.stats.def *= 10)), base);
+  assert.equal(special((_me, foe) => (foe.stats.def *= 10)), base);
   assert.ok(special((me) => (me.stats.satk *= 3)) > base);
-  assert.ok(special((me, foe) => (foe.stats.sdef *= 3)) < base);
+  assert.ok(special((_me, foe) => (foe.stats.sdef *= 3)) < base);
 
   const c = duel(mon(130, 'intimidate'), mon(350, 'competitive'));
   assert.deepEqual([fighter(c, 1).boosts.atk, fighter(c, 1).boosts.satk], [-1, 2]);

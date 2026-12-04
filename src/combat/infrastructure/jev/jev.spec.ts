@@ -55,7 +55,7 @@ test('when Jev fails, times out or answers nonsense, Skynet gets no answer and f
     assert.equal(await chooseJevAction(b, 1, { apiKey: 'k', fetchImpl: fakeJev(() => 'move_0', { status: 529 }).fetchImpl }), null);
     assert.equal(await chooseJevAction(b, 1, { apiKey: 'k', fetchImpl: fakeJev(() => 'move_9').fetchImpl }), null);
     assert.equal(await chooseJevAction(b, 1, { apiKey: 'k', fetchImpl: async () => { throw new TypeError('fetch failed'); } }), null);
-    const slow = (url, init): Promise<Response> => new Promise((_, reject) => {
+    const slow = (_url, init): Promise<Response> => new Promise((_, reject) => {
       const hold = setTimeout(() => {}, 5_000);
       init.signal.addEventListener('abort', () => (clearTimeout(hold), reject(init.signal.reason)));
     });
