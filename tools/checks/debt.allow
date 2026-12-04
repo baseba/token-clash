@@ -6,7 +6,7 @@
 exhaustive-union-switch src/tower/domain/rewards.ts::teachableBy::switch(kind)
 exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)
 exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)#2
-# Challenge, Tournament y TowerRun (con su State y su vista en web/) son las máquinas de estado del dominio: cada una pasa a unión discriminada en su propio PR, con su mapper.
+# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro. TowerRun y las vistas de web/ pasan a unión discriminada en su propio PR, con su mapper.
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
 # En los movimientos y los Pokémon, kind y status son la categoría y el estado alterado, no una fase: la regla los ve igual.
 implicit-state-bag src/catalog/domain/creatures.ts::MoveEntry

@@ -155,7 +155,7 @@ export class Challenge {
     return new Challenge(snapshotOf(state));
   }
 
-  get state(): ChallengeState {
+  get state(): Readonly<ChallengeState> {
     return this.#state;
   }
 

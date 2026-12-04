@@ -201,7 +201,7 @@ export class Tournament {
     return tournament;
   }
 
-  get state(): TournamentState {
+  get state(): Readonly<TournamentState> {
     return this.#state;
   }
 
