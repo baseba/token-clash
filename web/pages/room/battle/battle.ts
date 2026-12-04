@@ -129,6 +129,19 @@ export interface SlotChoice {
   aims: Aim[];
 }
 
+export interface DuoSeat {
+  name: string;
+  side: number;
+}
+
+export interface DuoView {
+  seats: DuoSeat[];
+  owners: number[][];
+  owing: number[];
+  autopilot: number[];
+  surrenders: number[];
+}
+
 export interface BattleFrame {
   type?: 'presence' | 'ready' | 'start' | 'events';
   state: BattleState;
@@ -140,6 +153,7 @@ export interface BattleFrame {
   timedOut?: boolean;
   seat?: number | null;
   choices?: SlotChoice[];
+  duo?: DuoView;
 }
 
 interface Where {
@@ -282,6 +296,8 @@ export interface PrepSide {
   draft?: number[] | null;
   canReroll?: boolean;
   rerolled?: number | null;
+  side?: number;
+  ally?: true;
 }
 
 export interface PreviewState {

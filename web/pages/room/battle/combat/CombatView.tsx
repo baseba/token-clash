@@ -14,6 +14,7 @@ import { FieldDialog, FieldPill } from './FieldPill.tsx';
 import { ResultOverlay, VsSplash } from './ResultOverlay.tsx';
 import type { CombatStatus, RoomBarState } from '../RoomBar.tsx';
 import { TeamPanel } from './TeamPanel.tsx';
+import { partnerOf } from './duo.ts';
 
 type Dialog = { kind: 'none' } | { kind: 'info'; target: InfoTarget } | { kind: 'field' } | { kind: 'forfeit' };
 
@@ -92,6 +93,11 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     if (index !== undefined) openInfo(side, index);
   };
   const tapSpot = (spot: Spot) => combat.aimAt(spot) || openAt(spot);
+  const votingPartner = () => {
+    const frame = combat.frame();
+    const partner = frame ? partnerOf(frame) : null;
+    return partner && !partner.autopilot && !partner.surrendered ? partner.name : null;
+  };
   const forfeitHidden = () => !combat.canSurrender() || combat.frame()?.you == null || combat.frame()?.state.status !== 'active';
 
   const status: CombatStatus = {
@@ -196,6 +202,7 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
         challenge={challenge}
         open={dialog().kind === 'forfeit' && !forfeitHidden()}
         rival={trainerShort(combat.snapshot()?.sides[1 - combat.mine()]?.name ?? 'Tu rival')}
+        partner={votingPartner()}
         onClose={() => closeDialog('forfeit')}
         onGiveUp={combat.surrender}
       />

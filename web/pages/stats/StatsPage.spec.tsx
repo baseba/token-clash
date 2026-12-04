@@ -191,7 +191,7 @@ test('signed in, your battles and tournaments open on top, your rows are marked,
     'vs Misty · En curso',
     'Sala pública · esperando rival · Abierta',
     'vs Brock · Ganaste',
-    'vs Gary · Perdiste',
+    'Con Brock vs Gary y Erika · Perdiste',
     'Sala privada · esperando rival · Vencida',
     'vs Misty · Cortado',
   ]);

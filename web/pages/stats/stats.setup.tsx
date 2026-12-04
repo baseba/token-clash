@@ -136,7 +136,7 @@ export const HISTORY: ChallengeHistory = {
     { id: 'b010', status: 'active', mode: 'team', visibility: 'private', opponent: 'Misty', won: null },
     { id: 'b011', status: 'open', mode: 'random', visibility: 'public', opponent: null, won: null },
     { id: 'b012', status: 'finished', mode: 'team', visibility: 'private', opponent: 'Brock', won: true },
-    { id: 'b013', status: 'finished', mode: 'team', visibility: 'private', opponent: 'Gary', won: false },
+    { id: 'b013', status: 'finished', mode: 'team', visibility: 'private', opponent: 'Gary', partner: 'Brock', opponentPartner: 'Erika', won: false },
     { id: 'b014', status: 'expired', mode: 'team', visibility: 'private', opponent: null, won: null },
     { id: 'b015', status: 'aborted', mode: 'team', visibility: 'private', opponent: 'Misty', won: null },
   ],

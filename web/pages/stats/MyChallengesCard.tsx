@@ -10,8 +10,12 @@ import type { ChallengeHistory, PastChallenge, PastTournament } from './stats.ts
 const HISTORY_PAGE = 6;
 const ENDED_STATUS: Record<string, string> = { cancelled: 'Cancelado', expired: 'Vencida' };
 
-const challengeLabel = (challenge: PastChallenge): string =>
-  challenge.opponent ? `vs ${challenge.opponent}` : challenge.visibility === 'public' ? 'Sala pública · esperando rival' : 'Sala privada · esperando rival';
+const rivalsOf = (challenge: PastChallenge): string => (challenge.opponentPartner ? `${challenge.opponent} y ${challenge.opponentPartner}` : `${challenge.opponent}`);
+
+const challengeLabel = (challenge: PastChallenge): string => {
+  if (!challenge.opponent) return challenge.visibility === 'public' ? 'Sala pública · esperando rival' : 'Sala privada · esperando rival';
+  return challenge.partner ? `Con ${challenge.partner} vs ${rivalsOf(challenge)}` : `vs ${rivalsOf(challenge)}`;
+};
 
 function challengeStatus(challenge: PastChallenge): [tone: string, text: string] {
   if (challenge.status === 'finished') return challenge.won ? ['w', 'Ganaste'] : ['l', 'Perdiste'];

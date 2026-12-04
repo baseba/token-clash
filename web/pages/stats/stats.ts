@@ -120,6 +120,8 @@ export interface PastChallenge {
   mode: BattleMode;
   visibility: 'public' | 'private';
   opponent: string | null;
+  partner?: string | null;
+  opponentPartner?: string | null;
   won: boolean | null;
 }
 

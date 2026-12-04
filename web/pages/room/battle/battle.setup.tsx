@@ -106,8 +106,8 @@ export const prepFighter = (name: string, extra: Partial<PrepFighter> = {}): Pre
 
 export const prepSide = (name: string, party: PrepFighter[], extra: Partial<PrepSide> = {}): PrepSide => ({ trainerId: name === 'Ash' ? 'u1' : 'u2', name, avatar: name === 'Ash' ? 'red' : 'misty', frame: null, party, needed: 3, ready: false, ...extra });
 
-const ownParty = () => ['Pikachu', 'Charizard', 'Blastoise', 'Venusaur', 'Snorlax', 'Lapras'].map((name) => prepFighter(name));
-const seenParty = () => ['Starmie', 'Psyduck', 'Golduck', 'Staryu', 'Horsea', 'Goldeen'].map((name) => prepFighter(name, { moves: undefined, abilityInfo: null }));
+export const ownParty = () => ['Pikachu', 'Charizard', 'Blastoise', 'Venusaur', 'Snorlax', 'Lapras'].map((name) => prepFighter(name));
+export const seenParty = () => ['Starmie', 'Psyduck', 'Golduck', 'Staryu', 'Horsea', 'Goldeen'].map((name) => prepFighter(name, { moves: undefined, abilityInfo: null }));
 
 export const previewOf = (extra: Partial<PreviewFrame> = {}, sides: Partial<PrepSide>[] = [{}, {}]): PreviewFrame => ({
   type: 'preview',
@@ -146,7 +146,7 @@ export async function mountBattle(challenge: Challenge | null, routes: Record<st
   const Router = createRouter({
     routes: [
       { path: '/b/:id', matchFilters: { id: ROOM_ID }, component: BattlePage },
-      { path: '*path', component: () => <p class="elsewhere">{useLocation().pathname}</p> },
+      { path: '*path', component: () => <p class="elsewhere">{useLocation().pathname + useLocation().search}</p> },
     ],
     explicitLinks: true,
     scrollRestoration: false,

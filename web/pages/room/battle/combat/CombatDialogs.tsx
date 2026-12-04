@@ -37,7 +37,7 @@ export function InfoDialog(props: { target: InfoTarget | null; onClose: () => vo
 export const forfeitConsequence = (challenge: Pick<Challenge, 'tournament' | 'ai'>): string =>
   challenge.tournament ? 'Quedas fuera del torneo y tu rival avanza.' : challenge.ai ? 'Las peleas contra la IA no cuentan para el ranking.' : 'Cuenta como derrota en el ranking.';
 
-export function ForfeitDialog(props: { challenge: Challenge; open: boolean; rival: string; onClose: () => void; onGiveUp: () => void }) {
+export function ForfeitDialog(props: { challenge: Challenge; open: boolean; rival: string; partner: string | null; onClose: () => void; onGiveUp: () => void }) {
   return (
     <Modal class="info-dlg confirm-dlg" open={props.open} onClose={props.onClose}>
       <div class="confirm-body forfeit-confirm">
@@ -45,7 +45,7 @@ export function ForfeitDialog(props: { challenge: Challenge; open: boolean; riva
           <Glyph name="flag" />
         </div>
         <h2>¿Te rindes?</h2>
-        <p>{`${props.rival} gana esta pelea.`}</p>
+        <p>{props.partner ? `Si ${props.partner} también se rinde, ${props.rival} gana esta pelea.` : `${props.rival} gana esta pelea.`}</p>
         <p class="forfeit-note">{forfeitConsequence(props.challenge)}</p>
         <div class="forfeit-actions">
           <button class="btn primary" type="button" autofocus onClick={() => props.onClose()}>

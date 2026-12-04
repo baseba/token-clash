@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../ui/Glyph.tsx';
-import { AI_LABEL, AI_ORDER, FORMAT_PICKS, MODE_ICON, MODE_LABEL, PARTY_SIZE, TURN_SECONDS, type AiLevel, type BattleMode, type MatchFormat } from '../../lib/battle.ts';
+import { AI_LABEL, AI_ORDER, FORMAT_PICKS, MODE_ICON, MODE_LABEL, PARTY_SIZE, QUEUE_SEARCH, TURN_SECONDS, type AiLevel, type BattleMode, type MatchFormat, type QueueFormat } from '../../lib/battle.ts';
 import { plural } from '../../lib/format.ts';
 import { towerCast } from '../../served.ts';
 import type { Me } from '../../auth/session.ts';
@@ -73,17 +73,24 @@ const MODES: Choice<BattleMode>[] = [
   { value: 'random', icon: MODE_ICON.random, label: MODE_LABEL.random, desc: `Los dados sortean ${PARTY_SIZE} de tu colección, con movimientos y habilidad al azar.` },
 ];
 
-const FORMATS: Choice<MatchFormat>[] = [
+const AI_FORMATS: Choice<MatchFormat>[] = [
   { value: 'singles', label: 'Individual' },
   { value: 'doubles', label: 'Dobles' },
 ];
 
+const PLAYER_FORMATS: Choice<MatchFormat>[] = [...AI_FORMATS, { value: 'duo', label: 'En pareja' }];
+
 const FORMAT_NOTES: Record<MatchFormat, string> = {
   singles: 'Uno contra uno: sale un Pokémon por lado.',
   doubles: `Dos contra dos a la vez: eliges ${FORMAT_PICKS.doubles} de tus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos.`,
+  duo: `Tú y un amigo contra otra pareja: cada uno elige ${FORMAT_PICKS.duo} de sus ${PARTY_SIZE} y manda a uno de los dos Pokémon de su lado.`,
 };
 
 const SOLO_QUEUE_NOTE = `Solocola: te emparejamos con el próximo jugador que busque dobles, con tu equipo de ${PARTY_SIZE}. Eliges ${FORMAT_PICKS.doubles} y cada turno mandas a los dos. Mientras esperas puedes jugar contra la IA.`;
+
+const DUO_QUEUE_NOTE = `Duocola: armas una pareja, le mandas el link a un amigo y buscan juntos a otra pareja, cada uno con su equipo de ${PARTY_SIZE}. Cada uno elige ${FORMAT_PICKS.duo} y manda a uno de los dos Pokémon de su lado. Mientras esperan pueden jugar contra la IA.`;
+
+const QUEUE_NOTES: Record<QueueFormat, string> = { doubles: SOLO_QUEUE_NOTE, duo: DUO_QUEUE_NOTE };
 
 const VISIBILITIES: Choice<Visibility>[] = [
   { value: 'public', icon: 'globe', label: 'Pública' },
@@ -150,10 +157,22 @@ export function NewBattleCard(props: { me: Me }) {
 
   const tower = () => rival() === 'tower';
   const tournament = () => rival() === 'tournament';
-  const doublesOffered = () => rival() === 'friend' || (rival() === 'ai' && aiLevel() !== 'skynet');
-  const shownFormat = (): MatchFormat => (doublesOffered() ? format() : 'singles');
+  const formats = (): Choice<MatchFormat>[] => {
+    if (rival() === 'friend') return PLAYER_FORMATS;
+    return rival() === 'ai' && aiLevel() !== 'skynet' ? AI_FORMATS : [];
+  };
+  const doublesOffered = () => formats().length > 0;
+  const shownFormat = (): MatchFormat => (formats().some((option) => option.value === format()) ? format() : 'singles');
   const doubles = () => shownFormat() === 'doubles';
-  const soloQueue = () => rival() === 'friend' && doubles();
+  const queueFormat = (): QueueFormat | null => {
+    const shown = shownFormat();
+    return rival() === 'friend' && shown !== 'singles' ? shown : null;
+  };
+  const queueing = () => queueFormat() !== null;
+  const formatNote = () => {
+    const queued = queueFormat();
+    return queued ? QUEUE_NOTES[queued] : FORMAT_NOTES[shownFormat()];
+  };
   const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
   const roomNote = () => {
     if (visibility() === 'private') return 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
@@ -165,7 +184,8 @@ export function NewBattleCard(props: { me: Me }) {
     const running = climb();
     if (tower()) return running ? ['flag', `Continuar subida · piso ${running.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel()]} · ${lengthLabel(towerLength())}`];
     if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}${doubles() ? ' · Dobles' : ''}`];
-    if (soloQueue()) return ['swords', 'Buscar rival · Solocola'];
+    if (queueFormat() === 'doubles') return ['swords', 'Buscar rival · Solocola'];
+    if (queueFormat() === 'duo') return ['users', 'Armar pareja · Duocola'];
     if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}`] : ['lock', `Crear torneo privado de ${size()}`];
     return visibility() === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
   };
@@ -179,9 +199,10 @@ export function NewBattleCard(props: { me: Me }) {
         await api('/api/tower', { method: 'POST', body: { difficulty: aiLevel(), length: length === 'infinite' ? null : length } });
         return navigate('/torre');
       }
-      if (soloQueue()) {
-        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: 'doubles' } });
-        return navigate(`/cola/${party.id}`);
+      const queued = queueFormat();
+      if (queued) {
+        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: queued } });
+        return navigate(`/cola/${party.id}${QUEUE_SEARCH[queued]}`);
       }
       if (tournament()) {
         const { tournament: created, joined } = await api<{ tournament: { id: string }; joined: boolean }>('/api/tournaments', { method: 'POST', body: { mode: mode(), size: size(), visibility: visibility() } });
@@ -212,17 +233,17 @@ export function NewBattleCard(props: { me: Me }) {
             <ChoiceItems kind="pick" options={RIVALS} current={rival()} onPick={setRival} />
           </div>
         </Field>
-        <Field label={soloQueue() ? 'Formato' : 'Modo'} hidden={tower()}>
-          <Show when={!soloQueue()}>
+        <Field label={queueing() ? 'Formato' : 'Modo'} hidden={tower()}>
+          <Show when={!queueing()}>
             <div class="cards2" role="group" aria-label="Modo de juego">
               <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
             </div>
           </Show>
           <Show when={doublesOffered()}>
             <div class="segmented nb-format" role="group" aria-label="Formato de la batalla">
-              <ChoiceItems kind="seg" options={FORMATS} current={format()} onPick={setFormat} />
+              <ChoiceItems kind="seg" options={formats()} current={shownFormat()} onPick={setFormat} />
             </div>
-            <p class="nb-note">{soloQueue() ? SOLO_QUEUE_NOTE : FORMAT_NOTES[format()]}</p>
+            <p class="nb-note">{formatNote()}</p>
           </Show>
         </Field>
         <Field label="Jugadores" hidden={!tournament()}>
@@ -231,7 +252,7 @@ export function NewBattleCard(props: { me: Me }) {
           </div>
           <p class="nb-note">Llaves de eliminación directa. El dueño puede rellenar los asientos libres con IAs.</p>
         </Field>
-        <Field label="Sala" hidden={rival() === 'ai' || tower() || soloQueue()}>
+        <Field label="Sala" hidden={rival() === 'ai' || tower() || queueing()}>
           <div class="segmented" role="group" aria-label="Tipo de sala">
             <ChoiceItems kind="seg" options={VISIBILITIES} current={visibility()} onPick={setVisibility} />
           </div>

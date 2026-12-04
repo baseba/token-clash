@@ -30,6 +30,19 @@ export function duelInvite(room, link) {
   });
 }
 
+export function duoInvite(party, link) {
+  const leader = party.members[0]?.name ?? 'Alguien';
+  return invite({
+    blocks: [
+      [['⚔️ ', bold('TOKEN CLASH')]],
+      [['🤝 ', bold(`${leader} busca pareja para la duocola.`)], '¿Peleas a su lado?'],
+      ['👥 Dos contra dos: cada uno manda a uno de los Pokémon de su lado', '🎒 Cada uno pelea con su equipo'],
+    ],
+    action: 'Sumarme a la pareja',
+    link,
+  });
+}
+
 export function tournamentInvite(tournament, link) {
   const host = tournament.seats[0]?.name ?? 'Alguien';
   const taken = tournament.seats.length;
