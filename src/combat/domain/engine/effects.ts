@@ -2,7 +2,7 @@ import { type BoostKey, type Boosts, effectiveness, formData, type MajorStatus, 
 import type { AbilityHook, BoostChanges, BoostOptions, ChainArgs, ChainHook, Hook, HookArgs } from '../rules/ability-effects.js';
 import { isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleState } from '../battle-types.js';
-import { activeFighters, clamp, emit, foeOf, nameOf, sideIndexOf, where } from './state.js';
+import { across, activeFighters, clamp, emit, foesOf, nameOf, positionOf, sideIndexOf, where } from './state.js';
 import { anyActiveHas, flag, showAbility } from './abilities.js';
 import { publicMoves } from './fighter-view.js';
 
@@ -45,8 +45,7 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
   if (source && source !== fighter && ((Object.values(applied) as number[]).some((v) => v < 0) || opts.effect === 'intimidate'))
     triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
   const ups: Boosts = Object.fromEntries((Object.entries(applied) as [BoostKey, number][]).filter(([, v]) => v > 0));
-  const foe = foeOf(battle, fighter);
-  if (foe && Object.keys(ups).length) triggers.run(foe, 'onFoeBoost', fighter, ups, opts.effect);
+  if (Object.keys(ups).length) for (const foe of foesOf(battle, fighter)) triggers.run(foe, 'onFoeBoost', fighter, ups, opts.effect);
   return applied;
 }
 
@@ -134,7 +133,7 @@ export function addVolatileWithTriggers(
   else if (kind === 'disable' && opts.move) fighter.volatiles.disabled = { key: opts.move.key, name: opts.move.name, turns: 4 };
   else if (kind === 'perish') fighter.volatiles.perish = 4;
   else if (kind === 'charge') fighter.volatiles.charge = true;
-  else if (kind === 'leechseed') fighter.volatiles.leechSeed = true;
+  else if (kind === 'leechseed') fighter.volatiles.leechSeed = (source && positionOf(battle, source)) ?? across(positionOf(battle, fighter) ?? { side: sideIndexOf(battle, fighter), slot: 0 });
   else if (kind === 'tarshot') fighter.volatiles.tarShot = true;
   if (kind !== 'flinch')
     emit(battle, { type: 'volatile', ...where(battle, fighter), name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });

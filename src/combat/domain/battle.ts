@@ -8,7 +8,7 @@ import { resolveReplacements, resolveSwitchOut, resolveTurn } from './engine/tur
 import { failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
 import { entryOrder, prepareEntry, runEntry, settle } from './engine/switching.js';
 import { asleep } from './engine/effects.js';
-import { activeOf, benchFor, fighterAt, foeOf, freshBoosts, onField, positions, samePosition, slotAt, slotsOf } from './engine/state.js';
+import { activeOf, benchFor, fighterAt, foeOf, foesOf, freshBoosts, onField, positions, samePosition, slotAt, slotsOf } from './engine/state.js';
 import { targetOptions } from './engine/targeting.js';
 import { run } from './engine/ability-engine.js';
 import { abilityKey } from './engine/abilities.js';
@@ -126,11 +126,11 @@ export function needsAction(battle: BattleState, seat: number): boolean {
 }
 
 function trapped(battle: BattleState, me: BattleFighter): boolean {
-  const foe = foeOf(battle, me);
-  if (!foe || me.types.includes('ghost')) return false;
+  const foes = foesOf(battle, me);
+  if (!foes.length || me.types.includes('ghost')) return false;
   if (me.volatiles.noRetreat || me.volatiles.bound || me.volatiles.ingrain || battle.field.rooms.fairylock) return true;
   if (me.volatiles.trappedBy && onField(battle, me.volatiles.trappedBy)) return true;
-  return run(battle, foe, 'onTrapFoe', me) === true;
+  return foes.some((foe) => run(battle, foe, 'onTrapFoe', me) === true);
 }
 
 function userCantUse(battle: BattleState, fighter: BattleFighter, move: AnyMove): boolean {

@@ -121,7 +121,7 @@ export interface AbilityEffect {
   onFlinch?(engine: AbilityEngine, me: BattleFighter): void;
   onFoeBoost?(engine: AbilityEngine, me: BattleFighter, foe: BattleFighter, ups: Boosts, effect?: string): void;
   onFoeFaint?(engine: AbilityEngine, me: BattleFighter, fainted: BattleFighter): void;
-  onFoeMove?(engine: AbilityEngine, me: BattleFighter, user: BattleFighter, move: BattleMove): void;
+  onDance?(engine: AbilityEngine, me: BattleFighter, user: BattleFighter, move: BattleMove): void;
   onFractionalPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData): number;
   onIncoming?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter): number;
   onInflictStatus?(engine: AbilityEngine, me: BattleFighter, target: BattleFighter, status: MajorStatus): void;
@@ -913,7 +913,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   dancer: {
-    onFoeMove(engine, me, _foe, move) {
+    onDance(engine, me, _user, move) {
       if (!has(move, 'dance') || me.hp <= 0 || move.kind !== 'status' || move.target !== 'self' || !move.boosts) return;
       engine.show(me);
       engine.boost(me, move.boosts, me);

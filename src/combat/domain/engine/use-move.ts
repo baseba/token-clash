@@ -6,8 +6,8 @@ import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveE
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits } from './damage.js';
 import { faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setScreen, statusImmune, typeEffectiveness } from './effects.js';
-import { emit, foeOf, nameOf, onField, positionOf, sideIndexOf, where } from './state.js';
-import { addVolatile, boost, run, setStatus, setTerrain, setWeather } from './ability-engine.js';
+import { activeFighters, emit, foesOf, nameOf, onField, positionOf, sideIndexOf, where } from './state.js';
+import { addVolatile, boost, run, setStatus, setTerrain, setWeather, speedOf } from './ability-engine.js';
 import { abilityKey, anyActiveHas, flag, showAbility } from './abilities.js';
 import { makeMoveApi } from './move-rule-api.js';
 import { shownTarget } from './fighter-view.js';
@@ -25,8 +25,7 @@ export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: A
   if (fighter.volatiles.torment && fighter.volatiles.lastMove === move.key && move.key !== STRUGGLE.key) return 'torment';
   if (fighter.volatiles.healBlock && (move.flags.includes('heal') || move.heal)) return 'healBlock';
   if (battle.field.rooms.gravity && move.flags.includes('gravity')) return 'gravity';
-  const foe = foeOf(battle, fighter);
-  if (foe?.volatiles.imprison && foe.moves.some((x) => x.key === move.key)) return 'imprison';
+  if (foesOf(battle, fighter).some((foe) => foe.volatiles.imprison && foe.moves.some((x) => x.key === move.key))) return 'imprison';
   if (move.flags.includes('cantusetwice') && fighter.volatiles.lastMove === move.key) return 'twice';
   if (fighter.volatiles.throatChop && move.flags.includes('sound')) return 'throatChop';
   return null;
@@ -97,8 +96,8 @@ function statusEffectOf(move: AnyMove): StatusMoveEffect {
 
 function spendPP(battle: BattleState, me: BattleFighter, move: AnyMove): void {
   if (move.key === STRUGGLE.key) return;
-  const foe = foeOf(battle, me);
-  me.pp[move.key] = Math.max(0, (me.pp[move.key] ?? 0) - (foe && abilityKey(battle, foe) === 'pressure' ? 2 : 1));
+  const pressing = foesOf(battle, me).filter((foe) => abilityKey(battle, foe) === 'pressure').length;
+  me.pp[move.key] = Math.max(0, (me.pp[move.key] ?? 0) - 1 - pressing);
 }
 
 const WEATHER_BALL: Partial<Record<Weather, string>> = { sun: 'fire', harshsun: 'fire', rain: 'water', heavyrain: 'water', sand: 'rock', hail: 'ice', snow: 'ice' };
@@ -315,14 +314,14 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
 
   run(battle, me, 'onAfterMove', move);
   if (move.flags.includes('dance')) {
-    const other = foeOf(battle, me);
-    if (other) run(battle, other, 'onFoeMove', me, move);
+    const dancers = activeFighters(battle).filter((other) => other !== me).sort((a, b) => speedOf(battle, b) - speedOf(battle, a));
+    for (const dancer of dancers) run(battle, dancer, 'onDance', me, move);
   }
 }
 
 function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, target: BattleFighter | null): void {
-  const snatcher = foeOf(battle, me);
-  if (snatcher && snatcher.volatiles.snatch === battle.turn && move.flags.includes('snatch')) {
+  const snatcher = move.flags.includes('snatch') ? activeFighters(battle).find((other) => other !== me && other.volatiles.snatch === battle.turn) : undefined;
+  if (snatcher) {
     delete snatcher.volatiles.snatch;
     emit(battle, { type: 'snatched', ...where(battle, snatcher), name: nameOf(snatcher), move: move.name });
     return selfStatus(battle, snatcher, move, ruleTarget(battle, snatcher, []));
@@ -421,7 +420,7 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
     return false;
   }
   let target = aimed;
-  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? { target: aimed } : null;
+  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([aimed]) : null;
   try {
     if (move.effectivePriority > move.priority && aimed.types.includes('dark') && sideIndexOf(battle, aimed) !== sideIndexOf(battle, me)) {
       emit(battle, { type: 'immune', ...where(battle, aimed) });

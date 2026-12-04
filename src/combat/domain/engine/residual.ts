@@ -3,7 +3,7 @@ import type { BattleFighter, BattleState, Position, SideCondition } from '../bat
 import { computeDamage } from './damage.js';
 import { faint, settle } from './switching.js';
 import { currentWeather, grounded, heal, hurt, SCREEN_KINDS, typeEffectiveness } from './effects.js';
-import { activeFighters, emit, fighterAt, foeOf, nameOf, onField, positionsOn, slotAt, where, whereAt } from './state.js';
+import { activeFighters, emit, fighterAt, nameOf, onField, positionsOn, slotAt, where, whereAt } from './state.js';
 import { boost, chain, clearTerrain, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { abilityDef, flag } from './abilities.js';
 
@@ -64,7 +64,8 @@ export function residual(battle: BattleState): void {
     if (fighter.hp > 0 && battle.field.terrain === 'grassy' && grounded(battle, fighter)) heal(battle, fighter, fighter.stats.hp / 16);
     if (fighter.hp > 0) statusDamage(battle, fighter);
     if (fighter.hp > 0 && fighter.volatiles.leechSeed) {
-      const seeder = foeOf(battle, fighter);
+      const planted = fighterAt(battle, fighter.volatiles.leechSeed);
+      const seeder = planted.hp > 0 ? planted : null;
       const drained = hurt(battle, fighter, fighter.stats.hp / 8, 'leechseed');
       if (seeder && drained) {
         if (flag(battle, fighter, 'oozes')) hurt(battle, seeder, drained, 'ooze');

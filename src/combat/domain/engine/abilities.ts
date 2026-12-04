@@ -10,7 +10,7 @@ export function abilityKey(battle: BattleState, fighter: BattleFighter): string 
   if (!def) return null;
   if (fighter.volatiles.gastroAcid && !def.unsuppressable) return null;
   if (!def.unsuppressable && activeFighters(battle).some((o) => o !== fighter && o.ability === 'neutralizing-gas')) return null;
-  if (def.breakable && battle.moldBreaker && battle.moldBreaker.target === fighter) return null;
+  if (def.breakable && battle.moldBreaker?.has(fighter)) return null;
   return key;
 }
 

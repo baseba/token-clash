@@ -229,7 +229,7 @@ export interface Volatiles {
   laserFocus?: number;
   lastFailed?: boolean;
   lastMove?: string;
-  leechSeed?: boolean;
+  leechSeed?: Position;
   locked?: LockedMove;
   lockedMove?: string;
   lockOn?: BattleFighter;
@@ -526,7 +526,7 @@ export interface BattleState {
   sides: BattleSide[];
   events: BattleEvent[];
   moved: Set<BattleFighter>;
-  moldBreaker: { target: BattleFighter } | null;
+  moldBreaker: Set<BattleFighter> | null;
   intro: BattleEvent[];
   chosen: Map<BattleFighter, MoveData | null>;
   memory: MoveMemory;

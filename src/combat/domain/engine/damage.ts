@@ -426,7 +426,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   const rules = MOVE_RULES[move.id];
   const typeEff = typeEffectiveness(battle, move, me, target);
   const crash = () => move.crashes && me.hp > 0 && hurt(battle, me, me.stats.hp / 2, 'crash');
-  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? { target } : null;
+  if (flag(battle, me, 'moldBreaker') || move.ignoresAbility) (battle.moldBreaker ??= new Set()).add(target);
   if (run(battle, target, 'onTryHit', move, me)) {
     crash();
     return null;
