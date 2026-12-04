@@ -2,19 +2,23 @@ import { createSignal, For, Show, untrack } from 'solid-js';
 import { TypeChip } from '../../../mon/TypeChips.tsx';
 import { CATEGORY } from '../../../details/format.ts';
 import type { MoveView } from '../../../api/mon.ts';
-import type { TowerMon } from '../tower.ts';
+import type { TowerMon, TowerMove } from '../tower.ts';
 import { compareTag, equippedMoves, moveWhy, suggestedSwap } from './tower-moves.ts';
 import { MoveBlock } from './TowerMonCard.tsx';
 
 export interface ForgetActions {
   skipLabel: string;
   onSkip: (button: HTMLButtonElement) => void;
-  onForget: (button: HTMLButtonElement, forgotten: MoveView) => void;
+  onForget: (button: HTMLButtonElement, forgotten: TowerMove) => void;
 }
 
 export function ForgetPicker(props: { mon: TowerMon; move: MoveView; actions: ForgetActions }) {
   const suggestion = untrack(() => suggestedSwap(props.mon));
   const [choice, setChoice] = createSignal(suggestion);
+  const forgetLabel = () => {
+    const forgotten = choice();
+    return forgotten ? `Olvidar ${forgotten.name}` : 'Elige cuál';
+  };
   return (
     <div class="tw-learn">
       <MoveBlock move={props.move} fresh />
@@ -46,8 +50,15 @@ export function ForgetPicker(props: { mon: TowerMon; move: MoveView; actions: Fo
         <button class="btn ghost" onClick={(event) => props.actions.onSkip(event.currentTarget)}>
           {props.actions.skipLabel}
         </button>
-        <button class="btn primary" disabled={!choice()} onClick={(event) => props.actions.onForget(event.currentTarget, choice()!)}>
-          {choice() ? `Olvidar ${choice()!.name}` : 'Elige cuál'}
+        <button
+          class="btn primary"
+          disabled={!choice()}
+          onClick={(event) => {
+            const forgotten = choice();
+            if (forgotten) props.actions.onForget(event.currentTarget, forgotten);
+          }}
+        >
+          {forgetLabel()}
         </button>
       </div>
     </div>

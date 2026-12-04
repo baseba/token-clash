@@ -2,16 +2,13 @@
 # An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
 # A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
 
-# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro. La vista de la torre en web/ pasa a unión discriminada en su propio PR.
+# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro.
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
 implicit-state-bag web/api/mon.ts::MoveSecondary
 implicit-state-bag web/api/mon.ts::MoveView
 implicit-state-bag web/pages/profile/shop.ts::ShopItem
 implicit-state-bag web/pages/room/battle/battle.ts::Challenge
 implicit-state-bag web/pages/room/tournament/tournament.ts::Tournament
-implicit-state-bag web/pages/tower/tower-map.ts::MapOptions
-implicit-state-bag web/pages/tower/tower.ts::Floor
-implicit-state-bag web/pages/tower/tower.ts::TowerRun
 # Las promesas que la web lanza sin await ni catch anteriores a este chequeo: cada una decide si se espera, se atrapa o se marca con void.
 no-floating-promises web/auth/HackerGuide.tsx::CommandBlock::floating(copy)
 no-floating-promises web/auth/ImportCard.tsx::ImportCard::floating(handle)
@@ -263,35 +260,6 @@ no-type-escape web/pages/room/tournament/TournamentBracket.tsx::BracketSlot::non
 no-type-escape web/pages/room/tournament/TournamentBracket.tsx::ChampionColumn.champion::non-null
 no-type-escape web/pages/room/tournament/alerts.ts::createTournamentAlerts.check.onlyYou::non-null
 no-type-escape web/pages/room/tournament/tournament.ts::isDrawing::non-null
-no-type-escape web/pages/tower/TowerClimb.tsx::NextBattle.foe::non-null
-no-type-escape web/pages/tower/TowerClimb.tsx::NextBattle.matchup::non-null
-no-type-escape web/pages/tower/TowerClimb.tsx::TowerClimb.startFight.foe::non-null
-no-type-escape web/pages/tower/TowerLab.tsx::TowerLab::non-null
-no-type-escape web/pages/tower/TowerLab.tsx::TowerLab::non-null#2
-no-type-escape web/pages/tower/TowerPage.tsx::TowerScreen::non-null
-no-type-escape web/pages/tower/TowerResults.tsx::Learn.current::non-null
-no-type-escape web/pages/tower/TowerResults.tsx::Summary.result::non-null
-no-type-escape web/pages/tower/TowerResults.tsx::shows::non-null
-no-type-escape web/pages/tower/TowerResults.tsx::shows::non-null#2
-no-type-escape web/pages/tower/team/ForgetPicker.tsx::ForgetPicker::non-null
-no-type-escape web/pages/tower/team/ForgetPicker.tsx::ForgetPicker::non-null#2
-no-type-escape web/pages/tower/team/MonEditor.tsx::MonEditorBody.carried::non-null
-no-type-escape web/pages/tower/team/MonEditor.tsx::MonEditorBody.rest::non-null
-no-type-escape web/pages/tower/team/MonEditor.tsx::MonEditorBody.toggle::non-null
-no-type-escape web/pages/tower/team/RewardDetail.tsx::MintStep.nature::non-null
-no-type-escape web/pages/tower/team/RewardDetail.tsx::MintStep::non-null
-no-type-escape web/pages/tower/team/RewardDetail.tsx::MintStep::non-null#2
-no-type-escape web/pages/tower/team/RewardDetail.tsx::MintStep::non-null#3
-no-type-escape web/pages/tower/team/RewardDetail.tsx::RewardBody.onForget.replace::non-null
-no-type-escape web/pages/tower/team/RewardDetail.tsx::RewardBody::non-null
-no-type-escape web/pages/tower/team/RewardDetail.tsx::RewardChooser::non-null
-no-type-escape web/pages/tower/team/RewardDetail.tsx::RewardChooser::non-null#2
-no-type-escape web/pages/tower/team/RewardDetail.tsx::RewardRow::non-null
-no-type-escape web/pages/tower/team/TowerMonCard.tsx::TowerInfoCard::non-null
-no-type-escape web/pages/tower/team/TowerTeam.tsx::TeamRows::non-null
-no-type-escape web/pages/tower/team/TowerTeam.tsx::TeamRows::non-null#2
-no-type-escape web/pages/tower/tower-map.ts::drawMap::as-unknown-as
-no-type-escape web/pages/tower/tower.ts::matchupAgainst.hits::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog.tip::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null#2
@@ -302,7 +270,6 @@ no-unvalidated-parse web/pages/pokedex/ShinySwitch.tsx::savedShinies::JSON.parse
 no-unvalidated-parse web/pages/room/battle/battle.ts::clone::JSON.parse
 no-unvalidated-parse web/pages/room/live-socket.ts::connectLive.connect::JSON.parse
 no-unvalidated-parse web/pages/stats/Fold.tsx::savedFolds::JSON.parse
-no-unvalidated-parse web/pages/tower/tower.ts::entriesOf.saved::JSON.parse
 # BattlePage, combat y prep-state coordinan a mano su estado con señales y campos sueltos: cada uno pide su propia máquina de estado.
 parallel-state-signals web/pages/collection/CollectionPage.tsx::Collection
 parallel-state-signals web/pages/home/NewBattleCard.tsx::NewBattleCard
@@ -339,11 +306,5 @@ restricted-create-effect web/pages/room/battle/prep/prep-state.ts::createPrep::w
 restricted-create-effect web/pages/room/tournament/LiveBanner.tsx::ChampionCard::mount-hack
 restricted-create-effect web/pages/stats/TowerStats.tsx::TowerScoreSheet::mount-hack
 restricted-create-effect web/pages/stats/TrainerPage.tsx::TrainerPage::writes(setView)
-restricted-create-effect web/pages/tower/TowerDialog.tsx::TowerDialog::mount-hack
-restricted-create-effect web/pages/tower/TowerLab.tsx::TowerLab::mount-hack
-restricted-create-effect web/pages/tower/TowerLab.tsx::TowerLab::writes(setStage)
-restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::mount-hack
-restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setGlowing)
-restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setState)
 restricted-create-effect web/ui/SayBox.tsx::SayBox::mount-hack
 restricted-create-effect web/ui/SayBox.tsx::SayBox::writes(setShown)

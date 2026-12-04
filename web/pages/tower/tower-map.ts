@@ -19,22 +19,47 @@ export interface Cast {
   showdown: (portrait: Node, title: string) => Promise<void>;
 }
 
-export interface MapOptions {
+interface MapScene {
   scene: string;
   seed: string;
   hero: string;
-  foe?: string | null;
-  boss?: boolean;
-  stage?: 'lab' | 'fork' | 'rest' | 'arrive';
-  forks?: number;
-  from?: string | number | null;
+  foe: string | null;
   label: string;
   place: { name: string; detail: string };
-  compact?: boolean;
-  entrance?: Entrance | null;
+  entrance: Entrance | null;
 }
 
-export const drawMap = (options: MapOptions): Cast => towerMapModule.towerMap(options as Parameters<typeof towerMapModule.towerMap>[0]) as unknown as Cast;
+interface LabMap extends MapScene {
+  stage: 'lab';
+}
+
+interface FloorMap extends MapScene {
+  stage: 'fork' | 'rest' | 'arrive';
+  boss: boolean;
+  forks: number;
+  from: string | number | null;
+  compact: boolean;
+}
+
+export type MapOptions = LabMap | FloorMap;
+
+const CAST_MOVES = ['arrive', 'approach', 'takeExit', 'leave', 'closeIn', 'showdown'] as const;
+
+const isCast = (drawn: unknown): drawn is Cast =>
+  typeof drawn === 'object' &&
+  drawn !== null &&
+  'el' in drawn &&
+  drawn.el instanceof HTMLDivElement &&
+  'ways' in drawn &&
+  typeof drawn.ways === 'object' &&
+  CAST_MOVES.every((move) => typeof Reflect.get(drawn, move) === 'function');
+
+export function drawMap(options: MapOptions): Cast {
+  const drawn: unknown = towerMapModule.towerMap(options as Parameters<typeof towerMapModule.towerMap>[0]);
+  if (!isCast(drawn)) throw new Error('tower-map.js no devolvió un mapa');
+  return drawn;
+}
+
 export const forkExits = (count: number): ForkExit[] => towerMapModule.forkExits(count) as ForkExit[];
 const ZONES: readonly string[] = towerMapModule.ZONES;
 

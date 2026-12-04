@@ -4,7 +4,7 @@ import { Glyph } from '../../../ui/Glyph.tsx';
 import { Sprite } from '../../../mon/Sprite.tsx';
 import { STAT_NAME, STAT_ROWS } from '../../../details/format.ts';
 import type { NatureInfo, StatKey } from '../../../api/mon.ts';
-import type { Reward, TowerMon, TowerRun } from '../tower.ts';
+import type { Reward, TowerMon, TowerMove, TowerRun } from '../tower.ts';
 import { EGG_REWARDS, MOVE_REWARDS, PARTY_CTA, PARTY_REWARDS, REWARD_INFO, REWARD_VERB, rewardSummary, TIER_LABEL } from './tower-rewards.ts';
 import { suggestedSwap } from './tower-moves.ts';
 import type { DialogSpec, Tower } from '../tower-store.ts';
@@ -17,7 +17,7 @@ type Send = (button: HTMLButtonElement | null, choice: Record<string, string>) =
 export function RewardRow(props: { run: TowerRun; reward: Reward; pick?: boolean; onPick?: () => void }) {
   const info = () => REWARD_INFO[props.reward.kind];
   return (
-    <Dynamic component={props.onPick ? 'button' : 'div'} type={props.onPick ? 'button' : undefined} class={`tw-reward${props.pick ? ' pick' : ''}`} onClick={props.onPick ? () => props.onPick!() : undefined}>
+    <Dynamic component={props.onPick ? 'button' : 'div'} type={props.onPick ? 'button' : undefined} class={`tw-reward${props.pick ? ' pick' : ''}`} onClick={props.onPick}>
       <ItemImg name={info().icon(props.reward)} />
       <div>
         <span class={`tw-tier tier-${props.reward.tier}`}>{TIER_LABEL[props.reward.tier]}</span>
@@ -33,6 +33,18 @@ const natureFactor = (nature: NatureInfo | null | undefined, stat: StatKey): num
 function MintStep(props: { run: TowerRun; mon: TowerMon; send: Send }) {
   const mon = untrack(() => props.mon);
   const [nature, setNature] = createSignal<NatureInfo | null>(null);
+  const tag = () => {
+    const picked = nature();
+    return picked ? `${mon.natureInfo?.name ?? '—'} → ${picked.name}` : (mon.natureInfo?.name ?? '');
+  };
+  const useLabel = () => {
+    const picked = nature();
+    return picked ? `Usar Menta ${picked.name}` : 'Elige una naturaleza';
+  };
+  const use = (button: HTMLButtonElement) => {
+    const picked = nature();
+    if (picked) void props.send(button, { uid: mon.uid, nature: picked.key });
+  };
   const after = () => {
     const picked = nature();
     if (!picked) return null;
@@ -44,7 +56,7 @@ function MintStep(props: { run: TowerRun; mon: TowerMon; send: Send }) {
       <div class="info-card tw-info-card">
         <div class="stats-head">
           <h3>Así quedan sus stats</h3>
-          <span class="nature-tag">{nature() ? `${mon.natureInfo?.name ?? '—'} → ${nature()!.name}` : (mon.natureInfo?.name ?? '')}</span>
+          <span class="nature-tag">{tag()}</span>
         </div>
         <div>
           <InfoStats mon={mon} after={after()} />
@@ -53,14 +65,14 @@ function MintStep(props: { run: TowerRun; mon: TowerMon; send: Send }) {
       <div class="tw-natures">
         <For each={props.run.natures.filter((option) => option.key !== mon.natureInfo?.key)}>
           {(option) => (
-            <button type="button" class={`chip${option.key === nature()?.key ? ' ab-on' : ''}`} data-tip={option.up ? `+${STAT_NAME[option.up]} −${STAT_NAME[option.down!]}` : 'neutra'} onClick={() => setNature(option)}>
+            <button type="button" class={`chip${option.key === nature()?.key ? ' ab-on' : ''}`} data-tip={option.up && option.down ? `+${STAT_NAME[option.up]} −${STAT_NAME[option.down]}` : 'neutra'} onClick={() => setNature(option)}>
               {option.name}
             </button>
           )}
         </For>
       </div>
-      <button class="btn primary block" disabled={!nature()} onClick={(event) => void props.send(event.currentTarget, { uid: mon.uid, nature: nature()!.key })}>
-        {nature() ? `Usar Menta ${nature()!.name}` : 'Elige una naturaleza'}
+      <button class="btn primary block" disabled={!nature()} onClick={(event) => use(event.currentTarget)}>
+        {useLabel()}
       </button>
     </>
   );
@@ -84,7 +96,7 @@ function AbilityStep(props: { reward: Reward; mon: TowerMon; send: Send }) {
   );
 }
 
-type DetailStep = { kind: 'choose' } | { kind: 'mint' | 'ability' | 'forget'; mon: TowerMon };
+type DetailStep = { kind: 'choose' } | { kind: 'mint' | 'ability'; mon: TowerMon } | { kind: 'forget'; mon: TowerMon; move: TowerMove };
 
 const EvolutionPreview = (props: { mon: TowerMon; sprite: string }) => (
   <div class="tw-evo-line">
@@ -110,6 +122,14 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
     const mon = target();
     const stats = mon && reward.statsAfter?.[mon.uid];
     return mon && stats ? { mon, stats, natureInfo: run.natures.find((option) => option.key === reward.natures?.[mon.uid]) ?? mon.natureInfo } : null;
+  };
+  const effect = () => {
+    const mon = target();
+    if (mon) props.onEffect(mon);
+  };
+  const effectLabel = () => {
+    const mon = target();
+    return mon ? `${REWARD_VERB[reward.kind]} ${mon.name}` : 'Elige a quién';
   };
   const evolution = () => {
     const mon = target();
@@ -155,8 +175,8 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
       <Show
         when={partyWide}
         fallback={
-          <button class="btn primary block" disabled={!target()} onClick={() => props.onEffect(target()!)}>
-            {target() ? `${REWARD_VERB[reward.kind]} ${target()!.name}` : 'Elige a quién'}
+          <button class="btn primary block" disabled={!target()} onClick={effect}>
+            {effectLabel()}
           </button>
         }
       >
@@ -178,7 +198,7 @@ function RewardBody(props: { tower: Tower; run: TowerRun; reward: Reward; close:
   const effect = (mon: TowerMon) => {
     if (reward.kind === 'mint') setStep({ kind: 'mint', mon });
     else if (reward.kind === 'capsule' || reward.kind === 'patch') setStep({ kind: 'ability', mon });
-    else if (MOVE_REWARDS.includes(reward.kind) && mon.equipped.length >= 4) setStep({ kind: 'forget', mon });
+    else if (MOVE_REWARDS.includes(reward.kind) && mon.equipped.length >= 4 && reward.moveInfo) setStep({ kind: 'forget', mon, move: reward.moveInfo });
     else void send(null, { uid: mon.uid });
   };
   const chosen = () => {
@@ -198,17 +218,21 @@ function RewardBody(props: { tower: Tower; run: TowerRun; reward: Reward; close:
               <h3>{`Habilidad para ${shown.mon.name}`}</h3>
               <AbilityStep reward={reward} mon={shown.mon} send={send} />
             </Match>
-            <Match when={shown.kind === 'forget'}>
-              <RewardRow run={run} reward={reward} pick />
-              <ForgetPicker
-                mon={shown.mon}
-                move={reward.moveInfo!}
-                actions={{
-                  skipLabel: 'Solo aprenderlo',
-                  onSkip: (button) => void send(button, { uid: shown.mon.uid }),
-                  onForget: (button, known) => void send(button, { uid: shown.mon.uid, replace: known.key! }),
-                }}
-              />
+            <Match when={shown.kind === 'forget' && shown}>
+              {(forget) => (
+                <>
+                  <RewardRow run={run} reward={reward} pick />
+                  <ForgetPicker
+                    mon={forget().mon}
+                    move={forget().move}
+                    actions={{
+                      skipLabel: 'Solo aprenderlo',
+                      onSkip: (button) => void send(button, { uid: forget().mon.uid }),
+                      onForget: (button, known) => void send(button, { uid: forget().mon.uid, replace: known.key }),
+                    }}
+                  />
+                </>
+              )}
             </Match>
           </Switch>
         )}
