@@ -1,4 +1,5 @@
 import { All, Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { errorBody } from '../../platform/http/http-error.js';
 import { RateLimit } from '../../platform/http/rate-limit.guard.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { Authenticated, CurrentTrainer, MaybeAuthenticated } from '../../trainers/interface/session.guard.js';
@@ -79,7 +80,7 @@ export class TournamentsController {
   @Authenticated(NO_SESSION)
   otherMethods(@Param('id') id: string) {
     this.tournaments.find(id);
-    return { error: 'Método no permitido' };
+    return errorBody('Método no permitido');
   }
 
   private after(trainer: Trainer, id: string, change: (tournament: Tournament) => void) {
