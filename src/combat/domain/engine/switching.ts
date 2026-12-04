@@ -77,6 +77,7 @@ export function doSwitch(battle: BattleState, at: Position, to: number): boolean
   const pass = old.hp > 0 ? slot.pass : null;
   delete slot.pass;
   const hadGas = leave(battle, old);
+  battle.chosen.delete(old);
   slot.fighter = to;
   prepareEntry(battle, at);
   const fighter = fighterAt(battle, at);
