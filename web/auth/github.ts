@@ -70,12 +70,23 @@ export function poketokenbarReturn(search: string): string | null {
   return new URLSearchParams(query).get('state')?.startsWith(POKETOKENBAR_STATE_PREFIX) ? `${POKETOKENBAR_SCHEME}://github?${query}` : null;
 }
 
+const isPending = (value: unknown): value is Pending =>
+  typeof value === 'object' &&
+  value !== null &&
+  'state' in value &&
+  typeof value.state === 'string' &&
+  'verifier' in value &&
+  typeof value.verifier === 'string' &&
+  'intent' in value &&
+  (value.intent === 'login' || value.intent === 'link') &&
+  (!('trainerId' in value) || value.trainerId === undefined || typeof value.trainerId === 'string');
+
 function readPending(): Pending | null {
   const raw = tabStorage.getItem(PENDING_KEY);
   tabStorage.setItem(PENDING_KEY, null);
   try {
-    const pending = JSON.parse(raw ?? 'null') as Partial<Pending> | null;
-    return pending && typeof pending.state === 'string' && typeof pending.verifier === 'string' && (pending.intent === 'login' || pending.intent === 'link') && (pending.trainerId === undefined || typeof pending.trainerId === 'string') ? (pending as Pending) : null;
+    const pending: unknown = JSON.parse(raw ?? 'null');
+    return isPending(pending) ? pending : null;
   } catch {
     return null;
   }

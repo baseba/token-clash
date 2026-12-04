@@ -12,9 +12,12 @@ export interface Folds {
   toggle(title: string): void;
 }
 
+const isFolds = (value: unknown): value is Record<string, boolean> => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((open) => typeof open === 'boolean');
+
 function savedFolds(): Record<string, boolean> {
   try {
-    return JSON.parse(storage.getItem(FOLDS_KEY) || '{}');
+    const saved: unknown = JSON.parse(storage.getItem(FOLDS_KEY) || '{}');
+    return isFolds(saved) ? saved : {};
   } catch {
     return {};
   }
