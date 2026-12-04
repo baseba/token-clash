@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../../../state/audio.ts';
 import { forgetSession } from '../../../../auth/session.ts';
-import { challengeOf, FakeSocket, mountBattle, previewOf, settleTimers, signIn, stopFollowingLinks } from '../battle.setup.tsx';
+import { challengeOf, FakeSocket, mountBattle, ownParty, prepSide, previewOf, seenParty, settleTimers, signIn, stopFollowingLinks } from '../battle.setup.tsx';
+import type { PrepSide } from '../battle.ts';
 import { REROLL_BANNER_MS, REROLL_MS, ROLL_START_MS, ROLL_STEP_MS, ROLL_TAIL_MS, rolledRooms } from './prep.ts';
 
 const texts = (root: ParentNode, selector: string) => [...root.querySelectorAll(selector)].map((element) => element.textContent);
@@ -205,4 +206,56 @@ test('leaving mid-roll stops every prep timer and sound', async () => {
   await settleTimers(10_000);
   expect(music.sfx).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBeLessThan(timers - 5);
+});
+
+test('a revealed doubles side counts the four it picked', async () => {
+  const revealed = previewOf({}, [{ needed: 4, ready: true, picks: [0, 1, 2, 3] }, { needed: 4, ready: true, picks: [3, 1, 0, 5] }]);
+  revealed.preview.revealed = true;
+  const page = await openPrep(revealed);
+  expect(page.main.querySelector('.prep-side.rival .prep-chips span:last-child')?.textContent).toBe(' Eligió estos 4');
+});
+
+const duoPreview = (you: number | null, extra: Partial<PrepSide>[] = [{}, {}, {}, {}]) => {
+  const frame = previewOf({ you }, extra);
+  const [ash, misty] = frame.preview.sides;
+  frame.preview.sides = [
+    { ...ash, side: 0, needed: 2, ...(you === 2 ? { partner: true as const } : {}) },
+    { ...misty, side: 1, needed: 2 },
+    { ...prepSide('Brock', you === 0 ? seenParty() : ownParty(), extra[2]), trainerId: 'u3', side: 0, needed: 2, ...(you === 0 ? { partner: true as const } : {}) },
+    { ...prepSide('Gary', seenParty(), extra[3]), trainerId: 'u4', side: 1, needed: 2 },
+  ];
+  return frame;
+};
+
+test('a duo prep shows my party, my partner next to me and both rivals across', async () => {
+  const page = await openPrep(duoPreview(0, [{}, {}, { draft: [2] }, { ready: true }]));
+  expect(page.main.querySelector('.prep')?.className).toBe('prep duo');
+  expect(page.main.querySelector('.prep-side.mine h2')?.textContent).toBe('Elige 2 de tus 6');
+  expect([...page.main.querySelectorAll('.prep > *')].map((element) => element.className)).toEqual(['card prep-side mine', 'card prep-side partner', 'vs-mark', 'card prep-side rival', 'card prep-side rival']);
+  expect(texts(page.main, '.prep-side:not(.mine) h2 .who-pill')).toEqual(['BrockMisty', 'MistyMisty', 'GaryMisty']);
+  expect(page.main.querySelector('.prep-side.partner .prep-chips span:last-child')?.textContent).toBe('Eligiendo… 1/2');
+  expect(page.main.querySelectorAll('.prep-side.partner .prep-card.drafting')).toHaveLength(1);
+  fireEvent.click(ownCards(page.main)[0]);
+  await settleTimers();
+  fireEvent.click(button(dialogOf(page.main), 'Elegir · sale 1º'));
+  await settleTimers();
+  fireEvent.click(ownCards(page.main)[1]);
+  await settleTimers();
+  fireEvent.click(button(dialogOf(page.main), 'Elegir · sale 2º'));
+  await settleTimers();
+  fireEvent.click(button(page.main, 'Continuar'));
+  await settleTimers();
+  await page.receive(duoPreview(0, [{ ready: true, picks: [0, 1] }, {}, {}, { ready: true }]));
+  expect(page.main.querySelector('.prep-side.mine .prep-foot')?.textContent).toBe('Esperando a Misty…');
+  await page.receive(duoPreview(0, [{ ready: true, picks: [0, 1] }, { ready: true }, { ready: true }, { ready: true }]));
+  expect(page.main.querySelector('.prep-side.mine .prep-foot')?.textContent).toBe('¡Todos eligieron! La batalla parte en segundos.');
+});
+
+test('the partner seat sees the leader as its partner, and a watcher sees each pair on its own half', async () => {
+  const partner = await openPrep(duoPreview(2));
+  expect(texts(partner.main, '.prep-side.partner h2 .who-pill')).toEqual(['AshRed']);
+  cleanup();
+  const watcher = await openPrep(duoPreview(null));
+  expect(texts(watcher.main, '.prep-side h2 .who-pill')).toEqual(['AshRed', 'BrockMisty', 'MistyMisty', 'GaryMisty']);
+  expect([...watcher.main.querySelectorAll('.prep-side h2 .who-pill')].map((pill) => pill.className.replace('who who-pill ', ''))).toEqual(['by-me', 'by-me', 'by-foe', 'by-foe']);
 });

@@ -7,15 +7,24 @@ import { me } from '../../../../auth/session.ts';
 import { toast } from '../../../../state/toast.ts';
 import { battlePath, type BattleFrame, type Challenge } from '../battle.ts';
 import { SayBox } from '../../../../ui/SayBox.tsx';
+import { QUEUE_SEARCH, type QueueFormat } from '../../../../lib/battle.ts';
 
 const OUTCOME_ICON = { draw: 'draw', watch: 'trophy', win: 'trophy', lose: 'skull' } as const;
 
-const queued = (challenge: Challenge): boolean => !challenge.ai && challenge.format !== 'singles';
+const queueOf = (challenge: Challenge): QueueFormat | null => {
+  if (challenge.format === 'duo') return 'duo';
+  return !challenge.ai && challenge.format === 'doubles' ? 'doubles' : null;
+};
+
+const QUEUE_REMATCH: Record<QueueFormat, string> = { doubles: ' Buscar otra · Solocola', duo: ' Buscar otra · Duocola' };
 
 async function playAgain(challenge: Challenge): Promise<string> {
-  if (queued(challenge)) {
-    const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: challenge.format } });
-    return `/cola/${party.id}`;
+  const queue = queueOf(challenge);
+  if (queue) {
+    const { party } = await api<{ party: { id: string; leaderId: string; members: { id: string; name: string }[] } }>('/api/parties', { method: 'POST', body: { format: queue, ...(queue === 'duo' ? { rematchOf: challenge.id } : {}) } });
+    const leader = party.members.find((member) => member.id === party.leaderId);
+    if (leader && leader.id !== me()?.id) toast(`Te uniste a la pareja de ${leader.name}`);
+    return `/cola/${party.id}${QUEUE_SEARCH[queue]}`;
   }
   const { challenge: next, joined } = await api<{ challenge: Challenge; joined: boolean }>('/api/challenges', {
     method: 'POST',
@@ -26,7 +35,8 @@ async function playAgain(challenge: Challenge): Promise<string> {
 }
 
 const rematchLabel = (challenge: Challenge): string => {
-  if (queued(challenge)) return ' Buscar otra · Solocola';
+  const queue = queueOf(challenge);
+  if (queue) return QUEUE_REMATCH[queue];
   if (challenge.ai) return ' Revancha';
   return challenge.visibility === 'public' ? ' Buscar otra pelea' : ' Revancha (sala privada)';
 };

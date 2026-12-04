@@ -190,6 +190,12 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
     if (connection?.partyId) this.queue.stop(connection);
   }
 
+  @SubscribeMessage('party-leave')
+  onPartyLeave(@ConnectedSocket() socket: WebSocket): void {
+    const connection = this.conn(socket);
+    if (connection?.partyId) this.queue.quit(connection);
+  }
+
   @SubscribeMessage('party-ai')
   onPartyAi(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'party-ai'>): void {
     const connection = this.conn(socket);

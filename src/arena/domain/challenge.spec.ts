@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { DomainError } from '../../shared/domain/errors.js';
-import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, isQueueMatch, type Lineup, lineupFor, ROOM_MAX_AGE_MS, SINGLES, teamBlocker, turnLimitFor } from './challenge.js';
+import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, isQueueMatch, type Lineup, lineupFor, picksFor, ROOM_MAX_AGE_MS, SINGLES, teamBlocker, turnLimitFor } from './challenge.js';
 
 const ana = { id: 'ana', name: 'Ana' };
 const beto = { id: 'beto', name: 'Beto' };
@@ -255,13 +255,36 @@ test('only a tournament match knows its place in the bracket', () => {
   assert.deepEqual(match.bracketSpot, { tournamentId: 'T1', round: 1, index: 0 });
 });
 
-test('doubles open against the AI and in the queue, never in a room, and duo is not open yet', () => {
+test('doubles open against the AI and in the queue, never in a room', () => {
   assert.deepEqual(lineupFor('singles', { opponent: 'room' }), SINGLES);
   assert.deepEqual(lineupFor('doubles', { opponent: 'ai' }), { format: 'doubles' });
   assert.deepEqual(lineupFor('doubles', { opponent: 'queue' }), { format: 'doubles' });
   assert.equal(kindOf(() => lineupFor('doubles', { opponent: 'room' })), 'invalid');
+});
+
+test('duo needs a partner on each human side: two against the AI, or two pairs in the queue, never a room', () => {
+  const caro: Guest = { id: 'caro', name: 'Caro', team: [entry, entry] };
+  const dani: Guest = { id: 'dani', name: 'Dani', team: [entry, entry] };
+  assert.deepEqual(lineupFor('duo', { opponent: 'ai', partners: { host: caro, guest: dani } }), { format: 'duo', hostPartner: caro, guestPartner: null });
+  assert.deepEqual(lineupFor('duo', { opponent: 'queue', partners: { host: caro, guest: dani } }), { format: 'duo', hostPartner: caro, guestPartner: dani });
   assert.equal(kindOf(() => lineupFor('duo', { opponent: 'ai' })), 'invalid');
-  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'queue' })), 'invalid');
+  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'queue', partners: { host: caro, guest: null } })), 'invalid');
+  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'room', partners: { host: caro, guest: dani } })), 'invalid');
+});
+
+test('a duo player picks two, and a seat alone on its side in a duo battle picks four', () => {
+  assert.deepEqual([picksFor('singles', { partnered: false }), picksFor('doubles', { partnered: false })], [3, 4]);
+  assert.deepEqual([picksFor('duo', { partnered: true }), picksFor('duo', { partnered: false })], [2, 4]);
+});
+
+test('every partner in a duo match needs two Pokémon too', () => {
+  const short: Guest = { id: 'caro', name: 'Caro', team: [entry] };
+  const full: Guest = { id: 'dani', name: 'Dani', team: [entry, entry] };
+  const queued = (hostPartner: Guest, guestPartner: Guest) => Challenge.queued({ id: 'q2', home: { ...ana, team: [entry, entry] }, away: { ...beto, team: [entry, entry] }, lineup: { format: 'duo', hostPartner, guestPartner }, at: 1 });
+  assert.equal(kindOf(() => queued(short, full)), 'invalid');
+  assert.equal(kindOf(() => queued(full, short)), 'invalid');
+  assert.equal(queued(full, { ...full, id: 'eli' }).seats().length, 4);
+  assert.equal(kindOf(() => Challenge.againstAi({ id: 'a2', host: ana, hostTeam: [entry, entry], ai: { id: 'ai:easy', level: 'easy' }, aiTeam: [], mode: 'team', lineup: { format: 'duo', hostPartner: short, guestPartner: null }, at: 1 })), 'invalid');
 });
 
 test('a queued doubles match seats two humans with their teams, private and out of the ranking', () => {

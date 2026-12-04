@@ -8,15 +8,24 @@ import { AccountsService } from '../../trainers/application/accounts.service.js'
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository } from '../domain/arena.repositories.js';
-import { Challenge, SINGLES, type BattleMode, type Lineup, type Staging } from '../domain/challenge.js';
+import { Challenge, lineupFor, SINGLES, type BattleMode, type Guest, type MatchFormat, type Staging } from '../domain/challenge.js';
+import type { QueueFormat } from '../domain/party.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
+import { LiveBattleService } from './live-battle.service.js';
 import { LobbyService } from './lobby.service.js';
 import { inRoom, Presence, type Room } from './presence.js';
 import { broadcast, frameFor } from './room-frames.js';
 import { TeamPreviewService } from './team-preview.service.js';
 import { Timers } from './timers.js';
+
+export interface QueuedTeam {
+  leader: Trainer;
+  partner: Trainer | null;
+}
+
+const seatOf = (trainer: Trainer): Guest => ({ id: trainer.id, name: trainer.name, team: trainer.teamSnapshot() });
 
 @Injectable()
 export class DuelService implements OnModuleDestroy {
@@ -32,6 +41,7 @@ export class DuelService implements OnModuleDestroy {
     private readonly views: ArenaViews,
     private readonly lobby: LobbyService,
     private readonly previews: TeamPreviewService,
+    private readonly battles: LiveBattleService,
   ) {
     this.timings = config.timings;
   }
@@ -40,7 +50,8 @@ export class DuelService implements OnModuleDestroy {
     this.timers.clear();
   }
 
-  startAgainstAi(trainer: Trainer, { mode, level, lineup }: { mode: BattleMode; level: AiLevel; lineup: Lineup }): Challenge {
+  startAgainstAi(trainer: Trainer, { mode, level, format, partner = null }: { mode: BattleMode; level: AiLevel; format: MatchFormat; partner?: Trainer | null }): Challenge {
+    const lineup = lineupFor(format, { opponent: 'ai', partners: { host: partner && seatOf(partner), guest: null } });
     const hostTeam = mode === 'random' ? randomParty(trainer.roster) : trainer.teamSnapshot();
     const aiTeam = mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: level });
     const challenge = Challenge.againstAi({
@@ -58,12 +69,12 @@ export class DuelService implements OnModuleDestroy {
     return challenge;
   }
 
-  startQueued({ lineup, home, away }: { lineup: Lineup; home: Trainer; away: Trainer }): Challenge {
+  startQueued({ format, home, away }: { format: QueueFormat; home: QueuedTeam; away: QueuedTeam }): Challenge {
     const challenge = Challenge.queued({
       id: newId(),
-      home: { id: home.id, name: home.name, team: home.teamSnapshot() },
-      away: { id: away.id, name: away.name, team: away.teamSnapshot() },
-      lineup,
+      home: seatOf(home.leader),
+      away: seatOf(away.leader),
+      lineup: lineupFor(format, { opponent: 'queue', partners: { host: home.partner && seatOf(home.partner), guest: away.partner && seatOf(away.partner) } }),
       at: now(),
     });
     const room = this.presence.room(challenge);
@@ -153,6 +164,7 @@ export class DuelService implements OnModuleDestroy {
     room.sockets.add(ws);
     if (ws.trainerId === challenge.hostId && challenge.status === 'open') this.lobby.notify();
     this.previews.playerArrived(room, ws.trainerId);
+    this.battles.seatBack(room, ws.trainerId);
     if (room.phase.kind === 'waiting' || room.phase.kind === 'countdown') ws.send(frameFor(room, ws, { type: 'presence' }));
     else broadcast(room, { type: 'presence' });
     return challenge;
@@ -172,6 +184,7 @@ export class DuelService implements OnModuleDestroy {
         else this.reopen(room);
       });
     }
+    if (phase.kind === 'battle') this.battles.seatLeft(room, ws.trainerId);
     if (phase.kind === 'battle' || phase.kind === 'preview') broadcast(room, { type: 'presence' });
     if (phase.kind === 'waiting') this.presence.dropIfEmpty(room);
   }

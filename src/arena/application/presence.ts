@@ -40,6 +40,9 @@ export interface BattlePhase {
   startedAt: number;
   deadline: number | null;
   jevAsked: Set<string>;
+  away: Map<number, object>;
+  autopilot: Set<number>;
+  surrenders: Set<number>;
 }
 
 export type RoomPhase =

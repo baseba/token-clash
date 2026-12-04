@@ -7,7 +7,7 @@ import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import { TournamentRepository } from '../domain/arena.repositories.js';
-import type { Challenge, Staging } from '../domain/challenge.js';
+import type { Challenge, Seat, Staging } from '../domain/challenge.js';
 import { humanCount, roundName, type Tournament } from '../domain/tournament.js';
 import { Presence, type BattlePhase, type CountdownPlayer } from './presence.js';
 
@@ -133,6 +133,8 @@ export class ArenaViews {
 
   pastChallenge(challenge: Challenge, trainerId: string) {
     const side = challenge.sideOf(trainerId);
+    const seatsOn = (wanted: number) => challenge.seats().filter((seat) => seat.side === wanted);
+    const seatName = (seat: Seat | undefined) => (seat ? this.nameOf(seat.id, seat.name) : null);
     return {
       id: challenge.id,
       status: challenge.status,
@@ -144,6 +146,7 @@ export class ArenaViews {
       opponent: side === 0
         ? (challenge.guestId ? (this.nameOf(challenge.guestId, challenge.guestName) ?? null) : null)
         : this.nameOf(challenge.hostId, challenge.hostName),
+      ...(challenge.lineup.format === 'duo' && side !== null ? { partner: seatName(seatsOn(side).find((seat) => seat.id !== trainerId)), opponentPartner: seatName(seatsOn(1 - side)[1]) } : {}),
       won: challenge.wonBy(trainerId),
       mine: challenge.hostId === trainerId,
     };

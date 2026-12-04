@@ -10,6 +10,7 @@ import type { Aim, BattleAction, BattleFighter, BattleSide, Challenge, Position,
 import { fighterAt, slotIndex, type BoardFrame } from './engine/board.ts';
 import type { Combat, Picked } from './engine/combat.ts';
 import { flinchNote } from './engine/narration.ts';
+import { partnerOf, youSurrendered } from './duo.ts';
 import { PostBattle } from './PostBattle.tsx';
 
 const typeTint = (type: string | null | undefined) => ({ '--type': typeColor(type ?? '') });
@@ -121,7 +122,11 @@ function WatchCard(props: { challenge: Challenge; sides: BattleSide[] }) {
 function WaitCard(props: { frame: BoardFrame; you: number; sent: string | null; picks: Picked[]; foeName: string }) {
   const you = () => props.you;
   const state = () => props.frame.state;
-  const waitingFor = () => (state().phase !== 'choose' && state().sides[1 - you()].slots.some((slot) => slot.mustSwitch) ? `Esperando a que ${props.foeName} elija quién entra` : `Esperando a ${props.foeName}`);
+  const waitingFor = () => {
+    const partner = partnerOf(props.frame);
+    if (partner?.owing && !partner.autopilot) return `Esperando a ${partner.name}`;
+    return state().phase !== 'choose' && state().sides[1 - you()].slots.some((slot) => slot.mustSwitch) ? `Esperando a que ${props.foeName} elija quién entra` : `Esperando a ${props.foeName}`;
+  };
   const chosenMove = () => {
     const pick = props.picks.length === 1 ? props.picks[0] : undefined;
     return props.sent && pick?.action.type === 'move' ? fighterAt(state(), pick.at)?.moves?.[pick.action.move] : undefined;
@@ -381,6 +386,17 @@ function ChooseAction(props: { combat: Combat; frame: BoardFrame; choice: SlotCh
 
 const seatOf = (frame: BoardFrame) => (frame.you === null ? null : { you: frame.you });
 
+function duoNote(frame: BoardFrame): string | null {
+  const partner = partnerOf(frame);
+  if (!partner) return null;
+  if (partner.autopilot) return `${partner.name} se desconectó: la IA juega su parte hasta que vuelva.`;
+  if (partner.away) return `${partner.name} se desconectó: si no vuelve pronto, la IA juega su parte.`;
+  const voted = youSurrendered(frame);
+  if (partner.surrendered && !voted) return `${partner.name} quiere rendirse. Si tú también te rindes, pierden la pelea.`;
+  if (voted && !partner.surrendered) return `Pediste rendirte: falta que ${partner.name} acepte.`;
+  return null;
+}
+
 export function BattleControls(props: { challenge: Challenge; combat: Combat; class: string; onInfo: () => void }) {
   const Watching = () => <p class="pulse">Mirando el turno…</p>;
   return (
@@ -390,6 +406,14 @@ export function BattleControls(props: { challenge: Challenge; combat: Combat; cl
           <Show when={frame().state.status !== 'finished'} fallback={<Show when={!props.combat.playing()} fallback={<Watching />}><PostBattle challenge={props.challenge} frame={frame()} /></Show>}>
             <Show when={seatOf(frame())} fallback={<WatchCard challenge={props.challenge} sides={frame().state.sides} />}>
               {(seat) => (
+                <>
+                <Show when={duoNote(frame())}>
+                  {(note) => (
+                    <p class="duo-note" role="status">
+                      <Glyph name="users" /> {note()}
+                    </p>
+                  )}
+                </Show>
                 <Show when={!props.combat.playing()} fallback={<Watching />}>
                   <Show
                     when={props.combat.sent() ? null : props.combat.choice()}
@@ -398,6 +422,7 @@ export function BattleControls(props: { challenge: Challenge; combat: Combat; cl
                     {(choice) => <ChooseAction combat={props.combat} frame={frame()} choice={choice()} onInfo={props.onInfo} />}
                   </Show>
                 </Show>
+                </>
               )}
             </Show>
           </Show>

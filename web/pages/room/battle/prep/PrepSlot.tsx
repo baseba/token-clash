@@ -5,7 +5,7 @@ import { Glyph } from '../../../../ui/Glyph.tsx';
 import { Sprite } from '../../../../mon/Sprite.tsx';
 import { TypeChips } from '../../../../mon/TypeChips.tsx';
 import { DIE_FACES, type PrepFighter, type PrepSide, type PreviewFrame } from '../battle.ts';
-import { CARD_STAGGER_MS, cardKey, DIE_STAGGER_MS } from './prep.ts';
+import { CARD_STAGGER_MS, cardKey, DIE_STAGGER_MS, foePartyOf } from './prep.ts';
 import type { Prep } from './prep-state.ts';
 import { MatchupBadges } from './PrepInfoCard.tsx';
 
@@ -146,7 +146,7 @@ export function PrepSlot(props: { prep: Prep; frame: () => PreviewFrame; side: n
           <PrepCard
             slot={shown}
             side={sideOf()}
-            foeParty={props.frame().preview.sides[1 - props.side]?.party ?? []}
+            foeParty={foePartyOf(props.frame().preview, props.side)}
             index={props.index}
             own={props.own}
             random={props.frame().preview.mode === 'random'}

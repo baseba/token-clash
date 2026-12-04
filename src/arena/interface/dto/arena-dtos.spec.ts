@@ -24,6 +24,11 @@ test('a party names the queue it waits in, from the domain list of queue formats
   assert.equal(NewPartyDto.safeParse({ format: 'singles' }).success, false);
 });
 
+test('a party opened from the end of a battle names that battle, so the pair can find each other again', () => {
+  assert.deepEqual(NewPartyDto.parse({ format: 'duo', rematchOf: 'room-1' }), { format: 'duo', rematchOf: 'room-1' });
+  assert.equal(NewPartyDto.safeParse({ format: 'duo', rematchOf: 7 }).success, false);
+});
+
 test('values outside the allowed ones are rejected instead of silently replaced', () => {
   assert.equal(NewChallengeDto.safeParse({ mode: 'chaos' }).success, false);
   assert.equal(NewChallengeDto.safeParse([]).success, false);

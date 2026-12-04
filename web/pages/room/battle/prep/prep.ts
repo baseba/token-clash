@@ -31,6 +31,16 @@ export const foeNames = (foes: readonly Foe[]): string => foes.map((foe) => foe.
 
 export const cardKey = (fighter: PrepFighter): string => [fighter.sprite, fighter.name, fighter.abilityInfo?.name ?? '', ...(fighter.moves ?? []).map((move) => move.name)].join('|');
 
+const teamOf = (preview: Pick<PreviewState, 'sides'>, seat: number): number => preview.sides[seat]?.side ?? seat;
+
+export const seatsOn = (preview: Pick<PreviewState, 'sides'>, team: number): number[] => preview.sides.flatMap((_, seat) => (teamOf(preview, seat) === team ? [seat] : []));
+
+export const rivalSeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => preview.sides.flatMap((_, other) => (teamOf(preview, other) === teamOf(preview, seat) ? [] : [other]));
+
+export const partnerSeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => seatsOn(preview, teamOf(preview, seat)).filter((other) => other !== seat);
+
+export const foePartyOf = (preview: Pick<PreviewState, 'sides'>, seat: number): PrepFighter[] => rivalSeats(preview, seat).flatMap((other) => preview.sides[other].party);
+
 export const rolledSides = (preview: PreviewState): number[] => preview.sides.map((side, i) => (preview.mode === 'random' || side.trainerId?.startsWith('ai:') ? i : null)).filter((side): side is number => side !== null);
 
 export function sideStatus(side: PrepSide, rolling: boolean): string {

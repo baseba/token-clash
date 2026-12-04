@@ -59,3 +59,43 @@ test('each side picks the number the preview asks for, three unless told otherwi
   const duo = createPreview({ sides, picks: 2 });
   assert.deepEqual(previewView(duo).sides.map((side) => side.needed), [2, 2]);
 });
+
+const duoPreview = () =>
+  createPreview({
+    picks: 2,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: party(6), side: 0, needed: 2 },
+      { trainerId: 'b', name: 'Beto', entries: party(6), side: 1, needed: 2 },
+      { trainerId: 'c', name: 'Caro', entries: party(6), side: 0, needed: 2 },
+      { trainerId: 'ai', name: 'IA', entries: party(6), side: 1, needed: 4 },
+    ],
+  });
+
+test('a duo partner sees the partner\'s whole party and draft, and the rivals only as cards', () => {
+  const p = duoPreview();
+  p.sides[2].draft = [4];
+  p.sides[1].draft = [0];
+  const ana: any = previewView(p, 0);
+  assert.deepEqual(ana.sides.map((side) => side.partner ?? false), [false, false, true, false]);
+  assert.deepEqual(ana.sides.map((side) => side.side), [0, 1, 0, 1]);
+  assert.ok(ana.sides[2].party.every((f) => f.moves && f.stats));
+  assert.deepEqual([ana.sides[2].draft, ana.sides[1].draft, ana.sides[3].draft], [[4], null, null]);
+  assert.ok([1, 3].every((seat) => ana.sides[seat].party.every((f) => !f.moves && !f.stats)));
+  pick(p, 2, [4, 5]);
+  assert.deepEqual([previewView(p, 0).sides[2].locked, previewView(p, 0).sides[2].picks], [[4, 5], null]);
+  assert.equal(previewView(p, 1).sides[2].locked, null);
+});
+
+test('each seat picks its own count: two per duo player, four for a seat alone on its side', () => {
+  const p = duoPreview();
+  assert.deepEqual(previewView(p, null).sides.map((side) => side.needed), [2, 2, 2, 4]);
+  assert.throws(() => pick(p, 3, [0, 1]), DomainError);
+  pick(p, 3, [0, 1, 2, 3]);
+  assert.equal(chosenEntries(p, 3).length, 4);
+});
+
+test('a preview with one seat per side shows the same keys whether or not it knows the sides', () => {
+  const plain = preview();
+  const sided = createPreview({ sides: [{ trainerId: 'a', name: 'Ana', entries: party(6), side: 0 }, { trainerId: 'b', name: 'Beto', entries: party(6), side: 1 }] });
+  for (const viewer of [0, 1, null]) assert.deepEqual(previewView(sided, viewer), previewView(plain, viewer));
+});

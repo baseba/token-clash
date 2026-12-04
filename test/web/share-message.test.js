@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duelInvite, seatBar, tournamentInvite } from '../../public/share-message.js';
+import { duelInvite, duoInvite, seatBar, tournamentInvite } from '../../public/share-message.js';
 
 const LINK = 'https://clash.example.com/b/abcd';
 const room = (overrides = {}) => ({ host: { name: 'Cris' }, mode: 'team', visibility: 'private', ...overrides });
@@ -56,4 +56,21 @@ test('a full tournament invite asks to watch instead', () => {
   const { text } = tournamentInvite(tournament({ size: 2 }), LINK);
   assert.match(text, /Ya está lleno, pero puedes mirarlo\./);
   assert.match(text, /👉 Ver el torneo: /);
+});
+
+test('a duo invite asks a friend to fight beside the leader and links to the party', () => {
+  const link = 'https://clash.example.com/cola/pair';
+  const { text, action } = duoInvite({ members: [{ name: 'Cris' }] }, link);
+  assert.equal(text, [
+    '⚔️ *TOKEN CLASH*',
+    '',
+    '🤝 *Cris busca pareja para la duocola.*',
+    '¿Peleas a su lado?',
+    '',
+    '👥 Dos contra dos: cada uno manda a uno de los Pokémon de su lado',
+    '🎒 Cada uno pelea con su equipo',
+    '',
+    `👉 Sumarme a la pareja: ${link}`,
+  ].join('\n'));
+  assert.equal(action, 'Sumarme a la pareja');
 });

@@ -64,7 +64,14 @@ const TWO_SLOT_TURN_FACTOR = 1.5;
 
 export type Opponent = 'room' | 'ai' | 'queue';
 
-export function lineupFor(format: MatchFormat, { opponent }: { opponent: Opponent }): Lineup {
+export interface Partners {
+  host: Guest | null;
+  guest: Guest | null;
+}
+
+const NO_PARTNERS: Partners = { host: null, guest: null };
+
+export function lineupFor(format: MatchFormat, { opponent, partners = NO_PARTNERS }: { opponent: Opponent; partners?: Partners }): Lineup {
   switch (format) {
     case 'singles':
       return SINGLES;
@@ -72,13 +79,31 @@ export function lineupFor(format: MatchFormat, { opponent }: { opponent: Opponen
       if (opponent === 'room') throw invalid('Por ahora los dobles se juegan contra la IA o en la solocola.');
       return { format };
     case 'duo':
-      throw invalid('Los dobles en pareja todavía no están abiertos.');
+      return duoLineup(opponent, partners);
   }
+}
+
+function duoLineup(opponent: Opponent, { host, guest }: Partners): Lineup {
+  if (opponent === 'room') throw invalid('Los dobles en pareja se juegan en la duocola.');
+  if (!host) throw invalid('Falta tu compañero para pelear en pareja.');
+  if (opponent === 'ai') return { format: 'duo', hostPartner: host, guestPartner: null };
+  if (!guest) throw invalid('A la otra pareja le falta su compañero.');
+  return { format: 'duo', hostPartner: host, guestPartner: guest };
+}
+
+export function picksFor(format: MatchFormat, { partnered }: { partnered: boolean }): number {
+  return format === 'duo' && !partnered ? MATCH_RULES.doubles.picks : MATCH_RULES[format].picks;
 }
 
 export function teamBlocker(format: MatchFormat, team: readonly RosterEntry[]): DomainError | null {
   const { slots } = MATCH_RULES[format];
   return format !== 'singles' && team.length < slots ? invalid(`Para pelear dobles necesitas al menos ${slots} Pokémon.`) : null;
+}
+
+function partnersBlocker(lineup: Lineup): DomainError | null {
+  if (lineup.format !== 'duo') return null;
+  const partners = [lineup.hostPartner, ...(lineup.guestPartner ? [lineup.guestPartner] : [])];
+  return partners.map((partner) => teamBlocker(lineup.format, partner.team)).find((blocked) => blocked !== null) ?? null;
 }
 
 export function turnLimitFor(format: MatchFormat, baseMs: number): number {
@@ -304,7 +329,7 @@ export class Challenge {
   }
 
   static againstAi(input: { id: string; host: Player; hostTeam: RosterEntry[]; ai: { id: string; level: string; name?: string }; aiTeam: RosterEntry[]; mode: BattleMode; lineup: Lineup; at: number; staging?: Staging }): Challenge {
-    const blocked = teamBlocker(input.lineup.format, input.hostTeam);
+    const blocked = teamBlocker(input.lineup.format, input.hostTeam) ?? partnersBlocker(input.lineup);
     if (blocked) throw blocked;
     return new Challenge({
       id: input.id,
@@ -327,7 +352,7 @@ export class Challenge {
   static queued(input: { id: string; home: Player & { team: RosterEntry[] }; away: Player & { team: RosterEntry[] }; lineup: Lineup; at: number }): Challenge {
     const { home, away, lineup } = input;
     if (lineup.format === 'singles') throw invalid('La cola es solo de dobles.');
-    const blocked = teamBlocker(lineup.format, home.team) ?? teamBlocker(lineup.format, away.team);
+    const blocked = teamBlocker(lineup.format, home.team) ?? teamBlocker(lineup.format, away.team) ?? partnersBlocker(lineup);
     if (blocked) throw blocked;
     return new Challenge({
       id: input.id,
