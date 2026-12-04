@@ -183,12 +183,6 @@ no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#2
 no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#3
 no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#4
 no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#5
-no-type-escape src/trainers/domain/save-file.ts::entryFrom.abilitySlot::non-null
-no-type-escape src/trainers/domain/save-file.ts::entryFrom.gender::non-null
-no-type-escape src/trainers/domain/save-file.ts::entryFrom.nature::non-null
-no-type-escape src/trainers/domain/trainer.ts::Trainer.chooseTeam.picked::non-null
-no-type-escape src/trainers/domain/trainer.ts::Trainer.importSave::as-unknown-as
-no-type-escape src/trainers/domain/trainer.ts::Trainer.teamEntries::non-null
 no-type-escape web/components/BoostChips.tsx::raised::non-null
 no-type-escape web/components/BoostChips.tsx::raised::non-null#2
 no-type-escape web/components/NatureParts.tsx::NatureTag::non-null
@@ -454,10 +448,3 @@ restricted-create-effect web/pages/tower/TowerResults.tsx::Evolve::writes(setSta
 thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.kick::throw
 thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.otherMethods::throw
 thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.otherMethods::throw#2
-# La Pokédex del jugador sale de una función del catálogo: pasa a un caso de uso de trainers.
-thin-controller src/trainers/interface/trainers.controller.ts::<module>::import(../../catalog/domain/pokedex.js)
-# Los 401, 404 y 405 que el controller lanza a mano se mudan a su caso de uso, o a platform/http/ los que son solo HTTP, uno por PR.
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.logIn::throw
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.logInWithGithub::throw
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.monOtherMethods::throw
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.sync::throw
