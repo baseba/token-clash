@@ -51,6 +51,7 @@ type SwitchAction = Extract<BattleAction, { type: 'switch' }>;
 export interface Picked {
   action: BattleAction;
   label: string;
+  at: At;
 }
 
 type Turn = { kind: 'choosing'; slot: number; picked: Picked[]; aiming: number | null } | { kind: 'sent'; label: string; picked: Picked[] } | { kind: 'playing'; acting: Spot | null };
@@ -448,9 +449,10 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   }
 
   function act(action: BattleAction, label: string) {
-    if (turn.kind !== 'choosing') return;
+    const choice = choiceNow();
+    if (turn.kind !== 'choosing' || !choice) return;
     const shownFrame = board()?.frame;
-    const picked = [...turn.picked, { action, label }];
+    const picked = [...turn.picked, { action, label, at: { side: choice.at.side, slot: slotIndex(choice.at.slot) } }];
     if (picked.length < (shownFrame?.choices.length ?? 0)) {
       setTurn({ kind: 'choosing', slot: picked.length, picked, aiming: null });
       return;

@@ -319,3 +319,20 @@ test('a timed-out turn arriving mid-choice plays out and starts the next choice 
   expect(controls.querySelector('.slot-back')).toBeNull();
   expect(acts(page)).toEqual([]);
 });
+
+test('a single doubles pick waits with its move tint and type, and a single switch with the switch look', async () => {
+  const page = await openDoubles(doublesState(), [doublesChoices()[1]]);
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  fireEvent.click(controls.querySelectorAll('.moves .move')[1]);
+  await settleTimers();
+  expect(controls.querySelector('.wait-choice .wait-move b')?.textContent).toBe('Blastoise: Ascuas');
+  expect(controls.querySelector('.wait-choice')?.classList.contains('switch')).toBe(false);
+  expect(controls.querySelector('.wait-choice .type-badge')?.textContent).toBe('Fuego');
+  cleanup();
+
+  const replacement = await openDoubles(replacementState([1]), [replacing(1, [1])]);
+  await sendIn(replacement, 1);
+  const waiting = replacement.main.querySelector('.card.battle-controls .wait-choice')!;
+  expect(waiting.classList.contains('switch')).toBe(true);
+  expect(waiting.querySelector('.type-badge')).toBeNull();
+});

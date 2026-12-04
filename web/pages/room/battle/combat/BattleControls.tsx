@@ -123,9 +123,8 @@ function WaitCard(props: { frame: BoardFrame; you: number; sent: string | null; 
   const state = () => props.frame.state;
   const waitingFor = () => (state().phase !== 'choose' && state().sides[1 - you()].slots.some((slot) => slot.mustSwitch) ? `Esperando a que ${props.foeName} elija quién entra` : `Esperando a ${props.foeName}`);
   const chosenMove = () => {
-    const own = state().sides[you()];
-    const active = own.team[own.slots[0]?.fighter ?? own.active];
-    return props.sent ? active?.moves?.find((move) => move.name === props.sent) : undefined;
+    const pick = props.picks.length === 1 ? props.picks[0] : undefined;
+    return props.sent && pick?.action.type === 'move' ? fighterAt(state(), pick.at)?.moves?.[pick.action.move] : undefined;
   };
   const chosenTint = () => {
     const move = chosenMove();
