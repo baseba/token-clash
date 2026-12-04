@@ -6,8 +6,14 @@ import { NewTournamentDto } from './new-tournament.dto.js';
 import { AddAisDto, SetReadyDto } from './tournament-actions.dto.js';
 
 test('an empty "new battle" is a public team battle', () => {
-  assert.deepEqual(NewChallengeDto.parse({}), { mode: 'team', visibility: 'public' });
-  assert.deepEqual(NewChallengeDto.parse({ mode: 'random', ai: 'hard' }), { mode: 'random', visibility: 'public', ai: 'hard' });
+  assert.deepEqual(NewChallengeDto.parse({}), { mode: 'team', visibility: 'public', format: 'singles' });
+  assert.deepEqual(NewChallengeDto.parse({ mode: 'random', ai: 'hard' }), { mode: 'random', visibility: 'public', format: 'singles', ai: 'hard' });
+});
+
+test('a new battle names its format from the domain list', () => {
+  assert.equal(NewChallengeDto.parse({ format: 'doubles', ai: 'easy' }).format, 'doubles');
+  assert.equal(NewChallengeDto.parse({ format: 'duo' }).format, 'duo');
+  assert.equal(NewChallengeDto.safeParse({ format: 'triples' }).success, false);
 });
 
 test('values outside the allowed ones are rejected instead of silently replaced', () => {

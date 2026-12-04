@@ -272,6 +272,92 @@ test('a battle against the AI starts at once and stays out of the ranking and th
   assert.deepEqual(list.data.challenges, []);
 });
 
+test('a doubles battle against the AI: the player orders both slots, aims a move, replaces its own fallen slot and plays to the end', async () => {
+  const account = await call('/api/import', { method: 'POST', body: { name: 'Doble', save, ...newAccount() }, ip: '10.9.0.20' });
+  const { token } = account.data;
+  const duo = await call('/api/challenges', { method: 'POST', token, body: { format: 'duo', ai: 'easy' } });
+  assert.equal(duo.status, 400);
+  const humans = await call('/api/challenges', { method: 'POST', token, body: { format: 'doubles' } });
+  assert.equal(humans.status, 400);
+  const skynet = await call('/api/challenges', { method: 'POST', token, body: { format: 'doubles', ai: 'skynet' } });
+  assert.equal(skynet.status, 400);
+  assert.equal(skynet.data.error, 'Skynet todavía no juega dobles.');
+  const created = await call('/api/challenges', { method: 'POST', token, body: { format: 'doubles', ai: 'easy' } });
+  assert.equal(created.status, 200);
+  assert.equal(created.data.challenge.status, 'active');
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const seen = { needed: 0, ordersForBoth: 0, aimed: 0, replaced: 0, refusedSent: 0, errors: [] as string[] };
+  const waitingForReplacement: number[] = [];
+  let prompt = 0;
+  let answered = -1;
+  const foeAim = (choice: any, side: number) => {
+    const aimed = choice.aims.find((aim: any) => aim.options.some((option: any) => option.side !== side));
+    return aimed && { type: 'move', move: aimed.move, aim: aimed.options.find((option: any) => option.side !== side) };
+  };
+  const send = (message: object) => ws.send(JSON.stringify(message));
+  const end = new Promise<any>((resolve) => {
+    ws.on('open', () => send({ type: 'hello', room: created.data.challenge.id, token }));
+    ws.on('message', (raw) => {
+      const frame = JSON.parse(String(raw));
+      if (frame.type === 'error') seen.errors.push(frame.error);
+      const mine = frame.preview && frame.you != null ? frame.preview.sides[frame.you] : null;
+      if (mine && !mine.ready) {
+        seen.needed = mine.needed;
+        send({ type: 'pick', picks: mine.party.slice(0, mine.needed).map((_: unknown, i: number) => i) });
+      }
+      if (frame.type === 'start' || frame.type === 'events') prompt++;
+      for (const event of frame.events ?? []) if (event.type === 'replace' && event.side === frame.you) waitingForReplacement.push(event.slot);
+      if (frame.state?.status === 'finished') return resolve(frame);
+      if (!frame.choices?.length || answered === prompt) return;
+      answered = prompt;
+      const { phase, turn } = frame.state;
+      if (phase === 'replace')
+        for (const choice of frame.choices) {
+          const index = waitingForReplacement.indexOf(choice.at.slot);
+          assert.ok(index !== -1, `slot ${choice.at.slot} is asked to be replaced after it fell`);
+          waitingForReplacement.splice(index, 1);
+          seen.replaced++;
+        }
+      if (phase === 'choose' && frame.choices.length === 2) {
+        seen.ordersForBoth++;
+        if (turn === 1) {
+          send({ type: 'act', actions: [frame.choices[0].actions[0]] });
+          seen.refusedSent++;
+          const shared = frame.choices[0].actions.find((action: any) => action.type === 'switch' && frame.choices[1].actions.some((other: any) => other.type === 'switch' && other.to === action.to));
+          if (shared) {
+            send({ type: 'act', actions: [shared, shared] });
+            seen.refusedSent++;
+          }
+        }
+      }
+      const stalling = phase === 'choose' && turn > 1 && seen.replaced === 0;
+      const taken = new Set<number>();
+      const actions = frame.choices.map((choice: any) => {
+        const bench = choice.actions.find((action: any) => action.type === 'switch' && !taken.has(action.to));
+        const aimed = phase === 'choose' && !stalling ? foeAim(choice, frame.you) : undefined;
+        const move = choice.actions.find((option: any) => option.type === 'move');
+        const action = aimed ?? (stalling ? (bench ?? move) : (move ?? bench));
+        if (aimed) seen.aimed++;
+        if (action.type === 'switch') taken.add(action.to);
+        return action;
+      });
+      send({ type: 'act', actions });
+    });
+  });
+  const finished = await end;
+  ws.close();
+  assert.equal(seen.needed, 4);
+  assert.equal(finished.state.slots, 2);
+  assert.deepEqual(finished.state.sides.map((side: any) => side.team.length), [4, 4]);
+  assert.ok(finished.state.turn > 1);
+  assert.ok(finished.state.winner === 0 || finished.state.winner === 1 || finished.state.winner === null);
+  assert.ok(seen.ordersForBoth > 0, 'the player ordered both slots at once');
+  assert.ok(seen.aimed > 0, 'at least one move was aimed at a foe');
+  assert.ok(seen.replaced > 0, 'the player replaced a fallen slot of its own');
+  assert.deepEqual(waitingForReplacement, [], 'every fallen slot of the player was asked for and replaced');
+  assert.deepEqual(seen.errors, Array.from({ length: seen.refusedSent }, () => 'Acción inválida'));
+});
+
 test('a Tower climb: the lab, a floor fought against the AI, the rest after it and giving up', async () => {
   const a = await call('/api/import', { method: 'POST', ip: '203.0.113.40', body: { name: 'Escalador', save, ...newAccount() } });
   const token = a.data.token;

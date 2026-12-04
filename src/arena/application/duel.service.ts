@@ -8,7 +8,7 @@ import { AccountsService } from '../../trainers/application/accounts.service.js'
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository } from '../domain/arena.repositories.js';
-import { Challenge, type BattleMode, type Staging } from '../domain/challenge.js';
+import { Challenge, SINGLES, type BattleMode, type Lineup, type Staging } from '../domain/challenge.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
@@ -40,7 +40,7 @@ export class DuelService implements OnModuleDestroy {
     this.timers.clear();
   }
 
-  startAgainstAi(trainer: Trainer, { mode, level }: { mode: BattleMode; level: AiLevel }): Challenge {
+  startAgainstAi(trainer: Trainer, { mode, level, lineup }: { mode: BattleMode; level: AiLevel; lineup: Lineup }): Challenge {
     const hostTeam = mode === 'random' ? randomParty(trainer.roster) : trainer.teamSnapshot();
     const aiTeam = mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: level });
     const challenge = Challenge.againstAi({
@@ -50,6 +50,7 @@ export class DuelService implements OnModuleDestroy {
       ai: { id: aiTrainerId(level), level },
       aiTeam,
       mode,
+      lineup,
       at: now(),
     });
     this.challenges.save(challenge);
@@ -65,6 +66,7 @@ export class DuelService implements OnModuleDestroy {
       ai: { id: aiTrainerId(input.level), name: input.aiName, level: input.level },
       aiTeam: input.aiTeam,
       mode: 'team',
+      lineup: SINGLES,
       at: now(),
       staging: input.staging,
     });

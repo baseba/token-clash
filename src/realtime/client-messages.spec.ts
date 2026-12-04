@@ -27,6 +27,16 @@ test('a malformed field reads as the value its use case already turns down', () 
   assert.deepEqual(parse({ type: 'radio' })?.data, { type: 'radio', station: null });
 });
 
+test('an order for two slots carries one action per slot, each move with an optional aim', () => {
+  assert.deepEqual(parse({ type: 'act', actions: [{ type: 'move', move: 1, aim: { side: 1, slot: 0 } }, { type: 'switch', to: 3 }] })?.data, {
+    type: 'act',
+    action: null,
+    actions: [{ type: 'move', move: 1, aim: { side: 1, slot: 0 } }, { type: 'switch', to: 3 }],
+  });
+  assert.deepEqual(parse({ type: 'act', actions: [{ type: 'move', move: 0, aim: 'left' }, 7] })?.data, { type: 'act', action: null, actions: [{ type: 'move', move: 0, aim: undefined }, null] });
+  assert.deepEqual(parse({ type: 'act', actions: [null, null, null] })?.data, { type: 'act', action: null, actions: undefined });
+});
+
 test('the radio tunes in to a station by its owner, or out with null', () => {
   assert.deepEqual(parse({ type: 'radio', station: 'abc123' })?.data, { type: 'radio', station: 'abc123' });
   assert.deepEqual(parse({ type: 'radio', station: null })?.data, { type: 'radio', station: null });

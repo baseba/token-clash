@@ -5,6 +5,7 @@ import { canReroll, createPreview, fillMissing, pick, picksNeeded, previewReady 
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
 import { now } from '../../shared/domain/clock.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
+import { MATCH_RULES } from '../domain/challenge.js';
 import { pendingArrivals, type TournamentLabel } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
@@ -58,6 +59,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       kind: 'preview',
       preview: createPreview({
         mode: challenge.mode,
+        picks: MATCH_RULES[challenge.lineup.format].picks,
         sides: [
           { trainerId: challenge.hostId, name: this.views.nameOf(challenge.hostId, challenge.hostName), avatar: this.views.avatarOf(challenge.hostId, challenge), frame: this.views.frameOf(challenge.hostId), entries: challenge.hostTeam },
           { trainerId: guest.id, name: this.views.nameOf(guest.id, guest.name), avatar: this.views.avatarOf(guest.id, challenge), frame: this.views.frameOf(guest.id), entries: guest.team },
@@ -185,7 +187,7 @@ export class TeamPreviewService implements OnModuleDestroy {
         reroll(preview, sideIndex, aiRerollIndex({ difficulty: level, own: side.entries }), aiRerollCandidates(side.entries));
         broadcast(room, { type: 'preview' });
       }
-      choice = aiPicks({ difficulty: level, own: side.entries });
+      choice = aiPicks({ difficulty: level, own: side.entries, count });
     });
     Array.from({ length: count }).forEach((_, i) => {
       this.timers.after(this.timings.diceAnimationMs + step * (i + 2), () => {
@@ -196,7 +198,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     });
     this.timers.after(this.timings.diceAnimationMs + this.timings.aiPickMs, () => {
       if (!still()) return;
-      pick(preview, sideIndex, choice.length ? choice : aiPicks({ difficulty: level, own: side.entries }));
+      pick(preview, sideIndex, choice.length ? choice : aiPicks({ difficulty: level, own: side.entries, count }));
       if (previewReady(preview)) this.reveal(room, phase);
       else broadcast(room, { type: 'preview' });
     });

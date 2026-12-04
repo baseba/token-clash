@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { explore, pick, type Command, type Machine } from '../../../test/state-machine.js';
 import type { Random } from '../../shared/domain/random.js';
-import { BATTLE_MODES, Challenge, MATCH_FORMATS, ROOM_MAX_AGE_MS, VISIBILITIES, type ChallengeStatus } from './challenge.js';
+import { BATTLE_MODES, Challenge, MATCH_FORMATS, ROOM_MAX_AGE_MS, SINGLES, VISIBILITIES, type ChallengeStatus } from './challenge.js';
 
 interface Room {
   challenge: Challenge;
@@ -53,7 +53,7 @@ function start(random: Random, seed: number): Room {
   const roll = random();
   if (roll < 0.5) return { challenge: Challenge.open({ id, host: HOST, hostTeam: [], mode, visibility: pick(random, VISIBILITIES), at: CREATED_AT }), readyCheck: false };
   if (roll < 0.7)
-    return { challenge: Challenge.againstAi({ id, host: HOST, hostTeam: [], ai: { id: 'ai:hard', level: 'hard', name: 'Rival' }, aiTeam: [], mode, at: CREATED_AT }), readyCheck: false };
+    return { challenge: Challenge.againstAi({ id, host: HOST, hostTeam: [], ai: { id: 'ai:hard', level: 'hard', name: 'Rival' }, aiTeam: [], mode, lineup: SINGLES, at: CREATED_AT }), readyCheck: false };
   const [hostAi, guestAi] = pick(random, [
     [null, null],
     [null, 'easy'],

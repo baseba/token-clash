@@ -157,7 +157,8 @@ function screenedShare(slots: 1 | 2, screen: string, move: string): number {
       sides: [{ trainerId: 'a', name: 'Ana', entries: [mon(143, [move]), ...party.slice(1)] }, { trainerId: 'b', name: 'Beto', entries: party }],
     });
     if (screened) battle.sides[1].screens[screen] = 5;
-    submit(battle, 0, ...(slots === 2 ? [{ type: 'move', move: 0, aim: LEFT } satisfies Action, FIRST] : [FIRST]));
+    const aimed: Action = choices(battle, 0)[0].aims.length ? { type: 'move', move: 0, aim: LEFT } : FIRST;
+    submit(battle, 0, ...(slots === 2 ? [aimed, FIRST] : [FIRST]));
     const events = submit(battle, 1, ...(slots === 2 ? [FIRST, FIRST] : [FIRST])) ?? [];
     return events.flatMap((event) => (event.type === 'damage' && event.side === 1 ? [event.amount] : []))[0];
   };
@@ -177,7 +178,9 @@ test('a two-turn move lands on the slot it was aimed at when it charged, with no
   const battle = duel([mon(143, ['solar-beam']), mon(143)]);
   play(battle, [{ type: 'move', move: 0, aim: RIGHT }, FIRST]);
   assert.deepEqual(choices(battle, 0)[0].aims, []);
-  play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  submit(battle, 0, { type: 'move', move: 0, aim: LEFT }, FIRST);
+  assert.deepEqual(battle.sides[0].slots[0].action, { type: 'move', move: 0 });
+  submit(battle, 1, FIRST, FIRST);
   assert.deepEqual([hurtAt(battle, LEFT), hurtAt(battle, RIGHT)], [false, true]);
 });
 

@@ -1,13 +1,13 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { aiLevelOf, chooseAction, JEV_LEVEL } from '../../combat/domain/ai.js';
-import { actionsOf, autoAction, captainOf, createBattle, forcedAction, forfeit, needsAction, publicState, submit, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
+import { aiLevelOf, chooseAction, chooseOrder, JEV_LEVEL } from '../../combat/domain/ai.js';
+import { actionsOf, autoAction, autoOrder, captainOf, createBattle, forcedOrder, forfeit, needsAction, publicState, submit, timeOut, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
 import { chosenEntries, type PreviewState } from '../../combat/domain/team-preview.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
 import { now } from '../../shared/domain/clock.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import { ChallengeRepository } from '../domain/arena.repositories.js';
-import { isHumanDuel } from '../domain/challenge.js';
+import { isHumanDuel, MATCH_RULES, turnLimitFor } from '../domain/challenge.js';
 import { viewersBehind } from '../domain/tournament.js';
 import { ArenaEvents } from './arena-events.js';
 import { ArenaViews } from './arena-views.js';
@@ -50,6 +50,7 @@ export class LiveBattleService implements OnModuleDestroy {
       kind: 'battle',
       battle: createBattle({
         id: room.challenge.id,
+        slots: MATCH_RULES[room.challenge.lineup.format].slots,
         sides: preview.sides.map((side, sideIndex) => ({ trainerId: side.trainerId, name: side.name, avatar: side.avatar ?? this.views.avatarOf(side.trainerId, room.challenge), frame: side.frame ?? this.views.frameOf(side.trainerId), ball: this.views.ballOf(side.trainerId), entries: chosenEntries(preview, sideIndex) })),
       }),
       startedAt: now(),
@@ -63,7 +64,7 @@ export class LiveBattleService implements OnModuleDestroy {
     this.nextAiTurn(room, phase);
   }
 
-  act(ws: ClientConnection, action: Action | null): void {
+  act(ws: ClientConnection, actions: (Action | null)[]): void {
     const room = this.presence.roomOf(ws);
     if (room?.phase.kind !== 'battle' || room.phase.battle.status !== 'active') return;
     const { phase } = room;
@@ -71,7 +72,7 @@ export class LiveBattleService implements OnModuleDestroy {
     if (seat === null) return;
     let events: BattleEvent[] | null;
     try {
-      events = submit(phase.battle, seat, action);
+      events = submit(phase.battle, seat, ...actions);
     } catch (error) {
       return refuse(ws, error, this.logger);
     }
@@ -118,13 +119,23 @@ export class LiveBattleService implements OnModuleDestroy {
       const level = aiLevelOf(seat.trainerId);
       if (!level || !needsAction(battle, seatIndex)) return;
       if (level === JEV_LEVEL) return void this.jevTurn(room, phase, seatIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
-      const action = chooseAction(battle, seatIndex, level) ?? autoAction(battle, seatIndex);
-      if (!action) return;
+      const planned = chooseOrder(battle, seatIndex, level);
+      const order = planned.length ? planned : autoOrder(battle, seatIndex);
+      if (!order.length) return;
       acted = true;
-      events = submit(battle, seatIndex, action) || events;
+      events = this.submitOrAuto(battle, seatIndex, order) || events;
     });
     if (events) this.afterResolve(room, phase, events);
     else if (acted) broadcast(room, { type: 'ready' });
+  }
+
+  private submitOrAuto(battle: BattleState, seat: number, order: Action[]): BattleEvent[] | null {
+    try {
+      return submit(battle, seat, ...order);
+    } catch (error) {
+      this.logger.warn(`La IA no pudo jugar su orden (${error}): juega una automática.`);
+      return submit(battle, seat, ...autoOrder(battle, seat));
+    }
   }
 
   private async jevTurn(room: Room, phase: BattlePhase, seat: number): Promise<void> {
@@ -154,19 +165,21 @@ export class LiveBattleService implements OnModuleDestroy {
     phase.deadline = null;
     const { battle } = phase;
     if (battle.status !== 'active') return;
-    const ms = someoneAbsent(room, battle.seats) ? Math.min(this.timings.absentLimitMs, this.timings.turnLimitMs) : this.timings.turnLimitMs;
+    const limit = turnLimitFor(room.challenge.lineup.format, this.timings.turnLimitMs);
+    const ms = someoneAbsent(room, battle.seats) ? Math.min(this.timings.absentLimitMs, limit) : limit;
     phase.deadline = now() + ms;
     room.timer = setTimeout(() => {
-      let events: BattleEvent[] | null = null;
-      battle.seats.forEach((_, seat) => {
-        if (needsAction(battle, seat)) {
-          const action = autoAction(battle, seat);
-          if (action) events = submit(battle, seat, action) || events;
-        }
-      });
-      this.afterResolve(room, phase, events ?? [], true);
+      try {
+        this.timeUp(room, phase);
+      } catch (error) {
+        this.logger.error(`Turno vencido: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+      }
     }, ms);
     room.timer.unref();
+  }
+
+  private timeUp(room: Room, phase: BattlePhase): void {
+    this.afterResolve(room, phase, timeOut(phase.battle), true);
   }
 
   private afterResolve(room: Room, phase: BattlePhase, events: BattleEvent[], timedOut = false): void {
@@ -182,10 +195,10 @@ export class LiveBattleService implements OnModuleDestroy {
     let events: BattleEvent[] | null = null;
     let submitted = false;
     battle.seats.forEach((_, seat) => {
-      const action = forcedAction(battle, seat);
-      if (!action) return;
+      const order = forcedOrder(battle, seat);
+      if (!order) return;
       submitted = true;
-      events = submit(battle, seat, action) || events;
+      events = submit(battle, seat, ...order) || events;
       for (const chosen of actionsOf(battle, seat)) chosen.auto = true;
     });
     if (events) this.afterResolve(room, phase, events);

@@ -178,6 +178,18 @@ export function forcedAction(battle: BattleState, seat: number): Action | null {
   return forced == null ? null : { type: 'move', move: forced };
 }
 
+export function forcedOrder(battle: BattleState, seat: number): Action[] | null {
+  const slots = owed(battle, seat);
+  if (!slots.length || battle.phase !== 'choose') return null;
+  const order: Action[] = [];
+  for (const at of slots) {
+    const forced = lockedInMove(fighterAt(battle, at));
+    if (forced == null) return null;
+    order.push({ type: 'move', move: forced });
+  }
+  return order;
+}
+
 export function validActions(battle: BattleState, seat: number): Action[] {
   const at = owed(battle, seat).at(0);
   return at ? actionsAt(battle, at) : [];
@@ -224,8 +236,9 @@ function moveAction(battle: BattleState, at: Position, action: MoveAction): Move
 
 function aimedAction(battle: BattleState, at: Position, action: MoveAction, aimable: boolean): MoveAction {
   const options = aimsAt(battle, at, action.move);
-  if (!options.length) return { type: 'move', move: action.move };
   const asked = action.aim;
+  if (!options.length && asked && lockedInMove(fighterAt(battle, at)) == null) throw invalid('Acción inválida');
+  if (!options.length) return { type: 'move', move: action.move };
   const aim = asked ? options.find((option) => samePosition(option, asked)) : options[0];
   if (!aim) throw invalid('Acción inválida');
   return { type: 'move', move: action.move, ...(aimable ? { target: aim.side === at.side ? 'self' : 'foe' } : {}), aim };
@@ -249,8 +262,31 @@ export function submit(battle: BattleState, seat: number, ...actions: (Action | 
 
 export function autoAction(battle: BattleState, seat: number): Action | null {
   const at = owed(battle, seat).at(0);
-  const opts = at ? actionsAt(battle, at) : [];
-  if (!at || !opts.length) return null;
+  return at ? autoActionAt(battle, at, new Set()) : null;
+}
+
+export function autoOrder(battle: BattleState, seat: number): Action[] {
+  const taken = new Set<number>();
+  return owed(battle, seat).flatMap((at) => {
+    const action = autoActionAt(battle, at, taken);
+    if (action?.type === 'switch') taken.add(action.to);
+    return action ? [action] : [];
+  });
+}
+
+export function timeOut(battle: BattleState): BattleEvent[] {
+  const late = battle.seats.flatMap((_, seat) => (needsAction(battle, seat) ? [seat] : []));
+  const events: BattleEvent[] = [];
+  for (const seat of late) {
+    const order = autoOrder(battle, seat);
+    if (order.length && needsAction(battle, seat)) events.push(...(submit(battle, seat, ...order) ?? []));
+  }
+  return events;
+}
+
+function autoActionAt(battle: BattleState, at: Position, taken: ReadonlySet<number>): Action | null {
+  const opts = actionsAt(battle, at).filter((option) => option.type !== 'switch' || !taken.has(option.to));
+  if (!opts.length) return null;
   const moves = opts.filter((o) => o.type === 'move');
   if (moves.length) {
     const me = fighterAt(battle, at);
