@@ -66,6 +66,7 @@ function QueueRoom(props: { id: string }) {
   let socket: LiveSocket | null = null;
   let leaveFallback: ReturnType<typeof setTimeout> | undefined;
   const send = (message: object): boolean => socket?.send(message) ?? false;
+  const isLeaving = () => queue().stage === 'leaving';
 
   const goHome = () => {
     clearTimeout(leaveFallback);
@@ -135,6 +136,7 @@ function QueueRoom(props: { id: string }) {
   };
 
   const playAgainstAi = (level: AiLevel) => {
+    if (isLeaving()) return;
     if (send({ type: 'party-ai', level })) setAsking(true);
     else toast(OFFLINE);
   };
@@ -145,6 +147,7 @@ function QueueRoom(props: { id: string }) {
   };
 
   const cancel = () => {
+    if (isLeaving()) return;
     if (!send({ type: 'party-stop' })) return goHome();
     setQueue({ stage: 'leaving' });
     leaveFallback = setTimeout(goHome, LEAVE_FALLBACK_MS);
@@ -213,9 +216,9 @@ function QueueRoom(props: { id: string }) {
             </Switch>
           </div>
         </section>
-        <AiPicker asking={asking()} play={playAgainstAi} />
+        <AiPicker asking={asking() || isLeaving()} play={playAgainstAi} />
         <section>
-          <button type="button" class="btn danger" onClick={cancel}>
+          <button type="button" class="btn danger" disabled={isLeaving()} onClick={cancel}>
             Cancelar
           </button>
         </section>

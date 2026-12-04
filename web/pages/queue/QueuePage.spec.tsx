@@ -181,6 +181,27 @@ test('a match that beats the cancel goes to the battle instead of home', async (
   expect(page.elsewhere()).toBe('/b/battle12');
 });
 
+test('a second cancel click or an AI click while leaving does nothing, so a match that lands stays in the battle', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  fireEvent.click(page.button('Cancelar'));
+  flush();
+  fireEvent.click(page.button('Cancelar'));
+  fireEvent.click(page.button('Jugar contra la IA'));
+  flush();
+  expect(page.socket().sent.filter((message) => (message as { type: string }).type === 'party-stop')).toHaveLength(1);
+  expect(page.socket().sent.some((message) => (message as { type: string }).type === 'party-ai')).toBe(false);
+  expect(page.button('Cancelar').disabled).toBe(true);
+  expect(page.button('Jugar contra la IA').disabled).toBe(true);
+  page.socket().receive(partyFrame({ kind: 'matched', room: 'battle12' }));
+  flush();
+  await vi.advanceTimersByTimeAsync(3_000);
+  flush();
+  expect(page.elsewhere()).toBe('/b/battle12');
+});
+
 test('a cancel nobody answers still goes home after a moment, and one sent offline goes at once', async () => {
   const page = await mountQueue();
   page.socket().open();
