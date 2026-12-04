@@ -8,7 +8,9 @@ let counter = 0;
 const mon = (finalID: number, moves: string[] = ['splash']): any => ({ id: `dm${counter++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
 
 const USER = { side: 0, slot: 0 };
+const ALLY = { side: 0, slot: 1 };
 const LEFT = { side: 1, slot: 0 };
+const RIGHT = { side: 1, slot: 1 };
 const FIRST: Action = { type: 'move', move: 0 };
 const BENCHED = () => [mon(143), mon(143), mon(143), mon(143)];
 
@@ -62,4 +64,24 @@ test('Parting Shot with no fighter of its own on the bench lowers the stats and 
   assert.equal(fighterAt(battle, LEFT).boosts.atk, -1);
   assert.equal(fighterAt(battle, USER).volatiles.switchNow, undefined);
   assert.equal(battle.phase, 'choose');
+});
+
+const hurtAt = (battle: BattleState, at: { side: number; slot: number }) => fighterAt(battle, at).hp < fighterAt(battle, at).stats.hp;
+const immuneAt = (events: BattleEvent[], at: { side: number; slot: number }) => events.some((event) => event.type === 'immune' && event.side === at.side && event.slot === at.slot);
+
+test('Synchronoise skips a target that shares no type with the user and hits the others', () => {
+  const battle = duel([mon(143, ['synchronoise']), mon(143)], [mon(1), mon(143), mon(143), mon(143)]);
+  const events = play(battle, [FIRST, FIRST]);
+  assert.ok(immuneAt(events, LEFT), JSON.stringify(events));
+  assert.deepEqual([hurtAt(battle, LEFT), hurtAt(battle, RIGHT), hurtAt(battle, ALLY)], [false, true, true]);
+});
+
+test('Captivate skips a foe of the same gender and charms the other', () => {
+  const battle = duel([mon(143, ['captivate']), mon(143)]);
+  fighterAt(battle, USER).gender = 'male';
+  fighterAt(battle, LEFT).gender = 'male';
+  fighterAt(battle, RIGHT).gender = 'female';
+  const events = play(battle, [FIRST, FIRST]);
+  assert.ok(immuneAt(events, LEFT), JSON.stringify(events));
+  assert.deepEqual([fighterAt(battle, LEFT).boosts.satk, fighterAt(battle, RIGHT).boosts.satk], [0, -2]);
 });

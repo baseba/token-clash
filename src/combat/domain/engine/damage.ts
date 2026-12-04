@@ -45,6 +45,12 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   return true;
 }
 
+export function targetRefusal(me: BattleFighter, target: BattleFighter, move: AnyMove): string | null {
+  if (move.id === 'synchronoise' && !target.types.some((t) => me.types.includes(t))) return 'noSharedType';
+  if (move.id === 'captivate' && (!target.gender || !me.gender || target.gender === me.gender)) return !target.gender || !me.gender ? 'genderless' : 'sameGender';
+  return null;
+}
+
 function screened(battle: BattleState, me: BattleFighter, target: BattleFighter, move: AnyMove): boolean {
   if (flag(battle, me, 'infiltrates')) return false;
   const screens = battle.sides[sideIndexOf(battle, target)].screens;
@@ -434,6 +440,10 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   if (typeEff === 0 && !move.ignoresImmunity) {
     emit(battle, { type: 'immune', ...where(battle, target) });
     crash();
+    return null;
+  }
+  if (battle.slots === 2 && targetRefusal(me, target, move)) {
+    emit(battle, { type: 'immune', ...where(battle, target) });
     return null;
   }
   if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {

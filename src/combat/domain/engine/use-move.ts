@@ -3,7 +3,7 @@ import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE
 import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, StatusMoveEffect } from '../battle-types.js';
-import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits } from './damage.js';
+import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits, targetRefusal } from './damage.js';
 import { faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setScreen, statusImmune, typeEffectiveness } from './effects.js';
 import { activeFighters, emit, foesOf, nameOf, onField, positionOf, sideIndexOf, where } from './state.js';
@@ -128,8 +128,8 @@ export function failReason(battle: BattleState, me: BattleFighter, foe: BattleFi
   if (move.id === 'snore' && !asleep(battle, me)) return 'notAsleepSelf';
   if (move.id === 'steel-roller' && !battle.field.terrain) return 'noTerrain';
   if (move.losesType && !me.types.includes(move.losesType)) return 'noType';
-  if (move.id === 'synchronoise' && foe && !foe.types.some((t) => me.types.includes(t))) return 'noSharedType';
-  if (move.id === 'captivate' && foe && (!foe.gender || !me.gender || foe.gender === me.gender)) return !foe.gender || !me.gender ? 'genderless' : 'sameGender';
+  const refused = battle.slots === 1 && foe ? targetRefusal(me, foe, move) : null;
+  if (refused) return refused;
   if (move.selfCost && me.hp <= Math.floor(me.stats.hp * move.selfCost)) return 'lowHp';
   return null;
 }
@@ -440,6 +440,10 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
     if (run(battle, aimed, 'onTryHit', move, me)) return false;
     if (flag(battle, aimed, 'blocksStatusMoves')) {
       showAbility(battle, aimed);
+      emit(battle, { type: 'immune', ...where(battle, aimed) });
+      return false;
+    }
+    if (battle.slots === 2 && targetRefusal(me, aimed, move)) {
       emit(battle, { type: 'immune', ...where(battle, aimed) });
       return false;
     }
