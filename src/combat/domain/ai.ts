@@ -627,14 +627,17 @@ function movePlans(
   const move = moveAt(me, action.move);
   const against = (foe: BattleFighter | null) => (foe ? scored.get(foe)?.get(action.move) : undefined) ?? BASE_SCORE;
   switch (reachOf(move)) {
-    case 'one':
-      return targetOptions(battle, me, move).map((aim): Plan => {
+    case 'one': {
+      const options = targetOptions(battle, me, move);
+      if (!options.length) return [plain(action, BASE_SCORE + BAD_MOVE)];
+      return options.map((aim): Plan => {
         const target = fighterAt(battle, aim);
         const aimed = { ...action, aim };
         if (target === me) return plain(aimed, against(threat));
         if (sideIndexOf(battle, target) === sideIndexOf(battle, me)) return allyPlan(me, aimed, target, profile, random);
         return { action: aimed, score: against(target), target, kos: move.kind !== 'status' && estimateDamage(battle, me, target, move, true) >= target.hp };
       });
+    }
     case 'every':
       return [move.kind === 'status' ? plain(action, against(threat)) : spreadPlan(battle, me, action, profile, random)];
     case 'randomFoe': {

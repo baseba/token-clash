@@ -110,3 +110,21 @@ test('a foe with an unrevealed Shadow Tag never gets the AI to order a switch it
     assert.ok(submit(battle, 0, ...order) !== undefined, level);
   }
 });
+
+test('a slot whose only moves need a fainted ally still gets an order from every level', () => {
+  for (const level of AI_LEVELS) {
+    const battle = createBattle({
+      id: 'alone',
+      slots: 2,
+      random: rng(12),
+      sides: [
+        { trainerId: 'a', name: 'Ana', entries: [mon(143, ['coaching', 'aromatic-mist']), mon(143)] },
+        { trainerId: 'b', name: 'Beto', entries: [mon(143, ['body-slam']), mon(143, ['body-slam'])] },
+      ],
+    });
+    fighterAt(battle, { side: 0, slot: 1 }).hp = 0;
+    const order = chooseOrder(battle, 0, level, rng(13));
+    assert.equal(order.length, 1, level);
+    assert.ok(submit(battle, 0, ...order) !== undefined, level);
+  }
+});
