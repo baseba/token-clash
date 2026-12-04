@@ -189,7 +189,7 @@ function moveAction(battle: BattleState, at: Position, action: MoveAction): Move
 
 export function submit(battle: BattleState, seat: number, ...actions: (Action | null | undefined)[]): BattleEvent[] | null {
   const slots = owed(battle, seat);
-  if (actions.length !== slots.length) throw invalid('Acción inválida');
+  if (!slots.length || actions.length !== slots.length) throw invalid('Acción inválida');
   const orders = slots.map((at, i) => {
     const action = actions[i];
     if (!action || !actionsAt(battle, at).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
