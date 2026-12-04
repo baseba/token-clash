@@ -41,23 +41,20 @@ export const lobby = (extra: Partial<Lobby> = {}): Lobby => ({
 
 export const FOUR = [seat('Ash', { avatar: 'red', wins: 3, losses: 1, ready: true }), aiSeat('crubio ai - difícil', { ai: 'hard' }), seat('Misty', { avatar: 'misty', ready: true }), aiSeat('nora ai - fácil', { ai: 'easy' })];
 
-const DRAWN_LONG_AGO_MS = 60_000;
+const DRAWN_AT_EPOCH = 1;
 
-export const running = (extra: Partial<Running> = {}): Running => {
-  const tournament = lobby();
-  return {
-    ...tournament,
-    status: 'running',
-    seats: FOUR,
-    rounds: [
-      { name: 'Semifinales', matches: [match(0, 1, { challengeId: 'semi0001' }), match(2, 3, { challengeId: null })] },
-      { name: 'Final', matches: [match(null, null)] },
-    ],
-    current: { round: 0, index: 0, challengeId: 'semi0001' },
-    drawAt: tournament.serverNow - DRAWN_LONG_AGO_MS,
-    ...extra,
-  };
-};
+export const running = (extra: Partial<Running> = {}): Running => ({
+  ...lobby(),
+  status: 'running',
+  seats: FOUR,
+  rounds: [
+    { name: 'Semifinales', matches: [match(0, 1, { challengeId: 'semi0001' }), match(2, 3, { challengeId: null })] },
+    { name: 'Final', matches: [match(null, null)] },
+  ],
+  current: { round: 0, index: 0, challengeId: 'semi0001' },
+  drawAt: DRAWN_AT_EPOCH,
+  ...extra,
+});
 
 export const finished = (extra: Partial<Finished> = {}): Finished => ({ ...running(), status: 'finished', current: null, nextAt: null, champion: 0, ...extra });
 
