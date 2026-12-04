@@ -40,6 +40,8 @@ const isHost = (challenge: Challenge): boolean => me()?.id === challenge.host.id
 
 const firstRoom = (challenge: Challenge): Room => (challenge.status === 'open' ? { stage: 'open' } : { stage: 'waiting' });
 
+const isSeated = (message: RoomFrame): message is SeatedFrame => 'players' in message || 'preview' in message || 'state' in message;
+
 const tagsOf = (frame: SeatedFrame): PlayerTag[] => ('players' in frame ? frame.players : 'preview' in frame ? frame.preview.sides : frame.state.sides);
 
 function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
@@ -97,8 +99,11 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   };
 
   const showPreview = (frame: PreviewFrame) => {
-    if (prep) prep.receive(frame);
-    else prep = createPrep(challenge, frame, { pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) });
+    if (prep) {
+      prep.receive(frame);
+      return;
+    }
+    prep = createPrep(challenge, frame, { pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) });
     setRoom({ stage: 'preview', prep });
   };
 
@@ -126,7 +131,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
       toast('Tu rival salió de la sala. Sigue abierta para que entre otro.');
       return void props.reload();
     }
-    if (message.t === 'waiting') return;
+    if (!isSeated(message)) return;
     bar.update(message.you, tagsOf(message));
     if ('preview' in message) return showPreview(message);
     leavePreview();
@@ -163,8 +168,12 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
         </Match>
         <Match when={lobby()}>{(shownLobby) => <DuelLobby challenge={challenge} frame={shownLobby()} send={send} navigate={(path) => navigate(path)} />}</Match>
         <Match when={countdown()}>{(shownCountdown) => <CountdownView challenge={challenge} frame={shownCountdown()} />}</Match>
-        <Match when={preview()}>{(shownPreview) => <PreviewView prep={shownPreview()} />}</Match>
-        <Match when={fighting()}>{(shownCombat) => <CombatView challenge={challenge} combat={shownCombat()} bar={bar} />}</Match>
+        <Match when={preview()} keyed>
+          {(shownPreview) => <PreviewView prep={shownPreview} />}
+        </Match>
+        <Match when={fighting()} keyed>
+          {(shownCombat) => <CombatView challenge={challenge} combat={shownCombat} bar={bar} />}
+        </Match>
         <Match when={room().stage === 'expired'}>
           <ExpiredBanner />
         </Match>
