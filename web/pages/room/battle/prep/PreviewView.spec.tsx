@@ -206,3 +206,10 @@ test('leaving mid-roll stops every prep timer and sound', async () => {
   expect(music.sfx).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBeLessThan(timers - 5);
 });
+
+test('a revealed doubles side counts the four it picked', async () => {
+  const revealed = previewOf({}, [{ needed: 4, ready: true, picks: [0, 1, 2, 3] }, { needed: 4, ready: true, picks: [3, 1, 0, 5] }]);
+  revealed.preview.revealed = true;
+  const page = await openPrep(revealed);
+  expect(page.main.querySelector('.prep-side.rival .prep-chips span:last-child')?.textContent).toBe(' Eligió estos 4');
+});

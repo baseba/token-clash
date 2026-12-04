@@ -27,7 +27,7 @@ function SideStatus(props: { status: string; side: PrepSide }) {
       </Show>
       <Show when={props.status === 'revealed'}>
         <span class="chip ready-chip">
-          <Glyph name="eye" /> Eligió estos 3
+          <Glyph name="eye" /> {`Eligió estos ${props.side.needed}`}
         </span>
       </Show>
       <Show when={props.status === 'ready'}>
