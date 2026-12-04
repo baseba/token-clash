@@ -47,7 +47,7 @@ function syntheticLegacy() {
 }
 
 function expected(legacy: any) {
-  const challenges = Object.entries(legacy.challenges ?? {}).map(([id, { levelCap, ...c }]: [string, any]) => [id, { ...c, mode: c.mode ?? 'team', visibility: c.visibility ?? 'private' }]);
+  const challenges = Object.entries(legacy.challenges ?? {}).map(([id, { levelCap, ...c }]: [string, any]) => [id, { ...c, mode: c.mode ?? 'team', visibility: c.visibility ?? 'private', lineup: { format: 'singles' } }]);
   const seatsNamed = (bracket: any[][]) => bracket.map((round) => round.map(({ a, b, ...match }) => ({ ...match, seatA: a, seatB: b })));
   const tournaments = Object.entries(legacy.tournaments ?? {}).map(([id, { levelCap, aiLevel, ...tournament }]: [string, any]) => [id, tournament.bracket ? { ...tournament, bracket: seatsNamed(tournament.bracket) } : tournament]);
   return { trainers: legacy.trainers ?? {}, challenges: Object.fromEntries(challenges), tournaments: Object.fromEntries(tournaments) };

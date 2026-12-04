@@ -131,19 +131,20 @@ export class ArenaViews {
   }
 
   pastChallenge(challenge: Challenge, trainerId: string) {
-    const mine = challenge.hostId === trainerId;
+    const side = challenge.sideOf(trainerId);
     return {
       id: challenge.id,
       status: challenge.status,
       mode: challenge.mode,
+      format: challenge.lineup.format,
       ai: challenge.ai ?? null,
       visibility: challenge.visibility,
       createdAt: challenge.createdAt,
-      opponent: mine
+      opponent: side === 0
         ? (challenge.guestId ? (this.nameOf(challenge.guestId, challenge.guestName) ?? null) : null)
         : this.nameOf(challenge.hostId, challenge.hostName),
-      won: challenge.status === 'finished' ? challenge.winnerId === trainerId : null,
-      mine,
+      won: challenge.status === 'finished' ? challenge.sideOf(challenge.winnerId) === side : null,
+      mine: challenge.hostId === trainerId,
     };
   }
 

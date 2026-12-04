@@ -32,7 +32,7 @@ function withNamedSeats<State extends TournamentState>(tournament: State): State
   return { ...tournament, bracket: namedSeats(tournament.bracket) };
 }
 
-const ABSENT_COLUMNS = { levelCap: null, ai: null, aiOnly: null, guestId: null, guestName: null, guestTeam: null, tournamentId: null, round: null, winnerId: null, turns: null, final: null, finishedAt: null, staging: null };
+const ABSENT_COLUMNS = { levelCap: null, ai: null, aiOnly: null, guestId: null, guestName: null, guestTeam: null, tournamentId: null, round: null, winnerId: null, turns: null, final: null, finishedAt: null, staging: null, format: null, partners: null };
 
 const rowOf = ({ match, ...challenge }: LegacyChallenge): ChallengeRow => ({ ...ABSENT_COLUMNS, ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private', matchIndex: match ?? null });
 

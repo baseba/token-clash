@@ -6,7 +6,7 @@ import { serverStats, rankingOf, leaderboardOf, playersOf, tournamentStats } fro
 const trainer = (id, name, wins, losses, roster, totalTokens = 0) => ({ id, name, wins, losses, roster, totalTokens });
 const fighter = (speciesName, sprite) => ({ speciesName, sprite, types: ['normal'] });
 const battle = (id, hostId, guestId, winnerSide, extra = {}) => ({
-  id, hostId, guestId, status: 'finished', mode: 'team', turns: 10, createdAt: 1, finishedAt: Number(id.slice(1)),
+  id, hostId, hostName: hostId, hostTeam: [], guestId, guestName: guestId, guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', turns: 10, createdAt: 1, finishedAt: Number(id.slice(1)),
   winnerId: winnerSide === 0 ? hostId : winnerSide === 1 ? guestId : undefined,
   final: { winner: winnerSide, sides: [{ team: [fighter('Pikachu', '25'), fighter('Eevee', '133')] }, { team: [fighter('Pikachu', '25')] }] },
   ...extra,
@@ -28,6 +28,17 @@ test('the ranking orders by the Elo replayed from duels between players, not by 
   assert.deepEqual(ranking.map((row) => [row.name, row.elo, row.wins]), [['Ana', 1034, 2], ['Beto', 1009, 3], ['Caro', 956, 0]]);
   assert.equal(ranking[1].winRate, 0.6);
   assert.equal(ranking[1].shinies, 1);
+});
+
+test('a doubles or duo match between players never moves the Elo', () => {
+  const trainers = [trainer('a', 'Ana', 1, 0, []), trainer('b', 'Beto', 0, 1, []), trainer('c', 'Caro', 0, 0, [])];
+  const singles = [battle('x1', 'a', 'b', 0)];
+  const duo = { format: 'duo', hostPartner: { id: 'c', name: 'Caro', team: [] }, guestPartner: null };
+  const others = [battle('x2', 'b', 'a', 0, { lineup: { format: 'doubles' } }), battle('x3', 'b', 'a', 0, { lineup: duo }), battle('x4', 'c', 'a', 0, { lineup: { format: 'doubles' } })];
+  const rated = (challenges: any[]) => rankingOf(trainers, challenges).map((row) => [row.name, row.elo]);
+  assert.deepEqual(rated([...singles, ...others]), rated(singles));
+  assert.deepEqual(rated(others), []);
+  assert.equal(serverStats({ trainers: {}, challenges: Object.fromEntries([...singles, ...others].map((challenge) => [challenge.id, challenge])) } as any).totals.battles, 1);
 });
 
 test('a draw rates both players, and who never fought a duel has no place', () => {
@@ -87,7 +98,7 @@ test('server stats count only battles between players and the Pokémon they used
       x1: battle('x1', 'a', 'b', 0),
       x2: battle('x2', 'b', 'a', 1, { mode: 'random', turns: 20 }),
       x3: battle('x3', 'a', 'ai:hard', 0, { ai: 'hard', guestName: 'IA Difícil' }),
-      x4: { id: 'x4', hostId: 'a', status: 'open', createdAt: 5 },
+      x4: { id: 'x4', hostId: 'a', lineup: { format: 'singles' }, status: 'open', createdAt: 5 },
     },
   };
   db.challenges.x5 = battle('x5', 'a', 'b', null, { turns: 101 });

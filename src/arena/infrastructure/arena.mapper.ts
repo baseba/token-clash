@@ -1,5 +1,5 @@
 import { compact } from '../../platform/database/compact.js';
-import { Challenge, type BattleMode, type ChallengeState, type ChallengeStatus, type Visibility } from '../domain/challenge.js';
+import { Challenge, MATCH_FORMATS, type BattleMode, type ChallengeState, type ChallengeStatus, type Lineup, type Visibility } from '../domain/challenge.js';
 import { Tournament, type Bracket, type TournamentState, type TournamentStatus } from '../domain/tournament.js';
 import type { challenges, ChallengeRow, MatchRow, SeatRow, tournamentMatches, TournamentRow, tournaments, tournamentSeats } from './arena.schema.js';
 
@@ -7,11 +7,26 @@ export function challengeToDomain(row: ChallengeRow): Challenge {
   return Challenge.restore(challengeStateOf(row));
 }
 
+function lineupOf(row: ChallengeRow): Lineup {
+  const format = row.format === null ? 'singles' : MATCH_FORMATS.find((known) => known === row.format);
+  switch (format) {
+    case undefined:
+      throw new Error(`La pelea ${row.id} tiene un formato desconocido: ${row.format}.`);
+    case 'singles':
+    case 'doubles':
+      return { format };
+    case 'duo':
+      if (!row.partners) throw new Error(`La pelea ${row.id} es de parejas y no tiene a las parejas.`);
+      return { format, hostPartner: row.partners.host, guestPartner: row.partners.guest };
+  }
+}
+
 function challengeStateOf(row: ChallengeRow): ChallengeState {
   const basics = compact({
     id: row.id,
     mode: row.mode as BattleMode,
     visibility: row.visibility as Visibility,
+    lineup: lineupOf(row),
     ai: row.ai ?? undefined,
     aiOnly: row.aiOnly ?? undefined,
     hostId: row.hostId,
@@ -46,6 +61,8 @@ function challengeStateOf(row: ChallengeRow): ChallengeState {
   }
 }
 
+const partnersOf = (lineup: Lineup) => (lineup.format === 'duo' ? { host: lineup.hostPartner, guest: lineup.guestPartner } : null);
+
 export function challengeToRow(challenge: Challenge): typeof challenges.$inferInsert {
   return {
     id: challenge.id,
@@ -69,6 +86,8 @@ export function challengeToRow(challenge: Challenge): typeof challenges.$inferIn
     createdAt: challenge.createdAt,
     finishedAt: challenge.finishedAt ?? null,
     staging: challenge.staging ?? null,
+    format: challenge.lineup.format,
+    partners: partnersOf(challenge.lineup),
   };
 }
 

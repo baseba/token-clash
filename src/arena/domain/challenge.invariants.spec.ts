@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { explore, pick, type Command, type Machine } from '../../../test/state-machine.js';
 import type { Random } from '../../shared/domain/random.js';
-import { BATTLE_MODES, Challenge, ROOM_MAX_AGE_MS, VISIBILITIES, type ChallengeStatus } from './challenge.js';
+import { BATTLE_MODES, Challenge, MATCH_FORMATS, ROOM_MAX_AGE_MS, VISIBILITIES, type ChallengeStatus } from './challenge.js';
 
 interface Room {
   challenge: Challenge;
@@ -37,6 +37,14 @@ function assertChallengeInvariants(challenge: Challenge): void {
   if (challenge.ai) assert.equal(challenge.visibility, 'private', 'a battle against the AI is private');
   if (challenge.aiOnly) assert.ok(challenge.ai, 'an AI-only match has an AI');
   if (challenge.tournamentId) assert.ok(Number.isInteger(challenge.round) && Number.isInteger(challenge.match) && challenge.visibility === 'private');
+  assert.ok(MATCH_FORMATS.includes(challenge.lineup.format));
+  assert.equal(challenge.lineup.format, 'singles', 'nothing creates a doubles or duo challenge yet');
+  const seats = challenge.seats();
+  assert.equal(new Set(seats.map((seat) => seat.id)).size, seats.length, 'nobody sits twice');
+  assert.deepEqual(seats.map((seat) => seat.side), seated ? [0, 1] : [0], 'singles seats the host on side 0 and the guest on side 1');
+  assert.equal(challenge.sideOf(challenge.hostId), 0);
+  if (seated) assert.equal(challenge.sideOf(challenge.guestId), 1);
+  if (challenge.winnerId) assert.notEqual(challenge.sideOf(challenge.winnerId), null, 'the winner sits in the battle');
 }
 
 function start(random: Random, seed: number): Room {
