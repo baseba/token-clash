@@ -337,7 +337,12 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, ta
     return selfStatus(battle, snatcher, move, ruleTarget(battle, snatcher, []));
   }
   if (recipients.length > 1) {
-    for (const recipient of recipients) selfStatus(battle, recipient, move, recipient);
+    for (const recipient of recipients) {
+      battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([recipient]) : null;
+      const refused = recipient !== me && !!run(battle, recipient, 'onTryHit', move, me);
+      battle.moldBreaker = null;
+      if (!refused) selfStatus(battle, recipient, move, recipient);
+    }
     return;
   }
   const use = MOVE_RULES[move.id]?.use;

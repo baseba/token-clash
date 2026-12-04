@@ -98,6 +98,18 @@ test('Howl raises the Attack of the user and its ally', () => {
   assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, 1]);
 });
 
+test('an ally with Soundproof is immune to Howl unless the user has Mold Breaker', () => {
+  for (const userAbility of ['thick-fat', 'mold-breaker']) {
+    const battle = duel([mon(143, ['howl']), mon(143)]);
+    fighterAt(battle, USER).ability = userAbility;
+    fighterAt(battle, ALLY).ability = 'soundproof';
+    const events = play(battle, [FIRST, FIRST]);
+    const broken = userAbility === 'mold-breaker';
+    assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, broken ? 1 : 0], userAbility);
+    assert.equal(immuneAt(events, ALLY), !broken, userAbility);
+  }
+});
+
 test('Life Dew heals the user and its ally, and Jungle Healing also cures them', () => {
   for (const move of ['life-dew', 'jungle-healing']) {
     const battle = duel([mon(143, [move]), mon(7)]);
