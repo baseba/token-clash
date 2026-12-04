@@ -1,8 +1,8 @@
 import { api } from '../../api/client.ts';
 import { tokensM } from '../../lib/format.ts';
-import type { Rarity } from '../../lib/mon.ts';
+import type { Rarity } from '../../api/mon.ts';
 import { savestore } from '../../served.ts';
-import { me, setMe, type Me, type ShopSummary } from '../../state/session.ts';
+import { me, setMe, type Me, type ShopSummary } from '../../auth/session.ts';
 import { storage } from '../../state/storage.ts';
 
 export interface DuplicateMon {

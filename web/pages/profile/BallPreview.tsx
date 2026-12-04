@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { Sprite } from '../../components/Sprite.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { Sprite } from '../../mon/Sprite.tsx';
 import { backgrounds, ballFx, fx } from '../../served.ts';
 import { music } from '../../state/audio.ts';
 import { useProfileShop } from './profile.ts';

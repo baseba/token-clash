@@ -1,11 +1,11 @@
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { api } from '../../api/client.ts';
-import { Glyph } from '../../components/Glyph.tsx';
-import { CommandBlock, syncRenameCommand } from '../../components/auth/HackerGuide.tsx';
-import { canSignInElsewhere, me, setMe, type Me } from '../../state/session.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { CommandBlock, syncRenameCommand } from '../../auth/HackerGuide.tsx';
+import { canSignInElsewhere, me, setMe, type Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
-import { AccountCard } from './AccountCard.tsx';
+import { AccountCard } from '../../auth/AccountCard.tsx';
 import { useProfileShop } from './profile.ts';
 
 async function rename(name: string): Promise<string | null> {

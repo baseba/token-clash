@@ -1,6 +1,6 @@
 import { createSignal, Show, untrack } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { isPhone } from '../../components/auth/PhoneSaveNote.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { isPhone } from '../../auth/PhoneSaveNote.tsx';
 import { served } from '../../served.ts';
 
 interface InstallPrompt extends Event {

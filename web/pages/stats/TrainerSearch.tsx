@@ -1,9 +1,9 @@
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { AvatarPic } from '../../components/AvatarPic.tsx';
-import { ContributorBadge } from '../../components/ContributorBadge.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import { WinLoss } from '../../components/WinLoss.tsx';
+import { AvatarPic } from '../../trainer/AvatarPic.tsx';
+import { ContributorBadge } from '../../trainer/ContributorBadge.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { WinLoss } from '../../trainer/WinLoss.tsx';
 import { matchTrainers, searchable, trainerPath, type DirectoryTrainer } from './stats.ts';
 import { isMe } from './Trainers.tsx';
 

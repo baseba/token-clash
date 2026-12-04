@@ -1,7 +1,7 @@
 import { createMemo, createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
-import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
+import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
 import { towerCast, towerMap } from '../../served.ts';
 import { music } from '../../state/audio.ts';
 import { SignedIn } from '../home/SignedIn.tsx';

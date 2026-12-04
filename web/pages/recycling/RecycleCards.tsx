@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { Sprite } from '../../components/Sprite.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { Sprite } from '../../mon/Sprite.tsx';
 import { ago, tokensM } from '../../lib/format.ts';
 import { duplicateLabel, RECYCLE_RARITY, type DuplicateMon, type RecycledMon } from './recycling.ts';
 

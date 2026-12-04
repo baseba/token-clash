@@ -1,8 +1,8 @@
 import { Match, Show, Switch } from 'solid-js';
-import { AvatarPic, TrainerImg } from '../../components/AvatarPic.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
+import { AvatarPic, TrainerImg } from '../../trainer/AvatarPic.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
 import { tokensM } from '../../lib/format.ts';
-import { trainerLabel } from '../../lib/trainers.ts';
+import { trainerLabel } from '../../trainer/trainers.ts';
 import { served } from '../../served.ts';
 import { useProfileShop } from './profile.ts';
 import { baseOf, CORNER_TIP, familyLabel, genderPick, isEquipped, itemLabel, rarityLabel, rarityOf, STATE_GLYPH, unlockTip, VERSION_STATUS, versionState, type ShopItem, type TrainerFamily } from './shop.ts';

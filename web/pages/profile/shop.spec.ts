@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { TrainerProgress } from '../../lib/achievements.ts';
-import { trainerLabel } from '../../lib/trainers.ts';
+import type { TrainerProgress } from '../home/achievements.ts';
+import { trainerLabel } from '../../trainer/trainers.ts';
 import { SHOP } from './profile.setup.tsx';
 import { baseOf, familyKeys, familyLabel, isFamily, ledgerText, rarityOf, recolorCount, shopListing, trainerItem, unlockTip, versionName, versionState, type ShopContext, type ShopFilters } from './shop.ts';
 

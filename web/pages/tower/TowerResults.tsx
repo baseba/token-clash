@@ -1,16 +1,16 @@
 import { createEffect, createSignal, For, Match, onCleanup, Show, Switch, untrack } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { SayBox } from '../../components/SayBox.tsx';
-import { Sprite } from '../../components/Sprite.tsx';
-import { STAT_ROWS } from '../../lib/format.ts';
-import type { MoveView } from '../../lib/mon.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { SayBox } from '../../ui/SayBox.tsx';
+import { Sprite } from '../../mon/Sprite.tsx';
+import { STAT_ROWS } from '../../details/format.ts';
+import type { MoveView } from '../../api/mon.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { pointsText } from '../stats/stats.ts';
 import { PARTY_LIMIT, resultKey, sessionFlag, takeEntrance, type Growth, type TowerRun } from './tower.ts';
 import { floorCast } from './tower-map.ts';
 import type { Tower } from './tower-store.ts';
-import { ForgetPicker } from './ForgetPicker.tsx';
-import { TeamRows } from './TowerTeam.tsx';
+import { ForgetPicker } from './team/ForgetPicker.tsx';
+import { TeamRows } from './team/TowerTeam.tsx';
 import { TowerFloors } from './TowerTop.tsx';
 
 const EVOLVE_MS = 2600;
