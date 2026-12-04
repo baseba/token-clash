@@ -205,6 +205,10 @@ export class Tournament {
     return this.#state;
   }
 
+  toJSON(): Readonly<TournamentState> {
+    return this.#state;
+  }
+
   get id(): string {
     return this.#state.id;
   }

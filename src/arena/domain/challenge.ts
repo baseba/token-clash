@@ -124,6 +124,10 @@ const guestOf = (state: Seated): Guest => ({ id: state.guestId, name: state.gues
 const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null =>
   guestId !== undefined && guestName !== undefined && guestTeam !== undefined ? { guestId, guestName, guestTeam } : null;
 
+const unknownStatus = (id: string, status: never): never => {
+  throw invalid(`La pelea ${id} tiene un estado desconocido: ${String(status)}.`);
+};
+
 function snapshotOf(state: ChallengeState): ChallengeSnapshot {
   const basics = basicsOf(state);
   const seated = seatedIn(state);
@@ -141,6 +145,8 @@ function snapshotOf(state: ChallengeState): ChallengeSnapshot {
     case 'finished':
       if (!seated || turns === undefined || final === undefined || finishedAt === undefined) throw invalid(`La pelea ${state.id} terminó sin su resultado.`);
       return { ...basics, status, ...seated, turns, final, finishedAt, ...(winnerId !== undefined ? { winnerId } : {}) };
+    default:
+      return unknownStatus(state.id, status);
   }
 }
 
@@ -156,6 +162,10 @@ export class Challenge {
   }
 
   get state(): Readonly<ChallengeState> {
+    return this.#state;
+  }
+
+  toJSON(): Readonly<ChallengeState> {
     return this.#state;
   }
 

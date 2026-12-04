@@ -166,11 +166,13 @@ test('restore keeps every field of the state, the optional ones included', () =>
     staging: { scene: 'gym', music: 'gym', guestAvatar: 'beto', returnTo: '/' },
   };
   assert.deepEqual(Challenge.restore(state).state, state);
+  assert.deepEqual(JSON.parse(JSON.stringify(Challenge.restore(state))), state);
 });
 
-test('restore refuses a battle in course without its rival and a finished one without its result', () => {
+test('restore refuses an unknown status, a battle in course without its rival and a finished one without its result', () => {
   const base = { id: 'c9', hostId: 'ana', hostName: 'Ana', hostTeam: [], createdAt: 1, mode: 'team', visibility: 'private' } satisfies Partial<ChallengeState>;
   const rival = { guestId: 'beto', guestName: 'Beto', guestTeam: [] };
+  assert.equal(kindOf(() => Challenge.restore(JSON.parse(JSON.stringify({ ...base, status: 'paused' })))), 'invalid');
   assert.equal(kindOf(() => Challenge.restore({ ...base, status: 'active' })), 'invalid');
   assert.equal(kindOf(() => Challenge.restore({ ...base, status: 'abandoned', guestId: 'beto' })), 'invalid');
   assert.equal(kindOf(() => Challenge.restore({ ...base, ...rival, status: 'finished', turns: 3, finishedAt: 2 })), 'invalid');

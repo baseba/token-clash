@@ -88,6 +88,7 @@ function tournamentStateOf(row: TournamentRow, seats: SeatRow[], matches: MatchR
   };
   const status = row.status as TournamentStatus;
   if (status === 'open' || status === 'cancelled') return { ...basics, status };
+  if (status !== 'running' && status !== 'abandoned' && status !== 'finished') throw new Error(`El torneo ${row.id} tiene un estado desconocido: ${row.status}.`);
   const bracket = bracketOf(matches);
   const { startedAt, drawAt } = row;
   if (bracket === null || startedAt === null || drawAt === null) throw new Error(`El torneo ${row.id} está ${status} sin su llave.`);

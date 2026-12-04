@@ -36,7 +36,8 @@ test('a tournament reads back from its rows into the same rows, in every status'
   }
 });
 
-test('a drawn tournament without its bracket or a finished one without its champion does not load', () => {
+test('a tournament with an unknown status, a drawn one without its bracket or a finished one without its champion does not load', () => {
+  assert.throws(() => tournamentToDomain({ ...lobbyRow, status: 'paused', startedAt: 2, drawAt: 2, champion: 0, finishedAt: 9 }, seats, playedBracket), /estado desconocido/);
   assert.throws(() => tournamentToDomain({ ...lobbyRow, status: 'running', startedAt: 2, drawAt: 2 }, seats, []), /sin su llave/);
   assert.throws(() => tournamentToDomain({ ...lobbyRow, status: 'finished', startedAt: 2, drawAt: 2, finishedAt: 9 }, seats, playedBracket), /sin campeón/);
 });

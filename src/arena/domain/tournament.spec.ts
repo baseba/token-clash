@@ -244,4 +244,5 @@ test('restore keeps every field of the state, the optional ones included', () =>
     finishedAt: 4,
   };
   assert.deepEqual(Tournament.restore(state).state, state);
+  assert.deepEqual(JSON.parse(JSON.stringify(Tournament.restore(state))), state);
 });
