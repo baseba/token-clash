@@ -87,6 +87,7 @@ function QueueRoom(props: { id: string }) {
   const receive = (frame: QueueFrame) => {
     switch (frame.type) {
       case 'party':
+        if (frame.party.state.kind !== 'matched') setAsking(false);
         show(frame.party.state);
         return;
       case 'gone':

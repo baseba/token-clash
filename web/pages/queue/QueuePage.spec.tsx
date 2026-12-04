@@ -111,6 +111,17 @@ test('after a refused search the page waits for the trainer instead of searching
   expect(page.main.querySelector('[role="status"]')?.textContent).toBe(' Buscando rival… 0:00');
 });
 
+test('a socket that drops after asking for the AI gives the button back once the party shows up again', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  fireEvent.click(page.button('Jugar contra la IA'));
+  await settle();
+  expect(page.button('Jugar contra la IA').disabled).toBe(true);
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 2_000 }));
+  expect(page.button('Jugar contra la IA').disabled).toBe(false);
+});
+
 test('cancel stops the search and goes home', async () => {
   const page = await mountQueue();
   page.socket().open();
