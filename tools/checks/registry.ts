@@ -2,11 +2,13 @@ import type { Rule } from './rule.js';
 import { exhaustiveUnionSwitch } from './rules/exhaustive-union-switch.js';
 import { implicitStateBag } from './rules/implicit-state-bag.js';
 import { noFloatingPromises } from './rules/no-floating-promises.js';
+import { noRawTimers } from './rules/no-raw-timers.js';
 import { noTypeEscape } from './rules/no-type-escape.js';
 import { noUnvalidatedParse } from './rules/no-unvalidated-parse.js';
 import { parallelStateSignals } from './rules/parallel-state-signals.js';
+import { restrictedCreateEffect } from './rules/restricted-create-effect.js';
 
-export const RULES = [exhaustiveUnionSwitch, implicitStateBag, noFloatingPromises, noTypeEscape, noUnvalidatedParse, parallelStateSignals] as const satisfies readonly Rule[];
+export const RULES = [exhaustiveUnionSwitch, implicitStateBag, noFloatingPromises, noRawTimers, noTypeEscape, noUnvalidatedParse, parallelStateSignals, restrictedCreateEffect] as const satisfies readonly Rule[];
 
 export type RuleName = (typeof RULES)[number]['name'];
 

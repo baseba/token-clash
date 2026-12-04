@@ -4,9 +4,10 @@ import { speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { DomainError } from '../../shared/domain/errors.js';
+import { PARTY_LIMIT } from '../../catalog/domain/tower-cast.js';
 import { DETOURS, levelCap } from './floors.js';
 import { expForLevel } from './growth.js';
-import { FEATHER_EVS, VITAMIN_EVS } from './rewards.js';
+import { FEATHER_EVS, lockedAbilities, VITAMIN_EVS } from './rewards.js';
 import { TowerRun } from './tower-run.js';
 
 const entry = (name: string, index: number): RosterEntry => {
@@ -152,11 +153,26 @@ test('a reward only goes to a Pokémon it fits, and a Mint needs a real nature',
   win(run);
   const [first, second] = run.party;
   run.rewards = [{ id: 'mint', kind: 'mint', tier: 'rare', fits: [first.uid], reasons: {} }];
+  const offered = JSON.stringify(run);
   assert.throws(() => run.takeReward('mint', { uid: second.uid, nature: 'jolly' }, { at: 5, roster }), DomainError);
   assert.throws(() => run.takeReward('mint', { uid: first.uid, nature: 'grumpy' }, { at: 5, roster }), DomainError);
+  assert.equal(JSON.stringify(run), offered, 'a refused Mint leaves the run as it was');
   run.takeReward('mint', { uid: first.uid, nature: 'jolly' }, { at: 5, roster });
   assert.equal(first.nature, 'jolly');
   assert.equal(run.battleTeam()[0].natureChoice, 'jolly');
+});
+
+test('an Ability Capsule only unlocks an ability the species has, and a refused one leaves the run as it was', () => {
+  const run = climbing();
+  win(run);
+  const mon = run.party.find((candidate) => lockedAbilities(candidate, false).length) ?? assert.fail('some Pokémon of the party has an ability to unlock');
+  const [unlocked] = lockedAbilities(mon, false);
+  run.rewards = [{ id: 'capsule', kind: 'capsule', tier: 'rare', fits: [mon.uid], reasons: {} }];
+  const offered = JSON.stringify(run);
+  for (const ability of ['not-an-ability', null]) assert.throws(() => run.takeReward('capsule', { uid: mon.uid, ability }, { at: 5, roster }), DomainError);
+  assert.equal(JSON.stringify(run), offered);
+  run.takeReward('capsule', { uid: mon.uid, ability: unlocked }, { at: 5, roster });
+  assert.ok(mon.abilities.includes(unlocked) && mon.ability === unlocked);
 });
 
 test('between battles you pick moves among the ones it knows and abilities it unlocked', () => {
@@ -166,6 +182,15 @@ test('between battles you pick moves among the ones it knows and abilities it un
   assert.deepEqual(mon.moves, [mon.known[0]]);
   assert.throws(() => run.edit(mon.uid, { moves: ['hyper-beam'] }, 2), DomainError);
   assert.throws(() => run.edit(mon.uid, { ability: 'wonder-guard' }, 2), DomainError);
+});
+
+test('an edit with a locked ability is refused whole: the moves it brought stay as they were', () => {
+  const run = climbing();
+  const mon = run.party[0];
+  const moves = [...mon.moves];
+  const ability = mon.ability;
+  assert.throws(() => run.edit(mon.uid, { moves: [mon.known[0]], ability: 'wonder-guard' }, 2), DomainError);
+  assert.deepEqual([mon.moves, mon.ability, run.updatedAt], [moves, ability, 1]);
 });
 
 test('you can let a Pokémon go for good, but never the last one', () => {
@@ -221,6 +246,40 @@ test('a dark deal takes one of your party', () => {
   assert.equal(run.party.length, size - 1);
   assert.ok(!run.party.some((mon) => mon.uid === given));
   assert.ok(run.rewards.some((reward) => reward.tier === 'epic'));
+});
+
+test('a dark deal refuses a Pokémon you do not have and never takes your last one, leaving the run as it was', () => {
+  const run = climbing(null);
+  win(run);
+  run.moveOn(4);
+  win(run);
+  run.moveOn(5);
+  for (let draw = 0; draw < 500 && !run.rooms().includes('deal'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
+  assert.ok(run.rooms().includes('deal'), 'some roll of this floor offers the deal');
+  assert.ok(run.party.length > 1);
+  const withParty = JSON.stringify(run);
+  assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: 'ghost' }), DomainError);
+  assert.equal(JSON.stringify(run), withParty);
+  while (run.party.length > 1) run.release(run.party[0].uid, 5);
+  const alone = JSON.stringify(run);
+  assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: run.party[0].uid }), DomainError);
+  assert.equal(JSON.stringify(run), alone);
+});
+
+test('a full party recruits only by letting one go', () => {
+  const run = climbing();
+  for (let draw = 0; draw < 500 && !run.rooms().includes('den'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
+  run.chooseRoom('den', { at: 2, roster });
+  const [first] = run.party;
+  const copies = ['copy1', 'copy2', 'copy3'].map((uid) => ({ ...structuredClone(first), uid, entry: { ...first.entry, id: uid } }));
+  const full = TowerRun.restore({ ...structuredClone({ ...run }), party: [...run.party, ...copies] });
+  const offer = full.offers[0];
+  assert.equal(full.party.length, PARTY_LIMIT);
+  assert.throws(() => full.recruit(offer.id, null, 3), DomainError);
+  assert.deepEqual([full.party.length, full.offers.length], [PARTY_LIMIT, run.offers.length]);
+  full.recruit(offer.id, 'copy1', 3);
+  assert.equal(full.party.length, PARTY_LIMIT);
+  assert.ok(!full.party.some((mon) => mon.uid === 'copy1') && full.party.some((mon) => mon.uid === offer.entry.id));
 });
 
 test('the rewards of a rest can be changed once', () => {
