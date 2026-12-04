@@ -28,7 +28,7 @@ type Queue =
   | { stage: 'searching'; party: QueueParty; since: number }
   | { stage: 'paused'; party: QueueParty }
   | { stage: 'leaving'; party: QueueParty | null }
-  | { stage: 'gone'; reason: string | null }
+  | { stage: 'gone'; reason: string | null; wasPartner: boolean }
   | { stage: 'disbanded'; leader: string }
   | { stage: 'foreign' }
   | { stage: 'refused'; error: string };
@@ -136,7 +136,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
       case 'closed':
         if (leaving) return goHome();
         stopListening();
-        setQueue(shown.format === 'duo' && shown.leaderId !== you() ? { stage: 'disbanded', leader: leaderName(shown) } : { stage: 'gone', reason: null });
+        setQueue(shown.format === 'duo' && shown.leaderId !== you() ? { stage: 'disbanded', leader: leaderName(shown) } : { stage: 'gone', reason: null, wasPartner: false });
         return;
     }
   };
@@ -166,7 +166,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
         return;
       case 'gone':
         stopListening();
-        setQueue({ stage: 'gone', reason: frame.reason ?? null });
+        setQueue({ stage: 'gone', reason: frame.reason ?? null, wasPartner: !!duo() && !leads() });
         return;
       case 'foreign':
         stopListening();
@@ -250,7 +250,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
       <Match when={gone()}>
         {(shown) => (
           <Show when={shown().reason} fallback={<Banner title="Esta cola ya no existe" text="Se cerró porque abriste otra o porque pasó un rato sin nadie esperando en ella." action="Buscar de nuevo" />}>
-            {(reason) => <Banner title="Saliste de la cola" text={reason()} action="Ir al inicio" />}
+            {(reason) => <Banner title={shown().wasPartner ? 'Ya no estás en esta pareja' : 'Saliste de la cola'} text={reason()} action="Ir al inicio" />}
           </Show>
         )}
       </Match>

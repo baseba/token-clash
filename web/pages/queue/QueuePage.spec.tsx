@@ -398,3 +398,12 @@ test('before the party shows up a duo page offers a plain way out, never the lea
   const exit = page.main.querySelector('button.btn.danger');
   expect(exit?.textContent).toBe('Salir');
 });
+
+test('a duo friend sent off with a reason is told they are no longer in the pair, not that they left', async () => {
+  const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+  page.socket().open();
+  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
+  await page.receive({ type: 'gone', reason: 'Ash se desconectó y se deshizo la pareja.' });
+  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Ya no estás en esta pareja');
+  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Ash se desconectó y se deshizo la pareja.');
+});
