@@ -137,6 +137,7 @@ const commands: readonly Command<Climb>[] = [
         legal: rooms.includes(room) && (room !== 'deal' || (run.party.length > 1 && uids(run).includes(releaseUid as string))),
         apply: () => {
           run.chooseRoom(room, { at, roster, releaseUid });
+          if (run.status === 'resting') assert.equal(run.rerolls, REROLLS_PER_REST, 'a rest stop starts with its reroll');
           return true;
         },
       };
