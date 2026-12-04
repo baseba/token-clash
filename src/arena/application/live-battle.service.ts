@@ -150,20 +150,22 @@ export class LiveBattleService implements OnModuleDestroy {
   private aiTurn(room: Room, phase: BattlePhase): void {
     const { battle } = phase;
     if (battle.status !== 'active') return;
-    let events: BattleEvent[] | null = null;
     let acted = false;
-    battle.seats.forEach((seat, seatIndex) => {
+    for (const [seatIndex, seat] of battle.seats.entries()) {
       const level = aiLevelOf(seat.trainerId) ?? (phase.autopilot.has(seatIndex) ? AUTOPILOT_LEVEL : null);
-      if (!level || !needsAction(battle, seatIndex)) return;
-      if (level === JEV_LEVEL) return void this.jevTurn(room, phase, seatIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
+      if (!level || !needsAction(battle, seatIndex)) continue;
+      if (level === JEV_LEVEL) {
+        void this.jevTurn(room, phase, seatIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
+        continue;
+      }
       const planned = chooseOrder(battle, seatIndex, level);
       const order = planned.length ? planned : autoOrder(battle, seatIndex);
-      if (!order.length) return;
+      if (!order.length) continue;
       acted = true;
-      events = this.submitOrAuto(battle, seatIndex, order) || events;
-    });
-    if (events) this.afterResolve(room, phase, events);
-    else if (acted) broadcast(room, { type: 'ready' });
+      const events = this.submitOrAuto(battle, seatIndex, order);
+      if (events) return this.afterResolve(room, phase, events);
+    }
+    if (acted) broadcast(room, { type: 'ready' });
   }
 
   private submitOrAuto(battle: BattleState, seat: number, order: Action[]): BattleEvent[] | null {
@@ -220,6 +222,7 @@ export class LiveBattleService implements OnModuleDestroy {
   }
 
   private afterResolve(room: Room, phase: BattlePhase, events: BattleEvent[], timedOut = false): void {
+    phase.surrenders.clear();
     if (phase.battle.status === 'finished') this.finish(room, phase);
     else this.armTimer(room, phase);
     broadcast(room, { type: 'events', events, timedOut });
@@ -259,8 +262,9 @@ export class LiveBattleService implements OnModuleDestroy {
     phase.autopilot.add(seat);
     if (surrenderSettled(seatedPlayers(battle), phase, side)) return this.forfeitSide(room, phase, side);
     if (sideAbandoned(seatedPlayers(battle), phase.autopilot, side)) {
+      const leaves = [...phase.away.entries()].filter(([away]) => battle.seats[away].side === side);
       this.timers.after(this.timings.absentLimitMs, () => {
-        if (room.phase === phase && battle.status === 'active' && sideAbandoned(seatedPlayers(battle), phase.autopilot, side)) this.forfeitSide(room, phase, side);
+        if (room.phase === phase && battle.status === 'active' && leaves.every(([away, leave]) => phase.away.get(away) === leave)) this.forfeitSide(room, phase, side);
       });
     }
     broadcast(room, { type: 'presence' });

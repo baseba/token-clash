@@ -15,13 +15,15 @@ import type { ClientConnection } from './connection.js';
 import { LiveBattleService } from './live-battle.service.js';
 import type { LobbyService } from './lobby.service.js';
 import { Presence, type BattlePhase, type Room } from './presence.js';
+import { frameFor } from './room-frames.js';
 
 const GRACE_MS = 5_000;
 const ABSENT_MS = 20_000;
 
 interface Frame {
   type: string;
-  duo?: { seats: { name: string; side: number }[]; owners: number[][]; owing: number[]; autopilot: number[]; surrenders: number[] };
+  duo?: { seats: { name: string; side: number }[]; owners: number[][]; owing: number[]; away: number[]; autopilot: number[]; surrenders: number[] };
+  events?: { type: string }[];
   choices?: { actions: { type: string; to?: number }[] }[];
 }
 
@@ -68,13 +70,13 @@ function lineupOf(kind: Kind): Lineup {
   return { format: 'duo', hostPartner: { id: 'caro', name: 'Caro', team: team('caro') }, guestPartner: kind === 'duo' ? { id: 'dani', name: 'Dani', team: team('dani') } : null };
 }
 
-function duoWorld({ kind = 'duo', present = ['ana', 'beto', 'caro', 'dani'] }: { kind?: Kind; present?: string[] } = {}) {
+function duoWorld({ kind = 'duo', present = ['ana', 'beto', 'caro', 'dani'], seed = `live-${kind}` }: { kind?: Kind; present?: string[]; seed?: string } = {}) {
   const againstAi = kind === 'duoAgainstAi';
   const lineup = lineupOf(kind);
   const challenge = againstAi
     ? Challenge.againstAi({ id: 'duo-ai', host: { id: 'ana', name: 'Ana' }, hostTeam: team('ana'), ai: { id: 'ai:easy', level: 'easy' }, aiTeam: team('ai'), mode: 'team', lineup, at: 1 })
     : Challenge.queued({ id: 'duo', home: { id: 'ana', name: 'Ana', team: team('ana') }, away: { id: 'beto', name: 'Beto', team: team('beto') }, lineup, at: 1 });
-  mock.method(Math, 'random', rng(`live-${kind}`));
+  mock.method(Math, 'random', rng(seed));
   const presence = new Presence();
   const room = presence.room(challenge);
   const sockets = new Map(present.map((id) => [id, new FakeConnection(id, challenge.id)]));
@@ -230,5 +232,69 @@ test('a person alone on their side surrenders at once and never goes on autopilo
   if (!ana) throw new Error('missing socket');
   world.battles.surrender(ana);
   assert.equal(world.phase.battle.status, 'finished');
+  world.battles.onModuleDestroy();
+});
+
+test('the turn an autopilot resolves reaches everyone, even when the AI must send a replacement right after', () => {
+  for (const seed of ['seed-1', 'seed-2', 'seed-3']) {
+    const world = duoWorld({ kind: 'duoAgainstAi', seed });
+    const { battle } = world.phase;
+    const caro = world.sockets.get('caro');
+    if (!caro) throw new Error('missing socket');
+    world.act('caro');
+    for (const slot of battle.sides[1].slots) battle.sides[1].team[slot.fighter].hp = 1;
+    world.leave('ana');
+    const heard = caro.frames.length;
+    mock.timers.tick(GRACE_MS);
+    const resolved = caro.frames.slice(heard).filter((frame) => frame.events).map((frame) => frame.events?.map((event) => event.type) ?? []);
+    assert.equal(battle.sides[1].team.some((fighter) => fighter.hp <= 0), true, `${seed}: the AI lost a Pokémon and had to replace it`);
+    assert.equal(resolved[0]?.includes('move'), true, `${seed}: the attacks of the turn reached the partner`);
+    assert.equal(resolved.length >= 2, true, `${seed}: the replacement came in a frame of its own`);
+    world.battles.onModuleDestroy();
+    mock.restoreAll();
+  }
+});
+
+test('a surrender vote lasts only until the turn resolves, so a later drop does not forfeit the battle', () => {
+  const world = duoWorld();
+  const ana = world.sockets.get('ana');
+  if (!ana) throw new Error('missing socket');
+  world.battles.surrender(ana);
+  for (const id of ['ana', 'beto', 'caro', 'dani']) world.act(id);
+  assert.deepEqual([world.phase.battle.turn, [...world.phase.surrenders]], [2, []]);
+  assert.deepEqual(ana.frames.findLast((frame) => frame.events)?.duo?.surrenders, []);
+  world.leave('caro');
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual([...world.phase.autopilot], [2]);
+  assert.deepEqual([world.phase.battle.status, world.finished], ['active', []]);
+  world.battles.onModuleDestroy();
+});
+
+test('a partner who loses the connection shows as away for the grace, before the autopilot takes over', () => {
+  const world = duoWorld();
+  const ana = world.sockets.get('ana');
+  if (!ana) throw new Error('missing socket');
+  const awayIn = () => (frameFor(world.room, ana, { type: 'presence' }).duo as Frame['duo'])?.away;
+  assert.deepEqual(awayIn(), []);
+  world.leave('caro');
+  assert.deepEqual(awayIn(), [2]);
+  world.battles.seatBack(world.room, 'caro');
+  assert.deepEqual(awayIn(), []);
+  world.battles.onModuleDestroy();
+});
+
+test('an abandoned side forfeits only after the absent limit of its latest abandonment, not one its partners came back from', () => {
+  const world = duoWorld({ present: ['beto', 'dani'] });
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual([...world.phase.autopilot].sort(), [0, 2]);
+  mock.timers.tick(1_000);
+  for (const id of ['ana', 'caro']) world.battles.seatBack(world.room, id);
+  for (const id of ['ana', 'caro']) world.battles.seatLeft(world.room, id);
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual([...world.phase.autopilot].sort(), [0, 2]);
+  mock.timers.tick(ABSENT_MS - GRACE_MS - 1_000);
+  assert.deepEqual([world.phase.battle.status, world.finished], ['active', []], 'the first abandonment ended when they came back');
+  mock.timers.tick(GRACE_MS + 1_000);
+  assert.deepEqual([world.phase.battle.status, world.finished], ['finished', [1]]);
   world.battles.onModuleDestroy();
 });
