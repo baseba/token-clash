@@ -17,3 +17,10 @@ test('without Jev, Skynet is unavailable and an unknown level is invalid', () =>
   assert.throws(() => skynet.assertOffered('skynet'), kind('unavailable'));
   assert.throws(() => skynet.assertOffered('godlike'), kind('invalid'));
 });
+
+test('Skynet plays one slot per side: a two-slot battle against it is refused', () => {
+  const skynet: SkynetService = new SkynetService(AppConfig.fromEnv({ JEV_API_URL: 'http://jev:8081/v1/systemone' }));
+  skynet.assertOffered('skynet', 1);
+  skynet.assertOffered('veryhard', 2);
+  assert.throws(() => skynet.assertOffered('skynet', 2), kind('invalid'));
+});

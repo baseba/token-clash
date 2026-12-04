@@ -118,7 +118,7 @@ export class LiveBattleService implements OnModuleDestroy {
     battle.seats.forEach((seat, seatIndex) => {
       const level = aiLevelOf(seat.trainerId);
       if (!level || !needsAction(battle, seatIndex)) return;
-      if (level === JEV_LEVEL && battle.slots === 1) return void this.jevTurn(room, phase, seatIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
+      if (level === JEV_LEVEL) return void this.jevTurn(room, phase, seatIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
       const planned = chooseOrder(battle, seatIndex, level);
       const order = planned.length ? planned : autoOrder(battle, seatIndex);
       if (!order.length) return;

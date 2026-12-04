@@ -278,6 +278,9 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
   assert.equal(duo.status, 400);
   const humans = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'doubles' } });
   assert.equal(humans.status, 400);
+  const skynet = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'doubles', ai: 'skynet' } });
+  assert.equal(skynet.status, 400);
+  assert.equal(skynet.data.error, 'Skynet todavía no juega dobles.');
   const ch = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'doubles', ai: 'easy' } });
   assert.equal(ch.status, 200);
   assert.equal(ch.data.challenge.status, 'active');

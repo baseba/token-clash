@@ -4,7 +4,7 @@ import { newId, now } from '../../shared/domain/clock.js';
 import { notFound } from '../../shared/domain/errors.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
-import { Challenge, isHumanMatch, lineupFor, type BattleMode, type MatchFormat, type Visibility } from '../domain/challenge.js';
+import { Challenge, isHumanMatch, lineupFor, MATCH_RULES, type BattleMode, type MatchFormat, type Visibility } from '../domain/challenge.js';
 import { joinableRoom, matchFor } from '../domain/lobby.js';
 import { humanCount } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
@@ -55,7 +55,7 @@ export class ChallengesService implements OnModuleInit, OnModuleDestroy {
   create(trainer: Trainer, input: NewChallenge): { challenge: Challenge; joined?: boolean } {
     const lineup = lineupFor(input.format, { againstAi: input.ai !== undefined });
     if (input.ai !== undefined) {
-      this.skynet.assertOffered(input.ai);
+      this.skynet.assertOffered(input.ai, MATCH_RULES[lineup.format].slots);
       return { challenge: this.duels.startAgainstAi(trainer, { mode: input.mode, level: input.ai, lineup }) };
     }
     if (input.visibility === 'public') {
