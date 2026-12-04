@@ -168,6 +168,15 @@ test('between battles you pick moves among the ones it knows and abilities it un
   assert.throws(() => run.edit(mon.uid, { ability: 'wonder-guard' }, 2), DomainError);
 });
 
+test('an edit with a locked ability is refused whole: the moves it brought stay as they were', () => {
+  const run = climbing();
+  const mon = run.party[0];
+  const moves = [...mon.moves];
+  const ability = mon.ability;
+  assert.throws(() => run.edit(mon.uid, { moves: [mon.known[0]], ability: 'wonder-guard' }, 2), DomainError);
+  assert.deepEqual([mon.moves, mon.ability, run.updatedAt], [moves, ability, 1]);
+});
+
 test('you can let a Pokémon go for good, but never the last one', () => {
   const run = climbing();
   run.release(run.party[0].uid, 2);

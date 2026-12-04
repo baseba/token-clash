@@ -518,15 +518,11 @@ export class TowerRun implements TowerRunState {
   edit(uid: string, change: { moves?: string[]; ability?: string | null }, at: number): void {
     this.assertEditable();
     const mon = this.member(uid);
-    if (change.moves) {
-      const moves = [...new Set(change.moves)];
-      if (!moves.length || moves.length > MOVES_PER_FIGHTER || moves.some((id) => !mon.known.includes(id))) throw invalid('Elige entre 1 y 4 movimientos que conozca.');
-      mon.moves = moves;
-    }
-    if (change.ability) {
-      if (!mon.abilities.includes(change.ability)) throw invalid('Esa habilidad no la tiene desbloqueada.');
-      mon.ability = change.ability;
-    }
+    const moves = change.moves && [...new Set(change.moves)];
+    if (moves && (!moves.length || moves.length > MOVES_PER_FIGHTER || moves.some((id) => !mon.known.includes(id)))) throw invalid('Elige entre 1 y 4 movimientos que conozca.');
+    if (change.ability && !mon.abilities.includes(change.ability)) throw invalid('Esa habilidad no la tiene desbloqueada.');
+    if (moves) mon.moves = moves;
+    if (change.ability) mon.ability = change.ability;
     this.updatedAt = at;
   }
 
