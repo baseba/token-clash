@@ -68,7 +68,6 @@ export class LobbyService implements OnModuleDestroy {
     this.notify();
   }
 
-
   sendWatchState(ws: ClientConnection): void {
     const room = this.presence.roomOf(ws);
     const key = room ? watchKey(room.challenge) : ws.tourId ? tournamentWatchKey(ws.tourId) : null;
