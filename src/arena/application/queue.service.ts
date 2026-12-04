@@ -119,7 +119,10 @@ export class QueueService implements OnModuleDestroy {
     if (!party) return;
     this.socketsOf(party).delete(ws);
     if (this.present(party, party.leaderId)) return;
-    if (party.state.kind === 'searching') party.stop(party.leaderId);
+    if (party.state.kind === 'searching') {
+      party.stop(party.leaderId);
+      this.broadcast(party);
+    }
     this.awaitReturn(party);
   }
 
