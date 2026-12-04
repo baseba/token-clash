@@ -137,8 +137,8 @@ export function seatsOf(state: ChallengeState): Seat[] {
   const partners = lineup.format === 'duo' ? lineup : null;
   return [
     { id: state.hostId, name: state.hostName, team: state.hostTeam, side: 0 as const },
-    ...(partners ? [{ ...partners.hostPartner, side: 0 as const }] : []),
     ...(seated ? [{ ...guestOf(seated), side: 1 as const }] : []),
+    ...(partners ? [{ ...partners.hostPartner, side: 0 as const }] : []),
     ...(partners?.guestPartner ? [{ ...partners.guestPartner, side: 1 as const }] : []),
   ];
 }
@@ -146,6 +146,12 @@ export function seatsOf(state: ChallengeState): Seat[] {
 export function sideOf(state: ChallengeState, trainerId: string | null | undefined): 0 | 1 | null {
   if (!trainerId) return null;
   return seatsOf(state).find((seat) => seat.id === trainerId)?.side ?? null;
+}
+
+export function wonBy(state: ChallengeState, trainerId: string): boolean | null {
+  if (state.status !== 'finished') return null;
+  const side = sideOf(state, trainerId);
+  return side !== null && sideOf(state, state.winnerId) === side;
 }
 
 export class Challenge {
@@ -333,9 +339,7 @@ export class Challenge {
   }
 
   wonBy(trainerId: string): boolean | null {
-    if (this.#state.status !== 'finished') return null;
-    const side = this.sideOf(trainerId);
-    return side !== null && this.sideOf(this.#state.winnerId) === side;
+    return wonBy(this.#state, trainerId);
   }
 
   joinBlocker(trainerId: string): DomainError | null {

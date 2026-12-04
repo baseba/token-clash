@@ -5,7 +5,7 @@ import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, 
 import { CLASS_TRAINERS, SIGNATURE, SPECIES_NEED, STARTER_IDS, STARTER_NEED, TYPE_NEED, type ClassTrainer, type TrainerRarity } from '../../catalog/domain/trainer-goals.js';
 import { RARITIES, shopItem, shopItemOf } from '../../catalog/domain/shop.js';
 import { TYPES } from '../../catalog/domain/type-chart.js';
-import { isHumanDuel, seatsOf, sideOf, type ChallengeState } from '../../arena/domain/challenge.js';
+import { isHumanDuel, seatsOf, sideOf, wonBy, type ChallengeState } from '../../arena/domain/challenge.js';
 import type { TournamentState } from '../../arena/domain/tournament.js';
 import { AI_LEVELS, type AiLevel } from '../../combat/domain/ai.js';
 import { SHOP_TRAINER_NOT_BOUGHT } from '../../trainers/domain/trainer.js';
@@ -96,7 +96,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const legendary = [...species.values()].filter((entries) => entries.some((entry) => entry.rarity === 'legendary')).map((entries) => entries[0].finalID);
 
   const finished = challenges.filter((challenge) => challenge.status === 'finished' && sideOf(challenge, trainer.id) !== null).sort((a, b) => (a.finishedAt ?? a.createdAt) - (b.finishedAt ?? b.createdAt));
-  const won = finished.filter((challenge) => challenge.winnerId === trainer.id);
+  const won = finished.filter((challenge) => wonBy(challenge, trainer.id));
   const aiWins = won.filter((challenge) => challenge.ai);
   const aiWinsAtLeast = Object.fromEntries(AI_LEVELS.map((level, rank) => [level, aiWins.filter((challenge) => AI_LEVELS.indexOf(challenge.ai as AiLevel) >= rank).length])) as Record<AiLevel, number>;
   const flawlessWins = won.filter((challenge) => {

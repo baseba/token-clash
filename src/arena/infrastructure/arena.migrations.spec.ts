@@ -79,12 +79,14 @@ test('challenges written before formats existed read as singles, and so does a r
   const before = readdirSync(MIGRATIONS_DIR).filter((name) => name < FORMAT);
   const current = rows.map((row) => ({ ...row, mode: row.mode ?? 'team', visibility: row.visibility ?? 'private' }));
   const file = databaseAt(before, current);
-  const repository = new DrizzleChallengeRepository(openDatabase(file));
+  new DrizzleChallengeRepository(openDatabase(file));
   new DatabaseSync(file).prepare("INSERT INTO challenges (id, status, mode, visibility, host_id, host_name, host_team, created_at) VALUES ('rolled-back', 'open', 'team', 'private', 't1', 'Ana', '[]', 9)").run();
+  const repository = new DrizzleChallengeRepository(openDatabase(file));
   assert.deepEqual(
     rawRows(file).map((row) => [row.id, row.format, row.partners]),
     ['current', 'match', 'no-visibility', 'old-done', 'old-open', 'rolled-back'].map((id) => [id, null, null]),
   );
+  assert.equal(repository.findById('rolled-back')?.lineup.format, 'singles');
   assert.deepEqual(new Set(repository.all().map((challenge) => challenge.lineup.format)), new Set(['singles']));
 });
 
@@ -97,6 +99,6 @@ test('a duo challenge keeps its partners across a save and a read', () => {
   repository.save(
     Challenge.restore({ id: 'duo', hostId: 't1', hostName: 'Ana', hostTeam: [], guestId: 't2', guestName: 'Beto', guestTeam: [], mode: 'team', visibility: 'private', lineup, status: 'active', createdAt: 1 }),
   );
-  assert.deepEqual(repository.findById('duo')?.lineup, lineup);
+  assert.deepEqual(new DrizzleChallengeRepository(openDatabase(file)).findById('duo')?.lineup, lineup);
   assert.deepEqual(rawRows(file).map((row) => [row.format, JSON.parse(String(row.partners))]), [['duo', { host: caro, guest: dani }]]);
 });

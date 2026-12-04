@@ -258,3 +258,10 @@ test('an Ultra Beast recolor also unlocks with three other Ultra Beasts, and a R
   assert.ok(isUnlocked(record({ roster: [...rock, entry(1002), entry(1004)] }), 'hiker_ting_lu'), 'two Treasures of Ruin');
   assert.ok(!isUnlocked(record({ roster: [...rock, entry(1003)] }), 'hiker_ting_lu_shiny'), 'the shiny one still asks for a shiny Ting-Lu');
 });
+
+test('a duo partner wins and loses with their captain', () => {
+  const partnerMe = { format: 'duo', hostPartner: { id: 'me', name: 'Yo', team: [] }, guestPartner: null };
+  const duoVsAi = (winnerId: string) => duel(1, winnerId, { hostId: 'ally', hostName: 'Ally', guestId: 'ai:hard', guestName: 'IA', ai: 'hard', lineup: partnerMe });
+  assert.equal(record({ challenges: [duoVsAi('ally')] }).aiWinsAtLeast.hard, 1);
+  assert.equal(record({ challenges: [duoVsAi('ai:hard')] }).aiWinsAtLeast.hard, 0);
+});

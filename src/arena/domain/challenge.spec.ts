@@ -126,7 +126,7 @@ test('a singles challenge seats the host on side 0 and the guest on side 1, once
   assert.equal(open().sideOf('beto'), null);
 });
 
-test('a duo challenge seats each partner on the side of their captain, and partners play it', () => {
+test('a duo challenge seats the captains first and each partner on the side of their captain, and partners play it', () => {
   const caro: Guest = { id: 'caro', name: 'Caro', team: [] };
   const dani: Guest = { id: 'dani', name: 'Dani', team: [] };
   const duo = (guestPartner: Guest | null) =>
@@ -144,8 +144,8 @@ test('a duo challenge seats each partner on the side of their captain, and partn
       status: 'active',
       createdAt: 1,
     });
-  assert.deepEqual(duo(dani).seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['caro', 0], ['beto', 1], ['dani', 1]]);
-  assert.deepEqual(duo(null).seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['caro', 0], ['beto', 1]]);
+  assert.deepEqual(duo(dani).seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['beto', 1], ['caro', 0], ['dani', 1]]);
+  assert.deepEqual(duo(null).seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['beto', 1], ['caro', 0]]);
   assert.deepEqual(['caro', 'dani'].map((id) => duo(dani).sideOf(id)), [0, 1]);
   assert.equal(duo(null).sideOf('dani'), null);
   assert.equal(duo(dani).isPlayer('caro'), true);
