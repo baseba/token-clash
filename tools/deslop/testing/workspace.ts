@@ -42,9 +42,9 @@ export function runIn(directory: string, ...words: string[]): Run {
   return run(words, directory, false);
 }
 
-export function keys(directory: string): string[] {
+export function keys(directory: string, ...words: string[]): string[] {
   const allow = join(emptyDirectory(), 'keys.allow');
-  assert.equal(runIn(directory, '--update-allow', allow).code, 0);
+  assert.equal(runIn(directory, ...words, '--update-allow', allow).code, 0);
   return readFileSync(allow, 'utf8')
     .split('\n')
     .filter((line) => line !== '' && !line.startsWith('#'))

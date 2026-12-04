@@ -4,13 +4,15 @@ import { AllowList } from './allow.js';
 import { type Fixed, render } from './format/render.js';
 import { check, resolveNode } from './lint/check.js';
 import { buildModel } from './model/from-program/build.js';
-import { loadProject } from './model/from-program/load.js';
+import { DEFAULT_TARGET, loadProject } from './model/from-program/load.js';
 import { TOOL, ToolError } from './tool.js';
 
 export interface Options {
   scope: string | undefined;
   allow: string | undefined;
   updateAllow: string | undefined;
+  project: string | undefined;
+  package: string | undefined;
 }
 
 export interface Run {
@@ -21,11 +23,13 @@ export interface Run {
 
 export class UsageError extends Error {}
 
-const FLAGS = ['--allow', '--update-allow'] as const;
+const FLAGS = { '--allow': 'allow', '--update-allow': 'updateAllow', '--project': 'project', '--package': 'package' } as const;
 
-type Flag = (typeof FLAGS)[number];
+type Flag = keyof typeof FLAGS;
 
-const isFlag = (word: string): word is Flag => (FLAGS as readonly string[]).includes(word);
+const isFlag = (word: string): word is Flag => Object.hasOwn(FLAGS, word);
+
+const isDirectoryName = (value: string): boolean => !['', '.', '..'].includes(value) && !/[/\\]/.test(value);
 
 export function usage(): string {
   return `usage: ${TOOL} [crate_or_mod] [--allow <path>] [--update-allow <path>]
@@ -37,13 +41,15 @@ options:
   <crate_or_mod>               check only one crate or module (e.g. src::arena)
   --allow <path>               suppress listed existing debt; new errors still fail
   --update-allow <path>        write current diagnostics to <path>
+  --project <path>             read this tsconfig instead of the nearest tsconfig.json
+  --package <directory>        check the code under this directory (default: src)
 
 A flag's value is the next word, or follows \`=\`: \`--allow=<path>\`.
 `;
 }
 
 export function parseArguments(words: string[]): Options {
-  const options: Options = { scope: undefined, allow: undefined, updateAllow: undefined };
+  const options: Options = { scope: undefined, allow: undefined, updateAllow: undefined, project: undefined, package: undefined };
   const given = new Set<Flag>();
   for (let i = 0; i < words.length; i += 1) {
     const word = words[i];
@@ -62,11 +68,11 @@ export function parseArguments(words: string[]): Options {
     if (equals === -1 && !follows) throw new UsageError(`'${flag}' needs a value`);
     const value = follows ? next : word.slice(equals + 1);
     if (follows) i += 1;
-    if (flag === '--allow') options.allow = value;
-    else options.updateAllow = value;
+    options[FLAGS[flag]] = value;
   }
   const both = options.allow !== undefined && options.updateAllow !== undefined;
   if (both) throw new UsageError("'--allow' and '--update-allow' cannot be given together");
+  if (options.package !== undefined && !isDirectoryName(options.package)) throw new UsageError(`'--package' takes a directory name, not '${options.package}'`);
   return options;
 }
 
@@ -90,7 +96,7 @@ function writeText(path: string, shown: string, text: string): void {
 }
 
 function execute(options: Options, directory: string, color: boolean): Run {
-  const model = buildModel(loadProject(directory));
+  const model = buildModel(loadProject(directory, { project: options.project, package: options.package ?? DEFAULT_TARGET.package }));
   const scope = options.scope === undefined ? undefined : resolveNode(model, options.scope);
   if (options.scope !== undefined && scope === undefined) throw new ToolError(`${options.scope}: no such crate or module`);
   const all = check(model, scope);

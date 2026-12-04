@@ -1,7 +1,7 @@
 import { type CodeFile, type Model, SOURCE_EXTENSION } from '../model.js';
 import { type NodeId, Tree } from '../tree.js';
 import { collectItems } from './items.js';
-import { PACKAGE, type Project } from './load.js';
+import type { Project } from './load.js';
 import { collectReferences } from './references.js';
 import { Wrappers } from './wrappers.js';
 
@@ -19,7 +19,7 @@ function moduleOf(tree: Tree, path: string): NodeId {
 }
 
 export function buildModel(project: Project): Model {
-  const tree = new Tree(PACKAGE);
+  const tree = new Tree(project.packageName);
   const files: CodeFile[] = project.sources.map(({ path, syntax }) => ({ path, module: moduleOf(tree, path), lines: countLines(syntax.text) }));
   const modules = files.map((file) => file.module);
   const catalog = collectItems(project.checker, project.sources, modules);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { UsageError, failed, parseArguments, usage } from './cli.js';
-import { emptyDirectory, project, runIn, workspace } from './testing/workspace.js';
+import { emptyDirectory, keys, project, runIn, workspace } from './testing/workspace.js';
 import { ToolError } from './tool.js';
 
 test('a clean project exits zero', () => {
@@ -101,6 +101,40 @@ test('a scoped run does not count allowed entries outside the scope as fixed', (
   assert.deepEqual(runIn(directory, 'src::shell', '--allow', allow), { code: 0, stdout: 'deslop-please: ok\n', stderr: '' });
 });
 
+const WEB = ['--project', 'tsconfig.web.json', '--package', 'web'];
+
+test('a given tsconfig and package check that code, where a JSX tag uses its component', () => {
+  const directory = workspace('web');
+  assert.deepEqual(runIn(directory), { code: 0, stdout: 'deslop-please: ok\n', stderr: '' });
+  const web = runIn(directory, ...WEB);
+  assert.equal(web.code, 1);
+  assert.ok(web.stdout.startsWith('error[module-cycle]: 2 modules in `web` use each other in a circle\n  --> web/App.tsx:6:1\n'), web.stdout);
+  assert.ok(web.stdout.includes('`App` uses `components` by 1 item: Panel'), web.stdout);
+  assert.deepEqual(keys(directory, ...WEB), ['module-cycle web::App,web::components']);
+  assert.deepEqual(runIn(workspace('web', ['untied']), ...WEB), { code: 0, stdout: 'deslop-please: ok\n', stderr: '' });
+});
+
+test('a web allow file, scope and update work on web keys', () => {
+  const directory = workspace('web');
+  const allow = join(emptyDirectory(), 'web-debt.allow');
+  assert.equal(runIn(directory, ...WEB, '--update-allow', allow).code, 0);
+  assert.ok(readFileSync(allow, 'utf8').endsWith('\nmodule-cycle web::App,web::components\n'));
+  assert.deepEqual(runIn(directory, ...WEB, '--allow', allow), { code: 0, stdout: 'deslop-please: ok\n', stderr: '' });
+  const againstSrc = runIn(directory, '--allow', allow);
+  assert.ok(againstSrc.stdout.startsWith(`note: 1 allowed entry in ${allow} `) && againstSrc.stdout.endsWith('deslop-please: ok\n'), againstSrc.stdout);
+  assert.equal(runIn(directory, 'web::components', ...WEB).code, 1);
+  assert.deepEqual(runIn(directory, 'src::server', ...WEB), { code: 2, stdout: '', stderr: 'deslop-please: src::server: no such crate or module\n' });
+});
+
+test('a tsconfig that is not there or a package it does not hold is an error', () => {
+  const directory = workspace('web');
+  assert.deepEqual(runIn(directory, '--project', 'tsconfig.app.json'), { code: 2, stdout: '', stderr: 'deslop-please: tsconfig.app.json: no such file\n' });
+  const elsewhere = runIn(directory, '--package', 'web');
+  assert.deepEqual(elsewhere, { code: 2, stdout: '', stderr: `deslop-please: ${join(directory, 'tsconfig.json')}: no source files under web/\n` });
+  const named = runIn(directory, '--project', 'tsconfig.web.json');
+  assert.deepEqual(named, { code: 2, stdout: '', stderr: `deslop-please: ${join(directory, 'tsconfig.web.json')}: no source files under src/\n` });
+});
+
 test('help prints the usage and a bad command line prints it as an error', () => {
   for (const word of ['-h', '--help', 'help']) assert.deepEqual(runIn(emptyDirectory(), word), { code: 0, stdout: usage(), stderr: '' });
   assert.deepEqual(runIn(emptyDirectory(), '--release'), { code: 2, stdout: '', stderr: `deslop-please: unexpected argument '--release'\n${usage()}` });
@@ -108,8 +142,8 @@ test('help prints the usage and a bad command line prints it as an error', () =>
 });
 
 test('no flags check the whole project', () => {
-  assert.deepEqual(parseArguments(['src::arena']), { scope: 'src::arena', allow: undefined, updateAllow: undefined });
-  assert.deepEqual(parseArguments([]), { scope: undefined, allow: undefined, updateAllow: undefined });
+  assert.deepEqual(parseArguments(['src::arena']), { scope: 'src::arena', allow: undefined, updateAllow: undefined, project: undefined, package: undefined });
+  assert.deepEqual(parseArguments([]), { scope: undefined, allow: undefined, updateAllow: undefined, project: undefined, package: undefined });
 });
 
 test('a value follows its flag or an equals sign in it', () => {
@@ -117,9 +151,12 @@ test('a value follows its flag or an equals sign in it', () => {
     ['src::arena', '--allow', 'a.allow'],
     ['--allow=a.allow', 'src::arena'],
   ]) {
-    assert.deepEqual(parseArguments(words), { scope: 'src::arena', allow: 'a.allow', updateAllow: undefined });
+    assert.deepEqual(parseArguments(words), { scope: 'src::arena', allow: 'a.allow', updateAllow: undefined, project: undefined, package: undefined });
   }
   for (const words of [['--update-allow', 'b.allow'], ['--update-allow=b.allow']]) assert.equal(parseArguments(words).updateAllow, 'b.allow');
+  for (const words of [WEB, ['--package=web', '--project=tsconfig.web.json']]) {
+    assert.deepEqual(parseArguments(words), { scope: undefined, allow: undefined, updateAllow: undefined, project: 'tsconfig.web.json', package: 'web' });
+  }
 });
 
 test('what the command line cannot mean is an error', () => {
@@ -132,6 +169,11 @@ test('what the command line cannot mean is an error', () => {
     [['--target', 'x86_64-pc-windows-msvc'], "unexpected argument '--target'"],
     [['-p', 'src'], "unexpected argument '-p'"],
     [['src', 'public'], "unexpected argument 'public'"],
+    [['--project'], "'--project' needs a value"],
+    [['--package', 'web', '--package', 'src'], "'--package' cannot be given more than once"],
+    [['--package', 'web/pages'], "'--package' takes a directory name, not 'web/pages'"],
+    [['--package', '..'], "'--package' takes a directory name, not '..'"],
+    [['--package='], "'--package' takes a directory name, not ''"],
   ];
   for (const [words, message] of rejected) assert.throws(() => parseArguments(words), new UsageError(message), words.join(' '));
 });
