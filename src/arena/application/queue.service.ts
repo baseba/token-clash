@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { SkynetService } from '../../combat/application/skynet.service.js';
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
 import { newId, now } from '../../shared/domain/clock.js';
-import { type DomainError, notFound } from '../../shared/domain/errors.js';
+import { conflict, type DomainError, notFound } from '../../shared/domain/errors.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
@@ -83,7 +83,7 @@ export class QueueService implements OnModuleDestroy {
     if (blocked) throw blocked;
     const partnerParty = format === 'duo' && rematchOf ? this.partnerPartyFrom(rematchOf, trainer.id) : undefined;
     if (partnerParty) return this.joinRematch(partnerParty, trainer.id);
-    const party = Party.open({ id: newId(), format, leader: { id: trainer.id, name: trainer.name } });
+    const party = Party.open({ id: newId(), format, leader: { id: trainer.id, name: trainer.name }, ...(format === 'duo' && rematchOf ? { rematchOf } : {}) });
     for (const old of this.parties.values()) if (old.isMember(trainer.id)) this.leave(old, trainer.id);
     this.parties.set(party.id, party);
     this.sockets.set(party.id, new Set());
@@ -107,7 +107,7 @@ export class QueueService implements OnModuleDestroy {
 
   search(ws: ClientConnection): void {
     this.act(ws, 'search', (party, trainerId) => {
-      party.search(trainerId, now());
+      party.search(trainerId, now(), (memberId) => this.present(party, memberId));
       this.broadcast(party);
       this.matchAll(party.format);
     });
@@ -229,13 +229,16 @@ export class QueueService implements OnModuleDestroy {
     const seats = this.challenges.findById(challengeId)?.seats() ?? [];
     const side = seats.find((seat) => seat.id === trainerId)?.side;
     const partners = seats.filter((seat) => seat.side === side && seat.id !== trainerId).map((seat) => seat.id);
-    return [...this.parties.values()].find((party) => party.format === 'duo' && partners.includes(party.leaderId) && party.state.kind === 'gathering' && !party.full);
+    const fromThatBattle = [...this.parties.values()].filter((party) => party.rematchOf === challengeId && partners.includes(party.leaderId));
+    return fromThatBattle.find((party) => party.isMember(trainerId) && party.state.kind !== 'closed') ?? fromThatBattle.find((party) => party.state.kind === 'gathering' && !party.full);
   }
 
   private joinRematch(party: Party, trainerId: string): PartyView {
-    this.join(party, trainerId);
-    this.broadcast(party);
-    this.awaitReturn(party, trainerId);
+    if (!party.isMember(trainerId)) {
+      this.join(party, trainerId);
+      this.broadcast(party);
+      if (!this.present(party, trainerId)) this.awaitReturn(party, trainerId);
+    }
     return partyView(party, now(), (memberId) => this.present(party, memberId));
   }
 
@@ -253,6 +256,7 @@ export class QueueService implements OnModuleDestroy {
       this.absences.delete(key);
       if (this.parties.get(party.id) !== party || this.present(party, memberId)) return;
       if (party.state.kind === 'matched') this.forgetOnceEmpty(party);
+      else if (memberId === party.leaderId && party.members.length > 1) this.dismiss(party, conflict(`${party.members[0].name} se desconectó y se deshizo la pareja.`));
       else this.leave(party, memberId);
     }, this.timings.seatGraceMs);
     timer.unref();

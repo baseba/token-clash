@@ -472,3 +472,63 @@ test('a duo rematch joins the pair the partner already opened from that battle, 
   assert.deepEqual(membersOf(leader), [['ana', true]], 'a partner whose page never connects frees the seat after the grace');
   world.queue.onModuleDestroy();
 });
+
+test('a duo rematch joins only a pair opened as a rematch of that same battle', () => {
+  const world = queueWorld();
+  world.finished.set('old-room', [
+    { id: 'ana', side: 0 },
+    { id: 'caro', side: 1 },
+    { id: 'beto', side: 0 },
+    { id: 'dani', side: 1 },
+  ]);
+  world.finished.set('older-room', [
+    { id: 'caro', side: 0 },
+    { id: 'dani', side: 0 },
+  ]);
+  const fresh = world.queue.open(world.trainer('ana'), { format: 'duo' });
+  world.connect(fresh.id, 'ana');
+  const fromRematch = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
+  assert.deepEqual([fromRematch.leaderId, fromRematch.members.length], ['beto', 1], 'a pair Ana opened for someone else keeps its seat');
+  const rematch = world.queue.open(world.trainer('caro'), { format: 'duo', rematchOf: 'old-room' });
+  world.connect(rematch.id, 'caro');
+  const fromOlder = world.queue.open(world.trainer('dani'), { format: 'duo', rematchOf: 'older-room' });
+  assert.deepEqual([fromOlder.leaderId, fromOlder.members.length], ['dani', 1], 'an older battle does not open the door to a newer rematch');
+  world.queue.onModuleDestroy();
+});
+
+test('a second rematch click from a partner who already joined stays in the same pair and keeps its search', () => {
+  const world = queueWorld();
+  world.finished.set('old-room', [
+    { id: 'ana', side: 0 },
+    { id: 'beto', side: 0 },
+  ]);
+  const opened = world.queue.open(world.trainer('ana'), { format: 'duo', rematchOf: 'old-room' });
+  const leader = world.connect(opened.id, 'ana');
+  world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
+  world.connect(opened.id, 'beto');
+  world.queue.search(leader);
+  const again = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
+  assert.equal(again.id, opened.id);
+  assert.deepEqual([leader.lastState?.kind, membersOf(leader)], ['searching', [['ana', true], ['beto', true]]]);
+  world.queue.onModuleDestroy();
+});
+
+test('a leader cannot start a search while the friend is offline', () => {
+  const world = queueWorld();
+  const duo = world.pair('ana', 'beto');
+  world.blink(duo.friend);
+  world.queue.search(duo.leader);
+  assert.deepEqual(refusals(duo.leader), [['search', 'beto no está conectado: espera a que vuelva para buscar rival.']]);
+  assert.equal(duo.leader.lastState?.kind, 'gathering');
+  world.queue.onModuleDestroy();
+});
+
+test('a duo leader gone for the whole grace breaks up the pair and the friend is told why', () => {
+  const world = queueWorld();
+  const duo = world.pair('ana', 'beto');
+  world.blink(duo.leader);
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual(duo.friend.frames.at(-1), { type: 'gone', reason: 'ana se desconectó y se deshizo la pareja.' });
+  assert.deepEqual(world.connect(duo.partyId, 'beto').frames, [{ type: 'gone' }]);
+  world.queue.onModuleDestroy();
+});

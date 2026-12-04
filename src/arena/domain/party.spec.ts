@@ -135,3 +135,12 @@ test('the leader leaving closes the party, and a closed party never searches or 
   assert.equal(kindOf(() => party.matched('battle-1')), 'conflict');
   assert.equal(party.aiBlocker('ana')?.kind, 'conflict');
 });
+
+test('a duo search needs every member connected', () => {
+  const party = duo();
+  party.join({ id: 'beto', name: 'Beto' });
+  assert.equal(kindOf(() => party.search('ana', 10, (memberId) => memberId !== 'beto')), 'conflict');
+  assert.equal(party.state.kind, 'gathering');
+  party.search('ana', 10, () => true);
+  assert.equal(party.state.kind, 'searching');
+});

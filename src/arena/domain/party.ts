@@ -23,12 +23,13 @@ export class Party {
     readonly id: string,
     readonly format: QueueFormat,
     leader: PartyMember,
+    readonly rematchOf: string | null,
   ) {
     this.#members = [{ ...leader }];
   }
 
-  static open(input: { id: string; format: QueueFormat; leader: PartyMember }): Party {
-    return new Party(input.id, input.format, input.leader);
+  static open(input: { id: string; format: QueueFormat; leader: PartyMember; rematchOf?: string }): Party {
+    return new Party(input.id, input.format, input.leader, input.rematchOf ?? null);
   }
 
   get solo(): boolean {
@@ -59,15 +60,18 @@ export class Party {
     return this.#members.some((member) => member.id === trainerId);
   }
 
-  search(byId: string | null, at: number): void {
+  search(byId: string | null, at: number, present: (memberId: string) => boolean = () => true): void {
     this.assertLeads(byId);
     switch (this.#state.kind) {
       case 'searching':
         return;
-      case 'gathering':
+      case 'gathering': {
         if (!this.full) throw conflict('Falta tu compañero para buscar rival.');
+        const away = this.#members.find((member) => !present(member.id));
+        if (away) throw conflict(`${away.name} no está conectado: espera a que vuelva para buscar rival.`);
         this.#state = { kind: 'searching', since: at };
         return;
+      }
       case 'matched':
       case 'closed':
         throw conflict('Esta cola ya no está buscando.');
