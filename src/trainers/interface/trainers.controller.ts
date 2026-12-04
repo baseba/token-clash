@@ -1,8 +1,7 @@
 import { All, Body, Controller, Delete, Get, Headers, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { pokedexOf } from '../../catalog/domain/pokedex.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
-import { HttpError } from '../../platform/http/http-error.js';
+import { errorBody } from '../../platform/http/http-error.js';
 import { RateLimit } from '../../platform/http/rate-limit.guard.js';
 import { AccountsService } from '../application/accounts.service.js';
 import { ShopService } from '../application/shop.service.js';
@@ -42,7 +41,6 @@ export class TrainersController {
   @RateLimit({ bucket: 'login', by: 'ip', max: 10, windowMs: 10 * 60_000, message: 'Demasiados intentos, espera unos minutos.' })
   logIn(@Body({ schema: LogInDto }) body: LogInDto) {
     const session = this.accounts.logIn(body);
-    if (!session) throw new HttpError(401, 'Nombre o contraseña incorrectos.');
     return { token: session.token, me: myView(session.trainer, this.skynet.aiLevels) };
   }
 
@@ -56,7 +54,6 @@ export class TrainersController {
   @RateLimit({ bucket: 'login', by: 'ip', max: 10, windowMs: 10 * 60_000, message: 'Demasiados intentos, espera unos minutos.' })
   async logInWithGithub(@Req() req: Request, @Body({ schema: GithubGrantDto }) body: GithubGrantDto) {
     const session = await this.accounts.logInWithGithub({ ...body, origin: requestOrigin(req) });
-    if (!session) throw new HttpError(401, 'Ese GitHub no está vinculado a ningún entrenador.');
     return { token: session.token, me: myView(session.trainer, this.skynet.aiLevels) };
   }
 
@@ -78,7 +75,6 @@ export class TrainersController {
   @RateLimit({ bucket: 'sync', by: 'ip', max: 20, windowMs: 10 * 60_000, message: 'Demasiadas subidas, espera unos minutos.' })
   sync(@Headers('authorization') authorization: string | undefined, @Body({ schema: SyncSaveDto }) body: SyncSaveDto) {
     const trainer = this.trainers.syncSave(authorization, JSON.stringify(body));
-    if (!trainer) throw new HttpError(401, 'Nombre o contraseña incorrectos.');
     return { rosterSize: trainer.roster.length, shinies: trainer.shinies, totalTokens: trainer.totalTokens };
   }
 
@@ -137,15 +133,16 @@ export class TrainersController {
   }
 
   @All('me/mons/:id')
+  @HttpCode(405)
   @Authenticated()
   monOtherMethods(@CurrentTrainer() trainer: Trainer, @Param('id') id: string) {
     trainer.entry(id);
-    throw new HttpError(405, 'Método no permitido');
+    return errorBody('Método no permitido');
   }
 
   @Get('pokedex')
   @Authenticated()
   pokedex(@CurrentTrainer() trainer: Trainer) {
-    return { pokedex: pokedexOf(trainer.roster) };
+    return { pokedex: this.trainers.pokedex(trainer) };
   }
 }

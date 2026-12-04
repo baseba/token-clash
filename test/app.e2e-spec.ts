@@ -206,6 +206,14 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   assert.ok(directory.every((row) => !('roster' in row) && !('balance' in row)));
   assert.ok(directory.every((row) => row.contributor === false) && lb.data.trainers.every((t) => t.contributor === false) && stats.data.ranking.every((row) => row.contributor === false));
   assert.equal((await fetch(`${base}/entrenador/${a.data.me.id}`)).status, 200);
+
+  const pokedex = (await call('/api/pokedex', { token: a.data.token })).data.pokedex;
+  assert.ok(pokedex.registered > 0);
+  const mon = a.data.me.roster[0].uid;
+  const refused = await call(`/api/me/mons/${mon}`, { method: 'DELETE', token: a.data.token });
+  assert.deepEqual([refused.status, refused.data], [405, { error: 'Método no permitido' }]);
+  assert.equal((await call('/api/me/mons/nadie', { method: 'DELETE', token: a.data.token })).status, 404);
+  assert.equal((await call(`/api/me/mons/${mon}`, { method: 'DELETE' })).status, 401);
 });
 
 test('random battle rolls a party from each collection', async () => {

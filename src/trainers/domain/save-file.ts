@@ -8,7 +8,6 @@ const RARITIES = new Set(['common', 'uncommon', 'rare', 'legendary']);
 const UUID = /^[0-9a-fA-F-]{8,40}$/;
 const MAX_DUPLICATES = 1000;
 const ABILITY_KEY = /^[a-z0-9-]{1,40}$/;
-const GENDERS = new Set(['male', 'female']);
 const MOVE_KEY = /^[a-z0-9-]{1,40}$/;
 const MAX_LEARNED = 120;
 const GRADUATED_LEVEL = 100;
@@ -21,6 +20,9 @@ export interface ParsedSave {
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => !!value && typeof value === 'object';
+const abilitySlotOf = (value: unknown): 1 | 2 | 3 | null => (value === 1 || value === 2 || value === 3 ? value : null);
+const genderOf = (value: unknown): Gender | null => (value === 'male' || value === 'female' ? value : null);
+const natureOf = (value: unknown): string | null => (typeof value === 'string' && NATURE_NAMES.has(value) ? value : null);
 
 const int = (value: unknown, lo: number, hi: number, fallback: number) => {
   const number = Number(value);
@@ -82,9 +84,9 @@ function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain
     level: int(profile?.level, 1, 100, defaultLevel),
     ivs: ivsFrom(profile, id),
     ability: typeof profile?.abilityName === 'string' && ABILITY_KEY.test(profile.abilityName) ? profile.abilityName : null,
-    abilitySlot: [1, 2, 3].includes(profile?.abilitySlot as number) ? (profile!.abilitySlot as 1 | 2 | 3) : null,
-    gender: GENDERS.has(profile?.gender as string) ? (profile!.gender as Gender) : null,
-    nature: NATURE_NAMES.has(raw.nature as string) ? (raw.nature as string) : NATURE_NAMES.has(profile?.nature as string) ? (profile!.nature as string) : null,
+    abilitySlot: abilitySlotOf(profile?.abilitySlot),
+    gender: genderOf(profile?.gender),
+    nature: natureOf(raw.nature) ?? natureOf(profile?.nature),
     learned: [...new Set([...moves, ...current])].filter((n): n is string => typeof n === 'string' && MOVE_KEY.test(n)).slice(0, MAX_LEARNED),
     ...(current.length ? { moveset: current } : {}),
     ...chainInfo(chain, species, stageHint),

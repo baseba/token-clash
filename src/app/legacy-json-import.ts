@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { LoggerService } from '@nestjs/common';
 import { count, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { Challenge, type ChallengeState } from '../arena/domain/challenge.js';
 import { Tournament, type TournamentState } from '../arena/domain/tournament.js';
 import { challengeToRow, tournamentToRows } from '../arena/infrastructure/arena.mapper.js';
@@ -17,11 +18,11 @@ const META_KEY = 'legacy_json_import';
 
 type LegacyChallenge = Omit<ChallengeState, 'mode' | 'visibility'> & Partial<Pick<ChallengeState, 'mode' | 'visibility'>>;
 
-interface LegacyDb {
-  trainers?: Record<string, TrainerState>;
-  challenges?: Record<string, LegacyChallenge>;
-  tournaments?: Record<string, TournamentState>;
-}
+const rowsOf = <Row>(shape: z.ZodType) => z.record(z.string(), z.custom<Row>((row) => shape.safeParse(row).success)).optional();
+const LegacyTrainer = z.looseObject({ id: z.string(), name: z.string(), tokenHash: z.string(), createdAt: z.number(), roster: z.array(z.looseObject({ id: z.string() })).optional() });
+const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), hostId: z.string(), hostName: z.string(), createdAt: z.number() });
+const LegacyTournament = z.looseObject({ id: z.string(), hostId: z.string(), mode: z.string(), size: z.number(), visibility: z.string(), status: z.string(), createdAt: z.number(), seats: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
+const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(LegacyTrainer), challenges: rowsOf<LegacyChallenge>(LegacyChallengeRow), tournaments: rowsOf<TournamentState>(LegacyTournament) });
 
 const withDefaults = (challenge: LegacyChallenge): ChallengeState => ({ ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private' });
 
@@ -54,7 +55,7 @@ export function importLegacyJson(db: Database, dataDir: string, log?: Pick<Logge
     return { imported: false, reason: 'db-not-empty' };
   }
 
-  const legacy = JSON.parse(readFileSync(file, 'utf8')) as LegacyDb;
+  const legacy = LegacyDb.parse(JSON.parse(readFileSync(file, 'utf8')));
   const ts = Object.values(legacy.trainers ?? {}).map((t) => Trainer.restore(t));
   const cs = Object.values(legacy.challenges ?? {}).map((c) => Challenge.restore(withDefaults(c)));
   const tours = Object.values(legacy.tournaments ?? {}).map((t) => Tournament.restore(t));

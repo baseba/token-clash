@@ -22,6 +22,8 @@ export interface StatsSource {
 
 const nameOf = (source: StatsSource, id: string | null | undefined, fallback?: string | null) => (id ? source.trainers[id]?.name : undefined) ?? fallback ?? '¿?';
 
+const championOf = (tournament: TournamentState) => (tournament.champion === undefined ? undefined : tournament.seats[tournament.champion]);
+
 const ratedDuelOf = (challenge: ChallengeState): RatedDuel[] =>
   isHumanDuel(challenge) && challenge.status === 'finished' && challenge.guestId
     ? [{ id: challenge.id, players: [challenge.hostId, challenge.guestId], winnerId: challenge.winnerId ?? null, finishedAt: challenge.finishedAt ?? challenge.createdAt }]
@@ -82,8 +84,9 @@ export function playersOf<T extends TrainerLike>(trainers: T[]): T[][] {
   trainers.forEach((trainer, i) => {
     for (const entry of trainer.roster) {
       if (!entry.id) continue;
-      if (ownerOf.has(entry.id)) parent[find(i)] = find(ownerOf.get(entry.id)!);
-      else ownerOf.set(entry.id, i);
+      const owner = ownerOf.get(entry.id);
+      if (owner === undefined) ownerOf.set(entry.id, i);
+      else parent[find(i)] = find(owner);
     }
   });
   const groups = new Map<number, T[]>();
@@ -101,14 +104,15 @@ const activeSince = (players: TrainerLike[][], since: number) => players.filter(
 
 function monUsage(battles: ChallengeState[]) {
   const usage = new Map<string, { name: string; sprite?: string; types?: string[]; uses: number; wins: number }>();
-  for (const challenge of battles) {
-    challenge.final!.sides.forEach((side, sideIndex) => {
+  for (const { final } of battles) {
+    if (!final) continue;
+    final.sides.forEach((side, sideIndex) => {
       for (const fighter of side.team) {
         if (!fighter.speciesName || fighter.hidden) continue;
         const key = fighter.speciesName;
         const row = usage.get(key) ?? { name: fighter.speciesName, sprite: fighter.sprite, types: fighter.types, uses: 0, wins: 0 };
         row.uses += 1;
-        if (challenge.final!.winner === sideIndex) row.wins += 1;
+        if (final.winner === sideIndex) row.wins += 1;
         usage.set(key, row);
       }
     });
@@ -164,19 +168,22 @@ export function tournamentStats(source: StatsSource) {
   type Row = { id: string; name: string; titles: number; finals: number; played: number; wins: number; losses: number };
   const rows = new Map<string, Row>();
   const row = (seat: { id: string; name: string }) => {
-    const key = seat.id;
-    if (!rows.has(key)) rows.set(key, { id: seat.id, name: nameOf(source, seat.id, seat.name), titles: 0, finals: 0, played: 0, wins: 0, losses: 0 });
-    return rows.get(key)!;
+    const known = rows.get(seat.id);
+    if (known) return known;
+    const created = { id: seat.id, name: nameOf(source, seat.id, seat.name), titles: 0, finals: 0, played: 0, wins: 0, losses: 0 };
+    rows.set(seat.id, created);
+    return created;
   };
   for (const tournament of done) {
+    const bracket = tournament.bracket ?? [];
+    const final = bracket.at(-1)?.[0];
     tournament.seats.forEach((seat, i) => {
       if (seat.ai) return;
       const stats = row(seat);
       stats.played += 1;
       if (tournament.champion === i) stats.titles += 1;
-      const final = tournament.bracket!.at(-1)![0];
-      if (final.a === i || final.b === i) stats.finals += 1;
-      for (const match of tournament.bracket!.flat()) {
+      if (final && (final.a === i || final.b === i)) stats.finals += 1;
+      for (const match of bracket.flat()) {
         if (match.winner === null || (match.a !== i && match.b !== i)) continue;
         if (match.winner === i) stats.wins += 1;
         else stats.losses += 1;
@@ -188,7 +195,7 @@ export function tournamentStats(source: StatsSource) {
     .sort((a, b) => (b.finishedAt ?? b.createdAt) - (a.finishedAt ?? a.createdAt))
     .slice(0, RECENT)
     .map((tournament) => {
-      const champ = tournament.seats[tournament.champion!];
+      const champ = championOf(tournament);
       return {
         id: tournament.id,
         size: tournament.size,
@@ -200,7 +207,7 @@ export function tournamentStats(source: StatsSource) {
       };
     });
   return {
-    totals: { tournaments: done.length, matches: done.reduce((n, t) => n + t.size - 1, 0), aiTitles: done.filter((t) => t.seats[t.champion!]?.ai).length },
+    totals: { tournaments: done.length, matches: done.reduce((n, t) => n + t.size - 1, 0), aiTitles: done.filter((t) => championOf(t)?.ai).length },
     ranking,
     recent,
   };
