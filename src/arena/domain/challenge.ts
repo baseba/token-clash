@@ -62,16 +62,23 @@ export const SINGLES: Lineup = { format: 'singles' };
 
 const TWO_SLOT_TURN_FACTOR = 1.5;
 
-export function lineupFor(format: MatchFormat, { againstAi }: { againstAi: boolean }): Lineup {
+export type Opponent = 'room' | 'ai' | 'queue';
+
+export function lineupFor(format: MatchFormat, { opponent }: { opponent: Opponent }): Lineup {
   switch (format) {
     case 'singles':
       return SINGLES;
     case 'doubles':
-      if (!againstAi) throw invalid('Por ahora los dobles se juegan solo contra la IA.');
+      if (opponent === 'room') throw invalid('Por ahora los dobles se juegan contra la IA o en la solocola.');
       return { format };
     case 'duo':
       throw invalid('Los dobles en pareja todavía no están abiertos.');
   }
+}
+
+export function teamBlocker(format: MatchFormat, team: readonly RosterEntry[]): DomainError | null {
+  const { slots } = MATCH_RULES[format];
+  return format !== 'singles' && team.length < slots ? invalid(`Para pelear dobles necesitas al menos ${slots} Pokémon.`) : null;
 }
 
 export function turnLimitFor(format: MatchFormat, baseMs: number): number {
@@ -135,6 +142,8 @@ export function aiName(level: string, taken: string[] = [], random = Math.random
 }
 
 export const isHumanMatch = (challenge: Pick<ChallengeState, 'ai' | 'tournamentId'>): boolean => !challenge.ai && !challenge.tournamentId;
+
+export const isQueueMatch = (challenge: Pick<ChallengeState, 'ai' | 'tournamentId' | 'lineup'>): boolean => isHumanMatch(challenge) && challenge.lineup.format !== 'singles';
 
 export const isHumanDuel = (challenge: Pick<ChallengeState, 'ai' | 'tournamentId' | 'lineup'>): boolean => isHumanMatch(challenge) && challenge.lineup.format === 'singles';
 
@@ -295,8 +304,8 @@ export class Challenge {
   }
 
   static againstAi(input: { id: string; host: Player; hostTeam: RosterEntry[]; ai: { id: string; level: string; name?: string }; aiTeam: RosterEntry[]; mode: BattleMode; lineup: Lineup; at: number; staging?: Staging }): Challenge {
-    const { slots } = MATCH_RULES[input.lineup.format];
-    if (input.lineup.format !== 'singles' && input.hostTeam.length < slots) throw invalid(`Para pelear dobles necesitas al menos ${slots} Pokémon.`);
+    const blocked = teamBlocker(input.lineup.format, input.hostTeam);
+    if (blocked) throw blocked;
     return new Challenge({
       id: input.id,
       hostId: input.host.id,
@@ -312,6 +321,27 @@ export class Challenge {
       status: 'active',
       createdAt: input.at,
       ...(input.staging ? { staging: input.staging } : {}),
+    });
+  }
+
+  static queued(input: { id: string; home: Player & { team: RosterEntry[] }; away: Player & { team: RosterEntry[] }; lineup: Lineup; at: number }): Challenge {
+    const { home, away, lineup } = input;
+    if (lineup.format === 'singles') throw invalid('La cola es solo de dobles.');
+    const blocked = teamBlocker(lineup.format, home.team) ?? teamBlocker(lineup.format, away.team);
+    if (blocked) throw blocked;
+    return new Challenge({
+      id: input.id,
+      hostId: home.id,
+      hostName: home.name,
+      hostTeam: home.team,
+      guestId: away.id,
+      guestName: away.name,
+      guestTeam: away.team,
+      mode: 'team',
+      visibility: 'private',
+      lineup,
+      status: 'active',
+      createdAt: input.at,
     });
   }
 

@@ -11,16 +11,18 @@ import { DuelService } from './application/duel.service.js';
 import { LiveBattleService } from './application/live-battle.service.js';
 import { LobbyService } from './application/lobby.service.js';
 import { Presence } from './application/presence.js';
+import { QueueService } from './application/queue.service.js';
 import { TeamPreviewService } from './application/team-preview.service.js';
 import { TournamentsService } from './application/tournaments.service.js';
 import { ChallengeRepository, TournamentRepository } from './domain/arena.repositories.js';
 import { DrizzleChallengeRepository, DrizzleTournamentRepository } from './infrastructure/drizzle-arena.repositories.js';
 import { ChallengesController } from './interface/challenges.controller.js';
+import { PartiesController } from './interface/parties.controller.js';
 import { TournamentsController } from './interface/tournaments.controller.js';
 
 @Module({
   imports: [TrainersModule, CombatModule, ChatModule],
-  controllers: [ChallengesController, TournamentsController],
+  controllers: [ChallengesController, TournamentsController, PartiesController],
   providers: [
     { provide: ChallengeRepository, useClass: DrizzleChallengeRepository },
     { provide: TournamentRepository, useClass: DrizzleTournamentRepository },
@@ -35,7 +37,8 @@ import { TournamentsController } from './interface/tournaments.controller.js';
     TournamentsService,
     ArenaQueries,
     ArenaChatService,
+    QueueService,
   ],
-  exports: [LobbyService, DuelService, TeamPreviewService, LiveBattleService, TournamentsService, ArenaChatService, ArenaQueries, ArenaEvents],
+  exports: [LobbyService, DuelService, TeamPreviewService, LiveBattleService, TournamentsService, ArenaChatService, ArenaQueries, ArenaEvents, QueueService],
 })
 export class ArenaModule {}

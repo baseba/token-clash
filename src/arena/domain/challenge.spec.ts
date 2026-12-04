@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { DomainError } from '../../shared/domain/errors.js';
-import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, type Lineup, lineupFor, ROOM_MAX_AGE_MS, SINGLES, turnLimitFor } from './challenge.js';
+import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, isQueueMatch, type Lineup, lineupFor, ROOM_MAX_AGE_MS, SINGLES, teamBlocker, turnLimitFor } from './challenge.js';
 
 const ana = { id: 'ana', name: 'Ana' };
 const beto = { id: 'beto', name: 'Beto' };
@@ -21,6 +21,7 @@ const kindOf = (run: () => void) => {
   }
   return null;
 };
+const entry: RosterEntry = { id: 'r1', finalID: 1, baseID: 1, rarity: 'common', shiny: false, level: 50, ivs: { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 } };
 const result = { winnerId: 'ana', turns: 3, final: { winner: 0, sides: [] }, at: 2 };
 
 test('a rival joins an open room; nobody joins it twice', () => {
@@ -254,15 +255,37 @@ test('only a tournament match knows its place in the bracket', () => {
   assert.deepEqual(match.bracketSpot, { tournamentId: 'T1', round: 1, index: 0 });
 });
 
-test('doubles open only against the AI, and duo is not open yet', () => {
-  assert.deepEqual(lineupFor('singles', { againstAi: false }), SINGLES);
-  assert.deepEqual(lineupFor('doubles', { againstAi: true }), { format: 'doubles' });
-  assert.throws(() => lineupFor('doubles', { againstAi: false }), DomainError);
-  assert.throws(() => lineupFor('duo', { againstAi: true }), DomainError);
+test('doubles open against the AI and in the queue, never in a room, and duo is not open yet', () => {
+  assert.deepEqual(lineupFor('singles', { opponent: 'room' }), SINGLES);
+  assert.deepEqual(lineupFor('doubles', { opponent: 'ai' }), { format: 'doubles' });
+  assert.deepEqual(lineupFor('doubles', { opponent: 'queue' }), { format: 'doubles' });
+  assert.equal(kindOf(() => lineupFor('doubles', { opponent: 'room' })), 'invalid');
+  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'ai' })), 'invalid');
+  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'queue' })), 'invalid');
+});
+
+test('a queued doubles match seats two humans with their teams, private and out of the ranking', () => {
+  const queued = (lineup: Lineup, awayTeam: RosterEntry[] = [entry, entry]) => Challenge.queued({ id: 'q1', home: { ...ana, team: [entry, entry] }, away: { ...beto, team: awayTeam }, lineup, at: 7 });
+  const match = queued({ format: 'doubles' });
+  assert.deepEqual(
+    [match.status, match.mode, match.visibility, match.ai, match.hostId, match.guestId, match.createdAt],
+    ['active', 'team', 'private', undefined, 'ana', 'beto', 7],
+  );
+  assert.deepEqual(match.seats().map((seat) => [seat.id, seat.side, seat.team.length]), [['ana', 0, 2], ['beto', 1, 2]]);
+  assert.equal(isQueueMatch(match), true);
+  assert.equal(isHumanDuel(match), false);
+  assert.equal(isQueueMatch(seated()), false);
+  assert.equal(kindOf(() => queued({ format: 'doubles' }, [entry])), 'invalid');
+  assert.equal(kindOf(() => queued(SINGLES)), 'invalid');
+});
+
+test('a team fits a format when it can fill every slot of its side', () => {
+  assert.equal(teamBlocker('singles', []), null);
+  assert.equal(teamBlocker('doubles', [entry])?.message, 'Para pelear dobles necesitas al menos 2 Pokémon.');
+  assert.equal(teamBlocker('doubles', [entry, entry]), null);
 });
 
 test('a doubles battle against the AI needs two Pokémon to fill both slots', () => {
-  const entry: RosterEntry = { id: 'r1', finalID: 1, baseID: 1, rarity: 'common', shiny: false, level: 50, ivs: { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 } };
   const doubles = (hostTeam: RosterEntry[]) => Challenge.againstAi({ id: 'd1', host: ana, hostTeam, ai: { id: 'ai:easy', level: 'easy' }, aiTeam: [], mode: 'team', lineup: { format: 'doubles' }, at: 1 });
   assert.throws(() => doubles([entry]), DomainError);
   assert.equal(doubles([entry, entry]).lineup.format, 'doubles');

@@ -53,7 +53,7 @@ export class ChallengesService implements OnModuleInit, OnModuleDestroy {
   }
 
   create(trainer: Trainer, input: NewChallenge): { challenge: Challenge; joined?: boolean } {
-    const lineup = lineupFor(input.format, { againstAi: input.ai !== undefined });
+    const lineup = lineupFor(input.format, { opponent: input.ai === undefined ? 'room' : 'ai' });
     if (input.ai !== undefined) {
       this.skynet.assertOffered(input.ai, MATCH_RULES[lineup.format].slots);
       return { challenge: this.duels.startAgainstAi(trainer, { mode: input.mode, level: input.ai, lineup }) };

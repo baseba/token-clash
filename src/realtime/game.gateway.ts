@@ -6,6 +6,7 @@ import type { ClientConnection } from '../arena/application/connection.js';
 import { DuelService } from '../arena/application/duel.service.js';
 import { LiveBattleService } from '../arena/application/live-battle.service.js';
 import { LobbyService } from '../arena/application/lobby.service.js';
+import { QueueService } from '../arena/application/queue.service.js';
 import { TeamPreviewService } from '../arena/application/team-preview.service.js';
 import { TournamentsService } from '../arena/application/tournaments.service.js';
 import type { RadioListener } from '../radio/application/radio-listeners.js';
@@ -13,7 +14,7 @@ import { RadioService } from '../radio/application/radio.service.js';
 import type { ClientMessageOf } from './client-messages.js';
 import { ConnectionLimits } from './connection-limits.js';
 
-type Binding = { kind: 'idle' } | { kind: 'lobby' } | { kind: 'room'; roomId: string } | { kind: 'tournament'; tourId: string; inLobby: boolean };
+type Binding = { kind: 'idle' } | { kind: 'lobby' } | { kind: 'room'; roomId: string } | { kind: 'tournament'; tourId: string; inLobby: boolean } | { kind: 'party'; partyId: string };
 
 class WsConnection implements ClientConnection, RadioListener {
   #trainerId: string | null = null;
@@ -37,6 +38,10 @@ class WsConnection implements ClientConnection, RadioListener {
 
   get tourId(): string | null {
     return this.#binding.kind === 'tournament' ? this.#binding.tourId : null;
+  }
+
+  get partyId(): string | null {
+    return this.#binding.kind === 'party' ? this.#binding.partyId : null;
   }
 
   get open(): boolean {
@@ -67,6 +72,12 @@ class WsConnection implements ClientConnection, RadioListener {
     return true;
   }
 
+  enterParty(partyId: string): boolean {
+    if (!this.idle) return false;
+    this.#binding = { kind: 'party', partyId };
+    return true;
+  }
+
   enterLobby(): boolean {
     const binding = this.#binding;
     switch (binding.kind) {
@@ -79,6 +90,7 @@ class WsConnection implements ClientConnection, RadioListener {
         return true;
       case 'lobby':
       case 'room':
+      case 'party':
         return false;
     }
   }
@@ -105,6 +117,7 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
     private readonly tournaments: TournamentsService,
     private readonly chat: ArenaChatService,
     private readonly radio: RadioService,
+    private readonly queue: QueueService,
   ) {}
 
   afterInit(server: WebSocketServer): void {
@@ -127,6 +140,7 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
     this.lobby.unsubscribe(conn);
     if (conn.tourId) this.tournaments.unfollow(conn);
     if (conn.roomId) this.duels.left(conn);
+    if (conn.partyId) this.queue.left(conn);
     this.radio.disconnected(conn);
   }
 
@@ -156,6 +170,30 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
     if (!this.duels.enter(connection, msg.room, msg.token)) return;
     this.chat.sendHistory(connection);
     this.lobby.sendWatchState(connection);
+  }
+
+  @SubscribeMessage('party')
+  onParty(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'party'>): void {
+    const connection = this.conn(socket);
+    if (connection?.idle) this.queue.enter(connection, msg.id, msg.token);
+  }
+
+  @SubscribeMessage('party-search')
+  onPartySearch(@ConnectedSocket() socket: WebSocket): void {
+    const connection = this.conn(socket);
+    if (connection?.partyId) this.queue.search(connection);
+  }
+
+  @SubscribeMessage('party-stop')
+  onPartyStop(@ConnectedSocket() socket: WebSocket): void {
+    const connection = this.conn(socket);
+    if (connection?.partyId) this.queue.stop(connection);
+  }
+
+  @SubscribeMessage('party-ai')
+  onPartyAi(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'party-ai'>): void {
+    const connection = this.conn(socket);
+    if (connection?.partyId) this.queue.playAgainstAi(connection, msg.level);
   }
 
   @SubscribeMessage('set-ready')

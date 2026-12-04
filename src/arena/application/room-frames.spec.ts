@@ -14,11 +14,13 @@ const connection = (trainerId: string | null): ClientConnection => ({
   trainerId,
   roomId: null,
   tourId: null,
+  partyId: null,
   open: true,
   send: () => {},
   signIn: () => {},
   enterRoom: nowhere,
   follow: nowhere,
+  enterParty: nowhere,
 });
 
 function roomWith(slots: SlotCount): Room & { phase: BattlePhase } {
