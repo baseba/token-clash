@@ -230,7 +230,7 @@ test('a move that cannot do anything scores under the base, a knock out over it'
   const b = duel([jolteon], [mon('t', 121, ['surf'])]);
   b.sides[1].team[0].status = { kind: 'par', turns: 0 };
   b.sides[1].team[0].hp = 10;
-  const scores = Object.fromEntries(scoreMoves(b, 0, AI_PROFILES.mid, () => 0).map((x) => [moveKey(b, 0, x.action), x.score]));
+  const scores = Object.fromEntries(scoreMoves(b, 0, b.sides[0].team[0], b.sides[1].team[0], AI_PROFILES.mid, () => 0).map((x) => [moveKey(b, 0, x.action), x.score]));
   assert.ok(scores['thunder-wave'] < 100);
   assert.ok(scores.thunderbolt > 100 + 30);
 });
