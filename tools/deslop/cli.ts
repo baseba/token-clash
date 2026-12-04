@@ -12,7 +12,7 @@ export interface Options {
   allow: string | undefined;
   updateAllow: string | undefined;
   project: string | undefined;
-  package: string | undefined;
+  packageName: string | undefined;
 }
 
 export interface Run {
@@ -23,7 +23,7 @@ export interface Run {
 
 export class UsageError extends Error {}
 
-const FLAGS = { '--allow': 'allow', '--update-allow': 'updateAllow', '--project': 'project', '--package': 'package' } as const;
+const FLAGS = { '--allow': 'allow', '--update-allow': 'updateAllow', '--project': 'project', '--package': 'packageName' } as const;
 
 type Flag = keyof typeof FLAGS;
 
@@ -32,7 +32,7 @@ const isFlag = (word: string): word is Flag => Object.hasOwn(FLAGS, word);
 const isDirectoryName = (value: string): boolean => !['', '.', '..'].includes(value) && !/[/\\]/.test(value);
 
 export function usage(): string {
-  return `usage: ${TOOL} [crate_or_mod] [--allow <path>] [--update-allow <path>]
+  return `usage: ${TOOL} [crate_or_mod] [--allow <path>] [--update-allow <path>] [--project <path>] [--package <directory>]
 
 Runs architectural lints (module-cycle, tangle, field-leak, shallow-module,
 wide-directory, long-file) on the TypeScript project.
@@ -41,15 +41,17 @@ options:
   <crate_or_mod>               check only one crate or module (e.g. src::arena)
   --allow <path>               suppress listed existing debt; new errors still fail
   --update-allow <path>        write current diagnostics to <path>
-  --project <path>             read this tsconfig instead of the nearest tsconfig.json
-  --package <directory>        check the code under this directory (default: src)
+  --project <path>             read this tsconfig file, from the current directory,
+                               instead of the nearest tsconfig.json
+  --package <directory>        check the code under this directory next to the
+                               tsconfig (default: src)
 
 A flag's value is the next word, or follows \`=\`: \`--allow=<path>\`.
 `;
 }
 
 export function parseArguments(words: string[]): Options {
-  const options: Options = { scope: undefined, allow: undefined, updateAllow: undefined, project: undefined, package: undefined };
+  const options: Options = { scope: undefined, allow: undefined, updateAllow: undefined, project: undefined, packageName: undefined };
   const given = new Set<Flag>();
   for (let i = 0; i < words.length; i += 1) {
     const word = words[i];
@@ -72,7 +74,8 @@ export function parseArguments(words: string[]): Options {
   }
   const both = options.allow !== undefined && options.updateAllow !== undefined;
   if (both) throw new UsageError("'--allow' and '--update-allow' cannot be given together");
-  if (options.package !== undefined && !isDirectoryName(options.package)) throw new UsageError(`'--package' takes a directory name, not '${options.package}'`);
+  if (options.project === '') throw new UsageError("'--project' needs a value");
+  if (options.packageName !== undefined && !isDirectoryName(options.packageName)) throw new UsageError(`'--package' takes a directory name, not '${options.packageName}'`);
   return options;
 }
 
@@ -96,7 +99,7 @@ function writeText(path: string, shown: string, text: string): void {
 }
 
 function execute(options: Options, directory: string, color: boolean): Run {
-  const model = buildModel(loadProject(directory, { project: options.project, package: options.package ?? DEFAULT_TARGET.package }));
+  const model = buildModel(loadProject(directory, { project: options.project, packageName: options.packageName ?? DEFAULT_TARGET.packageName }));
   const scope = options.scope === undefined ? undefined : resolveNode(model, options.scope);
   if (options.scope !== undefined && scope === undefined) throw new ToolError(`${options.scope}: no such crate or module`);
   const all = check(model, scope);
@@ -107,7 +110,8 @@ function execute(options: Options, directory: string, color: boolean): Run {
   if (options.allow === undefined) return { code: all.length === 0 ? 0 : 1, stdout: render(all, undefined, color), stderr: '' };
   const allow = AllowList.parse(readText(resolve(directory, options.allow), options.allow), options.allow);
   const everything = scope === undefined ? all : check(model, undefined);
-  const fixed: Fixed = { count: allow.fixedCount(everything), path: options.allow };
+  const targetFlags = [...(options.project === undefined ? [] : ['--project', options.project]), ...(options.packageName === undefined ? [] : ['--package', options.packageName])];
+  const fixed: Fixed = { count: allow.fixedCount(everything), path: options.allow, targetFlags };
   const reported = all.filter((diagnostic) => !allow.isAllowed(diagnostic));
   return { code: reported.length === 0 ? 0 : 1, stdout: render(reported, fixed, color), stderr: '' };
 }

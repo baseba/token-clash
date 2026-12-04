@@ -32,8 +32,7 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
 Si un chequeo falla, arregla el código. Cambiar un chequeo, una fila de sus tablas, `tools/deslop/debt.allow` o
 `tools/deslop/web-debt.allow` es una decisión de arquitectura: pregunta antes. Lo mismo para la pila (Zod,
 `app-config.ts`, `node:test` con `node:assert/strict`, funciones puras con la aleatoriedad inyectada) y para
-cualquier dependencia nueva: proponer
-`@nestjs/config`, class-validator, Jest o `TestingModule` se pregunta.
+cualquier dependencia nueva: proponer `@nestjs/config`, class-validator, Jest o `TestingModule` se pregunta.
 
 ## Lo que ningún chequeo ve
 

@@ -1,5 +1,5 @@
 # Deuda de web/ que había cuando deslop empezó a revisar web/. Se arregla en el código: una entrada que ya no hace falta solo avisa, no falla.
-# api usa la sesión de state (token y storage), state llama a api, y lib usa a los dos: cortar el círculo es mover la sesión, no un import.
+# api guarda su token con createLive y storage de state, state llama a api, y lib usa a los dos: cortar el círculo es mover la sesión, no un import.
 module-cycle web::api,web::lib,web::state
 # components es la caja de piezas de las páginas: cada página usa un componente distinto, así que casi todo se muestra.
 shallow-module web::components

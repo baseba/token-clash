@@ -23,14 +23,14 @@ test('a file is a module, a directory its parent, and a file named as a director
   );
 });
 
-test('in a TSX package a component is an item of its file, and its tag and props are uses of it', () => {
+test('in a TSX package a component is an item of its file, and its tag is a use of it', () => {
   const jsx = '{ "compilerOptions": { "jsx": "preserve", "moduleResolution": "bundler", "module": "ESNext", "allowImportingTsExtensions": true, "strict": true, "noEmit": true, "types": [] }, "include": ["web/**/*"] }';
   const directory = project({
     'tsconfig.web.json': jsx,
     'web/components/Badge.tsx': 'export function Badge(props: { label: string }) {\n  return <b>{props.label}</b>;\n}\n',
     'web/pages/Home.tsx': "import { Badge } from '../components/Badge.tsx';\n\nexport const Home = () => <Badge label=\"hi\" />;\n",
   });
-  const model = buildModel(loadProject(directory, { project: 'tsconfig.web.json', package: 'web' }));
+  const model = buildModel(loadProject(directory, { project: 'tsconfig.web.json', packageName: 'web' }));
   const homes = model.items.map((item) => `${model.tree.display(item.owner)}::${item.name}`);
   assert.deepEqual(homes, ['web::components::Badge::Badge', 'web::pages::Home::Home']);
   const fromHome = model.references.filter((reference) => model.tree.display(reference.from) === 'web::pages::Home');

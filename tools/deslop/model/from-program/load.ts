@@ -4,10 +4,10 @@ import { ToolError } from '../../tool.js';
 
 export interface Target {
   project: string | undefined;
-  package: string;
+  packageName: string;
 }
 
-export const DEFAULT_TARGET: Target = { project: undefined, package: 'src' };
+export const DEFAULT_TARGET: Target = { project: undefined, packageName: 'src' };
 
 export interface Source {
   path: string;
@@ -53,8 +53,8 @@ export function loadProject(directory: string, target: Target = DEFAULT_TARGET):
     .getSourceFiles()
     .filter((syntax) => !syntax.isDeclarationFile)
     .map((syntax) => ({ path: relative(root, syntax.fileName).split(sep).join('/'), syntax }))
-    .filter(({ path }) => path.startsWith(`${target.package}/`) && !isTestCode(path))
+    .filter(({ path }) => path.startsWith(`${target.packageName}/`) && !isTestCode(path))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  if (sources.length === 0) throw new ToolError(`${config}: no source files under ${target.package}/`);
-  return { packageName: target.package, checker: program.getTypeChecker(), sources, isLibrary: (file) => program.isSourceFileDefaultLibrary(file) };
+  if (sources.length === 0) throw new ToolError(`${config}: no source files under ${target.packageName}/`);
+  return { packageName: target.packageName, checker: program.getTypeChecker(), sources, isLibrary: (file) => program.isSourceFileDefaultLibrary(file) };
 }
