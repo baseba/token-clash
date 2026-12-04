@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { trainerShort } from '../../lib/battle.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import { ballFx, battleAnims, fx as fxModule, trainerSprites } from '../../served.ts';
 import { h, type Child } from '../../shell/hyperscript.ts';
 import { music } from '../../state/audio.ts';

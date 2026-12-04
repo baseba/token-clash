@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import { CATEGORY, CATEGORY_ICON, moveDesc, moveEffects } from '../lib/format.ts';
+import { CATEGORY, CATEGORY_ICON, moveDesc, moveEffects } from '../details/format.ts';
 import type { MoveView } from '../lib/mon.ts';
 import { Glyph } from './Glyph.tsx';
 import { TypeChip } from './TypeChips.tsx';

@@ -1,4 +1,4 @@
-import { STAT_NAME } from '../../lib/format.ts';
+import { STAT_NAME } from '../../details/format.ts';
 import type { AbilityInfo, MoveView, NatureInfo, StatKey, Stats } from '../../lib/mon.ts';
 import type { RosterMon } from '../../state/session.ts';
 import { statFormula } from '../../served.ts';

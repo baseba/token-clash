@@ -1,5 +1,5 @@
 import { createEffect, For, onCleanup } from 'solid-js';
-import { STAT_ROWS, statBreakdown } from '../../lib/format.ts';
+import { STAT_ROWS, statBreakdown } from '../../details/format.ts';
 import type { StatKey } from '../../lib/mon.ts';
 import { tweenNumber } from './collection.ts';
 import type { MonEditor } from './editor.ts';

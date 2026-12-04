@@ -2,7 +2,7 @@ import { createSignal, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../components/Glyph.tsx';
-import { trainerShort } from '../../lib/battle.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import { me } from '../../state/session.ts';
 import { toast } from '../../state/toast.ts';
 import { battlePath, type BattleFrame, type Challenge } from './battle.ts';

@@ -2,7 +2,8 @@ import { createEffect, Repeat, Show } from 'solid-js';
 import { AvatarPic } from '../../components/AvatarPic.tsx';
 import { Glyph } from '../../components/Glyph.tsx';
 import { SkinTitle } from '../../components/room/TrainerName.tsx';
-import { AI_LABEL, aiColor, capitalize, initialOf, nameSize, trainerShort, trainerTitle } from '../../lib/battle.ts';
+import { AI_LABEL } from '../../lib/battle.ts';
+import { aiColor, capitalize, initialOf, nameSize, trainerShort, trainerTitle } from '../../components/room/names.ts';
 import type { DrawSlot, TournamentBoard } from './board.ts';
 import { advanceTarget, matchAt, matchNumber, playsIn, roundState, runnerUp, seedOf, upcomingMatch, type Tournament, type TournamentMatch, type TournamentSeat } from './tournament.ts';
 

@@ -1,5 +1,7 @@
 import { For, Show } from 'solid-js';
-import { conditionsOf, multText, stageMult, STAT, STAT_ROWS, statBreakdown } from '../lib/format.ts';
+import { multText, stageMult } from '../pages/battle/stages.ts';
+import { conditionsOf } from '../pages/battle/conditions.ts';
+import { STAT, STAT_ROWS, statBreakdown } from '../details/format.ts';
 import type { BoostKey, FighterView, MoveView, StatKey } from '../lib/mon.ts';
 import { AbilityChip } from './AbilityChip.tsx';
 import { BoostChips } from './BoostChips.tsx';

@@ -8,7 +8,7 @@ import { EvGain, natureClass, NatureMark, NatureTag } from '../../components/Nat
 import { BallFrame } from '../../components/PartyRow.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { TypeChip, TypeChips } from '../../components/TypeChips.tsx';
-import { STAT_ROWS, statBreakdown } from '../../lib/format.ts';
+import { STAT_ROWS, statBreakdown } from '../../details/format.ts';
 import type { MoveView, NatureInfo, Stats } from '../../lib/mon.ts';
 import { PrepInfoCard } from '../battle/PrepInfoCard.tsx';
 import { typeDefense, upcomingFoes, type EvoStep, type TowerMon, type TowerMonView, type TowerRun } from './tower.ts';

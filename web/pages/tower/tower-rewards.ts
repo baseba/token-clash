@@ -1,4 +1,4 @@
-import { CATEGORY, STAT_NAME } from '../../lib/format.ts';
+import { CATEGORY, STAT_NAME } from '../../details/format.ts';
 import type { StatKey } from '../../lib/mon.ts';
 import { types, upstream } from '../../served.ts';
 import { joinNames, type Reward, type RewardTier, type TowerRun } from './tower.ts';

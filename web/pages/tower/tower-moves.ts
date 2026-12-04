@@ -1,4 +1,4 @@
-import { CATEGORY, INFLICT } from '../../lib/format.ts';
+import { CATEGORY, INFLICT } from '../../details/format.ts';
 import type { MoveView, StatKey } from '../../lib/mon.ts';
 import type { TowerMon } from './tower.ts';
 

@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import { STAT_NAME, STAT_SHORT } from '../../lib/format.ts';
+import { STAT_NAME, STAT_SHORT } from '../../details/format.ts';
 import type { NatureInfo, StatKey } from '../../lib/mon.ts';
 import { NATURE_STATS, natureAt, natureLabel, statsWith, suggestedNature } from './collection.ts';
 import type { MonEditor } from './editor.ts';

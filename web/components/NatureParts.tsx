@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import { STAT_NAME, STAT_SHORT } from '../lib/format.ts';
+import { STAT_NAME, STAT_SHORT } from '../details/format.ts';
 import type { FighterView, StatKey } from '../lib/mon.ts';
 
 type NatureHolder = Pick<FighterView, 'natureInfo'>;

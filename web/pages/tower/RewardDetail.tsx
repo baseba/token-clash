@@ -2,7 +2,7 @@ import { createSignal, For, Match, Show, Switch, untrack } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
 import { Glyph } from '../../components/Glyph.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
-import { STAT_NAME, STAT_ROWS } from '../../lib/format.ts';
+import { STAT_NAME, STAT_ROWS } from '../../details/format.ts';
 import type { NatureInfo, StatKey } from '../../lib/mon.ts';
 import type { Reward, TowerMon, TowerRun } from './tower.ts';
 import { EGG_REWARDS, MOVE_REWARDS, PARTY_CTA, PARTY_REWARDS, REWARD_INFO, REWARD_VERB, rewardSummary, TIER_LABEL } from './tower-rewards.ts';

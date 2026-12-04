@@ -1,6 +1,8 @@
 import { typeColor } from '../../components/TypeChips.tsx';
-import { STAT, STATUS_INFO, signed } from '../../lib/format.ts';
-import { trainerShort } from '../../lib/battle.ts';
+import { signed } from './stages.ts';
+import { STATUS_INFO } from './conditions.ts';
+import { STAT } from '../../details/format.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import type { BoostKey, MajorStatus } from '../../lib/mon.ts';
 import { glyphs, types } from '../../served.ts';
 import { h, type Child } from '../../shell/hyperscript.ts';

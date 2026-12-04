@@ -7,7 +7,7 @@ import { MoveDetails } from '../../components/MoveDetails.tsx';
 import { natureClass, NatureMark, NatureTag } from '../../components/NatureParts.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { TypeChips } from '../../components/TypeChips.tsx';
-import { STAT_ROWS, STAT_SHORT, statBreakdown } from '../../lib/format.ts';
+import { STAT_ROWS, STAT_SHORT, statBreakdown } from '../../details/format.ts';
 import type { PrepFighter } from './battle.ts';
 import { foeNames, matchupOf, type Foe } from './prep.ts';
 

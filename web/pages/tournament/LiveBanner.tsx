@@ -1,7 +1,7 @@
 import { createEffect, Match, Show, Switch } from 'solid-js';
 import { Glyph } from '../../components/Glyph.tsx';
 import { confettiOn } from '../../components/room/confetti.ts';
-import { trainerShort } from '../../lib/battle.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import type { TournamentBoard } from './board.ts';
 import { DRAW_LABEL_WINDOW_MS, isDrawing, playsIn, secondsLeft, type Tournament, type TournamentMatch } from './tournament.ts';
 

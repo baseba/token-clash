@@ -1,4 +1,4 @@
-import { trainerShort } from '../../lib/battle.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import type { BattleSide, BattleState, Challenge } from './battle.ts';
 
 export type ResultKind = 'win' | 'lose' | 'draw' | 'watch';

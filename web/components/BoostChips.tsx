@@ -1,5 +1,6 @@
 import { For } from 'solid-js';
-import { multText, signed, STAT } from '../lib/format.ts';
+import { multText, signed } from '../pages/battle/stages.ts';
+import { STAT } from '../details/format.ts';
 import type { BoostKey, Boosts } from '../lib/mon.ts';
 
 const raised = (boosts: Boosts | null | undefined): [BoostKey, number][] => (Object.keys(STAT) as BoostKey[]).filter((key) => boosts?.[key]).map((key) => [key, boosts![key]!]);

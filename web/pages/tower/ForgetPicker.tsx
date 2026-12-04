@@ -1,6 +1,6 @@
 import { createSignal, For, Show, untrack } from 'solid-js';
 import { TypeChip } from '../../components/TypeChips.tsx';
-import { CATEGORY } from '../../lib/format.ts';
+import { CATEGORY } from '../../details/format.ts';
 import type { MoveView } from '../../lib/mon.ts';
 import type { TowerMon } from './tower.ts';
 import { compareTag, equippedMoves, moveWhy, suggestedSwap } from './tower-moves.ts';

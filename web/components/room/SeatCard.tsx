@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import { aiColor, initialOf, trainerShort } from '../../lib/battle.ts';
+import { aiColor, initialOf, trainerShort } from './names.ts';
 import { AvatarPic } from '../AvatarPic.tsx';
 import { Glyph } from '../Glyph.tsx';
 import { WinLoss } from '../WinLoss.tsx';

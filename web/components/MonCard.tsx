@@ -1,6 +1,6 @@
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { RARITY } from '../lib/format.ts';
+import { RARITY } from '../details/format.ts';
 import type { MonView, StatKey } from '../lib/mon.ts';
 import { AbilityChip } from './AbilityChip.tsx';
 import { GenderMark } from './GenderMark.tsx';

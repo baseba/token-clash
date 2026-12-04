@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
-import { trainerShort } from '../../lib/battle.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import {
   BRACKET_HOLD_MS,
   COUNTDOWN_TICK_MS,

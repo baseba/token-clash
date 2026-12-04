@@ -1,5 +1,5 @@
 import { For } from 'solid-js';
-import { STAT_NAME } from '../../lib/format.ts';
+import { STAT_NAME } from '../../details/format.ts';
 import type { StatKey } from '../../lib/mon.ts';
 import { statFormula } from '../../served.ts';
 import { evLeftText, evPresets, sameSpread } from './collection.ts';

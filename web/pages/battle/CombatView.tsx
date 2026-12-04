@@ -1,7 +1,7 @@
 import { createEffect, createSignal, Show, untrack } from 'solid-js';
 import { Glyph } from '../../components/Glyph.tsx';
 import { PlayerPill } from '../../components/room/PlayerPill.tsx';
-import { trainerShort } from '../../lib/battle.ts';
+import { trainerShort } from '../../components/room/names.ts';
 import { me } from '../../state/session.ts';
 import { createArena } from './arena.ts';
 import { battleScene, type Challenge, type Position } from './battle.ts';

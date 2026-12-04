@@ -2,7 +2,7 @@ import { createEffect, createSignal, For, Match, onCleanup, Show, Switch, untrac
 import { Glyph } from '../../components/Glyph.tsx';
 import { SayBox } from '../../components/SayBox.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
-import { STAT_ROWS } from '../../lib/format.ts';
+import { STAT_ROWS } from '../../details/format.ts';
 import type { MoveView } from '../../lib/mon.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { pointsText } from '../stats/stats.ts';

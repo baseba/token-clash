@@ -1,4 +1,4 @@
-import { STAT } from '../../lib/format.ts';
+import { STAT } from '../../details/format.ts';
 import type { BoostKey, MajorStatus, MoveView } from '../../lib/mon.ts';
 import type { BattleEvent } from './battle.ts';
 

@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import { capitalize, nameSize, trainerShort, trainerTitle } from '../../lib/battle.ts';
+import { capitalize, nameSize, trainerShort, trainerTitle } from './names.ts';
 import { skinName, trainerLabel } from '../../lib/trainers.ts';
 import { Glyph } from '../Glyph.tsx';
 
