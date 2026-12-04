@@ -92,3 +92,33 @@ test('web handlers are checked the same way', () => {
   const code = 'export function Button() { return <button onClick={() => { save(); }}>ok</button>; }';
   assert.deepEqual(keys(code, 'web/Button.tsx'), ['web/Button.tsx::Button::floating(save)']);
 });
+
+test('an arrow whose body is a promise floats where its caller expects nothing back', () => {
+  const code = [
+    'declare global { namespace JSX { interface IntrinsicElements { button: { onClick?: () => void } } } }',
+    'declare function each(run: (index: number) => void): void;',
+    'declare function map(run: (index: number) => Promise<void>): void;',
+    'export function Button() { return <button onClick={() => save()}>ok</button>; }',
+    'export function run() { each(() => save()); map(() => save()); each(() => void save()); }',
+  ].join('\n');
+  assert.deepEqual(keys(code, 'web/Button.tsx'), ['web/Button.tsx::Button::floating(save)', 'web/Button.tsx::run::floating(save)']);
+});
+
+test('each branch of a guard, a conditional or a comma is judged on its own', () => {
+  const code = [
+    'let pending: Promise<void> | undefined;',
+    'export function handled(flag: boolean) { flag && save().catch(log); flag ? save().catch(log) : undefined; flag && (pending = save()); }',
+    'export function guarded(flag: boolean) { flag && save(); }',
+    'export function listed() { save(), log(1); }',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::guarded::floating', 'src/sample.ts::listed::floating']);
+});
+
+test('a handler that may be missing handles nothing', () => {
+  const code = 'export function run(onError?: (error: unknown) => void) { save().catch(undefined); save().then(() => 1, null); save().catch(onError); }';
+  assert.deepEqual(keys(code), ['src/sample.ts::run::floating(save().catch)', 'src/sample.ts::run::floating(save().then)', 'src/sample.ts::run::floating(save().catch)#2']);
+});
+
+test('a generic value is judged by its constraint', () => {
+  assert.deepEqual(keys('export function run<T extends Promise<void> | undefined>(get: () => T) { get(); }'), ['src/sample.ts::run::floating(get)']);
+});

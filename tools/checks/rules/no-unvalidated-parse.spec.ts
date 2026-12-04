@@ -54,8 +54,33 @@ test('a parse whose result is thrown away consumes nothing and passes', () => {
   assert.deepEqual(keys('export function validJson(raw: string) { JSON.parse(raw); void JSON.parse(raw); return true; }'), []);
 });
 
+test('satisfies unknown leaves the result any, so it is still reported', () => {
+  const code = ['declare function show(text: string): void;', 'export function run(raw: string) { const data = JSON.parse(raw) satisfies unknown; show(JSON.parse(raw) satisfies unknown); return data; }'].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::run.data::JSON.parse', 'src/sample.ts::run::JSON.parse']);
+});
+
+test('the overload the call binds decides, not the union of every overload', () => {
+  const code = [
+    "declare function pick(value: string, mode: 'text'): string;",
+    "declare function pick(value: unknown, mode: 'raw'): number;",
+    "export const text = (raw: string) => pick(JSON.parse(raw), 'text');",
+    "export const checked = (raw: string) => pick(JSON.parse(raw), 'raw');",
+  ].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::text::JSON.parse']);
+});
+
+test('a rest parameter that takes unknown passes, one that takes a named type does not', () => {
+  const code = ['declare function all(...values: unknown[]): void;', 'declare function texts(...values: string[]): void;', "export function run(raw: string) { all('a', JSON.parse(raw)); texts('a', JSON.parse(raw)); }"].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::run::JSON.parse']);
+});
+
+test('the global JSON.parse is found by its declaration, however it is reached', () => {
+  const code = ["export function run(raw: string) { const { parse } = JSON; return [globalThis.JSON.parse(raw).t, JSON['parse'](raw).t, parse(raw).t]; }"].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::run::JSON.parse', 'src/sample.ts::run::JSON.parse#2', 'src/sample.ts::run::JSON.parse#3']);
+});
+
 test('a JSON that is not the global one is not judged', () => {
-  assert.deepEqual(keys('const JSON = { parse: (raw: string) => raw.length };\nexport const size = (raw: string) => JSON.parse(raw) + 1;'), []);
+  assert.deepEqual(keys('declare function decode(raw: string): any;\nconst JSON = { parse: decode };\nexport const size = (raw: string) => JSON.parse(raw) + 1;'), []);
 });
 
 test('web code is checked the same way', () => {

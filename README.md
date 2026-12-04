@@ -115,8 +115,8 @@ variables de módulo, y los generadores.
 | --- | --- |
 | `exhaustive-union-switch` | Un `switch` sobre una unión finita de literales (o el discriminante de una unión discriminada) que no nombra cada caso, o que los esconde en un `default`. |
 | `no-type-escape` | `any` explícito, un cast doble (`as unknown as`) y la aserción `!`. |
-| `no-floating-promises` | Una sentencia cuyo valor es una promesa (o una unión que la incluye) sin `await`, sin `.catch(...)` ni `.then(ok, error)`, y sin `void` que la marque como lanzada a propósito. |
-| `no-unvalidated-parse` | Un `JSON.parse` cuyo resultado se usa como `any`: leído, guardado sin tipo o con un tipo inventado, o pasado a algo que no recibe `unknown`. Pasa si cae en un schema de Zod, un type guard o una variable `unknown`. |
+| `no-floating-promises` | Una promesa (o una unión que la incluye) que nadie recibe, sea una sentencia, una rama de `&&`, `?:` o `,`, o el cuerpo de una flecha sin llaves donde se espera `void`, sin `await`, sin `.catch(handler)` ni `.then(ok, error)`, y sin `void` que la marque como lanzada a propósito. |
+| `no-unvalidated-parse` | Un `JSON.parse` (el global, se llame como se llame) cuyo resultado se usa como `any`: leído, guardado sin tipo o con un tipo inventado, o pasado a algo que no recibe `unknown`. Pasa si cae en un schema de Zod, un type guard o una variable `unknown`. |
 | `implicit-state-bag` | Un tipo o una clase con un campo `state`, `phase`, `stage`, `status` o `kind` de literales junto a cuatro o más campos opcionales o nulables, en vez de una unión discriminada. |
 | `parallel-state-signals` | Una función o un módulo con tres o más `createSignal` booleanos o nulables, o una clase con tres o más campos privados así: una máquina de estado escondida. |
 
