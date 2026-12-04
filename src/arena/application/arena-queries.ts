@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
-import { isHumanDuel, type BattleMode, type Challenge, type Visibility } from '../domain/challenge.js';
+import { isHumanDuel, type BattleMode, type Challenge, type ChallengeState, type Visibility } from '../domain/challenge.js';
 import type { TournamentState, TournamentStatus } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
 import { Presence } from './presence.js';
@@ -37,8 +37,8 @@ export class ArenaQueries {
     private readonly views: ArenaViews,
   ) {}
 
-  allChallenges(): readonly Challenge[] {
-    return this.challenges.all();
+  allChallenges(): readonly ChallengeState[] {
+    return this.challenges.all().map((challenge) => challenge.state);
   }
 
   allTournaments(): readonly TournamentState[] {

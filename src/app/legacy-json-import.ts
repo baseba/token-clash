@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { LoggerService } from '@nestjs/common';
 import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { Challenge, type ChallengeState } from '../arena/domain/challenge.js';
+import { Challenge, type ChallengeColumns } from '../arena/domain/challenge.js';
 import { Tournament, type TournamentState } from '../arena/domain/tournament.js';
 import { challengeToRow, tournamentToRows } from '../arena/infrastructure/arena.mapper.js';
 import { challenges, tournamentMatches, tournaments, tournamentSeats } from '../arena/infrastructure/arena.schema.js';
@@ -16,7 +16,7 @@ import { rosterEntries, trainers } from '../trainers/infrastructure/trainer.sche
 export const LEGACY_FILE = 'db.json';
 const META_KEY = 'legacy_json_import';
 
-type LegacyChallenge = Omit<ChallengeState, 'mode' | 'visibility'> & Partial<Pick<ChallengeState, 'mode' | 'visibility'>>;
+type LegacyChallenge = Omit<ChallengeColumns, 'mode' | 'visibility'> & Partial<Pick<ChallengeColumns, 'mode' | 'visibility'>>;
 
 const rowsOf = <Row>(shape: z.ZodType) => z.record(z.string(), z.custom<Row>((row) => shape.safeParse(row).success)).optional();
 const LegacyTrainer = z.looseObject({ id: z.string(), name: z.string(), tokenHash: z.string(), createdAt: z.number(), roster: z.array(z.looseObject({ id: z.string() })).optional() });
@@ -24,7 +24,7 @@ const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), h
 const LegacyTournament = z.looseObject({ id: z.string(), hostId: z.string(), mode: z.string(), size: z.number(), visibility: z.string(), status: z.string(), createdAt: z.number(), seats: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
 const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(LegacyTrainer), challenges: rowsOf<LegacyChallenge>(LegacyChallengeRow), tournaments: rowsOf<TournamentState>(LegacyTournament) });
 
-const withDefaults = (challenge: LegacyChallenge): ChallengeState => ({ ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private' });
+const withDefaults = (challenge: LegacyChallenge): ChallengeColumns => ({ ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private' });
 
 export interface LegacyImportResult {
   imported: boolean;

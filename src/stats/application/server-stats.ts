@@ -26,7 +26,7 @@ const championOf = (tournament: TournamentState) => (tournament.champion === und
 
 const ratedDuelOf = (challenge: ChallengeState): RatedDuel[] =>
   isHumanDuel(challenge) && challenge.status === 'finished' && challenge.guestId
-    ? [{ id: challenge.id, players: [challenge.hostId, challenge.guestId], winnerId: challenge.winnerId ?? null, finishedAt: challenge.finishedAt ?? challenge.createdAt }]
+    ? [{ id: challenge.id, players: [challenge.hostId, challenge.guestId], winnerId: challenge.winnerId ?? null, finishedAt: challenge.finishedAt }]
     : [];
 
 const eloOf = (challenges: readonly ChallengeState[]) => eloRatings(challenges.flatMap(ratedDuelOf));
