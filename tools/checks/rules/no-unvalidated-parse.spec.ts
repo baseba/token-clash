@@ -69,9 +69,26 @@ test('the overload the call binds decides, not the union of every overload', () 
   assert.deepEqual(keys(code), ['src/sample.ts::text::JSON.parse']);
 });
 
-test('a rest parameter that takes unknown passes, one that takes a named type does not', () => {
-  const code = ['declare function all(...values: unknown[]): void;', 'declare function texts(...values: string[]): void;', "export function run(raw: string) { all('a', JSON.parse(raw)); texts('a', JSON.parse(raw)); }"].join('\n');
-  assert.deepEqual(keys(code), ['src/sample.ts::run::JSON.parse']);
+test('rest parameters, tuple rests and spreads are read at the position the result lands', () => {
+  const code = [
+    'declare function all(...values: unknown[]): void;',
+    'declare function texts(...values: string[]): void;',
+    'declare function pair(...values: [string, unknown]): void;',
+    'declare function third(first: string, second: string, last: unknown): void;',
+    'declare const two: [string, string];',
+    "export function run(raw: string) { all('a', JSON.parse(raw)); pair('a', JSON.parse(raw)); third(...two, JSON.parse(raw)); }",
+    "export function wrong(raw: string) { texts('a', JSON.parse(raw)); pair(JSON.parse(raw), 1); }",
+  ].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::wrong::JSON.parse', 'src/sample.ts::wrong::JSON.parse#2']);
+});
+
+test('a fallback chain is judged by where the whole chain lands', () => {
+  const code = [
+    'declare const cache: unknown;',
+    'export function stored(raw: string) { const data: unknown = cache ?? JSON.parse(raw); return data; }',
+    'export function loose(raw: string, fresh: boolean) { const data = cache ?? JSON.parse(raw); const other = fresh ? JSON.parse(raw) : cache; return [data, other]; }',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::loose.data::JSON.parse', 'src/sample.ts::loose.other::JSON.parse']);
 });
 
 test('the global JSON.parse is found by its declaration, however it is reached', () => {

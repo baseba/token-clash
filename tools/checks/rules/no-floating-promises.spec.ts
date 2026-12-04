@@ -57,7 +57,7 @@ test('a union that may be a promise floats, such as an optional call or a condit
     'export function maybe() { store?.save(); }',
     'export function either(flag: boolean) { flag ? save() : log(1); }',
   ].join('\n');
-  assert.deepEqual(keys(code), ['src/sample.ts::maybe::floating(store.save)', 'src/sample.ts::either::floating']);
+  assert.deepEqual(keys(code), ['src/sample.ts::maybe::floating(store.save)', 'src/sample.ts::either::floating(save)']);
 });
 
 test('any object with a callable then is a thenable, a then that is data is not', () => {
@@ -99,7 +99,8 @@ test('an arrow whose body is a promise floats where its caller expects nothing b
     'declare function each(run: (index: number) => void): void;',
     'declare function map(run: (index: number) => Promise<void>): void;',
     'export function Button() { return <button onClick={() => save()}>ok</button>; }',
-    'export function run() { each(() => save()); map(() => save()); each(() => void save()); }',
+    'export function run() { each(() => save()); map(() => save()); each(() => void save()); each(async () => save()); }',
+    'export async function close() { await save().finally(() => save()); }',
   ].join('\n');
   assert.deepEqual(keys(code, 'web/Button.tsx'), ['web/Button.tsx::Button::floating(save)', 'web/Button.tsx::run::floating(save)']);
 });
@@ -108,10 +109,11 @@ test('each branch of a guard, a conditional or a comma is judged on its own', ()
   const code = [
     'let pending: Promise<void> | undefined;',
     'export function handled(flag: boolean) { flag && save().catch(log); flag ? save().catch(log) : undefined; flag && (pending = save()); }',
+    'export function tested() { pending && log(1); pending ? log(1) : undefined; }',
     'export function guarded(flag: boolean) { flag && save(); }',
     'export function listed() { save(), log(1); }',
   ].join('\n');
-  assert.deepEqual(keys(code), ['src/sample.ts::guarded::floating', 'src/sample.ts::listed::floating']);
+  assert.deepEqual(keys(code), ['src/sample.ts::guarded::floating(save)', 'src/sample.ts::listed::floating(save)']);
 });
 
 test('a handler that may be missing handles nothing', () => {

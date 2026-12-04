@@ -7,29 +7,16 @@ function isJsonParse(call: ts.CallExpression, checker: ts.TypeChecker): boolean 
   return declaration.getSourceFile().isDeclarationFile && declaration.parent.name.text === 'JSON' && ts.isIdentifier(declaration.name) && declaration.name.text === 'parse';
 }
 
+const PASSES_THROUGH = new Set([ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken]);
+
 function outermost(node: ts.Expression): ts.Expression {
-  return ts.isParenthesizedExpression(node.parent) || ts.isSatisfiesExpression(node.parent) ? outermost(node.parent) : node;
-}
-
-function parameterType(call: ts.CallExpression | ts.NewExpression, argument: ts.Expression, checker: ts.TypeChecker): ts.Type | undefined {
-  const signature = checker.getResolvedSignature(call);
-  const index = call.arguments?.indexOf(argument) ?? -1;
-  if (signature === undefined || index === -1) return undefined;
-  const last = signature.parameters.at(-1);
-  const declaration = last?.valueDeclaration;
-  const rest = declaration !== undefined && ts.isParameter(declaration) && declaration.dotDotDotToken !== undefined && index >= signature.parameters.length - 1;
-  const parameter = rest ? last : signature.parameters.at(index);
-  if (parameter === undefined) return undefined;
-  const type = checker.getTypeOfSymbol(parameter);
-  return rest ? checker.getIndexInfoOfType(type, ts.IndexKind.Number)?.type : type;
-}
-
-function landingType(result: ts.Expression, checker: ts.TypeChecker): ts.Type | undefined {
-  const parent = result.parent;
-  if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
-    if (parent.arguments?.includes(result) === true) return parameterType(parent, result, checker);
-  }
-  return checker.getContextualType(result);
+  const parent = node.parent;
+  const through =
+    ts.isParenthesizedExpression(parent) ||
+    ts.isSatisfiesExpression(parent) ||
+    (ts.isConditionalExpression(parent) && parent.condition !== node) ||
+    (ts.isBinaryExpression(parent) && PASSES_THROUGH.has(parent.operatorToken.kind));
+  return through ? outermost(parent) : node;
 }
 
 const isUnknown = (type: ts.Type | undefined): boolean => type !== undefined && (type.flags & ts.TypeFlags.Unknown) !== 0;
@@ -38,7 +25,7 @@ function judge(call: ts.CallExpression, checker: ts.TypeChecker): Finding | unde
   if ((checker.getTypeAtLocation(call).flags & ts.TypeFlags.Any) === 0 || !isJsonParse(call, checker)) return undefined;
   const result = outermost(call);
   if (ts.isExpressionStatement(result.parent) || ts.isVoidExpression(result.parent)) return undefined;
-  if (isUnknown(landingType(result, checker))) return undefined;
+  if (isUnknown(checker.getContextualType(result))) return undefined;
   return {
     node: call,
     subject: 'JSON.parse',

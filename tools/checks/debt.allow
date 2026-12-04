@@ -31,11 +31,11 @@ implicit-state-bag web/pages/tournament/tournament.ts::Tournament
 implicit-state-bag web/pages/tower/tower-map.ts::MapOptions
 implicit-state-bag web/pages/tower/tower.ts::Floor
 implicit-state-bag web/pages/tower/tower.ts::TowerRun
+# Las promesas que la web lanza sin await ni catch anteriores a este chequeo: cada una decide si se espera, se atrapa o se marca con void.
 no-floating-promises web/components/InvitePanel.tsx::InvitePanel::floating(copy)
 no-floating-promises web/components/InvitePanel.tsx::InvitePanel::floating(copy)#2
 no-floating-promises web/components/PokeTokenBarInstall.tsx::PokeTokenBarInstallRow::floating(copy)
 no-floating-promises web/components/auth/HackerGuide.tsx::CommandBlock::floating(copy)
-# Las promesas que la web lanza sin await ni catch anteriores a este chequeo: cada una decide si se espera, se atrapa o se marca con void.
 no-floating-promises web/components/auth/ImportCard.tsx::ImportCard::floating(handle)
 no-floating-promises web/components/auth/ImportCard.tsx::ImportCard::floating(handle)#2
 no-floating-promises web/components/room/SeatCard.tsx::createPending.run::floating(done.then)

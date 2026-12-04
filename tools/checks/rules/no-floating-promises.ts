@@ -31,17 +31,18 @@ function isHandled(expression: ts.Expression, checker: ts.TypeChecker): boolean 
   return method === 'finally' && isHandled(unwrapped(expression.expression.expression), checker);
 }
 
-const SPLIT = new Set([ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.CommaToken]);
+const EITHER_SIDE = new Set([ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.CommaToken]);
 
 const isAssignment = (expression: ts.Expression): boolean =>
   ts.isBinaryExpression(expression) && expression.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && expression.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
 
-function floats(candidate: ts.Expression, checker: ts.TypeChecker): boolean {
+function floating(candidate: ts.Expression, checker: ts.TypeChecker): ts.Expression | undefined {
   const expression = unwrapped(candidate);
-  if (ts.isVoidExpression(expression) || ts.isAwaitExpression(expression) || isAssignment(expression) || isHandled(expression, checker)) return false;
-  if (ts.isConditionalExpression(expression)) return floats(expression.whenTrue, checker) || floats(expression.whenFalse, checker);
-  if (ts.isBinaryExpression(expression) && SPLIT.has(expression.operatorToken.kind)) return floats(expression.left, checker) || floats(expression.right, checker);
-  return isThenable(checker, expression);
+  if (ts.isVoidExpression(expression) || ts.isAwaitExpression(expression) || isAssignment(expression) || isHandled(expression, checker)) return undefined;
+  if (ts.isConditionalExpression(expression)) return floating(expression.whenTrue, checker) ?? floating(expression.whenFalse, checker);
+  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return floating(expression.right, checker);
+  if (ts.isBinaryExpression(expression) && EITHER_SIDE.has(expression.operatorToken.kind)) return floating(expression.left, checker) ?? floating(expression.right, checker);
+  return isThenable(checker, expression) ? expression : undefined;
 }
 
 function calleeName(expression: ts.Expression): string | undefined {
@@ -60,16 +61,21 @@ function returnsVoid(arrow: ts.ArrowFunction, checker: ts.TypeChecker): boolean 
   return signatures.length > 0 && signatures.every((signature) => (signature.getReturnType().flags & ts.TypeFlags.Void) !== 0);
 }
 
+const isAsync = (arrow: ts.ArrowFunction): boolean => (ts.getCombinedModifierFlags(arrow) & ts.ModifierFlags.Async) !== 0;
+
+const isFinallyCallback = (arrow: ts.ArrowFunction): boolean =>
+  ts.isCallExpression(arrow.parent) && ts.isPropertyAccessExpression(arrow.parent.expression) && arrow.parent.expression.name.text === 'finally';
+
 function discarded(node: ts.Node, checker: ts.TypeChecker): ts.Expression | undefined {
   if (ts.isExpressionStatement(node)) return node.expression;
-  if (ts.isArrowFunction(node) && !ts.isBlock(node.body) && returnsVoid(node, checker)) return node.body;
-  return undefined;
+  if (!ts.isArrowFunction(node) || ts.isBlock(node.body) || isAsync(node) || isFinallyCallback(node)) return undefined;
+  return returnsVoid(node, checker) ? node.body : undefined;
 }
 
 function judge(node: ts.Node, checker: ts.TypeChecker): Finding | undefined {
   const value = discarded(node, checker);
-  if (value === undefined || !floats(value, checker)) return undefined;
-  const expression = unwrapped(value);
+  const expression = value === undefined ? undefined : floating(value, checker);
+  if (value === undefined || expression === undefined) return undefined;
   const name = calleeName(ts.isCallExpression(expression) ? expression.expression : expression);
   return {
     node: value,
