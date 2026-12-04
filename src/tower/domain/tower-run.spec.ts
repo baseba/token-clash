@@ -7,7 +7,7 @@ import { DomainError } from '../../shared/domain/errors.js';
 import { PARTY_LIMIT } from '../../catalog/domain/tower-cast.js';
 import { DETOURS, levelCap } from './floors.js';
 import { expForLevel } from './growth.js';
-import { FEATHER_EVS, VITAMIN_EVS } from './rewards.js';
+import { FEATHER_EVS, lockedAbilities, VITAMIN_EVS } from './rewards.js';
 import { TowerRun } from './tower-run.js';
 
 const entry = (name: string, index: number): RosterEntry => {
@@ -153,11 +153,26 @@ test('a reward only goes to a Pokémon it fits, and a Mint needs a real nature',
   win(run);
   const [first, second] = run.party;
   run.rewards = [{ id: 'mint', kind: 'mint', tier: 'rare', fits: [first.uid], reasons: {} }];
+  const offered = JSON.stringify(run);
   assert.throws(() => run.takeReward('mint', { uid: second.uid, nature: 'jolly' }, { at: 5, roster }), DomainError);
   assert.throws(() => run.takeReward('mint', { uid: first.uid, nature: 'grumpy' }, { at: 5, roster }), DomainError);
+  assert.equal(JSON.stringify(run), offered, 'a refused Mint leaves the run as it was');
   run.takeReward('mint', { uid: first.uid, nature: 'jolly' }, { at: 5, roster });
   assert.equal(first.nature, 'jolly');
   assert.equal(run.battleTeam()[0].natureChoice, 'jolly');
+});
+
+test('an Ability Capsule only unlocks an ability the species has, and a refused one leaves the run as it was', () => {
+  const run = climbing();
+  win(run);
+  const mon = run.party.find((candidate) => lockedAbilities(candidate, false).length) ?? assert.fail('some Pokémon of the party has an ability to unlock');
+  const [unlocked] = lockedAbilities(mon, false);
+  run.rewards = [{ id: 'capsule', kind: 'capsule', tier: 'rare', fits: [mon.uid], reasons: {} }];
+  const offered = JSON.stringify(run);
+  for (const ability of ['not-an-ability', null]) assert.throws(() => run.takeReward('capsule', { uid: mon.uid, ability }, { at: 5, roster }), DomainError);
+  assert.equal(JSON.stringify(run), offered);
+  run.takeReward('capsule', { uid: mon.uid, ability: unlocked }, { at: 5, roster });
+  assert.ok(mon.abilities.includes(unlocked) && mon.ability === unlocked);
 });
 
 test('between battles you pick moves among the ones it knows and abilities it unlocked', () => {

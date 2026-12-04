@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { explore, pick, type Command, type Machine } from '../../../test/state-machine.js';
-import { NATURE_KEYS, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { abilityOptions, NATURE_KEYS, speciesIdByName } from '../../catalog/domain/creatures.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { MAX_LEVEL, PARTY_LIMIT, ROOM_KINDS, ROOMS } from '../../catalog/domain/tower-cast.js';
 import { MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
@@ -33,6 +33,9 @@ function assertMon(mon: TowerMon, cap: number): void {
   assert.equal(new Set(mon.moves).size, mon.moves.length, `${mon.uid} repeats a move`);
   assert.ok(mon.moves.every((move) => mon.known.includes(move)), `${mon.uid} uses a move it never learned`);
   assert.ok(mon.ability === null || mon.abilities.includes(mon.ability), `${mon.uid} uses a locked ability`);
+  const speciesAbilities = abilityOptions({ finalID: mon.speciesId }).map((option) => option.key);
+  assert.ok(mon.abilities.every((ability) => speciesAbilities.includes(ability)), `${mon.uid} unlocked an ability its species does not have`);
+  assert.ok(mon.nature === null || (NATURE_KEYS as readonly string[]).includes(mon.nature), `${mon.uid} has the unknown nature ${mon.nature}`);
 }
 
 function assertTowerRunInvariants(run: TowerRun): void {
