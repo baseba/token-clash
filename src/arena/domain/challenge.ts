@@ -91,8 +91,6 @@ type ClosedChallenge = Closed & (Seated | Unseated);
 
 export type ChallengeState = OpenChallenge | PlayingChallenge | FinishedChallenge | ClosedChallenge;
 
-export type ChallengeColumns = ChallengeBasics & { status: ChallengeStatus } & Partial<Seated> & Partial<Omit<FinishedChallenge, keyof ChallengeBasics | keyof Seated | 'status'>>;
-
 export function aiName(level: string, taken: string[] = [], random = Math.random): { base: string; name: string } {
   const used = new Set(taken);
   const free = AI_NAMES.filter((n) => !used.has(n));
@@ -108,38 +106,12 @@ interface Player {
   name: string;
 }
 
-const basicsOf = ({ status, guestId, guestName, guestTeam, winnerId, turns, final, finishedAt, ...basics }: ChallengeColumns): ChallengeBasics => basics;
+const basicsOf = ({ status, guestId, guestName, guestTeam, winnerId, turns, final, finishedAt, ...basics }: ChallengeState): ChallengeBasics => basics;
 
 const guestOf = (state: Seated): Guest => ({ id: state.guestId, name: state.guestName, team: state.guestTeam });
 
-const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeColumns): Seated | null =>
+const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null =>
   guestId !== undefined && guestName !== undefined && guestTeam !== undefined ? { guestId, guestName, guestTeam } : null;
-
-const unknownStatus = (id: string, status: never): never => {
-  throw invalid(`La pelea ${id} tiene un estado desconocido: ${String(status)}.`);
-};
-
-function stateOf(state: ChallengeColumns): ChallengeState {
-  const basics = basicsOf(state);
-  const seated = seatedIn(state);
-  const { status, turns, final, finishedAt, winnerId } = state;
-  switch (status) {
-    case 'open':
-      return { ...basics, status };
-    case 'cancelled':
-    case 'expired':
-      return seated ? { ...basics, status, ...seated } : { ...basics, status };
-    case 'active':
-    case 'abandoned':
-      if (!seated) throw invalid(`La pelea ${state.id} no tiene rival.`);
-      return { ...basics, status, ...seated };
-    case 'finished':
-      if (!seated || turns === undefined || final === undefined || finishedAt === undefined) throw invalid(`La pelea ${state.id} terminó sin su resultado.`);
-      return { ...basics, status, ...seated, turns, final, finishedAt, ...(winnerId !== undefined ? { winnerId } : {}) };
-    default:
-      return unknownStatus(state.id, status);
-  }
-}
 
 export class Challenge {
   #state: ChallengeState;
@@ -148,8 +120,8 @@ export class Challenge {
     this.#state = state;
   }
 
-  static restore(columns: ChallengeColumns): Challenge {
-    return new Challenge(stateOf(columns));
+  static restore(state: ChallengeState): Challenge {
+    return new Challenge(state);
   }
 
   get state(): Readonly<ChallengeState> {

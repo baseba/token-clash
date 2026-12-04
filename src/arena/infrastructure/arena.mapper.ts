@@ -1,34 +1,49 @@
 import { compact } from '../../platform/database/compact.js';
-import { Challenge, type BattleMode, type ChallengeStatus, type Visibility } from '../domain/challenge.js';
+import { Challenge, type BattleMode, type ChallengeState, type ChallengeStatus, type Visibility } from '../domain/challenge.js';
 import { Tournament, type Bracket, type TournamentState, type TournamentStatus } from '../domain/tournament.js';
 import type { challenges, ChallengeRow, MatchRow, SeatRow, tournamentMatches, TournamentRow, tournaments, tournamentSeats } from './arena.schema.js';
 
 export function challengeToDomain(row: ChallengeRow): Challenge {
-  return Challenge.restore({
-    ...compact({
-      id: row.id,
-      status: row.status as ChallengeStatus,
-      mode: row.mode as BattleMode,
-      visibility: row.visibility as Visibility,
-      ai: row.ai ?? undefined,
-      aiOnly: row.aiOnly ?? undefined,
-      hostId: row.hostId,
-      hostName: row.hostName,
-      hostTeam: row.hostTeam,
-      guestId: row.guestId ?? undefined,
-      guestName: row.guestName ?? undefined,
-      guestTeam: row.guestTeam ?? undefined,
-      tournamentId: row.tournamentId ?? undefined,
-      round: row.round ?? undefined,
-      match: row.matchIndex ?? undefined,
-      winnerId: row.winnerId ?? undefined,
-      turns: row.turns ?? undefined,
-      final: row.final ?? undefined,
-      createdAt: row.createdAt,
-      finishedAt: row.finishedAt ?? undefined,
-      staging: row.staging ?? undefined,
-    }),
+  return Challenge.restore(challengeStateOf(row));
+}
+
+function challengeStateOf(row: ChallengeRow): ChallengeState {
+  const basics = compact({
+    id: row.id,
+    mode: row.mode as BattleMode,
+    visibility: row.visibility as Visibility,
+    ai: row.ai ?? undefined,
+    aiOnly: row.aiOnly ?? undefined,
+    hostId: row.hostId,
+    hostName: row.hostName,
+    hostTeam: row.hostTeam,
+    tournamentId: row.tournamentId ?? undefined,
+    round: row.round ?? undefined,
+    match: row.matchIndex ?? undefined,
+    createdAt: row.createdAt,
+    staging: row.staging ?? undefined,
   });
+  const { guestId, guestName, guestTeam } = row;
+  const seated = guestId !== null && guestName !== null && guestTeam !== null ? { guestId, guestName, guestTeam } : null;
+  const status = row.status as ChallengeStatus;
+  switch (status) {
+    case 'open':
+      return { ...basics, status };
+    case 'cancelled':
+    case 'expired':
+      return seated ? { ...basics, status, ...seated } : { ...basics, status };
+    case 'active':
+    case 'abandoned':
+      if (!seated) throw new Error(`La pelea ${row.id} no tiene rival.`);
+      return { ...basics, status, ...seated };
+    case 'finished': {
+      const { turns, final, finishedAt, winnerId } = row;
+      if (!seated || turns === null || final === null || finishedAt === null) throw new Error(`La pelea ${row.id} terminó sin su resultado.`);
+      return { ...basics, status, ...seated, turns, final, finishedAt, ...(winnerId !== null ? { winnerId } : {}) };
+    }
+    default:
+      throw new Error(`La pelea ${row.id} tiene un estado desconocido: ${row.status}.`);
+  }
 }
 
 export function challengeToRow(challenge: Challenge): typeof challenges.$inferInsert {

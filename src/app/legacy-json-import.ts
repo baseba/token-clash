@@ -3,10 +3,9 @@ import { join } from 'node:path';
 import type { LoggerService } from '@nestjs/common';
 import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { Challenge, type ChallengeColumns } from '../arena/domain/challenge.js';
 import { Tournament, type TournamentState } from '../arena/domain/tournament.js';
-import { challengeToRow, tournamentToRows } from '../arena/infrastructure/arena.mapper.js';
-import { challenges, tournamentMatches, tournaments, tournamentSeats } from '../arena/infrastructure/arena.schema.js';
+import { challengeToDomain, challengeToRow, tournamentToRows } from '../arena/infrastructure/arena.mapper.js';
+import { type ChallengeRow, challenges, tournamentMatches, tournaments, tournamentSeats } from '../arena/infrastructure/arena.schema.js';
 import type { Database } from '../platform/database/database.js';
 import { appMeta } from '../platform/database/meta.schema.js';
 import { Trainer, type TrainerState } from '../trainers/domain/trainer.js';
@@ -16,7 +15,7 @@ import { rosterEntries, trainers } from '../trainers/infrastructure/trainer.sche
 export const LEGACY_FILE = 'db.json';
 const META_KEY = 'legacy_json_import';
 
-type LegacyChallenge = Omit<ChallengeColumns, 'mode' | 'visibility'> & Partial<Pick<ChallengeColumns, 'mode' | 'visibility'>>;
+type LegacyChallenge = Pick<ChallengeRow, 'id' | 'status' | 'hostId' | 'hostName' | 'hostTeam' | 'createdAt'> & { [Column in keyof ChallengeRow]?: ChallengeRow[Column] } & { match?: number };
 
 const rowsOf = <Row>(shape: z.ZodType) => z.record(z.string(), z.custom<Row>((row) => shape.safeParse(row).success)).optional();
 const LegacyTrainer = z.looseObject({ id: z.string(), name: z.string(), tokenHash: z.string(), createdAt: z.number(), roster: z.array(z.looseObject({ id: z.string() })).optional() });
@@ -24,7 +23,9 @@ const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), h
 const LegacyTournament = z.looseObject({ id: z.string(), hostId: z.string(), mode: z.string(), size: z.number(), visibility: z.string(), status: z.string(), createdAt: z.number(), seats: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
 const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(LegacyTrainer), challenges: rowsOf<LegacyChallenge>(LegacyChallengeRow), tournaments: rowsOf<TournamentState>(LegacyTournament) });
 
-const withDefaults = (challenge: LegacyChallenge): ChallengeColumns => ({ ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private' });
+const ABSENT_COLUMNS = { levelCap: null, ai: null, aiOnly: null, guestId: null, guestName: null, guestTeam: null, tournamentId: null, round: null, winnerId: null, turns: null, final: null, finishedAt: null, staging: null };
+
+const rowOf = ({ match, ...challenge }: LegacyChallenge): ChallengeRow => ({ ...ABSENT_COLUMNS, ...challenge, mode: challenge.mode ?? 'team', visibility: challenge.visibility ?? 'private', matchIndex: match ?? null });
 
 export interface LegacyImportResult {
   imported: boolean;
@@ -57,7 +58,7 @@ export function importLegacyJson(db: Database, dataDir: string, log?: Pick<Logge
 
   const legacy = LegacyDb.parse(JSON.parse(readFileSync(file, 'utf8')));
   const ts = Object.values(legacy.trainers ?? {}).map((t) => Trainer.restore(t));
-  const cs = Object.values(legacy.challenges ?? {}).map((c) => Challenge.restore(withDefaults(c)));
+  const cs = Object.values(legacy.challenges ?? {}).map((c) => challengeToDomain(rowOf(c)));
   const tours = Object.values(legacy.tournaments ?? {}).map((t) => Tournament.restore(t));
   const entries = ts.flatMap((t) => (t.roster ?? []).map((e, i) => entryToRow(t.id, e, i)));
 
