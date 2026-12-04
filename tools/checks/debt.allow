@@ -112,12 +112,6 @@ no-single-letter-names src/combat/domain/battle-types.ts::BattleEvent::n
 no-single-letter-names src/combat/domain/battle-types.ts::BattleEvent::t
 no-single-letter-names src/combat/domain/battle-types.ts::MoveEvent::t
 no-single-letter-names src/realtime/client-messages.ts::ClientMessageOf::t
-# `x` e `y` son las coordenadas del SVG de la tarjeta, que se escriben con esos mismos nombres de atributo.
-no-single-letter-names src/web/preview-card.ts::Box::x
-no-single-letter-names src/web/preview-card.ts::Box::y
-no-single-letter-names src/web/preview-card.ts::headlineBlock::x
-no-single-letter-names src/web/preview-card.ts::text::x
-no-single-letter-names src/web/preview-card.ts::text::y
 # `t` (y el `n` de la magnitud) es el campo de los mensajes del WebSocket y de los eventos de pelea que leen el navegador y las repeticiones fijadas: se renombra en los dos lados a la vez, en su propio PR.
 no-single-letter-names web/components/room/chat.ts::ChatSend::t
 no-single-letter-names web/pages/battle/alerts.ts::RoomFrame::t
@@ -495,8 +489,3 @@ thin-controller src/trainers/interface/trainers.controller.ts::TrainersControlle
 thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.logInWithGithub::throw
 thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.monOtherMethods::throw
 thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.sync::throw
-# src/web/ no tiene capas: sirve los archivos y arma las vistas previas de los links él mismo.
-thin-controller src/web/web.controller.ts::WebController.constructor::inject(AppConfig)
-thin-controller src/web/web.controller.ts::WebController.constructor::inject(PreviewImages)
-thin-controller src/web/web.controller.ts::WebController.constructor::inject(WebAssets)
-thin-controller src/web/web.controller.ts::WebController.previewImage::throw
