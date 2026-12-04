@@ -194,3 +194,53 @@ test('a Ground-type Lightning Rod holder that draws Thunder Wave absorbs it inst
   assert.equal(fighterAt(battle, LEFT).status, null);
   assert.ok(!immuneAt(events, RIGHT), JSON.stringify(events));
 });
+
+const on = (events: BattleEvent[], type: BattleEvent['type'], at: { side: number; slot: number }) =>
+  events.filter((event) => event.type === type && 'slot' in event && event.side === at.side && event.slot === at.slot).length;
+
+test('Wide Guard blocks a spread move on both slots and lets a single-target move through', () => {
+  const battle = duel([mon(143, ['wide-guard']), mon(143)], [mon(143, ['rock-slide']), mon(143, ['tackle']), mon(143), mon(143)]);
+  const events = play(battle, [FIRST, FIRST], [FIRST, { type: 'move', move: 0, aim: ALLY }]);
+  assert.deepEqual([on(events, 'protected', USER), on(events, 'protected', ALLY)], [1, 1]);
+  assert.deepEqual([on(events, 'damage', USER), on(events, 'damage', ALLY)], [0, 1]);
+});
+
+test('Quick Guard blocks foe priority moves on both slots', () => {
+  const battle = duel([mon(143, ['quick-guard']), mon(143)], [mon(143, ['quick-attack']), mon(143, ['quick-attack']), mon(143), mon(143)]);
+  const events = play(battle, [FIRST, FIRST], [{ type: 'move', move: 0, aim: USER }, { type: 'move', move: 0, aim: ALLY }]);
+  assert.deepEqual([on(events, 'protected', USER), on(events, 'protected', ALLY)], [1, 1]);
+  assert.deepEqual([on(events, 'damage', USER), on(events, 'damage', ALLY)], [0, 0]);
+});
+
+test('Protect against a spread move shields only its own slot, and the other still takes three quarters', () => {
+  const slide = (allyMove: string, single: boolean) => {
+    const battle = duel([mon(143), mon(143, [allyMove])], [mon(143, ['rock-slide']), mon(143), mon(143), mon(143)]);
+    if (single) fighterAt(battle, ALLY).hp = 0;
+    const events = play(battle, single ? [FIRST] : [FIRST, FIRST]);
+    return { events, dealt: events.flatMap((event) => (event.type === 'damage' && event.side === 0 && event.slot === 0 ? [event.amount] : []))[0] };
+  };
+  const shielded = slide('protect', false);
+  assert.equal(on(shielded.events, 'protected', ALLY), 1);
+  assert.equal(on(shielded.events, 'damage', ALLY), 0);
+  assert.equal(shielded.dealt, slide('splash', false).dealt);
+  assert.ok(shielded.dealt < slide('splash', true).dealt);
+});
+
+test('Explosion hits both foes and the ally, and the user faints', () => {
+  const battle = duel([mon(143, ['explosion']), mon(143)]);
+  const events = play(battle, [FIRST, FIRST]);
+  assert.deepEqual([on(events, 'damage', LEFT), on(events, 'damage', RIGHT), on(events, 'damage', ALLY)], [1, 1, 1]);
+  assert.equal(fighterAt(battle, USER).hp, 0);
+});
+
+test('U-turn pauses the turn for the switch, and the turn resumes with the others moving', () => {
+  const battle = duel([mon(135, ['u-turn']), mon(143), mon(7), mon(1)]);
+  const first = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  assert.equal(battle.phase, 'switchout');
+  assert.ok(on(first, 'damage', LEFT) === 1);
+  assert.equal(on(first, 'move', ALLY), 0);
+  const rest = submit(battle, 0, { type: 'switch', to: 2 }) ?? [];
+  assert.equal(fighterAt(battle, USER).speciesId, 7);
+  assert.deepEqual([on(rest, 'move', ALLY), on(rest, 'move', LEFT), on(rest, 'move', RIGHT)], [1, 1, 1]);
+  assert.equal(battle.phase, 'choose');
+});
