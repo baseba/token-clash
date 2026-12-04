@@ -156,7 +156,6 @@ no-type-escape src/arena/domain/tournament.ts::Tournament.startNextMatch.b::non-
 no-type-escape src/arena/interface/challenges.controller.ts::ChallengesController.close.challenge::non-null
 no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.entries.family.name::non-null
 no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.row::non-null
-no-type-escape src/chat/domain/chat.ts::createChatStore.post::non-null
 no-type-escape src/combat/domain/ai.ts::expectedMoves.probe::as-unknown-as
 no-type-escape src/combat/domain/ai.ts::expectedMoves::non-null
 no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.key::non-null
@@ -171,7 +170,6 @@ no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#2
 no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#3
 no-type-escape src/combat/domain/rules/move-rules.ts::MOVE_RULES.magnitude.before::non-null
 no-type-escape src/combat/domain/team-preview.ts::chosenEntries::non-null
-no-type-escape src/platform/http/rate-limit.guard.ts::RateLimitGuard.canActivate.who::non-null
 no-type-escape src/tower/domain/floors.ts::drawFloor::non-null
 no-type-escape src/tower/domain/floors.ts::foeLevel.route::non-null
 no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as
