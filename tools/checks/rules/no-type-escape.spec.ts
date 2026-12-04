@@ -38,3 +38,11 @@ test('several escapes in one scope get numbered keys, so a new one is never cove
 test('web components are checked the same way', () => {
   assert.deepEqual(keys('export function Badge(props: { label?: string }) { return <span>{props.label!}</span>; }', 'web/Badge.tsx'), ['web/Badge.tsx::Badge::non-null']);
 });
+
+test('a cast through an alias of unknown is still a double cast', () => {
+  assert.deepEqual(keys('type Anything = unknown;\nexport const force = (value: string) => value as Anything as number;'), ['src/sample.ts::force::as-unknown-as']);
+});
+
+test('a key never carries whitespace, so it reads back from the allow file as written', () => {
+  assert.deepEqual(keys("export const headers = { 'line one\\nline two ': [1].at(0)! };"), ['src/sample.ts::headers.lineonelinetwo::non-null']);
+});

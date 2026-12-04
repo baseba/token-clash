@@ -73,3 +73,17 @@ test('two switches on the same scrutinee in one function get numbered keys', () 
   const code = `${PHASE}export function label(phase: Phase) { switch (phase) { case 'idle': return 1; } switch (phase) { case 'running': return 2; } return 0; }`;
   assert.deepEqual(keys(code), ['src/sample.ts::label::switch(phase)', 'src/sample.ts::label::switch(phase)#2']);
 });
+
+test('a case whose value is a union can match only one of its members, so the switch is unjudgeable and passes', () => {
+  const code = `${PHASE}export function label(phase: Phase, later: 'running' | 'done') { switch (phase) { case 'idle': return 1; case later: return 2; } return 0; }`;
+  assert.deepEqual(keys(code), []);
+});
+
+test('a generic scrutinee is judged by its constraint, and parentheses do not hide typeof', () => {
+  const code = [
+    PHASE,
+    "export function label<T extends Phase>(phase: T) { switch (phase) { case 'idle': return 1; } return 0; }",
+    "export function kind(value: unknown) { switch ((typeof value)) { case 'string': return 1; default: return 0; } }",
+  ].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::label::switch(phase)']);
+});

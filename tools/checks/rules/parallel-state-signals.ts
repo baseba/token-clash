@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { type Finding, type Rule, type Source, listed, scopeOf } from '../rule.js';
+import { type ClassField, type Finding, type Rule, type Source, classFields, hasModifier, listed, scopeOf } from '../rule.js';
 import { isStateSignal } from '../typing.js';
 
 const PARALLEL_SIGNALS = 3;
@@ -36,16 +36,16 @@ function ownSignals(scope: Scope, checker: ts.TypeChecker): string[] {
   return names;
 }
 
-function isStateField(member: ts.ClassElement, checker: ts.TypeChecker): member is ts.PropertyDeclaration {
-  if (!ts.isPropertyDeclaration(member)) return false;
-  const has = (kind: ts.SyntaxKind) => member.modifiers?.some((modifier) => modifier.kind === kind) ?? false;
-  const hidden = ts.isPrivateIdentifier(member.name) || has(ts.SyntaxKind.PrivateKeyword);
-  const fixed = has(ts.SyntaxKind.StaticKeyword) || has(ts.SyntaxKind.ReadonlyKeyword);
-  return hidden && !fixed && isStateSignal(checker.getTypeAtLocation(member.name));
+function isStateField(field: ClassField, checker: ts.TypeChecker): boolean {
+  const hidden = ts.isPrivateIdentifier(field.name) || hasModifier(field, ts.ModifierFlags.Private);
+  const fixed = hasModifier(field, ts.ModifierFlags.Static | ts.ModifierFlags.Readonly);
+  return hidden && !fixed && isStateSignal(checker.getTypeAtLocation(field.name));
 }
 
 function ownFields(scope: ts.ClassLikeDeclaration, checker: ts.TypeChecker): string[] {
-  return scope.members.filter((member) => isStateField(member, checker)).map((member) => member.name.getText());
+  return classFields(scope)
+    .filter((field) => isStateField(field, checker))
+    .map((field) => field.name.getText());
 }
 
 function judge(scope: Scope, checker: ts.TypeChecker): Finding | undefined {

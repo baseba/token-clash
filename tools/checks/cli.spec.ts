@@ -41,7 +41,7 @@ test('the allow file suppresses listed debt, notes entries that no longer match,
   assert.equal(stale.stdout, `note: 1 allowed entry in tools/debt.allow no longer matches a finding (${tighten}):\n  no-type-escape src/loose.ts::first::non-null\n\nchecks: ok\n`);
 
   assert.equal(run(['--update-allow', 'tools/debt.allow'], directory).code, 0);
-  assert.deepEqual(readFileSync(allow, 'utf8').split('\n').slice(2), ['# the form arrives in the next PR', 'no-type-escape web/Loose.tsx::Loose::non-null', '']);
+  assert.deepEqual(readFileSync(allow, 'utf8').split('\n').slice(4), ['# the form arrives in the next PR', 'no-type-escape web/Loose.tsx::Loose::non-null', '']);
 });
 
 test('a new finding beside allowed debt still fails', () => {
@@ -65,8 +65,10 @@ test('a missing tsconfig or an empty root is an error in one line, not a clean r
 });
 
 test('a missing or invalid allow file is an error, so a typo never passes silently', () => {
-  const directory = workspace({ ...CLEAN, 'bad.allow': 'no-such-rule src/a.ts::A\n' });
-  assert.deepEqual(run(['--allow', 'bad.allow'], directory), { code: 2, stdout: '', stderr: 'checks: bad.allow:1: invalid allowlist entry\n' });
+  const directory = workspace({ ...CLEAN, 'bad.allow': 'no-such-rule src/a.ts::A\n', 'keyless.allow': 'no-type-escape\n' });
+  assert.deepEqual(run(['--allow', 'bad.allow'], directory), { code: 2, stdout: '', stderr: "checks: bad.allow:1: no rule named 'no-such-rule'\n" });
+  assert.deepEqual(run(['--allow', 'keyless.allow'], directory), { code: 2, stdout: '', stderr: 'checks: keyless.allow:1: invalid allowlist entry\n' });
+  assert.deepEqual(run(['--update-allow', 'bad.allow'], directory), { code: 0, stdout: '', stderr: 'checks: wrote 0 entries to bad.allow\n' });
   assert.match(run(['--allow', 'missing.allow'], directory).stderr, /^checks: missing\.allow: ENOENT[^\n]*\n$/);
 });
 

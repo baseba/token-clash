@@ -1,5 +1,7 @@
-# Existing debt suppressed by `checks --allow`. A `#` line just above an entry says why it stays.
-# Fixing an entry never fails; a finding not listed here fails.
+# Existing debt suppressed by `checks --allow`. A finding not listed here fails.
+# An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
+# A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
+
 # Estos switch sobre el tipo de recompensa de la torre se cierran cuando Reward pase a ser una unión discriminada.
 exhaustive-union-switch src/tower/domain/rewards.ts::teachableBy::switch(kind)
 exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)

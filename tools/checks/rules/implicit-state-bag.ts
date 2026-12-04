@@ -1,8 +1,8 @@
 import ts from 'typescript';
-import { type Finding, type Rule, type Source, eachNode, listed } from '../rule.js';
+import { type Finding, type Rule, type Source, classFields, eachNode, hasModifier, listed } from '../rule.js';
 import { isLiteralUnion, isMissing } from '../typing.js';
 
-const DISCRIMINANT = /^(state|phase|stage|status|kind)$|[a-z](State|Phase|Stage|Status|Kind)$/;
+const DISCRIMINANT = /^#?(state|phase|stage|status|kind)$|[a-z](State|Phase|Stage|Status|Kind)$/;
 const LOOSE_FIELDS = 4;
 
 type Holder = ts.InterfaceDeclaration | ts.ClassLikeDeclaration | ts.TypeAliasDeclaration;
@@ -15,12 +15,12 @@ interface Field {
 
 function membersOf(holder: Holder): readonly ts.Node[] {
   if (ts.isTypeAliasDeclaration(holder)) return ts.isTypeLiteralNode(holder.type) ? holder.type.members : [];
-  return holder.members;
+  return ts.isInterfaceDeclaration(holder) ? holder.members : classFields(holder);
 }
 
 function fieldOf(member: ts.Node, checker: ts.TypeChecker): Field | undefined {
-  if (!ts.isPropertySignature(member) && !ts.isPropertyDeclaration(member)) return undefined;
-  if (ts.isPropertyDeclaration(member) && member.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword)) return undefined;
+  if (!ts.isPropertySignature(member) && !ts.isPropertyDeclaration(member) && !ts.isParameter(member)) return undefined;
+  if (hasModifier(member, ts.ModifierFlags.Static)) return undefined;
   const symbol = checker.getSymbolAtLocation(member.name);
   if (symbol === undefined) return undefined;
   return { name: symbol.name, type: checker.getTypeOfSymbolAtLocation(symbol, member), optional: member.questionToken !== undefined };

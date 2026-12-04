@@ -45,3 +45,13 @@ test('static fields do not count toward the bag', () => {
   const code = "export class Match { status: 'open' | 'over' = 'open'; static a?: string; static b?: string; static c?: string; static d?: string; }";
   assert.deepEqual(keys(code), []);
 });
+
+test('a private #status counts as the discriminant', () => {
+  const code = "export class Bag { #status: 'a' | 'b' = 'a'; #x: string | null = null; #y: string | null = null; #z: string | null = null; #w: string | null = null; }";
+  assert.deepEqual(keys(code), ['src/sample.ts::Bag']);
+});
+
+test('constructor parameter properties are fields too', () => {
+  const code = "export class Bag { constructor(public status: 'open' | 'closed', public a?: string, public b?: string, private c: string | null = null, readonly d?: string, plain?: string) {} }";
+  assert.match(diagnose(implicitStateBag, code)[0].message, /beside 4 optional or nullable fields \(`a`, `b`, `c`, `d`\)/);
+});

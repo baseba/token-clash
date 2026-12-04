@@ -49,3 +49,8 @@ test('public, readonly and static fields are not private state', () => {
   const code = 'export class Entity { avatar?: string; github?: string; lastSeen?: number; private readonly a: boolean = false; private static b = false; private c = false; private d = 0; }';
   assert.deepEqual(keysOf(parallelStateSignals, code), []);
 });
+
+test('private constructor parameter properties are private state fields too', () => {
+  const code = 'export class Panel { constructor(private loading = false, private open = false, private error: string | null = null, private readonly fixed = false, plain = false) {} }';
+  assert.deepEqual(keysOf(parallelStateSignals, code), ['src/sample.ts::Panel']);
+});

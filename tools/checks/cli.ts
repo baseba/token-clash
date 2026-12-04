@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { allowText, entryOf, parseAllow, unusedEntries } from './allow.js';
+import { allowText, entryOf, parseAllow, refuseUnknownRules, unusedEntries } from './allow.js';
 import { type Diagnostic, check } from './check.js';
 import { loadProjects } from './project.js';
 import { RULE_NAMES } from './registry.js';
@@ -102,6 +102,7 @@ function execute(options: Options, directory: string): Run {
     return { code: 0, stdout: '', stderr: `${TOOL}: wrote ${all.length} entries to ${options.updateAllow}\n` };
   }
   const entries = options.allow === undefined ? [] : parseAllow(readText(resolve(directory, options.allow), options.allow), options.allow);
+  if (options.allow !== undefined) refuseUnknownRules(entries, options.allow);
   const allowed = new Set(entries.map((entry) => entry.line));
   const reported = all.filter((diagnostic) => !allowed.has(entryOf(diagnostic)));
   return { code: reported.length === 0 ? 0 : 1, stdout: render(reported, unusedEntries(entries, all), options.allow), stderr: '' };

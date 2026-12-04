@@ -40,8 +40,20 @@ function nameOf(node: ts.Node): string | undefined {
     ts.isVariableDeclaration(node);
   if (!named || node.name === undefined) return undefined;
   const name = node.name;
-  return ts.isIdentifier(name) || ts.isPrivateIdentifier(name) || ts.isStringLiteral(name) ? name.text : undefined;
+  if (ts.isIdentifier(name) || ts.isPrivateIdentifier(name)) return name.text;
+  const spaceless = ts.isStringLiteral(name) ? name.text.replace(/\s+/g, '') : '';
+  return spaceless === '' ? undefined : spaceless;
 }
+
+export type ClassField = ts.PropertyDeclaration | ts.ParameterPropertyDeclaration;
+
+export function classFields(holder: ts.ClassLikeDeclaration): ClassField[] {
+  const constructor = holder.members.find((member): member is ts.ConstructorDeclaration => ts.isConstructorDeclaration(member) && member.body !== undefined);
+  const promoted = constructor?.parameters.filter((parameter) => ts.isParameterPropertyDeclaration(parameter, constructor)) ?? [];
+  return [...holder.members.filter(ts.isPropertyDeclaration), ...promoted];
+}
+
+export const hasModifier = (node: ts.Declaration, flag: ts.ModifierFlags): boolean => (ts.getCombinedModifierFlags(node) & flag) !== 0;
 
 export function scopeOf(node: ts.Node): string {
   const names: string[] = [];
@@ -50,6 +62,10 @@ export function scopeOf(node: ts.Node): string {
     if (name !== undefined) names.unshift(name);
   }
   return names.length === 0 ? '<module>' : names.join('.');
+}
+
+export function unwrapped(expression: ts.Expression): ts.Expression {
+  return ts.isParenthesizedExpression(expression) ? unwrapped(expression.expression) : expression;
 }
 
 const SHOWN_LENGTH = 40;
