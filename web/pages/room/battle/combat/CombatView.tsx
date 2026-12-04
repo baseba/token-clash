@@ -1,10 +1,11 @@
-import { createSignal, onSettled, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, For, onSettled, Show, untrack } from 'solid-js';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { trainerShort } from '../../names.ts';
 import { me } from '../../../../auth/session.ts';
 import { createArena } from './engine/arena.ts';
-import { battleScene, type Challenge, type Position } from '../battle.ts';
+import { battleScene, HALVES, type Challenge } from '../battle.ts';
+import { SPOT_KEYS, spotKey, type Spot } from './engine/board.ts';
 import { BattleControls } from './BattleControls.tsx';
 import { BattleHud } from './BattleHud.tsx';
 import type { Combat } from './engine/combat.ts';
@@ -23,7 +24,7 @@ function VsTags(props: { combat: Combat }) {
     <span class="vs-line">
       <Show when={props.combat.snapshot()}>
         {(view) => {
-          const tag = (side: number) => <PlayerPill side={view().sides[side]} by={props.combat.pos(side)} you={props.combat.frame()?.you === side} />;
+          const tag = (side: number) => <PlayerPill side={view().sides[side]} by={props.combat.half(side)} you={props.combat.frame()?.you === side} />;
           return (
             <>
               {tag(props.combat.mine())}
@@ -63,6 +64,8 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
   let field!: HTMLDivElement;
   let spotMe!: HTMLDivElement;
   let spotFoe!: HTMLDivElement;
+  let spotMeSecond!: HTMLDivElement;
+  let spotFoeSecond!: HTMLDivElement;
   let trainerMe!: HTMLDivElement;
   let trainerFoe!: HTMLDivElement;
   let trainerImageMe!: HTMLImageElement;
@@ -70,10 +73,10 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
   let say!: HTMLDivElement;
   let log!: HTMLDivElement;
 
-  const openInfo = (side: number, index?: number) => {
+  const openInfo = (side: number, index: number) => {
     const view = combat.snapshot();
     if (!view) return;
-    const fighter = view.sides[side].team[index ?? view.sides[side].active];
+    const fighter = view.sides[side].team[index];
     if (!fighter || fighter.hidden) return;
     setDialog({ kind: 'info', target: { fighter, own: combat.frame()?.you === side || view.status === 'finished', owner: trainerShort(view.sides[side].name) } });
   };
@@ -82,7 +85,13 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     const current = dialog();
     return current.kind === 'info' ? current.target : null;
   };
-  const openAt = (position: Position) => openInfo(combat.sideAt(position));
+  const openAt = (spot: Spot) => {
+    const view = combat.snapshot();
+    const side = combat.sideAt(spot.half);
+    const index = view?.sides[side]?.slots[spot.slot]?.fighter;
+    if (index !== undefined) openInfo(side, index);
+  };
+  const tapSpot = (spot: Spot) => combat.aimAt(spot) || openAt(spot);
   const forfeitHidden = () => !combat.canSurrender() || combat.frame()?.you == null || combat.frame()?.state.status !== 'active';
 
   const status: CombatStatus = {
@@ -98,8 +107,19 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     ),
   };
 
+  createEffect(
+    () => combat.aimSpots().map(spotKey),
+    (keys) => {
+      const spots = { me0: spotMe, me1: spotMeSecond, foe0: spotFoe, foe1: spotFoeSecond };
+      for (const key of SPOT_KEYS) spots[key]?.classList.toggle('aim-option', keys.includes(key));
+    },
+  );
+
   onSettled(() => {
-    const controller = createArena({ arena, field, spots: { me: spotMe, foe: spotFoe }, trainers: { me: trainerMe, foe: trainerFoe }, trainerImages: { me: trainerImageMe, foe: trainerImageFoe } }, scene);
+    const controller = createArena(
+      { arena, field, spots: { me0: spotMe, me1: spotMeSecond, foe0: spotFoe, foe1: spotFoeSecond }, trainers: { me: trainerMe, foe: trainerFoe }, trainerImages: { me: trainerImageMe, foe: trainerImageFoe } },
+      scene,
+    );
     combat.attach(controller, { log, say });
     bar.setStatus(status);
     return () => {
@@ -121,15 +141,17 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     <>
       <div class="battle-screen">
         <div class="stage battle-stage">
-          <TeamPanel position="me" combat={combat} onInfo={openInfo} />
+          <TeamPanel half="me" combat={combat} onInfo={openInfo} />
           <div ref={arena} class="arena">
             <div ref={field} class="battle-field">
               <img class="arena-bg" src={scene.image} alt="" draggable="false" />
               <div class="battle-pad foe" aria-hidden="true" />
               <div class="battle-pad me" aria-hidden="true" />
               <div class={terrain()} aria-hidden="true" />
-              <div ref={spotFoe} class="spot foe" onClick={() => openAt('foe')} />
-              <div ref={spotMe} class="spot me" onClick={() => openAt('me')} />
+              <div ref={spotFoe} class="spot foe" onClick={() => tapSpot({ half: 'foe', slot: 0 })} />
+              <div ref={spotFoeSecond} class="spot foe second" hidden onClick={() => tapSpot({ half: 'foe', slot: 1 })} />
+              <div ref={spotMe} class="spot me" onClick={() => tapSpot({ half: 'me', slot: 0 })} />
+              <div ref={spotMeSecond} class="spot me second" hidden onClick={() => tapSpot({ half: 'me', slot: 1 })} />
               <div ref={trainerFoe} class="field-trainer foe" aria-hidden="true">
                 <img ref={trainerImageFoe} class="trainer-img" alt="" draggable="false" />
               </div>
@@ -138,16 +160,32 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
               </div>
               <div class={sky()} aria-hidden="true" />
             </div>
-            <BattleHud position="foe" combat={combat} onInfo={() => openAt('foe')} />
-            <BattleHud position="me" combat={combat} onInfo={() => openAt('me')} />
+            <Show
+              when={combat.spots().length > 2}
+              fallback={
+                <For each={combat.spots()} keyed={(spot) => spotKey(spot)}>
+                  {(spot) => <BattleHud spot={spot()} combat={combat} onInfo={() => openAt(spot())} />}
+                </For>
+              }
+            >
+              <For each={HALVES}>
+                {(half) => (
+                  <div class={`hud-stack ${half}`}>
+                    <For each={combat.spots().filter((spot) => spot.half === half)} keyed={(spot) => spotKey(spot)}>
+                      {(spot) => <BattleHud spot={spot()} combat={combat} onInfo={() => openAt(spot())} />}
+                    </For>
+                  </div>
+                )}
+              </For>
+            </Show>
             <div ref={say} class={`say${windowSkin ? ` win-theme win-${windowSkin}` : ''}`} aria-live="polite" />
             <Show when={combat.splash()}>{(sides) => <VsSplash sides={sides()} />}</Show>
-            <Show when={combat.result()}>{(result) => <ResultOverlay result={result()} pos={combat.pos} isYou={(side) => combat.frame()?.you === side} onDismiss={combat.dismissResult} />}</Show>
+            <Show when={combat.result()}>{(result) => <ResultOverlay result={result()} half={combat.half} isYou={(side) => combat.frame()?.you === side} onDismiss={combat.dismissResult} />}</Show>
           </div>
-          <TeamPanel position="foe" combat={combat} onInfo={openInfo} />
+          <TeamPanel half="foe" combat={combat} onInfo={openInfo} />
         </div>
         <div class="battle-layout wide">
-          <BattleControls challenge={challenge} combat={combat} class={`card battle-controls${windowSkin ? ` win-moves win-${windowSkin}` : ''}`} onInfo={() => openAt('me')} />
+          <BattleControls challenge={challenge} combat={combat} class={`card battle-controls${windowSkin ? ` win-moves win-${windowSkin}` : ''}`} onInfo={() => openAt(combat.choice()?.at.slot === 1 ? { half: 'me', slot: 1 } : { half: 'me', slot: 0 })} />
           <div class="fixed-slot">
             <div ref={log} class="card log" />
           </div>

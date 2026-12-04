@@ -3,12 +3,14 @@ import { GenderMark } from '../../../../mon/GenderMark.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { Sprite } from '../../../../mon/Sprite.tsx';
 import { toast } from '../../../../state/toast.ts';
-import type { BattleFighter, BattleSide, Position } from '../battle.ts';
+import type { BattleFighter, Half } from '../battle.ts';
+import { fieldedOf, type BoardSide } from './engine/board.ts';
 import type { Combat } from './engine/combat.ts';
 
 interface TeamView {
   sig: string;
-  side: BattleSide;
+  side: BoardSide;
+  fielded: ReadonlySet<number>;
   index: number;
   showHp: boolean;
   isYou: boolean;
@@ -87,7 +89,7 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
         const fainted = () => fighter().hp <= 0;
         const canSwitch = () => props.team.switchable.has(props.index);
         return (
-          <div class={`team-mon${fainted() ? ' fainted' : ''}${props.index === props.team.side.active && !fainted() ? ' active' : ''}${canSwitch() ? ' can-switch' : ''}`}>
+          <div class={`team-mon${fainted() ? ' fainted' : ''}${props.team.fielded.has(props.index) && !fainted() ? ' active' : ''}${canSwitch() ? ' can-switch' : ''}`}>
             <button
               type="button"
               class="team-main"
@@ -126,20 +128,21 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
 
 const fighterSig = (fighter: BattleFighter | null) => (!fighter || fighter.hidden ? 0 : [fighter.uid, fighter.sprite, fighter.shiny, fighter.hp, fighter.stats?.hp, fighter.level, fighter.name]);
 
-export function TeamPanel(props: { position: Position; combat: Combat; onInfo: (side: number, index: number) => void }) {
+export function TeamPanel(props: { half: Half; combat: Combat; onInfo: (side: number, index: number) => void }) {
   const team = createMemo<TeamView | null>(
     () => {
       const view = props.combat.snapshot();
       if (!view) return null;
-      const index = props.combat.sideAt(props.position);
+      const index = props.combat.sideAt(props.half);
       const side = view.sides[index];
       const frame = props.combat.frame();
       const watching = frame?.you == null;
       const isYou = frame?.you === index;
       const showHp = watching || isYou;
       const switchable = isYou ? props.combat.switchOptions().map((action) => action.to) : [];
-      const sig = JSON.stringify([side.name, side.active, showHp, switchable, side.team.map(fighterSig)]);
-      return { sig, side, index, showHp, isYou, watching, switchable: new Set(switchable) };
+      const fielded = fieldedOf(side);
+      const sig = JSON.stringify([side.name, [...fielded], showHp, switchable, side.team.map(fighterSig)]);
+      return { sig, side, fielded, index, showHp, isYou, watching, switchable: new Set(switchable) };
     },
     { equals: (a, b) => a?.sig === b?.sig },
   );
@@ -147,14 +150,14 @@ export function TeamPanel(props: { position: Position; combat: Combat; onInfo: (
   const foeReady = () => {
     const frame = props.combat.frame();
     const state = frame?.state;
-    return props.position === 'foe' && frame?.you != null && !props.combat.playing() && state?.status === 'active' && state.phase === 'choose' && Boolean(state.sides[1 - frame.you]?.ready);
+    return props.half === 'foe' && frame?.you != null && !props.combat.playing() && state?.status === 'active' && state.phase === 'choose' && Boolean(state.sides[1 - frame.you]?.ready);
   };
   const [choice, setChoice] = createSignal<number | null>(() => {
     team();
     return null;
   });
   return (
-    <aside class={`team-panel ${props.position}${mustPick() ? ' must-pick' : ''}${foeReady() ? ' foe-ready' : ''}`} aria-label={props.position === 'me' ? 'Equipo de la izquierda' : 'Equipo de la derecha'}>
+    <aside class={`team-panel ${props.half}${mustPick() ? ' must-pick' : ''}${foeReady() ? ' foe-ready' : ''}`} aria-label={props.half === 'me' ? 'Equipo de la izquierda' : 'Equipo de la derecha'}>
       <Show when={team()} keyed>
         {(shown) => {
           const alive = shown.side.team.filter((fighter) => fighter && !fighter.hidden && fighter.hp > 0).length + shown.side.team.filter((fighter) => !fighter || fighter.hidden).length;
@@ -163,10 +166,10 @@ export function TeamPanel(props: { position: Position; combat: Combat; onInfo: (
               <header class="team-panel-head">
                 <span class="team-role">{shown.isYou ? 'Tú' : shown.watching ? `Jugador ${shown.index + 1}` : 'Rival'}</span>
                 <span class="team-owner-wrap">
-                  <PlayerPill side={shown.side} by={props.position} />
+                  <PlayerPill side={shown.side} by={props.half} />
                 </span>
                 <span class="team-alive" aria-label={`${alive} de ${shown.side.team.length} en pie`}>
-                  <For each={shown.side.team}>{(fighter, i) => <i class={fighter && !fighter.hidden && fighter.hp <= 0 ? 'out' : i() === shown.side.active ? 'on' : undefined} />}</For>
+                  <For each={shown.side.team}>{(fighter, i) => <i class={fighter && !fighter.hidden && fighter.hp <= 0 ? 'out' : shown.fielded.has(i()) ? 'on' : undefined} />}</For>
                 </span>
               </header>
               <For each={shown.side.team}>

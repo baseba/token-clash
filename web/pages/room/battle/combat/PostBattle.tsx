@@ -10,7 +10,7 @@ import { SayBox } from '../../../../ui/SayBox.tsx';
 
 const OUTCOME_ICON = { draw: 'draw', watch: 'trophy', win: 'trophy', lose: 'skull' } as const;
 
-function RematchButton(props: { challenge: Challenge }) {
+function RematchButton(props: { challenge: Challenge; doubles: boolean }) {
   const navigate = useNavigate();
   const [pending, setPending] = createSignal(false);
   const rematch = async () => {
@@ -18,7 +18,7 @@ function RematchButton(props: { challenge: Challenge }) {
     try {
       const { challenge, joined } = await api<{ challenge: Challenge; joined: boolean }>('/api/challenges', {
         method: 'POST',
-        body: { mode: props.challenge.mode, ...(props.challenge.ai ? { ai: props.challenge.ai } : { visibility: props.challenge.visibility }) },
+        body: { mode: props.challenge.mode, ...(props.challenge.ai ? { ai: props.challenge.ai } : { visibility: props.challenge.visibility }), ...(props.doubles ? { format: 'doubles' } : {}) },
       });
       if (joined) toast(`Te uniste a la sala de ${challenge.host.name}`);
       navigate(battlePath(challenge.id));
@@ -67,7 +67,7 @@ export function PostBattle(props: { challenge: Challenge; frame: BattleFrame }) 
       <Show when={guestLine()}>{(line) => <SayBox speaker={line().speaker} text={line().text} mini={line().avatar} />}</Show>
       <div class="pb-actions">
         <Show when={me() && casual()}>
-          <RematchButton challenge={props.challenge} />
+          <RematchButton challenge={props.challenge} doubles={state().slots === 2} />
         </Show>
         <Show when={props.challenge.tournament}>
           {(tour) => (

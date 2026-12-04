@@ -137,7 +137,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
     leavePreview();
     if (message.type === 'lobby') return setRoom({ stage: 'lobby', frame: message });
     if (message.type === 'countdown') return setRoom({ stage: 'countdown', frame: message });
-    (combat ?? startCombat({ sendAction: (action) => void send({ type: 'act', action }), sendSeen: (turn) => void send({ type: 'seen', turn }), sendSurrender: () => void send({ type: 'surrender' }), onLeftSide: setLeftSide })).push(message);
+    (combat ?? startCombat({ sendAction: (action) => void send({ type: 'act', action }), sendOrder: (actions) => void send({ type: 'act', actions }), sendSeen: (turn) => void send({ type: 'seen', turn }), sendSurrender: () => void send({ type: 'surrender' }), onLeftSide: setLeftSide })).push(message);
   };
 
   if (challenge.tournament) follow = followTournament({ id: challenge.id, tournament: challenge.tournament }, { resultShown: () => combat?.resultShown() ?? null, navigate: (path) => navigate(path) });
@@ -149,7 +149,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
       const found = seat ? final.sides.findIndex((side) => side.trainerId === seat) : -1;
       const you = found === -1 ? null : found;
       bar.update(you, final.sides);
-      startCombat({ sendAction: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null });
+      startCombat({ sendAction: () => undefined, sendOrder: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null });
       return;
     }
     socket = connectLive(() => ({ type: 'hello', room: challenge.id, token: token() }), (message) => receive(message as RoomFrame));

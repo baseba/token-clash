@@ -4,7 +4,8 @@ import { ballFx, battleAnims, fx as fxModule, trainerSprites } from '../../../..
 import { element, type Child } from '../../../../../shell/hyperscript.ts';
 import { music } from '../../../../../state/audio.ts';
 import type { Arena } from './arena.ts';
-import type { BattleAction, BattleEvent, BattleEventOf, BattleFrame, BattleSide, BattleState, Challenge, Position } from '../../battle.ts';
+import type { Aim, BattleAction, BattleFrame, BattleSide, Challenge, Half, Position, SlotChoice } from '../../battle.ts';
+import { fieldedOf, fighterAt, slotIndex, spotKey, spotsFor, toBoard, type At, type BoardEvent, type BoardEventOf, type BoardFrame, type BoardState, type Spot, type SpotKey } from './board.ts';
 import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions } from './combat-events.ts';
 import { preloadFor } from '../../prep/prep.ts';
 import { resultView, type ResultView } from './result.ts';
@@ -24,6 +25,7 @@ export interface HpTween {
 
 export interface CombatIO {
   sendAction: (action: BattleAction) => void;
+  sendOrder: (actions: BattleAction[]) => void;
   sendSeen: (turn: number) => void;
   sendSurrender: (() => void) | null;
   onLeftSide?: (side: number) => void;
@@ -40,19 +42,28 @@ interface Stage {
 }
 
 interface Board {
-  frame: BattleFrame;
-  snapshot: BattleState;
+  frame: BoardFrame;
+  snapshot: BoardState;
 }
 
 type SwitchAction = Extract<BattleAction, { type: 'switch' }>;
 
-type Turn = { kind: 'choosing'; aiming: number | null } | { kind: 'sent'; label: string } | { kind: 'playing'; acting: Position | null };
+export interface Picked {
+  action: BattleAction;
+  label: string;
+  at: At;
+}
+
+type Turn = { kind: 'choosing'; slot: number; picked: Picked[]; aiming: number | null } | { kind: 'sent'; label: string; picked: Picked[] } | { kind: 'playing'; acting: Spot | null };
 
 type Overlay = { kind: 'none' } | { kind: 'splash'; sides: [BattleSide, BattleSide] } | { kind: 'result'; result: ResultView };
 
 const isSwitch = (action: BattleAction): action is SwitchAction => action.type === 'switch';
 
-const CHOOSING: Turn = { kind: 'choosing', aiming: null };
+const askedAnew = (before: BoardFrame, after: BoardFrame): boolean => before.state.turn !== after.state.turn || before.state.phase !== after.state.phase || JSON.stringify(before.choices) !== JSON.stringify(after.choices);
+
+const CHOOSING: Turn ={ kind: 'choosing', slot: 0, picked: [], aiming: null };
+const NO_HP: Record<SpotKey, HpTween | null> = { foe0: null, foe1: null, me0: null, me1: null };
 const PLAYING: Turn = { kind: 'playing', acting: null };
 const NO_OVERLAY: Overlay = { kind: 'none' };
 
@@ -65,7 +76,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   const [mineShown, setMineShown] = createSignal(0);
   const [turnShown, setTurnShown] = createSignal<Turn>(CHOOSING);
   const [turnText, setTurnText] = createSignal('');
-  const [hp, setHp] = createSignal<Record<Position, HpTween | null>>({ me: null, foe: null });
+  const [hp, setHp] = createSignal<Record<SpotKey, HpTween | null>>(NO_HP);
   const [overlay, setOverlay] = createSignal<Overlay>(NO_OVERLAY);
   const [now, setNow] = createSignal(Date.now());
   const [surrendered, setSurrendered] = createSignal(false);
@@ -108,14 +119,18 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   };
   const skinClass = windowSkin ? ` win-theme win-${windowSkin}` : '';
 
-  function createPlayback({ arena, lines }: Stage, first: BattleFrame) {
+  function createPlayback({ arena, lines }: Stage, first: BoardFrame) {
     let frame = first;
     let view = structuredClone(first.state);
     const mine = first.you ?? 0;
-    const shownHp: Record<Position, number | undefined> = { me: undefined, foe: undefined };
+    const shownHp: Partial<Record<SpotKey, number>> = {};
 
-    const pos = (side: number): Position => (side === mine ? 'me' : 'foe');
-    const activeOf = (side: number) => view.sides[side].team[view.sides[side].active];
+    const half = (side: number): Half => (side === mine ? 'me' : 'foe');
+    const spotOf = (at: At): Spot => ({ half: half(at.side), slot: at.slot });
+    const facing = (at: At): At => ({ side: 1 - at.side, slot: at.slot });
+    const fighterIndex = (at: At) => view.sides[at.side].slots[at.slot]?.fighter ?? view.sides[at.side].active;
+    const activeOf = (at: At) => view.sides[at.side].team[fighterIndex(at)];
+    const slotsOf = (side: number): At[] => view.sides[side].slots.map((_, slot) => ({ side, slot: slotIndex(slot) }));
     const isYou = (side: number) => frame.you === side;
     const publish = () => setBoard({ frame, snapshot: structuredClone(view) });
     const mon = (side: number, name: string | undefined): Child[] => (isYou(side) ? ['tu ', element('b', null, name)] : [element('b', null, name), ` de ${trainerShort(view.sides[side].name)}`]);
@@ -134,80 +149,89 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
         lines.say.append(line);
         return;
       }
-      lines.say.className = `say${side == null ? '' : ` by-${pos(side)}`}${skinClass}`;
+      lines.say.className = `say${side == null ? '' : ` by-${half(side)}`}${skinClass}`;
       lines.say.replaceChildren(line);
     }
 
     function tell(parts: Child[], { side = null, cls = null, sub = false }: TellOptions = {}) {
       const text = capFirst(parts);
       say(text, side, sub);
-      log(sub ? ['↳ ', ...text] : text, [side == null ? '' : `by-${pos(side)}`, sub ? 'sub' : '', cls || ''].filter(Boolean).join(' '));
+      log(sub ? ['↳ ', ...text] : text, [side == null ? '' : `by-${half(side)}`, sub ? 'sub' : '', cls || ''].filter(Boolean).join(' '));
     }
 
-    function setActing(side: number | null) {
-      const position = side == null ? null : pos(side);
-      if (turn.kind === 'playing') setTurn({ kind: 'playing', acting: position });
-      arena.setActing(position);
+    function setActing(at: At | null) {
+      const acting = at && spotOf(at);
+      if (turn.kind === 'playing') setTurn({ kind: 'playing', acting });
+      arena.setActing(acting);
     }
 
-    function paint(side: number): number {
-      const position = pos(side);
-      const sideState = view.sides[side];
-      const fighter = activeOf(side);
-      const fresh = arena.paintSpot(position, `${side}:${sideState.active}:${fighter.uid}:${fighter.sprite}`, fighter, sideState);
-      const last = shownHp[position];
+    function paint(at: At): number {
+      const spot = spotOf(at);
+      const key = spotKey(spot);
+      const sideState = view.sides[at.side];
+      const fighter = activeOf(at);
+      const fresh = arena.paintSpot(spot, `${at.side}:${fighterIndex(at)}:${fighter.uid}:${fighter.sprite}`, fighter, sideState);
+      const last = shownHp[key];
       const from = fresh || last === undefined ? fighter.hp : last;
       const ms = fresh || last === undefined || from === fighter.hp ? 0 : battleAnims.hpTweenMs(from, fighter.hp);
-      shownHp[position] = fighter.hp;
-      setHp((tweens) => ({ ...tweens, [position]: { from, to: fighter.hp, ms, max: fighter.stats.hp, percent: Boolean(fighter.hpPercent) } }));
+      shownHp[key] = fighter.hp;
+      setHp((tweens) => ({ ...tweens, [key]: { from, to: fighter.hp, ms, max: fighter.stats.hp, percent: Boolean(fighter.hpPercent) } }));
       publish();
       return ms;
     }
 
+    const paintSide = (side: number): number => Math.max(...slotsOf(side).map(paint));
+
+    function paintEvery() {
+      paintSide(0);
+      paintSide(1);
+    }
+
     function paintAll() {
-      paint(0);
-      paint(1);
+      paintEvery();
       setTurnText(view.status === 'finished' ? 'Fin de la batalla' : `Turno ${view.turn}`);
     }
 
-    const cry = (side: number, faint = false) => {
-      const fighter = activeOf(side);
+    const cry = (at: At, faint = false) => {
+      const fighter = activeOf(at);
       if (fighter) sound('cry', { sprite: fighter.sprite, faint });
     };
 
-    async function sendOut(side: number) {
+    async function sendOut(at: At) {
       if (dead) return;
-      const position = pos(side);
+      const position = spotOf(at);
       const spot = arena.spot(position);
       arena.toggle(position, 'incoming', true);
-      if (arena.trainerShown(position)) void arena.trainerThrow(position);
+      if (arena.trainerShown(position.half)) void arena.trainerThrow(position.half);
       sound('throw');
       await arena.fx.sendOut(
         spot,
-        position === 'me',
+        position.half === 'me',
         () => {
           if (dead) return;
           sound('switch');
-          music.cues(ballFx.ballSounds(view.sides[side].ball));
+          music.cues(ballFx.ballSounds(view.sides[at.side].ball));
           arena.toggle(position, 'incoming', false);
-          cry(side);
+          cry(at);
         },
-        view.sides[side].ball,
+        view.sides[at.side].ball,
       );
       if (dead) return;
       arena.toggle(position, 'incoming', false);
     }
 
+    const sendOutSide = (side: number) => Promise.all(slotsOf(side).map(sendOut));
+
     const trainerLook = (side: number) => view.sides[side].avatar ?? trainerSprites.trainerSpriteFor(view.sides[side].name);
-    const paintTrainer = (side: number) => arena.paintTrainer(pos(side), trainerLook(side));
+    const paintTrainer = (side: number) => arena.paintTrainer(half(side), trainerLook(side));
 
     async function trainersReturn(winner: number | null) {
       if (dead) return;
       for (const side of [0, 1]) {
         paintTrainer(side);
-        arena.markLoser(pos(side), winner !== null && side !== winner);
+        arena.markLoser(half(side), winner !== null && side !== winner);
       }
-      await Promise.all((['foe', 'me'] as const).map((position) => arena.trainerSlide(position, true)));
+      await Promise.all((['foe', 'me'] as const).map((shown) => arena.trainerSlide(shown, true)));
     }
 
     function showResult(winner: number | null) {
@@ -219,7 +243,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       resultShown();
     }
 
-    const moveSound = (event: BattleEventOf<'move'>, byPlayer: boolean) => {
+    const moveSound = (event: BoardEventOf<'move'>, byPlayer: boolean) => {
       const shape = fxModule.moveShape(event);
       const self = event.kind === 'status' && event.target === 'self' && shape !== 'heal' && shape !== 'weather';
       sound('move', { key: event.key, byPlayer, shape: self ? (shape === 'boost' ? 'boost' : 'aura') : shape, type: event.moveType });
@@ -235,8 +259,11 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       mine,
       arena,
       currentMove: null,
+      lastMove: null,
       draggedSide: null,
-      pos,
+      half,
+      spotOf,
+      facing,
       activeOf,
       isYou,
       mon,
@@ -244,6 +271,9 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       tell,
       log,
       paint,
+      paintSide,
+      paintEvery,
+      flashSide: (side, className, ms) => slotsOf(side).forEach((at) => arena.flash(spotOf(at), className, ms)),
       paintField: publish,
       setActing,
       setTurn: setTurnText,
@@ -257,14 +287,13 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       showResult,
     };
 
-    async function introduce(state: BattleState, you: number | null) {
+    async function introduce(state: BoardState, you: number | null) {
       const [left, right] = view.sides;
       log(`${trainerShort(left.name)} vs ${trainerShort(right.name)}. ¡A pelear!`, 'turn');
       say(you == null ? `${trainerShort(left.name)} vs ${trainerShort(right.name)}` : '¡A pelear! Elige tu jugada.');
       if (state.turn === 1) {
         setTurn(PLAYING);
-        arena.toggle('foe', 'incoming', true);
-        arena.toggle('me', 'incoming', true);
+        for (const side of [1 - mine, mine]) for (const at of slotsOf(side)) arena.toggle(spotOf(at), 'incoming', true);
         setOverlay({ kind: 'splash', sides: [view.sides[mine], view.sides[1 - mine]] });
         await wait(SPLASH_MS);
         if (dead) return;
@@ -273,10 +302,10 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
         paintTrainer(1);
         await Promise.all([arena.trainerSlide('foe', true), arena.trainerSlide('me', true)]);
         if (dead) return;
-        await sendOut(1 - mine);
+        await sendOutSide(1 - mine);
         if (dead) return;
         void arena.trainerSlide('foe', false);
-        await sendOut(mine);
+        await sendOutSide(mine);
         if (dead) return;
         await arena.trainerSlide('me', false);
         if (dead) return;
@@ -308,6 +337,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       const balls = view.sides.map((side) => side.ball ?? 'pb');
       arena.fx.warmBalls(balls);
       music.preloadCues(balls.flatMap(ballFx.ballSounds));
+      arena.setSlots(view.slots);
       arena.forgetSprites();
       paintAll();
       if (first.state.status === 'active' && !lines.log.childElementCount) await introduce(first.state, first.you);
@@ -322,7 +352,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       return true;
     }
 
-    async function playTurn(message: BattleFrame, events: BattleEvent[]) {
+    async function playTurn(message: BoardFrame, events: BoardEvent[]) {
       setTurn(PLAYING);
       if (message.timedOut) log([glyphNode('clock'), ' Se acabó el tiempo: la máquina eligió por quien no alcanzó.'], 'weak');
       let acted = false;
@@ -341,14 +371,16 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       view = structuredClone(message.state);
       paintAll();
       const you = frame.you;
-      if (view.status === 'active') say(you == null ? 'Eligiendo…' : view.phase !== 'choose' && !view.sides[you].mustSwitch ? `${trainerShort(view.sides[1 - you].name)} elige quién entra…` : '¿Qué haces ahora?');
+      if (view.status === 'active') say(you == null ? 'Eligiendo…' : view.phase !== 'choose' && !view.sides[you].slots.some((slot) => slot.mustSwitch) ? `${trainerShort(view.sides[1 - you].name)} elige quién entra…` : '¿Qué haces ahora?');
       return true;
     }
 
-    async function next(message: BattleFrame): Promise<boolean> {
+    async function next(message: BoardFrame): Promise<boolean> {
+      const previous = frame;
       frame = message;
       setBoard((current) => ({ frame: message, snapshot: current?.snapshot ?? structuredClone(view) }));
       if (message.events?.length) return playTurn(message, message.events);
+      if (turn.kind === 'choosing' && askedAnew(previous, message)) setTurn(CHOOSING);
       if (message.type === 'start' || message.type === 'presence') {
         view = structuredClone(message.state);
         paintAll();
@@ -361,7 +393,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
 
   type Playback = ReturnType<typeof createPlayback>;
 
-  async function apply(stage: Stage, message: BattleFrame) {
+  async function apply(stage: Stage, message: BoardFrame) {
     if (dead) return;
     const reseated = playback !== null && message.you != null && message.you !== playback.mine;
     if (playback === null || reseated) {
@@ -371,23 +403,76 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     if (message.you != null && !message.state.sides[message.you].ready && message.type !== 'ready' && message.type !== 'presence') clearSent();
   }
 
-  const switchOptions = (): SwitchAction[] => {
+  const choiceNow = (): SlotChoice | null => {
+    const current = turnShown();
     const shownFrame = board()?.frame;
-    if (shownFrame?.you == null || turnShown().kind !== 'choosing' || shownFrame.state?.status !== 'active') return [];
-    return (shownFrame.actions ?? []).filter(isSwitch);
+    if (current.kind !== 'choosing' || shownFrame?.you == null || shownFrame.state.status !== 'active') return null;
+    return shownFrame.choices[current.slot] ?? null;
   };
+
+  const pickedNow = (): Picked[] => {
+    const current = turnShown();
+    return current.kind === 'choosing' ? current.picked : [];
+  };
+
+  const pickedSwitch = (index: number): boolean => pickedNow().some((picked) => picked.action.type === 'switch' && picked.action.to === index);
+
+  const switchOptions = (): SwitchAction[] => (choiceNow()?.actions ?? []).filter(isSwitch).filter((action) => !pickedSwitch(action.to));
 
   const sentShown = (): string | null => {
     const current = turnShown();
     return current.kind === 'sent' ? current.label : null;
   };
 
+  const aimNow = (): { choice: SlotChoice; aim: Aim } | null => {
+    const current = turnShown();
+    const choice = choiceNow();
+    if (!choice || current.kind !== 'choosing' || current.aiming === null) return null;
+    const aim = choice.aims.find((option) => option.move === current.aiming);
+    return aim ? { choice, aim } : null;
+  };
+
+  const halfOf = (side: number): Half => (side === mineShown() ? 'me' : 'foe');
+
+  const spotFor = (option: Position): Spot => ({ half: halfOf(option.side), slot: slotIndex(option.slot) });
+
+  function aimOn(option: Position): boolean {
+    const shown = aimNow();
+    const state = board()?.frame.state;
+    if (!shown || !state || !shown.aim.options.some((candidate) => candidate.side === option.side && candidate.slot === option.slot)) return false;
+    const user = fighterAt(state, { side: shown.choice.at.side, slot: slotIndex(shown.choice.at.slot) });
+    const target = fighterAt(state, { side: option.side, slot: slotIndex(option.slot) });
+    act({ type: 'move', move: shown.aim.move, aim: option }, `${user?.name ?? ''}: ${user?.moves[shown.aim.move]?.name ?? ''} → ${target?.name ?? ''}`);
+    return true;
+  }
+
+  function act(action: BattleAction, label: string) {
+    const choice = choiceNow();
+    if (turn.kind !== 'choosing' || !choice) return;
+    const shownFrame = board()?.frame;
+    const picked = [...turn.picked, { action, label, at: { side: choice.at.side, slot: slotIndex(choice.at.slot) } }];
+    if (picked.length < (shownFrame?.choices.length ?? 0)) {
+      setTurn({ kind: 'choosing', slot: picked.length, picked, aiming: null });
+      return;
+    }
+    setTurn({ kind: 'sent', label: picked.map((shown) => shown.label).join(' · '), picked });
+    if (shownFrame?.state.slots === 2) io.sendOrder(picked.map((shown) => shown.action));
+    else io.sendAction(action);
+  }
+
   return {
     frame: () => board()?.frame ?? null,
     snapshot: () => board()?.snapshot ?? null,
+    spots: () => spotsFor(board()?.frame.state.slots ?? 1),
     mine: mineShown,
     playing: () => turnShown().kind === 'playing',
     sent: sentShown,
+    sentPicks: (): Picked[] => {
+      const current = turnShown();
+      return current.kind === 'sent' ? current.picked : [];
+    },
+    choice: choiceNow,
+    picked: pickedNow,
     aiming: () => {
       const current = turnShown();
       return current.kind === 'choosing' ? current.aiming : null;
@@ -409,8 +494,11 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     now,
     surrendered,
     canSurrender: () => Boolean(io.sendSurrender),
-    sideAt: (position: Position) => (position === 'me' ? mineShown() : 1 - mineShown()),
-    pos: (side: number): Position => (side === mineShown() ? 'me' : 'foe'),
+    sideAt: (shown: Half) => (shown === 'me' ? mineShown() : 1 - mineShown()),
+    half: halfOf,
+    aimSpots: (): Spot[] => aimNow()?.aim.options.map(spotFor) ?? [],
+    aimOn,
+    aimAt: (spot: Spot): boolean => aimOn({ side: spot.half === 'me' ? mineShown() : 1 - mineShown(), slot: spot.slot }),
     timer() {
       const shownFrame = board()?.frame;
       if (!shownFrame?.deadline || shownFrame.state.status !== 'active') return null;
@@ -432,29 +520,28 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       if (turnShown().kind === 'playing') return 'Espera a que termine de verse el turno.';
       if (shownSent) return `Ya elegiste: ${shownSent}.`;
       if (fighter.hp <= 0) return `${fighter.name} está debilitado.`;
-      if (index === own.active) return `${fighter.name} ya está en combate.`;
-      if (!shownFrame.actions?.length) return state.sides[1 - you].mustSwitch ? 'Espera a que tu rival elija quién entra.' : 'Espera a que tu rival elija.';
-      const active = own.team[own.active];
+      if (fieldedOf(own).has(index)) return `${fighter.name} ya está en combate.`;
+      if (pickedSwitch(index)) return `${fighter.name} ya entra por tu otro Pokémon.`;
+      if (!shownFrame.choices.length) return state.sides[1 - you].slots.some((slot) => slot.mustSwitch) ? 'Espera a que tu rival elija quién entra.' : 'Espera a que tu rival elija.';
+      const at = choiceNow()?.at;
+      const active = own.team[at ? (own.slots[at.slot]?.fighter ?? own.active) : own.active];
       if (active?.volatiles?.bound || active?.volatiles?.trapped) return `${active.name} está atrapado y no puede cambiar.`;
       return 'No puedes cambiar ahora.';
     },
-    act(action: BattleAction, label: string) {
+    act,
+    aim(move: number | null) {
       if (turn.kind !== 'choosing') return;
-      setTurn({ kind: 'sent', label });
-      io.sendAction(action);
+      setTurn({ ...turn, aiming: move });
     },
-    aim(slot: number | null) {
-      if (turn.kind !== 'choosing') return;
-      setTurn({ kind: 'choosing', aiming: slot });
+    back() {
+      if (turn.kind !== 'choosing' || turn.slot === 0) return;
+      setTurn({ kind: 'choosing', slot: turn.slot - 1, picked: turn.picked.slice(0, -1), aiming: null });
     },
     switchTo(index: number): boolean {
-      const shownFrame = playback?.frame();
-      const you = shownFrame?.you;
-      if (!shownFrame || you == null || turn.kind !== 'choosing' || shownFrame.state.status !== 'active') return false;
-      const action = shownFrame.actions.find((option) => option.type === 'switch' && option.to === index);
-      if (!action) return false;
-      setTurn({ kind: 'sent', label: `cambiar a ${shownFrame.state.sides[you].team[index].name}` });
-      io.sendAction(action);
+      const you = board()?.frame.you;
+      const action = switchOptions().find((option) => option.to === index);
+      if (you == null || !action) return false;
+      act(action, `cambiar a ${board()?.frame.state.sides[you].team[index].name ?? ''}`);
       return true;
     },
     surrender() {
@@ -467,8 +554,9 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     attach(arena: Arena, lines: CombatLines) {
       attach({ arena, lines });
     },
-    push(message: BattleFrame) {
-      if (message.state) preloadFor(message.you, message.state.sides.map((side) => side.team.filter((fighter) => !fighter.hidden)));
+    push(wire: BattleFrame) {
+      if (wire.state) preloadFor(wire.you, wire.state.sides.map((side) => side.team.filter((fighter) => !fighter.hidden)));
+      const message = toBoard(wire);
       backlog += 1;
       queue = queue
         .then(() => attached)

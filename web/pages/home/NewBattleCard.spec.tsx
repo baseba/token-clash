@@ -12,9 +12,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mountCard(url = '/', routes: Record<string, (body: unknown) => unknown> = {}) {
+async function mountCard(url = '/', routes: Record<string, (body: unknown) => unknown> = {}, me = trainer()) {
   const sent = answering({ 'GET /api/tower': () => ({ run: null }), ...routes });
-  const mounted = await mountAt(url, () => <NewBattleCard me={trainer()} />);
+  const mounted = await mountAt(url, () => <NewBattleCard me={me} />);
   await settle();
   const group = (label: string) => mounted.main.querySelector<HTMLElement>(`[role="group"][aria-label="${label}"]`)!;
   const field = (label: string) => group(label).closest('.nb-field')!;
@@ -83,6 +83,43 @@ test('against the AI only the levels the server offers show, each with its note,
   await settle();
   expect(card.posted()).toEqual([['/api/challenges', { mode: 'random', ai: 'hard' }]]);
   expect(card.elsewhere()).toBe('/b/aibt1234');
+});
+
+test('against the AI the battle can be doubles at any level but Skynet, which picks four and sends the format', async () => {
+  const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'dbls1234', host: { name: 'Ash' } }, joined: false }) });
+  expect(card.main.querySelector('[role="group"][aria-label="Formato de la batalla"]')).toBeNull();
+  await card.pick('Tipo de juego', 'La IA');
+  expect([...card.group('Formato de la batalla').querySelectorAll('button.seg-item')].map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
+    ['Individual', 'true'],
+    ['Dobles', 'false'],
+  ]);
+  await card.pick('Formato de la batalla', 'Dobles');
+  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 4 · turnos de 90 s');
+  expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toBe('Dos contra dos a la vez: eliges 4 de tus 6, los 2 primeros salen juntos y cada turno mandas a los dos.');
+  for (const level of ['Fácil', 'Media', 'Difícil', 'Muy difícil']) {
+    await card.pick('Dificultad de la IA', level);
+    expect(card.start.textContent).toBe(` Pelear contra la IA · ${level} · Dobles`);
+  }
+  await card.pick('Tipo de juego', 'Torneo');
+  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 3 · turnos de 60 s');
+  await card.pick('Tipo de juego', 'La IA');
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/challenges', { mode: 'team', ai: 'veryhard', format: 'doubles' }]]);
+  expect(card.elsewhere()).toBe('/b/dbls1234');
+});
+
+test('Skynet offers no doubles and starts a singles battle even after doubles was picked', async () => {
+  const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'skyn1234', host: { name: 'Ash' } }, joined: false }) }, trainer({ aiLevels: ['easy', 'mid', 'hard', 'veryhard', 'skynet'] }));
+  await card.pick('Tipo de juego', 'La IA');
+  await card.pick('Formato de la batalla', 'Dobles');
+  await card.pick('Dificultad de la IA', 'Skynet');
+  expect(card.main.querySelector('[role="group"][aria-label="Formato de la batalla"]')).toBeNull();
+  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 3 · turnos de 60 s');
+  expect(card.start.textContent).toBe(' Pelear contra la IA · Skynet');
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/challenges', { mode: 'team', ai: 'skynet' }]]);
 });
 
 test('a tournament picks its size and room, and goes to its bracket', async () => {

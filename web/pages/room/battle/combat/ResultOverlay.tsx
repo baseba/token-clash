@@ -5,26 +5,26 @@ import { confettiOn } from '../../confetti.ts';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { TrainerName } from '../../TrainerName.tsx';
 import { overworld } from '../../../../served.ts';
-import type { BattleSide, Position } from '../battle.ts';
+import type { BattleSide, Half } from '../battle.ts';
 import type { ResultView } from './engine/result.ts';
 
 export function VsSplash(props: { sides: [BattleSide, BattleSide] }) {
-  const Who = (who: { side: BattleSide; position: Position }) => (
-    <div class={`vs-who ${who.position}`}>
+  const Who = (who: { side: BattleSide; half: Half }) => (
+    <div class={`vs-who ${who.half}`}>
       <AvatarPic avatar={who.side.avatar} size="xl" frame={who.side.frame} />
       <TrainerName name={who.side.name} avatar={who.side.avatar} />
     </div>
   );
   return (
     <div class="vs-splash">
-      <Who side={props.sides[0]} position="me" />
+      <Who side={props.sides[0]} half="me" />
       <span>VS</span>
-      <Who side={props.sides[1]} position="foe" />
+      <Who side={props.sides[1]} half="foe" />
     </div>
   );
 }
 
-export function ResultOverlay(props: { result: ResultView; pos: (side: number) => Position; isYou: (side: number) => boolean; onDismiss: () => void }) {
+export function ResultOverlay(props: { result: ResultView; half: (side: number) => Half; isYou: (side: number) => boolean; onDismiss: () => void }) {
   let overlay!: HTMLDivElement;
   createEffect(
     () => props.result.kind,
@@ -47,7 +47,7 @@ export function ResultOverlay(props: { result: ResultView; pos: (side: number) =
                   <Show when={side === props.result.winner}>
                     <Glyph name="crown" />{' '}
                   </Show>
-                  <PlayerPill side={props.result.sides[side]} by={props.pos(side)} you={props.isYou(side)} />
+                  <PlayerPill side={props.result.sides[side]} by={props.half(side)} you={props.isYou(side)} />
                 </span>
               )}
             </For>
