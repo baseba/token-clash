@@ -187,16 +187,16 @@ export function aiRerollIndex({ difficulty: level, own, random = Math.random }: 
   return own.map((_, index) => index).reduce((weakest, index) => (strength(index) < strength(weakest) ? index : weakest), 0);
 }
 
-export function aiPicks({ difficulty: level, own, count = BATTLE_SIZE, random = Math.random }: { difficulty: AiLevel; own: RosterEntry[]; count?: number; random?: Random }): number[] {
+export function aiPicks({ difficulty: level, own, random = Math.random }: { difficulty: AiLevel; own: RosterEntry[]; random?: Random }): number[] {
   const difficulty = tactics(level);
   const order = own.map((_, i) => i);
-  const size = Math.min(count, own.length);
-  if (difficulty === 'easy' || difficulty === 'mid') return shuffled(order, random).slice(0, size);
+  const count = Math.min(BATTLE_SIZE, own.length);
+  if (difficulty === 'easy' || difficulty === 'mid') return shuffled(order, random).slice(0, count);
   const strength = (index: number) => bst(speciesData(own[index].finalID) ?? { stats: [0] }) / 150;
   return order
     .map((index) => ({ index, score: strength(index) + random() * PICK_NOISE[difficulty] }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, size)
+    .slice(0, count)
     .map((x) => x.index);
 }
 
