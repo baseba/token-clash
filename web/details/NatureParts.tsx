@@ -32,15 +32,29 @@ export function EvGain(props: { fighter: Pick<FighterView, 'evs'>; stat: StatKey
 export function NatureTag(props: { fighter: NatureHolder }) {
   return (
     <Show when={props.fighter.natureInfo}>
-      {(nature) => (
-        <span class="nature-tag" tabindex="0" data-tip={nature().up ? `Naturaleza ${nature().name}: +10 % ${STAT_NAME[nature().up!]}, −10 % ${STAT_NAME[nature().down!]}` : `Naturaleza ${nature().name}: no cambia ningún stat`}>
-          {nature().name}
-          <Show when={nature().up} fallback={<em>neutra</em>}>
-            <em class="up">▲{STAT_SHORT[nature().up!]}</em>
-            <em class="down">▼{STAT_SHORT[nature().down!]}</em>
-          </Show>
-        </span>
-      )}
+      {(nature) => {
+        const shifted = () => {
+          const shown = nature();
+          return shown.up === null ? null : shown;
+        };
+        const tip = () => {
+          const shown = nature();
+          return shown.up === null ? `Naturaleza ${shown.name}: no cambia ningún stat` : `Naturaleza ${shown.name}: +10 % ${STAT_NAME[shown.up]}, −10 % ${STAT_NAME[shown.down]}`;
+        };
+        return (
+          <span class="nature-tag" tabindex="0" data-tip={tip()}>
+            {nature().name}
+            <Show when={shifted()} fallback={<em>neutra</em>}>
+              {(shift) => (
+                <>
+                  <em class="up">▲{STAT_SHORT[shift().up]}</em>
+                  <em class="down">▼{STAT_SHORT[shift().down]}</em>
+                </>
+              )}
+            </Show>
+          </span>
+        );
+      }}
     </Show>
   );
 }

@@ -20,7 +20,7 @@ const NATURE_NAMES: Record<string, string> = {
   mild: 'Afable', quiet: 'Mansa', bashful: 'Tímida', rash: 'Alocada', calm: 'Serena', gentle: 'Amable', sassy: 'Grosera', careful: 'Cauta', quirky: 'Rara',
 };
 
-export const NATURES: NatureInfo[] = Object.entries(NATURE_SHIFTS).map(([key, shift]) => ({ key, name: NATURE_NAMES[key], up: shift?.[0] ?? null, down: shift?.[1] ?? null }));
+export const NATURES: NatureInfo[] = Object.entries(NATURE_SHIFTS).map(([key, shift]): NatureInfo => (shift ? { key, name: NATURE_NAMES[key], up: shift[0], down: shift[1] } : { key, name: NATURE_NAMES[key], up: null, down: null }));
 export const natureNamed = (key: string): NatureInfo => NATURES.find((nature) => nature.key === key)!;
 
 const stats = (value: number): Stats => ({ hp: value, atk: value, def: value, satk: value, sdef: value, spd: value });

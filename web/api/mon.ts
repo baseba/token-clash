@@ -14,12 +14,12 @@ export interface AbilityInfo {
   inert?: string;
 }
 
-export interface NatureInfo {
+interface NatureName {
   key: string;
   name: string;
-  up: StatKey | null;
-  down: StatKey | null;
 }
+
+export type NatureInfo = (NatureName & { up: StatKey; down: StatKey }) | (NatureName & { up: null; down: null });
 
 export interface MoveSecondary {
   chance: number;

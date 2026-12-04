@@ -17,10 +17,7 @@ export interface ChatMessage {
 export type ChatSend = (message: { t: 'chat'; text: string }) => boolean;
 export type ChatSubmit = 'sent' | 'skipped' | 'offline';
 
-export const isMine = (message: ChatMessage): boolean => {
-  const user = me();
-  return Boolean(user) && message.trainerId === user!.id;
-};
+export const isMine = (message: ChatMessage): boolean => message.trainerId === me()?.id;
 
 export const isWatcher = (message: ChatMessage): boolean => (message.role ?? (message.side == null ? 'watcher' : 'player')) === 'watcher';
 

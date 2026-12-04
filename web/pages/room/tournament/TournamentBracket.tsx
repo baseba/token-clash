@@ -81,7 +81,23 @@ function SlotMark(props: { won: boolean; lost: boolean; coinFlip: boolean }) {
 
 function BracketSlot(props: { tournament: Tournament; match: TournamentMatch; side: Side; round: number; landing: boolean; advanced: boolean }) {
   const index = () => props.match[props.side];
-  const seat = () => (index() === null ? null : (props.tournament.seats[index()!] ?? null));
+  const seat = () => {
+    const at = index();
+    return at === null ? null : (props.tournament.seats[at] ?? null);
+  };
+  const seed = () => {
+    const at = index();
+    return at !== null && seat() ? seedOf(props.tournament, at) : '';
+  };
+  const nameClass = () => {
+    const shown = seat();
+    const size = shown && nameSize(shown.name);
+    return size ? ` ${size}` : '';
+  };
+  const label = () => {
+    const shown = seat();
+    return shown ? trainerShort(shown.name) : 'Por definir';
+  };
   const done = () => props.match.winner !== null;
   const won = () => done() && props.match.winner === index();
   const className = () =>
@@ -90,10 +106,10 @@ function BracketSlot(props: { tournament: Tournament; match: TournamentMatch; si
       .join(' ');
   return (
     <div class={className()} data-round={props.round} data-side={props.side}>
-      <span class="bk-seed">{seat() ? seedOf(props.tournament, index()!) : ''}</span>
+      <span class="bk-seed">{seed()}</span>
       <SlotAvatar seat={seat()} />
       <span class="bk-who" title={seat()?.name}>
-        <span class={`bk-name${seat() && nameSize(seat()!.name) ? ` ${nameSize(seat()!.name)}` : ''}`}>{seat() ? trainerShort(seat()!.name) : 'Por definir'}</span>
+        <span class={`bk-name${nameClass()}`}>{label()}</span>
         <small class="bk-sub">
           <SlotSub seat={seat()} />
         </small>
@@ -173,7 +189,10 @@ function BracketMatch(props: { board: TournamentBoard; round: number; index: num
 
 function ChampionColumn(props: { board: TournamentBoard }) {
   const tournament = () => props.board.shown();
-  const champion = () => (tournament().champion !== null ? (tournament().seats[tournament().champion!] ?? null) : null);
+  const champion = () => {
+    const seat = tournament().champion;
+    return seat === null ? null : (tournament().seats[seat] ?? null);
+  };
   const advanced = () => {
     const challengeId = props.board.justPlayed();
     const from = challengeId === null ? null : matchAt(tournament(), challengeId);

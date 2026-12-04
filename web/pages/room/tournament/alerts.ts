@@ -13,7 +13,8 @@ export function createTournamentAlerts(initial: Tournament) {
       const full = isFull(tournament);
       if (seated && full && !wasFull) notifier.notify(`tour-full:${tournament.id}:${++times}`, '¡Tu torneo se llenó!', `Los ${tournament.size} asientos están ocupados. Aprieta «¡Estoy listo!» para empezar.`);
       wasFull = full;
-      const onlyYou = seated && full && !tournament.seats[tournament.you!].ready && tournament.seats.every((seat, i) => i === tournament.you || seat.ready);
+      const you = tournament.you;
+      const onlyYou = seated && full && you !== null && !tournament.seats[you].ready && tournament.seats.every((seat, i) => i === you || seat.ready);
       if (onlyYou && !waitingOnYou) notifier.notify(`tour-ready:${tournament.id}:${++times}`, 'Solo faltas tú', 'Todos en el torneo están listos. Aprieta «¡Estoy listo!» para que parta.');
       waitingOnYou = onlyYou;
     },
