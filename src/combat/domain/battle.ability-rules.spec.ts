@@ -68,6 +68,21 @@ test('Herbívoro también absorbe los movimientos de estado de tipo Planta', () 
   assert.equal(active(b, 1).boosts.atk, 1);
 });
 
+const boostsIn = (events) => events.filter((event) => event.type === 'boost').map((event) => [event.side, event.stat, event.by]);
+
+test('Coraza Reflejo devuelve la bajada a quien la provocó', () => {
+  const reflecting = battle(mon(143, 'thick-fat', ['leer']), mon(823, 'mirror-armor', ['splash']));
+  assert.deepEqual(boostsIn(turn(reflecting, 'leer', 'splash')), [[0, 'def', -1]]);
+  assert.equal(active(reflecting, 1).boosts.def, 0);
+});
+
+test('una bajada que ya reflejó Coraza Reflejo no rebota en la Coraza Reflejo de quien la provocó', () => {
+  const mirrored = battle(mon(823, 'mirror-armor', ['leer']), mon(823, 'mirror-armor', ['splash']));
+  assert.deepEqual(boostsIn(turn(mirrored, 'leer', 'splash')), [[0, 'def', -1]]);
+  assert.equal(active(mirrored, 0).boosts.def, -1);
+  assert.equal(active(mirrored, 1).boosts.def, 0);
+});
+
 const moveOptions = (b, s) => validActions(b, s).filter((a) => a.type === 'move').map((a) => active(b, s).moves[a.move]?.key);
 
 test('Último Recurso no se puede elegir hasta usar los demás movimientos', () => {
