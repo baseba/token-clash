@@ -1,0 +1,15 @@
+assist callsMoves
+bide answersAttacker
+comeuppance answersAttacker
+copycat callsMoves
+counter answersAttacker
+instruct turnOrder
+me-first callsMoves
+metal-burst answersAttacker
+metronome callsMoves
+mirror-coat answersAttacker
+mirror-move callsMoves
+quash turnOrder
+revival-blessing revives
+sky-drop carriesTarget
+sleep-talk callsMoves

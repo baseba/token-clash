@@ -1,6 +1,6 @@
 import { effectiveness } from '../../catalog/domain/creatures.js';
 import { buildFighter } from './fighter.js';
-import { moveAt, type MoveData, STRUGGLE_MOVE } from './moves.js';
+import { moveAt, type MoveData, STRUGGLE_MOVE, worksInDoubles } from './moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { invalid } from '../../shared/domain/errors.js';
 import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotChoice, SlotCount, SwitchAction } from './battle-types.js';
@@ -147,7 +147,8 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
   const ok = fighter.moves
     .map((move, slot) => ({ move, slot }))
     .filter(({ move }) =>
-      (fighter.pp[move.key] ?? 0) > 0
+      (battle.slots === 1 || worksInDoubles(move))
+        && (fighter.pp[move.key] ?? 0) > 0
         && fighter.volatiles.disabled?.key !== move.key
         && !moveBlocked(battle, fighter, move)
         && !userCantUse(battle, fighter, move));

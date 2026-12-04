@@ -188,9 +188,10 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       emit(battle, { type: 'revive', side: sideOf(fighter), index: slot, name: revived.name, hp: revived.hp, max: revived.stats.hp });
       return true;
     },
-    future: (fighter: BattleFighter, move: BattleMove): boolean => {
+    future: (fighter: BattleFighter, move: BattleMove, aimed: BattleFighter | null): boolean => {
       const at = positionOf(battle, fighter);
-      const target = at && slotAt(battle, across(at));
+      const landing = (aimed && positionOf(battle, aimed)) ?? (at && across(at));
+      const target = landing && slotAt(battle, landing);
       if (!target || target.future) return api.nothing(fighter);
       target.future = { at: battle.turn + 2, user: fighter, move: { ...move, flags: [...move.flags] }, name: move.name };
       emit(battle, { type: 'futureStart', ...where(battle, fighter), name: nameOf(fighter), move: move.name });

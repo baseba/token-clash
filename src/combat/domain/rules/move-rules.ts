@@ -68,7 +68,7 @@ export interface MoveRuleApi {
   switchOut(fighter: BattleFighter, pass?: { boosts?: boolean; volatiles?: boolean; substitute?: number } | null): void;
   sacrifice(fighter: BattleFighter, kind: string): boolean;
   revive(fighter: BattleFighter): boolean;
-  future(fighter: BattleFighter, move: BattleMove): boolean;
+  future(fighter: BattleFighter, move: BattleMove, target: BattleFighter | null): boolean;
   dropStockpile(fighter: BattleFighter): void;
   copyMove(me: BattleFighter, target: BattleFighter, move: BattleMove, options: { permanent?: boolean }): boolean;
   moveData(key: string): MoveData | null;
@@ -748,8 +748,8 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       me.volatiles.rage = true;
     },
   },
-  'future-sight': { before: (api, me, _target, move) => (api.future(me, move), 'skip') },
-  'doom-desire': { before: (api, me, _target, move) => (api.future(me, move), 'skip') },
+  'future-sight': { before: (api, me, target, move) => (api.future(me, move, target), 'skip') },
+  'doom-desire': { before: (api, me, target, move) => (api.future(me, move, target), 'skip') },
 
   'sleep-talk': {
     call(api, me) {

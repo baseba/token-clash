@@ -1,5 +1,6 @@
-import { moveEntry } from '../../catalog/domain/creatures.js';
+import { moveEntry, moveReach } from '../../catalog/domain/creatures.js';
 import { FULL_FRIENDSHIP_POWER, IMPOSSIBLE_MOVES, MOVE_RULES } from './rules/move-rules.js';
+import { doublesCut } from './rules/doubles.js';
 import { hiddenPowerType } from '../../../shared/natures.js';
 import type { MoveData, MoveTarget } from './battle-types.js';
 
@@ -50,6 +51,8 @@ export function moveFor(id: string, owner: { nature?: string | null; types?: str
 }
 
 export const moveAt = (fighter: { moves: MoveData[] }, slot: number): MoveData => (slot === STRUGGLE_MOVE ? STRUGGLE : fighter.moves[slot]);
+
+export const worksInDoubles = (move: MoveData): boolean => move.supported && doublesCut(move.id, moveReach(move.id)) === null;
 
 function supportedMove(move: MoveData): boolean {
   if (move.category !== 'status') return move.power > 0 || !!move.fixedDamage || !!move.ohko;
