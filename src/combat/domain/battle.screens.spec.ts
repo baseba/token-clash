@@ -18,7 +18,7 @@ const play = (b, k0, k1) => {
   submit(b, 0, { type: 'move', move: moveIdx(b, 0, k0) });
   return submit(b, 1, { type: 'move', move: moveIdx(b, 1, k1) });
 };
-const hitOnDefender = (events) => events.find((e) => e.t === 'damage' && e.side === 1);
+const hitOnDefender = (events) => events.find((e) => e.type === 'damage' && e.side === 1);
 
 function compare(screens, key, { a, d }: { a?: any; d?: any } = {}) {
   const pairs = [];
@@ -78,14 +78,14 @@ test('a barrier lasts five turns, counting the one it went up, and cannot be sta
   const b = battle(7, attacker(), defender());
   b.sides[1].team[0].stats.hp = b.sides[1].team[0].hp = 10_000;
   const first = play(b, 'body-slam', 'reflect');
-  assert.ok(first.some((e) => e.t === 'screen' && e.side === 1 && e.screen === 'reflect'));
+  assert.ok(first.some((e) => e.type === 'screen' && e.side === 1 && e.screen === 'reflect'));
   assert.equal(publicState(b).sides[1].screens.reflect, 4);
   const again = play(b, 'body-slam', 'reflect');
-  assert.ok(again.some((e) => e.t === 'nothing' && e.side === 1));
+  assert.ok(again.some((e) => e.type === 'nothing' && e.side === 1));
   let endedOn = null;
   for (let turn = 3; turn <= 6 && endedOn === null; turn++) {
     const ev = play(b, 'body-slam', 'growl');
-    if (ev.some((e) => e.t === 'screenEnd' && e.screen === 'reflect' && e.cause === 'time')) endedOn = turn;
+    if (ev.some((e) => e.type === 'screenEnd' && e.screen === 'reflect' && e.cause === 'time')) endedOn = turn;
   }
   assert.equal(endedOn, 5);
   assert.deepEqual(publicState(b).sides[1].screens, {});
@@ -93,20 +93,20 @@ test('a barrier lasts five turns, counting the one it went up, and cannot be sta
 
 test('Velo Aurora only works under hail or snow', () => {
   const dry = battle(3);
-  assert.ok(play(dry, 'body-slam', 'aurora-veil').some((e) => e.t === 'nothing' && e.side === 1));
+  assert.ok(play(dry, 'body-slam', 'aurora-veil').some((e) => e.type === 'nothing' && e.side === 1));
   const snowy = battle(3);
   snowy.field.weather = 'snow';
   snowy.field.weatherTurns = 5;
-  assert.ok(play(snowy, 'body-slam', 'aurora-veil').some((e) => e.t === 'screen' && e.screen === 'auroraveil'));
+  assert.ok(play(snowy, 'body-slam', 'aurora-veil').some((e) => e.type === 'screen' && e.screen === 'auroraveil'));
 });
 
 test('Demolición breaks the barriers before hitting at full power', () => {
   const b = battle(11);
   b.sides[1].screens = { reflect: 5, lightscreen: 5 };
   const ev = play(b, 'brick-break', 'growl');
-  const broke = ev.findIndex((e) => e.t === 'screenEnd' && e.cause === 'broken');
+  const broke = ev.findIndex((e) => e.type === 'screenEnd' && e.cause === 'broken');
   assert.ok(broke >= 0);
-  assert.ok(ev.findIndex((e) => e.t === 'damage' && e.side === 1) > broke);
+  assert.ok(ev.findIndex((e) => e.type === 'damage' && e.side === 1) > broke);
   assert.deepEqual(b.sides[1].screens, {});
 });
 
@@ -115,8 +115,8 @@ test('Despejar blows away the rival barriers and lowers its evasion', () => {
   b.sides[1].screens = { reflect: 5 };
   b.sides[0].screens = { lightscreen: 5 };
   const ev = play(b, 'defog', 'growl');
-  assert.ok(ev.some((e) => e.t === 'screenEnd' && e.side === 1 && e.cause === 'defog'));
-  assert.ok(ev.some((e) => e.t === 'boost' && e.side === 1 && e.stat === 'eva' && e.by === -1));
+  assert.ok(ev.some((e) => e.type === 'screenEnd' && e.side === 1 && e.cause === 'defog'));
+  assert.ok(ev.some((e) => e.type === 'boost' && e.side === 1 && e.stat === 'eva' && e.by === -1));
   assert.deepEqual(b.sides[1].screens, {});
   assert.equal(b.sides[0].screens.lightscreen > 0, true);
 });
@@ -129,6 +129,6 @@ test('Antibarrera removes every barrier when it enters', () => {
   b.sides[1].screens = { lightscreen: 3 };
   submit(b, 0, { type: 'switch', to: 1 });
   const ev = submit(b, 1, { type: 'move', move: moveIdx(b, 1, 'growl') });
-  assert.equal(ev.filter((e) => e.t === 'screenEnd' && e.cause === 'cleaner').length, 2);
+  assert.equal(ev.filter((e) => e.type === 'screenEnd' && e.cause === 'cleaner').length, 2);
   assert.deepEqual([b.sides[0].screens, b.sides[1].screens], [{}, {}]);
 });

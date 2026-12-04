@@ -182,9 +182,9 @@ export function tournamentStats(source: StatsSource) {
       const stats = row(seat);
       stats.played += 1;
       if (tournament.champion === i) stats.titles += 1;
-      if (final && (final.a === i || final.b === i)) stats.finals += 1;
+      if (final && (final.seatA === i || final.seatB === i)) stats.finals += 1;
       for (const match of bracket.flat()) {
-        if (match.winner === null || (match.a !== i && match.b !== i)) continue;
+        if (match.winner === null || (match.seatA !== i && match.seatB !== i)) continue;
         if (match.winner === i) stats.wins += 1;
         else stats.losses += 1;
       }

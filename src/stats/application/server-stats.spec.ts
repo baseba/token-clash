@@ -100,7 +100,7 @@ test('server stats count only battles between players and the Pokémon they used
 
 test('tournaments count apart from 1v1 and only when at least two people played', () => {
   const seats = (humans) => [...humans.map((id) => ({ id, name: id.toUpperCase() })), ...Array.from({ length: 4 - humans.length }, (_, i) => ({ id: `ai:easy#${i + 1}`, name: `bot ${i}`, ai: 'easy' }))];
-  const bracket = (w1, w2, champ) => [[{ a: 0, b: 1, winner: w1 }, { a: 2, b: 3, winner: w2 }], [{ a: w1, b: w2, winner: champ }]];
+  const bracket = (w1, w2, champ) => [[{ seatA: 0, seatB: 1, winner: w1 }, { seatA: 2, seatB: 3, winner: w2 }], [{ seatA: w1, seatB: w2, winner: champ }]];
   const db: any = {
     trainers: { a: trainer('a', 'Ana', 0, 0, []), b: trainer('b', 'Beto', 0, 0, []) },
     challenges: {

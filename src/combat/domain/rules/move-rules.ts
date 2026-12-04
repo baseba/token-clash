@@ -381,7 +381,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       if (!last || !(foe.pp[last] > 0)) return api.nothing(me);
       const lost = Math.min(4, foe.pp[last]);
       foe.pp[last] -= lost;
-      api.emit({ t: 'pp', side: api.sideOf(foe), name: api.name(foe), move: api.moveData(last)?.name, lost });
+      api.emit({ type: 'pp', side: api.sideOf(foe), name: api.name(foe), move: api.moveData(last)?.name, lost });
       return true;
     },
   },
@@ -650,7 +650,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
         return 'skip';
       }
       if (--lock.turns > 0) {
-        api.emit({ t: 'bide', side: api.sideOf(me), name: api.name(me) });
+        api.emit({ type: 'bide', side: api.sideOf(me), name: api.name(me) });
         return 'skip';
       }
       delete me.volatiles.locked;
@@ -683,7 +683,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       const roll = api.random();
       const [magnitude, power] = MAGNITUDES.find(([, , p]) => roll < p) ?? TOP_MAGNITUDE;
       move.power = power;
-      api.emit({ t: 'magnitude', side: api.sideOf(me), n: magnitude });
+      api.emit({ type: 'magnitude', side: api.sideOf(me), magnitude });
       return null;
     },
     power: (_api, _me, _target, move) => move.power,

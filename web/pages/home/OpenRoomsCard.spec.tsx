@@ -30,7 +30,7 @@ async function mountRooms(routes: Record<string, (body: unknown) => unknown> = {
   const [roomsCard, liveCard] = [...mounted.main.querySelectorAll<HTMLElement>(':scope > section > .card.rooms-card')];
   const socket = () => FakeSocket.opened.at(-1)!;
   const frame = async (rooms: OpenRoom[], battles: LiveBattle[] = []) => {
-    socket().receive({ t: 'rooms', rooms, live: battles });
+    socket().receive({ type: 'rooms', rooms, live: battles });
     await settle();
   };
   const rows = () => [...roomsCard.querySelectorAll<HTMLElement>('.list > .item.room')];
@@ -46,7 +46,7 @@ test('the card subscribes to the lobby with the session and says it is looking u
   expect(card.roomsCard.querySelector('.live-dot')?.classList.contains('on')).toBe(false);
   card.socket().open();
   await settle();
-  expect(card.socket().sent).toEqual([{ t: 'lobby', token: KEY }]);
+  expect(card.socket().sent).toEqual([{ type: 'lobby', token: KEY }]);
   expect(card.roomsCard.querySelector('.live-dot')?.classList.contains('on')).toBe(true);
 });
 

@@ -7,12 +7,12 @@ function inPercent(event: Extract<BattleEvent, { hp: number }>) {
   const hp = percentOf(event.hp, event.max);
   const shown = { ...event, hp, max: 100, pct: true as const, ...('stats' in event ? { stats: { hp: 100 } } : {}) };
   if (!('amount' in event)) return shown;
-  const before = event.t === 'heal' ? event.hp - event.amount : event.hp + event.amount;
+  const before = event.type === 'heal' ? event.hp - event.amount : event.hp + event.amount;
   return { ...shown, amount: event.amount > 0 ? Math.max(1, Math.abs(percentOf(before, event.max) - hp)) : 0 };
 }
 
 function viewEvent(event: BattleEvent, viewer: number | null) {
-  if (event.t === 'switch') {
+  if (event.type === 'switch') {
     const { card, seen, ...rest } = event;
     return { ...rest, mon: event.side === viewer ? card : seen };
   }

@@ -131,6 +131,6 @@ export class RadioService implements OnModuleInit, OnModuleDestroy {
   }
 
   private frame(stationId: string | null, station: StationView | null) {
-    return { t: 'radio', stationId, station, now: now() };
+    return { type: 'radio', stationId, station, now: now() };
   }
 }

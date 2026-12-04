@@ -14,8 +14,8 @@ const turn = (b, key, target?) => {
   submit(b, 0, { type: 'move', move: idx(b, 0, key), ...(target ? { target } : {}) });
   return submit(b, 1, { type: 'move', move: idx(b, 1, 'splash') }) ?? [];
 };
-const healed = (ev, side) => ev.some((e) => e.t === 'heal' && e.side === side);
-const raised = (ev, side) => ev.some((e) => e.t === 'boost' && e.side === side && e.by > 0);
+const healed = (ev, side) => ev.some((e) => e.type === 'heal' && e.side === side);
+const raised = (ev, side) => ev.some((e) => e.type === 'boost' && e.side === side && e.by > 0);
 
 const user = (moves) => mon(36, moves, { abilityChoice: 'magic-guard' });
 const rival = () => mon(143, ['splash'], { abilityChoice: 'thick-fat' });
@@ -67,11 +67,11 @@ test('Poder Polen hurts the rival, or heals the user when aimed at it', () => {
   active(b, 0).hp = 1;
   const self = turn(b, 'pollen-puff', 'self');
   assert.ok(healed(self, 0));
-  assert.ok(!self.some((e) => e.t === 'damage'));
-  assert.ok(turn(b, 'pollen-puff').some((e) => e.t === 'damage' && e.side === 1));
+  assert.ok(!self.some((e) => e.type === 'damage'));
+  assert.ok(turn(b, 'pollen-puff').some((e) => e.type === 'damage' && e.side === 1));
 });
 
 test('a target on a move that can\'t be aimed is ignored', () => {
   const b = battle(user(['tackle']), rival());
-  assert.ok(turn(b, 'tackle', 'self').some((e) => e.t === 'damage' && e.side === 1));
+  assert.ok(turn(b, 'tackle', 'self').some((e) => e.type === 'damage' && e.side === 1));
 });

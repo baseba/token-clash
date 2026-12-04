@@ -381,9 +381,9 @@ export type OrderReason = 'priority' | 'speed' | 'tie';
 export type StatusMoveEffect = { effect: 'heal' | 'weather' } | { effect: 'boost'; stat: string } | { effect: 'debuff'; stat?: string };
 
 export type MoveEvent = About & {
-  t: 'move';
+  type: 'move';
   move: string;
-  type: string | null;
+  moveType: string | null;
   key: string;
   category: MoveCategory;
   target: string;
@@ -393,52 +393,52 @@ export type MoveEvent = About & {
 } & ({ kind: 'attack'; multihit?: true; drain?: true } | ({ kind: 'status' } & StatusMoveEffect));
 
 export type BattleEvent =
-  | { t: 'turn'; turn: number }
+  | { type: 'turn'; turn: number }
   | MoveEvent
-  | (About & { t: 'charging'; move: string; key: string; hidden: boolean })
-  | (About & { t: 'focus'; move: string; key: string })
-  | (About & { t: 'cant'; reason: string; move?: string })
-  | { t: 'nothing'; side: number; reason?: string }
-  | { t: 'notarget' | 'miss'; side: number }
-  | { t: 'immune'; side: number; terrain?: string }
-  | { t: 'fizzle'; side: number; weather: Weather }
-  | (About & { t: 'protected' | 'protectBroken' | 'endured' | 'faint' | 'confused' | 'stickyWeb' | 'switchOut' | 'dragged' | 'boostsReset' | 'bide' | 'wish' })
-  | (About & { t: 'bounced' | 'snatched' | 'grudge' | 'learned' | 'futureStart' | 'futureHit'; move: string })
-  | (HpChange & { t: 'damage'; amount: number; eff: number; crit: boolean })
-  | (About & { t: 'subDamage'; amount: number; eff: number; crit: boolean })
-  | (HpChange & { t: 'hurt'; amount: number; cause?: string | null })
-  | (HpChange & { t: 'heal'; amount: number; quiet?: true })
-  | (HpChange & { t: 'revive'; index: number; name: string })
-  | (HpChange & { t: 'form'; form: string | null; stats: Stats; types: string[]; sprite: string })
-  | { t: 'hits'; side: number; count: number }
-  | (About & { t: 'destinyBond'; from: string })
-  | (About & { t: 'infatuated'; by: string })
-  | (About & { t: 'perish'; count: number })
-  | (About & { t: 'pp'; move?: string; lost: number })
-  | (About & { t: 'status' | 'cure'; status: MajorStatus })
-  | { t: 'boost'; side: number; name?: string; stat: BoostKey; by: number; stage: number }
-  | (About & { t: 'boosts'; boosts: Record<BoostKey, number> })
-  | (About & { t: 'stats'; stats: Stats })
-  | (About & { t: 'volatile'; kind: string; move?: string; count?: number })
-  | (About & { t: 'volatileEnd'; kind: string; move?: string })
-  | (About & { t: 'protect' | 'healingWish'; kind: string })
-  | { t: 'sideStart'; side: number; kind: string; layers?: number; name?: string }
-  | { t: 'sideEnd'; side: number; kind: string }
-  | { t: 'hazard'; side: number; layers: number }
-  | { t: 'hazardEnd' | 'teamCured' | 'replace'; side: number }
-  | { t: 'screen'; side: number; screen: string; turns: number }
-  | { t: 'screenEnd'; side: number; screen: string; cause: string }
-  | { t: 'fieldStart' | 'fieldEnd'; kind: string }
-  | { t: 'weather' | 'weatherEnd'; weather: Weather }
-  | { t: 'terrain' | 'terrainEnd'; terrain: string }
-  | { t: 'courtChange' }
-  | { t: 'magnitude'; side: number; n: number }
-  | (About & { t: 'ability'; ability: string | null; info: AbilityInfo | null; note?: string } & AbilityDetails)
-  | (About & { t: 'item'; item: string; usedUp?: true })
-  | { t: 'abilityChange'; side: number; ability: AbilityInfo | null }
-  | { t: 'types'; side: number; types: string[] }
+  | (About & { type: 'charging'; move: string; key: string; hidden: boolean })
+  | (About & { type: 'focus'; move: string; key: string })
+  | (About & { type: 'cant'; reason: string; move?: string })
+  | { type: 'nothing'; side: number; reason?: string }
+  | { type: 'notarget' | 'miss'; side: number }
+  | { type: 'immune'; side: number; terrain?: string }
+  | { type: 'fizzle'; side: number; weather: Weather }
+  | (About & { type: 'protected' | 'protectBroken' | 'endured' | 'faint' | 'confused' | 'stickyWeb' | 'switchOut' | 'dragged' | 'boostsReset' | 'bide' | 'wish' })
+  | (About & { type: 'bounced' | 'snatched' | 'grudge' | 'learned' | 'futureStart' | 'futureHit'; move: string })
+  | (HpChange & { type: 'damage'; amount: number; eff: number; crit: boolean })
+  | (About & { type: 'subDamage'; amount: number; eff: number; crit: boolean })
+  | (HpChange & { type: 'hurt'; amount: number; cause?: string | null })
+  | (HpChange & { type: 'heal'; amount: number; quiet?: true })
+  | (HpChange & { type: 'revive'; index: number; name: string })
+  | (HpChange & { type: 'form'; form: string | null; stats: Stats; types: string[]; sprite: string })
+  | { type: 'hits'; side: number; count: number }
+  | (About & { type: 'destinyBond'; from: string })
+  | (About & { type: 'infatuated'; by: string })
+  | (About & { type: 'perish'; count: number })
+  | (About & { type: 'pp'; move?: string; lost: number })
+  | (About & { type: 'status' | 'cure'; status: MajorStatus })
+  | { type: 'boost'; side: number; name?: string; stat: BoostKey; by: number; stage: number }
+  | (About & { type: 'boosts'; boosts: Record<BoostKey, number> })
+  | (About & { type: 'stats'; stats: Stats })
+  | (About & { type: 'volatile'; kind: string; move?: string; count?: number })
+  | (About & { type: 'volatileEnd'; kind: string; move?: string })
+  | (About & { type: 'protect' | 'healingWish'; kind: string })
+  | { type: 'sideStart'; side: number; kind: string; layers?: number; name?: string }
+  | { type: 'sideEnd'; side: number; kind: string }
+  | { type: 'hazard'; side: number; layers: number }
+  | { type: 'hazardEnd' | 'teamCured' | 'replace'; side: number }
+  | { type: 'screen'; side: number; screen: string; turns: number }
+  | { type: 'screenEnd'; side: number; screen: string; cause: string }
+  | { type: 'fieldStart' | 'fieldEnd'; kind: string }
+  | { type: 'weather' | 'weatherEnd'; weather: Weather }
+  | { type: 'terrain' | 'terrainEnd'; terrain: string }
+  | { type: 'courtChange' }
+  | { type: 'magnitude'; side: number; magnitude: number }
+  | (About & { type: 'ability'; ability: string | null; info: AbilityInfo | null; note?: string } & AbilityDetails)
+  | (About & { type: 'item'; item: string; usedUp?: true })
+  | { type: 'abilityChange'; side: number; ability: AbilityInfo | null }
+  | { type: 'types'; side: number; types: string[] }
   | {
-      t: 'transform';
+      type: 'transform';
       side: number;
       into: string;
       sprite: string;
@@ -448,8 +448,8 @@ export type BattleEvent =
       moves: PublicMove[];
       boosts: Record<BoostKey, number>;
     }
-  | (About & { t: 'switch'; to: number; from: string; forced: boolean; card: FighterView; seen: FighterView })
-  | { t: 'end'; winner: number | null; reason?: 'limit' | 'forfeit' };
+  | (About & { type: 'switch'; to: number; from: string; forced: boolean; card: FighterView; seen: FighterView })
+  | { type: 'end'; winner: number | null; reason?: 'limit' | 'forfeit' };
 
 export interface AbilityDetails {
   copied?: string;

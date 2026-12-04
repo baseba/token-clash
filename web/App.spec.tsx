@@ -592,10 +592,10 @@ test('a tournament battle that ends hands its result to the Solid bracket, which
   await settle();
   const feed = FakeSocket.opened[0];
   feed.open();
-  expect(feed.sent).toEqual([{ t: 'tour', id: TOUR_ID, token: 'abcdefghijklmnopqrstuvwxyz012345' }]);
+  expect(feed.sent).toEqual([{ type: 'tour', id: TOUR_ID, token: 'abcdefghijklmnopqrstuvwxyz012345' }]);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
-  feed.receive({ t: 'tour', tournament: running() });
-  feed.receive({ t: 'tour', tournament: decided });
+  feed.receive({ type: 'tour', tournament: running() });
+  feed.receive({ type: 'tour', tournament: decided });
   await vi.advanceTimersByTimeAsync(4499);
   flush();
   expect(currentURL()).toBe('/b/semi0001');
@@ -606,7 +606,7 @@ test('a tournament battle that ends hands its result to the Solid bracket, which
   flush();
   expect(currentURL()).toBe(`/t/${TOUR_ID}`);
   expect(mainOf(app.view).querySelector('.bk-match.just-played .bk-head')?.textContent).toBe('Pelea 1Ver pelea');
-  FakeSocket.opened.at(-1)!.receive({ t: 'tour', tournament: decided });
+  FakeSocket.opened.at(-1)!.receive({ type: 'tour', tournament: decided });
   await vi.advanceTimersByTimeAsync(3999);
   flush();
   expect(currentURL()).toBe(`/t/${TOUR_ID}`);

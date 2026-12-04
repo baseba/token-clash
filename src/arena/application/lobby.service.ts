@@ -64,14 +64,14 @@ export class LobbyService implements OnModuleDestroy {
       : room?.challenge.isPlayer(ws.trainerId) && { key: watchKey(room.challenge), sockets: [...room.sockets] };
     if (!audience) return;
     this.presence.allowWatchers(audience.key);
-    for (const socket of audience.sockets) if (socket.open) socket.send({ t: 'watch', open: true });
+    for (const socket of audience.sockets) if (socket.open) socket.send({ type: 'watch', open: true });
     this.notify();
   }
 
   sendWatchState(ws: ClientConnection): void {
     const room = this.presence.roomOf(ws);
     const key = room ? watchKey(room.challenge) : ws.tourId ? tournamentWatchKey(ws.tourId) : null;
-    if (key) ws.send({ t: 'watch', open: this.presence.watchable(key) });
+    if (key) ws.send({ type: 'watch', open: this.presence.watchable(key) });
   }
 
   subscribe(ws: ClientConnection, token: string | undefined): void {
@@ -98,7 +98,7 @@ export class LobbyService implements OnModuleDestroy {
 
   private send(ws: ClientConnection, force = false): void {
     if (!ws.open) return;
-    const frame = JSON.stringify({ t: 'rooms', rooms: this.list(ws.trainerId), live: this.liveBattles() });
+    const frame = JSON.stringify({ type: 'rooms', rooms: this.list(ws.trainerId), live: this.liveBattles() });
     if (!force && this.sent.get(ws) === frame) return;
     this.sent.set(ws, frame);
     ws.send(frame);

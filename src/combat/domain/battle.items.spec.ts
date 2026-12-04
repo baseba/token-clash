@@ -12,7 +12,7 @@ const turn = (b: any, mine: string, theirs: string) => {
   submit(b, 0, { type: 'move', move: active(b, 0).moves.findIndex((move: any) => move.key === mine) });
   return submit(b, 1, { type: 'move', move: active(b, 1).moves.findIndex((move: any) => move.key === theirs) }) ?? [];
 };
-const dealt = (events: any[], side: number) => events.filter((event) => event.side === side && event.t === 'damage').reduce((sum, event) => sum + event.amount, 0);
+const dealt = (events: any[], side: number) => events.filter((event) => event.side === side && event.type === 'damage').reduce((sum, event) => sum + event.amount, 0);
 const snorlax = (extra = {}) => mon(143, ['splash'], { abilityChoice: 'thick-fat', ...extra });
 
 test('a battle with no items has no item in it', () => {
@@ -26,7 +26,7 @@ test('a type booster and a Life Orb make attacks stronger; the Orb costs a tenth
   const orb = battle(mon(6, ['flamethrower'], { heldItem: 'life-orb' }), snorlax(), 3);
   const events = turn(orb, 'flamethrower', 'splash');
   assert.ok(charcoal > plain && dealt(events, 1) > charcoal, `${plain} ${charcoal} ${dealt(events, 1)}`);
-  assert.ok(events.some((event: any) => event.t === 'item' && event.side === 0));
+  assert.ok(events.some((event: any) => event.type === 'item' && event.side === 0));
   assert.equal(active(orb, 0).hp, active(orb, 0).stats.hp - Math.floor(active(orb, 0).stats.hp / 10));
 });
 
@@ -39,7 +39,7 @@ test('Leftovers heal at the end of the turn; a Sitrus Berry heals once at half H
   const target = active(berry, 1);
   target.hp = Math.floor(target.stats.hp / 2) + 10;
   const events = turn(berry, 'tackle', 'splash');
-  assert.ok(events.some((event: any) => event.t === 'item' && event.usedUp));
+  assert.ok(events.some((event: any) => event.type === 'item' && event.usedUp));
   assert.equal(target.item, null);
 });
 

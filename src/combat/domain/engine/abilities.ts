@@ -36,7 +36,7 @@ export function showAbility(
   const known = details.move && foe?.moves.find((m) => m.name === details.move);
   if (foe && known) foe.revealedMoves.add(known.key);
   emit(battle, {
-    t: 'ability',
+    type: 'ability',
     side: sideIndexOf(battle, fighter),
     name: nameOf(fighter),
     ability: info?.name ?? fighter.ability,
@@ -50,5 +50,5 @@ export function showAbility(
 export function setAbility(battle: BattleState, fighter: BattleFighter, key: string | null): void {
   fighter.ability = key;
   fighter.revealedAbilities.add(key);
-  emit(battle, { t: 'abilityChange', side: sideIndexOf(battle, fighter), ability: abilityInfo(key) });
+  emit(battle, { type: 'abilityChange', side: sideIndexOf(battle, fighter), ability: abilityInfo(key) });
 }

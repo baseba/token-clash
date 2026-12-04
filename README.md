@@ -123,13 +123,10 @@ variables de módulo, y los generadores.
 | `no-single-letter-names` | Un nombre de una letra al declarar una variable, un parámetro, una función, una clase, un tipo, una propiedad (también `#x`), una etiqueta de tupla, un genérico en minúscula o el nombre local de un `import` (`* as p`, `as p`). Pasan `i`, `j` y `_` como variable o parámetro, los parámetros de una flecha de una sola expresión que no se guarda en una variable o un campo, los de una función que recibe exactamente `(a, b)` y devuelve un número o un booleano, un genérico en mayúscula (`<T>`), un parámetro o una variable cuyo tipo es `Random`, aunque sea inferido u opcional, y lo que vive dentro de una función que devuelve `Random`. Las claves de un objeto literal, métodos incluidos, se juzgan en el tipo que las declara. Una propiedad que repiten los miembros de una misma unión cuenta una vez. |
 | `thin-controller` | En un `*.controller.ts` de `src/`: un `import` de valores desde una carpeta `domain/` o `infrastructure/` (con `import type` pasa), cualquier `throw`, y un parámetro del constructor de un `@Controller` cuyo tipo (sin `undefined` ni `null`) no se declara en una carpeta `src/<dominio>/application/`. |
 
-La deuda que ya existía está en `tools/checks/debt.allow`, una línea por hallazgo (`<regla> <archivo>::<ámbito>`),
-con un `#` encima cuando hay que explicar por qué se queda. Varios hallazgos iguales en un mismo ámbito se numeran
-(`#2`, `#3`), así que uno nuevo no cabe en las líneas que ya calzan. Una línea que ya no calza solo avisa, no falla,
-pero mientras siga ahí deja pasar un hallazgo nuevo con su misma clave: bórrala en el mismo PR que arregla el
-hallazgo, con `node dist/tools/checks/main.js --update-allow tools/checks/debt.allow`. Ese comando conserva los `#`, y
-el de una línea que se va pasa a la siguiente de su regla. Una regla nueva es un archivo en `tools/checks/rules/`,
-con su spec al lado, y una entrada en `tools/checks/registry.ts`.
+`tools/checks/` corre sin deuda: no hay `debt.allow`, y un hallazgo nuevo se arregla en el código. El CLI todavía
+acepta `--allow <archivo>` y `--update-allow <archivo>`, una línea por hallazgo (`<regla> <archivo>::<ámbito>`), para
+medir la deuda de una regla nueva antes de activarla; volver a pasarle un archivo en `npm test` se pregunta. Una
+regla nueva es un archivo en `tools/checks/rules/`, con su spec al lado, y una entrada en `tools/checks/registry.ts`.
 
 Las reglas de estado todavía no ven los campos heredados con `extends` ni los tipos armados con `&`, y
 `no-single-letter-names` no ve los specs: ahí los nombres completos siguen siendo una regla de `AGENTS.md`.

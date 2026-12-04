@@ -141,12 +141,12 @@ test('sending trims the text, clears the box, waits out the cooldown, and warns 
   };
   send('   ');
   send('  hola  ');
-  expect([sent, input.value]).toEqual([[{ t: 'chat', text: 'hola' }], '']);
+  expect([sent, input.value]).toEqual([[{ type: 'chat', text: 'hola' }], '']);
   send('otra');
   expect([sent.length, input.value]).toEqual([1, 'otra']);
   vi.advanceTimersByTime(COOLDOWN_MS);
   send('otra');
-  expect(sent).toEqual([{ t: 'chat', text: 'hola' }, { t: 'chat', text: 'otra' }]);
+  expect(sent).toEqual([{ type: 'chat', text: 'hola' }, { type: 'chat', text: 'otra' }]);
   cleanup();
   const offline = mountDock({ online: false });
   const box = offline.dock.querySelector<HTMLInputElement>('.chat-form input')!;

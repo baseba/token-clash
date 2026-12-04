@@ -51,10 +51,10 @@ export function moveLands(events, index) {
   if (move.target === 'self') return true;
   const foe = 1 - move.side;
   for (const ev of events.slice(index + 1)) {
-    if (ACTION_EVENTS.has(ev.t)) return true;
-    if ((ev.t === 'damage' || ev.t === 'subDamage') && ev.side === foe) return true;
-    if (MISSED_EVENTS.has(ev.t)) return false;
-    if (ev.t === 'ability' && ev.side === foe && !ev.note) return false;
+    if (ACTION_EVENTS.has(ev.type)) return true;
+    if ((ev.type === 'damage' || ev.type === 'subDamage') && ev.side === foe) return true;
+    if (MISSED_EVENTS.has(ev.type)) return false;
+    if (ev.type === 'ability' && ev.side === foe && !ev.note) return false;
   }
   return true;
 }

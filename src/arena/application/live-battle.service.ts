@@ -58,7 +58,7 @@ export class LiveBattleService implements OnModuleDestroy {
     };
     room.phase = phase;
     this.armTimer(room, phase);
-    broadcast(room, { t: 'start' });
+    broadcast(room, { type: 'start' });
     this.lobby.notify();
     this.nextAiTurn(room, phase);
   }
@@ -76,7 +76,7 @@ export class LiveBattleService implements OnModuleDestroy {
       return refuse(ws, error, this.logger);
     }
     if (events) this.afterResolve(room, phase, events);
-    else broadcast(room, { t: 'ready' });
+    else broadcast(room, { type: 'ready' });
   }
 
   surrender(ws: ClientConnection): void {
@@ -124,7 +124,7 @@ export class LiveBattleService implements OnModuleDestroy {
       events = submit(battle, sideIndex, action) || events;
     });
     if (events) this.afterResolve(room, phase, events);
-    else if (acted) broadcast(room, { t: 'ready' });
+    else if (acted) broadcast(room, { type: 'ready' });
   }
 
   private async jevTurn(room: Room, phase: BattlePhase, sideIndex: number): Promise<void> {
@@ -145,7 +145,7 @@ export class LiveBattleService implements OnModuleDestroy {
       return;
     }
     if (events) this.afterResolve(room, phase, events);
-    else broadcast(room, { t: 'ready' });
+    else broadcast(room, { type: 'ready' });
   }
 
   private armTimer(room: Room, phase: BattlePhase): void {
@@ -172,7 +172,7 @@ export class LiveBattleService implements OnModuleDestroy {
   private afterResolve(room: Room, phase: BattlePhase, events: BattleEvent[], timedOut = false): void {
     if (phase.battle.status === 'finished') this.finish(room, phase);
     else this.armTimer(room, phase);
-    broadcast(room, { t: 'events', events, timedOut });
+    broadcast(room, { type: 'events', events, timedOut });
     if (!aiOnly(phase.battle) && this.playForcedMoves(room, phase)) return;
     this.nextAiTurn(room, phase);
   }
@@ -190,7 +190,7 @@ export class LiveBattleService implements OnModuleDestroy {
       if (chosen) chosen.auto = true;
     });
     if (events) this.afterResolve(room, phase, events);
-    else if (submitted) broadcast(room, { t: 'ready' });
+    else if (submitted) broadcast(room, { type: 'ready' });
     return !!events;
   }
 

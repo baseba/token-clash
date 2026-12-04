@@ -15,8 +15,8 @@ const turn = (b, k0, k1) => {
   submit(b, 0, a0);
   return submit(b, 1, a1) ?? [];
 };
-const failed = (ev, side, reason) => ev.some((e) => e.t === 'nothing' && e.side === side && e.reason === reason);
-const hitOn = (ev, side) => ev.filter((e) => e.t === 'damage' && e.side === side);
+const failed = (ev, side, reason) => ev.some((e) => e.type === 'nothing' && e.side === side && e.reason === reason);
+const hitOn = (ev, side) => ev.filter((e) => e.type === 'damage' && e.side === side);
 
 const attacker = (moves, extra?) => mon('atk', 68, moves, { abilityChoice: 'guts', ...extra });
 const wall = (moves = ['growl', 'tackle', 'swords-dance'], extra?) => mon('def', 143, moves, { abilityChoice: 'thick-fat', level: 60, ...extra });
@@ -30,7 +30,7 @@ test('Sorpresa and Escaramuza only work on the first action after entering', () 
   const b = battle([mon('p', 57, ['fake-out', 'karate-chop']), mon('q', 68, ['tackle'])], wall());
   const first = turn(b, 'fake-out', 'growl');
   assert.equal(hitOn(first, 1).length, 1);
-  assert.ok(first.some((e) => e.t === 'cant' && e.reason === 'flinch' && e.side === 1));
+  assert.ok(first.some((e) => e.type === 'cant' && e.reason === 'flinch' && e.side === 1));
   assert.ok(!canPick(b, 0, 'fake-out'));
   turn(b, 'karate-chop', 'growl');
   turn(b, { type: 'switch', to: 1 }, 'growl');
@@ -50,7 +50,7 @@ test('Golpe Bajo only works if the rival is about to attack', () => {
 test('Puño Certero fails if the user is hit first', () => {
   const b = battle(attacker(['focus-punch']), wall());
   const hit = turn(b, 'focus-punch', 'tackle');
-  assert.ok(hit.some((e) => e.t === 'focus' && e.side === 0));
+  assert.ok(hit.some((e) => e.type === 'focus' && e.side === 0));
   assert.ok(failed(hit, 0, 'lostFocus'));
   assert.equal(hitOn(turn(b, 'focus-punch', 'growl'), 1).length, 1);
 });
@@ -109,8 +109,8 @@ test('Falsotortazo always leaves the rival with at least 1 HP', () => {
 test('Patada Salto Alta hurts the user when it does not connect', () => {
   const b = battle(mon('h', 106, ['high-jump-kick'], { abilityChoice: 'limber' }), mon('g', 94, ['growl']));
   const ev = turn(b, 'high-jump-kick', 'growl');
-  assert.ok(ev.some((e) => e.t === 'immune'));
-  assert.ok(ev.some((e) => e.t === 'hurt' && e.side === 0 && e.cause === 'crash'));
+  assert.ok(ev.some((e) => e.type === 'immune'));
+  assert.ok(ev.some((e) => e.type === 'hurt' && e.side === 0 && e.cause === 'crash'));
 });
 
 test('Enfado locks the user for 2 or 3 turns and then confuses it', () => {
@@ -122,7 +122,7 @@ test('Enfado locks the user for 2 or 3 turns and then confuses it', () => {
   for (let i = 0; i < 3 && !confused; i++) {
     const forced = validActions(b, 0)[0] as { type: 'move'; move: number };
     if (forced.move !== idx(b, 0, 'outrage') || validActions(b, 0).length > 1) break;
-    confused = turn(b, forced, 'growl').some((e) => e.t === 'volatile' && e.kind === 'confusion' && e.side === 0);
+    confused = turn(b, forced, 'growl').some((e) => e.type === 'volatile' && e.kind === 'confusion' && e.side === 0);
   }
   assert.ok(confused);
   assert.ok(validActions(b, 0).length > 1);
@@ -131,8 +131,8 @@ test('Enfado locks the user for 2 or 3 turns and then confuses it', () => {
 test('Atadura traps the rival and hurts it 1/8 each turn', () => {
   const b = battle([mon('a', 24, ['wrap']), mon('z', 41, ['bite'])], [wall(), mon('w2', 25, ['growl'])]);
   const ev = turn(b, 'wrap', 'growl');
-  assert.ok(ev.some((e) => e.t === 'volatile' && e.kind === 'bound' && e.side === 1));
-  assert.ok(ev.some((e) => e.t === 'hurt' && e.side === 1 && e.cause === 'bound'));
+  assert.ok(ev.some((e) => e.type === 'volatile' && e.kind === 'bound' && e.side === 1));
+  assert.ok(ev.some((e) => e.type === 'hurt' && e.side === 1 && e.cause === 'bound'));
   assert.ok(!validActions(b, 1).some((a) => a.type === 'switch'));
   assert.ok(publicState(b).sides[1].team[0].volatiles.bound);
 });
@@ -142,10 +142,10 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
   const ev = turn(b, 'u-turn', 'growl');
   assert.equal(b.sides[0].active, 1);
   assert.equal(b.phase, 'choose');
-  const out = ev.findIndex((e) => e.t === 'switchOut' && e.side === 0);
-  const foeMove = ev.findIndex((e) => e.t === 'move' && e.side === 1);
+  const out = ev.findIndex((e) => e.type === 'switchOut' && e.side === 0);
+  const foeMove = ev.findIndex((e) => e.type === 'move' && e.side === 1);
   assert.ok(out > 0 && out < foeMove);
-  assert.ok(ev.some((e) => e.t === 'boost' && e.side === 0 && e.stat === 'atk' && ev.indexOf(e) > foeMove));
+  assert.ok(ev.some((e) => e.type === 'boost' && e.side === 0 && e.stat === 'atk' && ev.indexOf(e) > foeMove));
   assert.equal(b.sides[0].team[1].boosts.atk, -1);
   assert.equal(b.sides[0].team[0].boosts.atk, 0);
 
@@ -153,11 +153,11 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
   const first = turn(pick, 'u-turn', 'tackle');
   assert.equal(pick.phase, 'switchout');
   assert.deepEqual(validActions(pick, 0), [{ type: 'switch', to: 1 }, { type: 'switch', to: 2 }]);
-  assert.ok(!first.some((e) => e.t === 'move' && e.side === 1));
+  assert.ok(!first.some((e) => e.type === 'move' && e.side === 1));
   const rest = submit(pick, 0, { type: 'switch', to: 2 });
   assert.equal(pick.sides[0].active, 2);
-  assert.ok(rest.some((e) => e.t === 'move' && e.side === 1));
-  assert.ok(rest.some((e) => e.t === 'damage' && e.side === 0));
+  assert.ok(rest.some((e) => e.type === 'move' && e.side === 1));
+  assert.ok(rest.some((e) => e.type === 'damage' && e.side === 0));
   assert.equal(pick.sides[0].team[0].hp, pick.sides[0].team[0].stats.hp);
   assert.equal(pick.phase, 'choose');
 
@@ -166,7 +166,7 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
     const d = battle(mon('d', 149, ['dragon-tail'], { level: 70 }), [wall(), mon('w2', 25, ['growl'])], seed);
     const ev = turn(d, 'dragon-tail', 'growl');
     if (!hitOn(ev, 1).length) continue;
-    assert.ok(ev.some((e) => e.t === 'dragged' && e.side === 1));
+    assert.ok(ev.some((e) => e.type === 'dragged' && e.side === 1));
     assert.equal(d.sides[1].active, 1);
     dragged = true;
   }
@@ -176,7 +176,7 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
 test('Meteorobola takes the type of the weather, Plancha uses the Defense, Llama Final removes Fire', () => {
   const b = battle(mon('c', 351, ['weather-ball', 'rain-dance']), wall());
   turn(b, 'rain-dance', 'growl');
-  assert.ok(turn(b, 'weather-ball', 'growl').some((e) => e.t === 'move' && e.type === 'water'));
+  assert.ok(turn(b, 'weather-ball', 'growl').some((e) => e.type === 'move' && e.moveType === 'water'));
 
   const shuckle = (moves) => mon('s', 213, moves, { abilityChoice: 'sturdy' });
   assert.ok(damageWith(shuckle(['body-press']), wall(), 'body-press') > damageWith(shuckle(['cross-chop']), wall(), 'cross-chop') * 2);
@@ -202,7 +202,7 @@ test('Impresionar makes the foe flinch about 30% of the time, but only when it h
     for (let seed = 1; seed <= 200; seed++) {
       const b = battle(mon('a', fast, user === 0 ? ['astonish'] : ['tackle']), mon('b', slow, user === 1 ? ['astonish'] : ['tackle']), seed);
       const events = turn(b, user === 0 ? 'astonish' : 'tackle', user === 1 ? 'astonish' : 'tackle');
-      if (events.some((e) => e.t === 'cant' && e.reason === 'flinch')) count++;
+      if (events.some((e) => e.type === 'cant' && e.reason === 'flinch')) count++;
     }
     return count;
   };
@@ -225,6 +225,6 @@ test('Present with its rival already fainted reports no target instead of throwi
     const b = battle([mon('e', 101, ['explosion']), mon('q', 68, ['tackle'])], mon('d', 225, ['present']), seed);
     b.sides[1].team[0].stats.hp = b.sides[1].team[0].hp = 10_000;
     const events = turn(b, 'explosion', 'present');
-    assert.ok(events.some((e) => e.t === 'notarget' && e.side === 1), `seed ${seed}`);
+    assert.ok(events.some((e) => e.type === 'notarget' && e.side === 1), `seed ${seed}`);
   }
 });

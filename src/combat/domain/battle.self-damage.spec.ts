@@ -13,9 +13,9 @@ const turn = (b, k0, k1) => {
   submit(b, 0, { type: 'move', move: typeof k0 === 'number' ? k0 : idx(b, 0, k0) });
   return submit(b, 1, { type: 'move', move: idx(b, 1, k1) }) ?? [];
 };
-const selfHurt = (ev) => ev.filter((e) => e.t === 'hurt' && e.side === 0).map((e) => [e.cause, e.amount]);
-const fainted = (ev, side) => ev.some((e) => e.t === 'faint' && e.side === side);
-const dealt = (ev) => ev.filter((e) => e.side === 1 && (e.t === 'damage' || e.t === 'subDamage')).reduce((sum, e) => sum + e.amount, 0);
+const selfHurt = (ev) => ev.filter((e) => e.type === 'hurt' && e.side === 0).map((e) => [e.cause, e.amount]);
+const fainted = (ev, side) => ev.some((e) => e.type === 'faint' && e.side === side);
+const dealt = (ev) => ev.filter((e) => e.side === 1 && (e.type === 'damage' || e.type === 'subDamage')).reduce((sum, e) => sum + e.amount, 0);
 
 const snorlax = (moves = ['splash'], extra?) => mon(143, moves, { abilityChoice: 'thick-fat', ...extra });
 const clefable = (moves) => mon(36, moves, { abilityChoice: 'magic-guard' });
@@ -82,7 +82,7 @@ test('Legado only knocks out the user when it reaches the rival', () => {
   const evasive = battle([mon(94, ['memento']), snorlax()], snorlax());
   active(evasive, 1).boosts.eva = 6;
   const missed = turn(evasive, 'memento', 'splash');
-  assert.ok(missed.some((e) => e.t === 'miss'));
+  assert.ok(missed.some((e) => e.type === 'miss'));
   assert.ok(!fainted(missed, 0));
 });
 
@@ -132,7 +132,7 @@ test('Filetear and Alma Estruendo only cost HP when a stat goes up', () => {
   const max = active(soul, 0).stats.hp;
   const ev = turn(soul, 'clangorous-soul', 'splash');
   assert.deepEqual(selfHurt(ev), [['cost', Math.floor((max * 33) / 100)]]);
-  assert.ok(ev.findIndex((e) => e.t === 'boost' && e.side === 0) < ev.findIndex((e) => e.t === 'hurt' && e.side === 0));
+  assert.ok(ev.findIndex((e) => e.type === 'boost' && e.side === 0) < ev.findIndex((e) => e.type === 'hurt' && e.side === 0));
 });
 
 test('Forcejeo costs a quarter of the max HP, through Cabeza Roca but not Muro Mágico', () => {

@@ -18,7 +18,7 @@ function alive(side: BattleSide): boolean {
 function finish(battle: BattleState, winner: number | null, reason: 'limit' | 'forfeit' | null = null): void {
   battle.status = 'finished';
   battle.winner = winner;
-  emit(battle, { t: 'end', winner, ...(reason ? { reason } : {}) });
+  emit(battle, { type: 'end', winner, ...(reason ? { reason } : {}) });
 }
 
 export function forfeit(battle: BattleState, sideIndex: number): BattleEvent[] {
@@ -42,7 +42,7 @@ function hpShare(side: BattleSide): number {
 }
 
 export function resolveTurn(battle: BattleState): BattleEvent[] {
-  const events: BattleEvent[] = [{ t: 'turn', turn: battle.turn }];
+  const events: BattleEvent[] = [{ type: 'turn', turn: battle.turn }];
   battle.events = events;
   battle.moved = new Set();
   for (const fighter of activeFighters(battle)) fighter.activeTurns += 1;
@@ -85,7 +85,7 @@ export function resolveTurn(battle: BattleState): BattleEvent[] {
     const move = moveAt(mover.fighter, mover.move);
     if (FOCUS_MOVES.has(move.id) && mover.fighter.hp > 0) {
       mover.fighter.volatiles.focusing = move.id;
-      emit(battle, { t: 'focus', side: mover.sideIndex, name: nameOf(mover.fighter), move: move.name, key: move.id });
+      emit(battle, { type: 'focus', side: mover.sideIndex, name: nameOf(mover.fighter), move: move.name, key: move.id });
     }
   }
 
@@ -135,7 +135,7 @@ function switchNow(battle: BattleState, sideIndex: number): boolean {
     delete side.pass;
     return false;
   }
-  emit(battle, { t: 'switchOut', side: sideIndex, name: nameOf(fighter) });
+  emit(battle, { type: 'switchOut', side: sideIndex, name: nameOf(fighter) });
   if (options.length === 1) {
     selfSwitch(battle, sideIndex, options[0]);
     return false;
@@ -181,7 +181,7 @@ function afterTurn(battle: BattleState): void {
     side.mustSwitch = fighter.hp <= 0 || escaping;
     if (side.mustSwitch) {
       anyReplace = true;
-      emit(battle, { t: 'replace', side: sideIndex });
+      emit(battle, { type: 'replace', side: sideIndex });
     }
   });
   battle.phase = anyReplace ? 'replace' : 'choose';

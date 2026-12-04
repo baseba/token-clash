@@ -89,7 +89,7 @@ export class DuelService implements OnModuleDestroy {
       ready: new Set(),
       players: [this.views.countdownPlayer(challenge.hostId, challenge.hostName, challenge), this.views.countdownPlayer(guest.id, guest.name, challenge)],
     };
-    broadcast(room, { t: 'lobby' });
+    broadcast(room, { type: 'lobby' });
     this.lobby.notify();
   }
 
@@ -98,7 +98,7 @@ export class DuelService implements OnModuleDestroy {
     challenge.cancel(byTrainerId, { readyCheck: room?.phase.kind === 'readyCheck' });
     if (room) room.phase = { kind: 'waiting' };
     this.challenges.save(challenge);
-    if (room) for (const ws of room.sockets) if (ws.open) ws.send({ t: 'closed' });
+    if (room) for (const ws of room.sockets) if (ws.open) ws.send({ type: 'closed' });
     this.lobby.notify();
   }
 
@@ -112,7 +112,7 @@ export class DuelService implements OnModuleDestroy {
       if (room) {
         clearTimeout(room.timer ?? undefined);
         room.phase = { kind: 'waiting' };
-        for (const ws of room.sockets) if (ws.open) ws.send({ t: 'closed', reason: 'expired' });
+        for (const ws of room.sockets) if (ws.open) ws.send({ type: 'closed', reason: 'expired' });
       }
       this.challenges.save(challenge);
     }
@@ -122,7 +122,7 @@ export class DuelService implements OnModuleDestroy {
   enter(ws: ClientConnection, roomId: string, token: string | undefined): Challenge | null {
     const challenge = this.challenges.findById(roomId);
     if (!challenge) {
-      ws.send({ t: 'error', error: 'Ese desafío no existe.' });
+      ws.send({ type: 'error', error: 'Ese desafío no existe.' });
       return null;
     }
     if (token !== undefined) ws.signIn(this.accounts.authenticate(token));
@@ -131,8 +131,8 @@ export class DuelService implements OnModuleDestroy {
     room.sockets.add(ws);
     if (ws.trainerId === challenge.hostId && challenge.status === 'open') this.lobby.notify();
     this.previews.playerArrived(room, ws.trainerId);
-    if (room.phase.kind === 'waiting' || room.phase.kind === 'countdown') ws.send(frameFor(room, ws, { t: 'presence' }));
-    else broadcast(room, { t: 'presence' });
+    if (room.phase.kind === 'waiting' || room.phase.kind === 'countdown') ws.send(frameFor(room, ws, { type: 'presence' }));
+    else broadcast(room, { type: 'presence' });
     return challenge;
   }
 
@@ -143,14 +143,14 @@ export class DuelService implements OnModuleDestroy {
     room.sockets.delete(ws);
     if (ws.trainerId === challenge.hostId) this.lobby.notify();
     if (phase.kind === 'readyCheck' && phase.players.some((p) => p.id === ws.trainerId)) {
-      broadcast(room, { t: 'lobby' });
+      broadcast(room, { type: 'lobby' });
       this.timers.after(this.timings.seatGraceMs, () => {
         if (room.phase !== phase || inRoom(room, ws.trainerId)) return;
         if (ws.trainerId === challenge.hostId) this.close(challenge, challenge.hostId);
         else this.reopen(room);
       });
     }
-    if (phase.kind === 'battle' || phase.kind === 'preview') broadcast(room, { t: 'presence' });
+    if (phase.kind === 'battle' || phase.kind === 'preview') broadcast(room, { type: 'presence' });
     if (phase.kind === 'waiting') this.presence.dropIfEmpty(room);
   }
 
@@ -162,7 +162,7 @@ export class DuelService implements OnModuleDestroy {
     if (ready) check.ready.add(trainerId);
     else check.ready.delete(trainerId);
     if (check.players.every((p) => check.ready.has(p.id))) this.previews.startCountdown(room);
-    else broadcast(room, { t: 'lobby' });
+    else broadcast(room, { type: 'lobby' });
   }
 
   leaveReadyCheck(ws: ClientConnection): void {
@@ -176,7 +176,7 @@ export class DuelService implements OnModuleDestroy {
     room.phase = { kind: 'waiting' };
     challenge.reopen();
     this.challenges.save(challenge);
-    for (const ws of room.sockets) if (ws.open) ws.send({ t: 'reopened', host: ws.trainerId === challenge.hostId });
+    for (const ws of room.sockets) if (ws.open) ws.send({ type: 'reopened', host: ws.trainerId === challenge.hostId });
     this.lobby.notify();
   }
 }

@@ -123,7 +123,7 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
   follow(ws: ClientConnection, id: string, token: string | undefined): Tournament | null {
     const tournament = this.tournaments.findById(id);
     if (!tournament) {
-      ws.send({ t: 'error', error: 'Ese torneo no existe.' });
+      ws.send({ type: 'error', error: 'Ese torneo no existe.' });
       return null;
     }
     if (token !== undefined) ws.signIn(this.accounts.authenticate(token));
@@ -146,7 +146,7 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
 
   broadcast(tournament: Tournament): void {
     for (const ws of this.presence.tournamentSockets(tournament.id))
-      if (ws.open) ws.send({ t: 'tour', tournament: this.views.tournament(tournament, ws.trainerId) });
+      if (ws.open) ws.send({ type: 'tour', tournament: this.views.tournament(tournament, ws.trainerId) });
     if (tournament.visibility === 'public') this.lobby.notify();
   }
 
@@ -191,7 +191,7 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
   private startMatch(tournament: Tournament): void {
     const next = tournament.startNextMatch(newId());
     if (!next) return;
-    const [host, guest] = next.a.ai && !next.b.ai ? [next.b, next.a] : [next.a, next.b];
+    const [host, guest] = next.seatA.ai && !next.seatB.ai ? [next.seatB, next.seatA] : [next.seatA, next.seatB];
     const challenge = Challenge.tournamentMatch({
       id: next.challengeId,
       host: { id: host.id, name: host.name, team: this.seatTeam(tournament, host), ai: host.ai },

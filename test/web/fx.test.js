@@ -6,7 +6,7 @@ import { moveData } from '../../dist/src/combat/domain/moves.js';
 
 const MOVEDEX = JSON.parse(readFileSync(new URL('../../src/catalog/data/movedex.json', import.meta.url), 'utf8'));
 
-const eventFor = (m) => ({ move: m.name, key: m.key, type: m.type, kind: m.kind, category: m.category, flags: m.flags, multihit: !!m.multihit, drain: !!m.drain, effect: m.heal ? 'heal' : m.weather ? 'weather' : m.target === 'self' && m.boosts ? 'boost' : 'debuff', stat: m.boosts ? Object.keys(m.boosts)[0] : undefined });
+const eventFor = (m) => ({ move: m.name, key: m.key, moveType: m.type, kind: m.kind, category: m.category, flags: m.flags, multihit: !!m.multihit, drain: !!m.drain, effect: m.heal ? 'heal' : m.weather ? 'weather' : m.target === 'self' && m.boosts ? 'boost' : 'debuff', stat: m.boosts ? Object.keys(m.boosts)[0] : undefined });
 
 test('every move in the movedex has a known visual effect', () => {
   for (const id of Object.keys(MOVEDEX)) {

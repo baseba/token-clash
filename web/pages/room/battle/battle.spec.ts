@@ -85,11 +85,11 @@ test('a live socket says hello on open, backs off when it drops, reconnects on d
   FakeSocket.opened = [];
   vi.stubGlobal('WebSocket', FakeSocket);
   const received: unknown[] = [];
-  const live = connectLive(() => ({ t: 'hello', room: 'r1' }), (message) => received.push(message));
+  const live = connectLive(() => ({ type: 'hello', room: 'r1' }), (message) => received.push(message));
   FakeSocket.opened[0].open();
-  expect(FakeSocket.opened[0].sent).toEqual([{ t: 'hello', room: 'r1' }]);
-  FakeSocket.opened[0].receive({ t: 'lobby' });
-  expect(received).toEqual([{ t: 'lobby' }]);
+  expect(FakeSocket.opened[0].sent).toEqual([{ type: 'hello', room: 'r1' }]);
+  FakeSocket.opened[0].receive({ type: 'lobby' });
+  expect(received).toEqual([{ type: 'lobby' }]);
   FakeSocket.opened[0].drop();
   vi.advanceTimersByTime(999);
   expect(FakeSocket.opened).toHaveLength(1);
@@ -98,9 +98,9 @@ test('a live socket says hello on open, backs off when it drops, reconnects on d
   live.reconnect();
   expect(FakeSocket.opened[1].closed).toBe(true);
   expect(FakeSocket.opened).toHaveLength(3);
-  expect(live.send({ t: 'x' })).toBe(false);
+  expect(live.send({ type: 'x' })).toBe(false);
   FakeSocket.opened[2].open();
-  expect(live.send({ t: 'x' })).toBe(true);
+  expect(live.send({ type: 'x' })).toBe(true);
   live.stop();
   FakeSocket.opened[2].drop();
   vi.advanceTimersByTime(10_000);

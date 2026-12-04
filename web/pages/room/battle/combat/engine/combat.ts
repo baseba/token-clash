@@ -222,7 +222,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     const moveSound = (event: BattleEventOf<'move'>, byPlayer: boolean) => {
       const shape = fxModule.moveShape(event);
       const self = event.kind === 'status' && event.target === 'self' && shape !== 'heal' && shape !== 'weather';
-      sound('move', { key: event.key, byPlayer, shape: self ? (shape === 'boost' ? 'boost' : 'aura') : shape, type: event.type });
+      sound('move', { key: event.key, byPlayer, shape: self ? (shape === 'boost' ? 'boost' : 'aura') : shape, type: event.moveType });
     };
 
     const scene: CombatScene = {
@@ -328,12 +328,12 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       let acted = false;
       for (const [i, event] of events.entries()) {
         if (dead) return false;
-        if (event.t === 'move' || event.t === 'switch' || event.t === 'charging') {
+        if (event.type === 'move' || event.type === 'switch' || event.type === 'charging') {
           if (acted) await wait(ACTION_GAP_MS);
           if (dead) return false;
           acted = true;
         }
-        await settle(playEvent(scene, event, event.t !== 'move' || battleAnims.moveLands(events, i)));
+        await settle(playEvent(scene, event, event.type !== 'move' || battleAnims.moveLands(events, i)));
       }
       if (dead) return false;
       setActing(null);
@@ -349,7 +349,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       frame = message;
       setBoard((current) => ({ frame: message, snapshot: current?.snapshot ?? structuredClone(view) }));
       if (message.events?.length) return playTurn(message, message.events);
-      if (message.t === 'start' || message.t === 'presence') {
+      if (message.type === 'start' || message.type === 'presence') {
         view = structuredClone(message.state);
         paintAll();
       }
@@ -368,7 +368,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       playback = createPlayback(stage, message);
       if (!(await playback.begin())) return;
     } else if (!(await playback.next(message))) return;
-    if (message.you != null && !message.state.sides[message.you].ready && message.t !== 'ready' && message.t !== 'presence') clearSent();
+    if (message.you != null && !message.state.sides[message.you].ready && message.type !== 'ready' && message.type !== 'presence') clearSent();
   }
 
   const switchOptions = (): SwitchAction[] => {

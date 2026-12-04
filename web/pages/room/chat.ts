@@ -14,7 +14,7 @@ export interface ChatMessage {
   at?: number;
 }
 
-export type ChatSend = (message: { t: 'chat'; text: string }) => boolean;
+export type ChatSend = (message: { type: 'chat'; text: string }) => boolean;
 export type ChatSubmit = 'sent' | 'skipped' | 'offline';
 
 export const isMine = (message: ChatMessage): boolean => message.trainerId === me()?.id;
@@ -57,7 +57,7 @@ export function createChatStore(send: ChatSend) {
     submit(text: string): ChatSubmit {
       const trimmed = text.trim();
       if (!trimmed || Date.now() - lastSent < COOLDOWN_MS) return 'skipped';
-      if (!send({ t: 'chat', text: trimmed })) return 'offline';
+      if (!send({ type: 'chat', text: trimmed })) return 'offline';
       lastSent = Date.now();
       return 'sent';
     },

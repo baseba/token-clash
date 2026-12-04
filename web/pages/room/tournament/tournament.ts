@@ -18,8 +18,8 @@ export interface TournamentSeat extends Seat {
 }
 
 export interface TournamentMatch {
-  a: number | null;
-  b: number | null;
+  seatA: number | null;
+  seatB: number | null;
   winner: number | null;
   coinFlip: boolean;
   challengeId: string | null;
@@ -92,7 +92,7 @@ export function lobbyCount(tournament: Pick<Tournament, 'size' | 'seats'>): stri
 }
 
 export function seedOf(tournament: Pick<Tournament, 'rounds'>, seat: number): number | null {
-  const position = tournament.rounds[0]?.matches.flatMap((match) => [match.a, match.b]).indexOf(seat);
+  const position = tournament.rounds[0]?.matches.flatMap((match) => [match.seatA, match.seatB]).indexOf(seat);
   return position === undefined || position === -1 ? null : position + 1;
 }
 
@@ -107,7 +107,7 @@ export interface MatchAt {
 export function upcomingMatch(tournament: Pick<Tournament, 'current' | 'rounds'>): MatchAt | null {
   if (tournament.current) return null;
   for (const [round, { matches }] of tournament.rounds.entries()) {
-    const index = matches.findIndex((match) => match.winner === null && match.a !== null && match.b !== null);
+    const index = matches.findIndex((match) => match.winner === null && match.seatA !== null && match.seatB !== null);
     if (index !== -1) return { round, index };
   }
   return null;
@@ -122,11 +122,11 @@ export function roundState(tournament: Pick<Tournament, 'current' | 'rounds'>, r
 export function runnerUp(tournament: Pick<Tournament, 'rounds' | 'seats'>): TournamentSeat | null {
   const final = tournament.rounds.at(-1)?.matches[0];
   if (!final || final.winner === null) return null;
-  const loser = final.winner === final.a ? final.b : final.a;
+  const loser = final.winner === final.seatA ? final.seatB : final.seatA;
   return loser === null ? null : (tournament.seats[loser] ?? null);
 }
 
-export const playsIn = (tournament: Pick<Tournament, 'you'>, match: Pick<TournamentMatch, 'a' | 'b'>): boolean => tournament.you !== null && (match.a === tournament.you || match.b === tournament.you);
+export const playsIn = (tournament: Pick<Tournament, 'you'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean => tournament.you !== null && (match.seatA === tournament.you || match.seatB === tournament.you);
 
 export function matchAt(tournament: Pick<Tournament, 'rounds'>, challengeId: string): MatchAt | null {
   for (const [round, { matches }] of tournament.rounds.entries()) {
@@ -136,9 +136,9 @@ export function matchAt(tournament: Pick<Tournament, 'rounds'>, challengeId: str
   return null;
 }
 
-export function advanceTarget(tournament: Pick<Tournament, 'rounds'>, played: MatchAt): { round: number; index: number; side: 'a' | 'b' } | 'trophy' {
+export function advanceTarget(tournament: Pick<Tournament, 'rounds'>, played: MatchAt): { round: number; index: number; side: 'seatA' | 'seatB' } | 'trophy' {
   if (played.round + 1 >= tournament.rounds.length) return 'trophy';
-  return { round: played.round + 1, index: Math.floor(played.index / 2), side: played.index % 2 ? 'b' : 'a' };
+  return { round: played.round + 1, index: Math.floor(played.index / 2), side: played.index % 2 ? 'seatB' : 'seatA' };
 }
 
 export const isDrawing = (tournament: Pick<Tournament, 'drawAt'>, serverNow: number, window: number): boolean => Boolean(tournament.drawAt && serverNow - tournament.drawAt < window);

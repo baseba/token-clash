@@ -53,7 +53,7 @@ interface RoomsFrame {
 }
 
 const isRoomsFrame = (value: unknown): value is RoomsFrame =>
-  typeof value === 'object' && value !== null && 't' in value && value.t === 'rooms' && 'rooms' in value && Array.isArray(value.rooms) && (!('live' in value) || value.live === undefined || Array.isArray(value.live));
+  typeof value === 'object' && value !== null && 'type' in value && value.type === 'rooms' && 'rooms' in value && Array.isArray(value.rooms) && (!('live' in value) || value.live === undefined || Array.isArray(value.live));
 
 const roomKey = (room: OpenRoom) => `${room.kind}:${room.id}:${room.filled ?? ''}:${room.mine}`;
 
@@ -74,7 +74,7 @@ function createRoomsFeed() {
     opened.onopen = () => {
       retry = 0;
       setConnected(true);
-      opened.send(JSON.stringify({ t: 'lobby', token: token() }));
+      opened.send(JSON.stringify({ type: 'lobby', token: token() }));
     };
     opened.onmessage = (event) => {
       const message: unknown = JSON.parse(event.data);

@@ -58,7 +58,7 @@ function memoryStorage(initial = {}) {
   return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => (value == null ? items.delete(key) : items.set(key, value)) };
 }
 
-const frameOf = (ownerId, name = 'Radio') => ({ t: 'radio', stationId: ownerId, station: { ownerId, name, ownerName: 'Ana', nowPlaying: null, queue: [], listeners: 1 }, now: 0 });
+const frameOf = (ownerId, name = 'Radio') => ({ type: 'radio', stationId: ownerId, station: { ownerId, name, ownerName: 'Ana', nowPlaying: null, queue: [], listeners: 1 }, now: 0 });
 
 test('a tuned station is remembered, tuned in again after a reload, and after the socket drops', () => {
   const { opened, open } = fakeSockets();
@@ -71,7 +71,7 @@ test('a tuned station is remembered, tuned in again after a reload, and after th
   feed.tune('ana');
   assert.equal(storage.items.get('tc_station'), 'ana');
   opened[0].connect();
-  assert.deepEqual(opened[0].sent, [{ t: 'radio', station: 'ana' }]);
+  assert.deepEqual(opened[0].sent, [{ type: 'radio', station: 'ana' }]);
   opened[0].receive(frameOf('ana', 'Radio Kanto'));
   assert.equal(feed.station.name, 'Radio Kanto');
   assert.equal(frames.length, 1);
@@ -80,12 +80,12 @@ test('a tuned station is remembered, tuned in again after a reload, and after th
   assert.equal(retries[0].ms, 1000);
   retries[0].retry();
   opened[1].connect();
-  assert.deepEqual(opened[1].sent, [{ t: 'radio', station: 'ana' }], 'tunes in again on the new socket');
+  assert.deepEqual(opened[1].sent, [{ type: 'radio', station: 'ana' }], 'tunes in again on the new socket');
 
   const reloaded = createStationFeed({ open, storage, onFrame: () => {} });
   assert.equal(reloaded.tuned, 'ana');
   opened[2].connect();
-  assert.deepEqual(opened[2].sent, [{ t: 'radio', station: 'ana' }]);
+  assert.deepEqual(opened[2].sent, [{ type: 'radio', station: 'ana' }]);
 });
 
 test('switching stations reuses the socket; frames of the station left behind are ignored', () => {
@@ -94,7 +94,7 @@ test('switching stations reuses the socket; frames of the station left behind ar
   const feed = createStationFeed({ open, storage: memoryStorage({ tc_station: 'ana' }), onFrame: (frame) => frames.push(frame) });
   opened[0].connect();
   feed.tune('beto');
-  assert.deepEqual(opened[0].sent, [{ t: 'radio', station: 'ana' }, { t: 'radio', station: 'beto' }]);
+  assert.deepEqual(opened[0].sent, [{ type: 'radio', station: 'ana' }, { type: 'radio', station: 'beto' }]);
   opened[0].receive(frameOf('ana'));
   assert.equal(frames.length, 0);
   opened[0].receive(frameOf('beto'));
@@ -109,11 +109,11 @@ test('tuning out, or the station closing, forgets it and closes the socket for g
   const retries = [];
   const feed = createStationFeed({ open, storage, onFrame: (frame) => frames.push(frame), retryIn: (ms, retry) => retries.push(retry) });
   opened[0].connect();
-  opened[0].receive({ t: 'radio', stationId: 'ana', station: null, now: 0 });
+  opened[0].receive({ type: 'radio', stationId: 'ana', station: null, now: 0 });
   assert.equal(feed.tuned, null);
   assert.equal(storage.items.has('tc_station'), false);
   assert.equal(opened[0].readyState, 3);
-  assert.deepEqual(frames.at(-1), { t: 'radio', stationId: 'ana', station: null, now: 0 });
+  assert.deepEqual(frames.at(-1), { type: 'radio', stationId: 'ana', station: null, now: 0 });
 
   feed.tune('beto');
   opened[1].connect();
@@ -130,11 +130,11 @@ test('a late answer that the station left behind is gone does not forget the sta
   const feed = createStationFeed({ open, storage, onFrame: (frame) => frames.push(frame) });
   opened[0].connect();
   feed.tune('beto');
-  opened[0].receive({ t: 'radio', stationId: 'ana', station: null, now: 0 });
+  opened[0].receive({ type: 'radio', stationId: 'ana', station: null, now: 0 });
   assert.equal(feed.tuned, 'beto');
   assert.equal(storage.items.get('tc_station'), 'beto');
   assert.equal(opened[0].readyState, 1);
   assert.equal(frames.length, 0);
-  opened[0].receive({ t: 'radio', stationId: 'beto', station: null, now: 0 });
+  opened[0].receive({ type: 'radio', stationId: 'beto', station: null, now: 0 });
   assert.equal(feed.tuned, null, 'the station tuned to closing is still forgotten');
 });

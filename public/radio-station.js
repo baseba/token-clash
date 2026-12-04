@@ -29,11 +29,11 @@ export function createStationFeed({ open, storage, onFrame, retryIn = (ms, retry
     socket = current;
     current.onopen = () => {
       attempts = 0;
-      send({ t: 'radio', station: tuned });
+      send({ type: 'radio', station: tuned });
     };
     current.onmessage = (event) => {
       const frame = JSON.parse(event.data);
-      if (frame.t !== 'radio' || socket !== current || frame.stationId !== tuned) return;
+      if (frame.type !== 'radio' || socket !== current || frame.stationId !== tuned) return;
       last = frame.station;
       if (!frame.station) forget();
       onFrame(frame);
@@ -81,7 +81,7 @@ export function createStationFeed({ open, storage, onFrame, retryIn = (ms, retry
       tuned = stationId;
       last = null;
       write(stationId);
-      if (socket) send({ t: 'radio', station: stationId });
+      if (socket) send({ type: 'radio', station: stationId });
       else connect();
     },
   };

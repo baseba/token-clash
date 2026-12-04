@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { LoggerService } from '@nestjs/common';
 import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { Tournament, type TournamentState } from '../arena/domain/tournament.js';
+import { type Bracket, Tournament, type TournamentState } from '../arena/domain/tournament.js';
 import { challengeToDomain, challengeToRow, tournamentToRows } from '../arena/infrastructure/arena.mapper.js';
 import { type ChallengeRow, challenges, tournamentMatches, tournaments, tournamentSeats } from '../arena/infrastructure/arena.schema.js';
 import type { Database } from '../platform/database/database.js';
@@ -22,6 +22,15 @@ const LegacyTrainer = z.looseObject({ id: z.string(), name: z.string(), tokenHas
 const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), hostId: z.string(), hostName: z.string(), createdAt: z.number() });
 const LegacyTournament = z.looseObject({ id: z.string(), hostId: z.string(), mode: z.string(), size: z.number(), visibility: z.string(), status: z.string(), createdAt: z.number(), seats: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
 const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(LegacyTrainer), challenges: rowsOf<LegacyChallenge>(LegacyChallengeRow), tournaments: rowsOf<TournamentState>(LegacyTournament) });
+
+const LegacySeats = z.object({ a: z.number().nullable(), b: z.number().nullable() }).transform(({ a, b }) => ({ seatA: a, seatB: b }));
+
+const namedSeats = (bracket: Bracket): Bracket => bracket.map((round) => round.map((match) => ({ ...match, ...LegacySeats.parse(match) })));
+
+function withNamedSeats<State extends TournamentState>(tournament: State): State {
+  if (!tournament.bracket) return tournament;
+  return { ...tournament, bracket: namedSeats(tournament.bracket) };
+}
 
 const ABSENT_COLUMNS = { levelCap: null, ai: null, aiOnly: null, guestId: null, guestName: null, guestTeam: null, tournamentId: null, round: null, winnerId: null, turns: null, final: null, finishedAt: null, staging: null };
 
@@ -59,7 +68,7 @@ export function importLegacyJson(db: Database, dataDir: string, log?: Pick<Logge
   const legacy = LegacyDb.parse(JSON.parse(readFileSync(file, 'utf8')));
   const ts = Object.values(legacy.trainers ?? {}).map((t) => Trainer.restore(t));
   const cs = Object.values(legacy.challenges ?? {}).map((c) => challengeToDomain(rowOf(c)));
-  const tours = Object.values(legacy.tournaments ?? {}).map((t) => Tournament.restore(t));
+  const tours = Object.values(legacy.tournaments ?? {}).map((t) => Tournament.restore(withNamedSeats(t)));
   const entries = ts.flatMap((t) => (t.roster ?? []).map((e, i) => entryToRow(t.id, e, i)));
 
   db.transaction((tx) => {
