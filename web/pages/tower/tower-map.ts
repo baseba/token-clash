@@ -43,7 +43,10 @@ interface FloorMap extends MapScene {
 
 export type MapOptions = LabMap | FloorMap;
 
-const CAST_MOVES = ['arrive', 'approach', 'takeExit', 'leave', 'closeIn', 'showdown'] as const;
+const CAST_STEPS = ['arrive', 'approach', 'takeExit', 'leave', 'closeIn', 'showdown'] as const;
+
+const isWays = (ways: unknown): ways is Cast['ways'] =>
+  typeof ways === 'object' && ways !== null && 'upTo' in ways && typeof ways.upTo === 'number' && 'from' in ways && (typeof ways.from === 'number' || typeof ways.from === 'string');
 
 const isCast = (drawn: unknown): drawn is Cast =>
   typeof drawn === 'object' &&
@@ -51,8 +54,8 @@ const isCast = (drawn: unknown): drawn is Cast =>
   'el' in drawn &&
   drawn.el instanceof HTMLDivElement &&
   'ways' in drawn &&
-  typeof drawn.ways === 'object' &&
-  CAST_MOVES.every((move) => typeof Reflect.get(drawn, move) === 'function');
+  isWays(drawn.ways) &&
+  CAST_STEPS.every((step) => typeof Reflect.get(drawn, step) === 'function');
 
 export function drawMap(options: MapOptions): Cast {
   const drawn: unknown = towerMapModule.towerMap(options as Parameters<typeof towerMapModule.towerMap>[0]);
