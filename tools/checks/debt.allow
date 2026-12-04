@@ -2,13 +2,6 @@
 # An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
 # A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
 
-# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro.
-implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
-implicit-state-bag web/api/mon.ts::MoveSecondary
-implicit-state-bag web/api/mon.ts::MoveView
-implicit-state-bag web/pages/room/tournament/tournament.ts::Tournament
-# Las promesas que la web lanza sin await ni catch anteriores a este chequeo: cada una decide si se espera, se atrapa o se marca con void.
-# En web/, el `sleep` de la pelea es una espera de animación que nadie cancela, y TeamPanel espera un tick para que el clic que abrió el menú no lo cierre: `sleep` pasa a la espera cancelable de `web/lib/motion.ts`, y el tick pasa al evento que espera.
 # El `t` de FrameCause nombra el mensaje que la sala arma con esa causa: se renombra junto al campo `t` de los mensajes.
 no-single-letter-names src/arena/application/room-frames.ts::FrameCause::t
 # `a` y `b` son los dos asientos de un cruce del bracket, que la API manda tal cual a la vista: se renombran juntos.
@@ -33,9 +26,3 @@ no-single-letter-names web/pages/room/chat.ts::ChatSend::t
 # `a` y `b` son los dos asientos de un cruce del bracket, que la API manda tal cual a la vista: se renombran juntos.
 no-single-letter-names web/pages/room/tournament/tournament.ts::TournamentMatch::a
 no-single-letter-names web/pages/room/tournament/tournament.ts::TournamentMatch::b
-# `h` es la función de hyperscript que usan las vistas armadas a mano: se renombra en todas a la vez.
-no-single-letter-names web/shell/hyperscript.ts::h::h
-# Las aserciones `!` y los casts dobles anteriores a este chequeo: se borran archivo por archivo, y uno nuevo falla.
-# Los JSON.parse anteriores a este chequeo: los de src/ leen archivos del repo con un cast, los de web/ leen sobre todo frames y localStorage; cada uno pasa por un schema o un type guard en su propio PR.
-# BattlePage, combat y prep-state coordinan a mano su estado con señales y campos sueltos: cada uno pide su propia máquina de estado.
-# Los `createEffect(() => undefined, …)` pasan a `onSettled`, y las señales que escribe un efecto pasan a `createMemo` o al evento que las cambia: componente por componente.

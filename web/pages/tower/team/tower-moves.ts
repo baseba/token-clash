@@ -14,9 +14,9 @@ export function moveWhy(mon: TowerMon, move: MoveView): Tag[] {
   if (move.category !== 'status' && move.type && mon.types?.includes(move.type)) tags.push(['good', 'STAB ×1,5']);
   const stat = ATTACK_STAT[move.category];
   if (stat) tags.push([mon.stats?.[stat[0]] >= Math.max(mon.stats?.atk ?? 0, mon.stats?.satk ?? 0) ? 'good' : '', `${CATEGORY[move.category]}: usa su ${stat[1]} (${mon.stats?.[stat[0]]})`]);
-  for (const effect of move.secondary ?? []) {
-    if (effect.status) tags.push(['', `${effect.chance} % ${INFLICT[effect.status]}`]);
-    if (effect.flinch) tags.push(['', `${effect.chance} % amedrentar`]);
+  for (const effect of move.category === 'status' ? [] : (move.secondary ?? [])) {
+    if ('status' in effect) tags.push(['', `${effect.chance} % ${INFLICT[effect.status]}`]);
+    if ('flinch' in effect) tags.push(['', `${effect.chance} % amedrentar`]);
   }
   if ((move.priority ?? 0) > 0) tags.push(['good', 'Va primero']);
   return tags;

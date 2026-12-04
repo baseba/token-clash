@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { MoveView } from '../api/mon.ts';
 import { moveDesc, moveEffects, RARITY, STAT_NAME, statBreakdown } from './format.ts';
 
-const TACKLE: MoveView = { key: 'tackle', name: 'Placaje', desc: 'Un golpe.', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35, priority: 0, kind: 'attack', contact: true };
+const TACKLE: MoveView = { key: 'tackle', name: 'Placaje', desc: 'Un golpe.', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35, priority: 0, contact: true };
 
 test('the labels match the ones the legacy screens show', () => {
   expect(RARITY.legendary).toBe('Legendaria');
@@ -23,7 +23,13 @@ test('the effects of a move are listed in the order the legacy card shows them',
       priority: 1,
       multihit: true,
       crit: 1,
-      secondary: [{ chance: 10, status: 'brn', flinch: true, confuse: true, boosts: { def: -1 }, self: { atk: 1, spd: 1 } }],
+      secondary: [
+        { chance: 10, status: 'brn' },
+        { chance: 10, flinch: true },
+        { chance: 10, confuse: true },
+        { chance: 10, boosts: { def: -1 } },
+        { chance: 10, self: { atk: 1, spd: 1 } },
+      ],
       self: { satk: -2, def: 1 },
       recoil: 0.33,
       drain: 0.5,
@@ -45,7 +51,7 @@ test('the effects of a move are listed in the order the legacy card shows them',
     'Recupera el 50% del daño causado.',
     'Rompe Reflejo, Pantalla de Luz y Velo Aurora antes de golpear.',
   ]);
-  expect(moveEffects({ ...TACKLE, key: 'attract', kind: 'status', contact: false, desc: 'Enamora.' })).toEqual(['Enamora.', 'Solo funciona entre un macho y una hembra.']);
+  expect(moveEffects({ ...TACKLE, key: 'attract', category: 'status', power: 0, contact: false, desc: 'Enamora.' })).toEqual(['Enamora.', 'Solo funciona entre un macho y una hembra.']);
 });
 
 test('a move keeps its own description unless its type or power is resolved for the card', () => {

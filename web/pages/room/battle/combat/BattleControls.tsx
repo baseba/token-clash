@@ -24,7 +24,7 @@ function EffectivenessTag(props: { effectiveness: number }) {
 }
 
 function MoveInfo(props: { move: BattleFighter['moves'][number]; foe: BattleFighter }) {
-  const attack = () => props.move.kind === 'attack';
+  const attack = () => props.move.category !== 'status';
   return (
     <>
       <span class="mv-power">

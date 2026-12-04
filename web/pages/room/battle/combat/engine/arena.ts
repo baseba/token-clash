@@ -1,5 +1,5 @@
 import { creature, fx as fxModule, served } from '../../../../../served.ts';
-import { h } from '../../../../../shell/hyperscript.ts';
+import { element } from '../../../../../shell/hyperscript.ts';
 import { POSITIONS, type BattleFighter, type BattleSide, type Position } from '../../battle.ts';
 import { SCREEN } from './narration.ts';
 
@@ -83,7 +83,7 @@ export function createArena({ arena, field, spots, trainers, trainerImages }: Ar
       if (shownStatus) spot.dataset.status = shownStatus;
       else delete spot.dataset.status;
       if (!spot.querySelector('.sub-doll')) {
-        const doll = h('div', { class: 'sub-doll', 'aria-hidden': 'true' });
+        const doll = element('div', { class: 'sub-doll', 'aria-hidden': 'true' });
         doll.innerHTML = creature.creatureHTML({ sprite: 'substitute' }, { back: position === 'me', eager: true });
         spot.append(doll);
       }
@@ -106,7 +106,7 @@ export function createArena({ arena, field, spots, trainers, trainerImages }: Ar
     popNumber(position: Position, text: string, className = '') {
       const spot = spots[position];
       const img = spot.querySelector<HTMLElement>('.creature img');
-      const number = h('span', { class: `dmg-num ${className}`, 'aria-hidden': 'true' }, text);
+      const number = element('span', { class: `dmg-num ${className}`, 'aria-hidden': 'true' }, text);
       number.style.left = `${spot.offsetLeft}px`;
       number.style.top = `${spot.offsetTop - (img?.offsetHeight ?? 40) * 0.6}px`;
       field.append(number);
@@ -114,7 +114,7 @@ export function createArena({ arena, field, spots, trainers, trainerImages }: Ar
     },
     abilityPop(position: Position, name: string, ability: string) {
       arena.querySelector(`.ab-pop.${position}`)?.remove();
-      const pop = h('div', { class: `ab-pop ${position}`, 'aria-hidden': 'true' }, h('small', null, name), h('b', null, ability));
+      const pop = element('div', { class: `ab-pop ${position}`, 'aria-hidden': 'true' }, element('small', null, name), element('b', null, ability));
       arena.append(pop);
       later(ABILITY_POP_MS, () => pop.remove());
     },

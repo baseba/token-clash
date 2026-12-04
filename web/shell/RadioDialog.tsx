@@ -7,7 +7,7 @@ import { music } from '../state/audio.ts';
 import { me } from '../auth/session.ts';
 import { storage } from '../state/storage.ts';
 import { toast } from '../state/toast.ts';
-import { h } from './hyperscript.ts';
+import { element } from './hyperscript.ts';
 
 interface StationView {
   ownerId: string;
@@ -46,8 +46,8 @@ export function RadioDialog() {
       if (dialog.open && tab() === 'stations') stations.paint();
     },
   });
-  const stations = radioStation.stationsPanel({ h, api, toast, feed });
-  const mine = radioStation.myStationPanel({ h, api, toast, feed, session: me, onChange: () => refresh() });
+  const stations = radioStation.stationsPanel({ element, api, toast, feed });
+  const mine = radioStation.myStationPanel({ element, api, toast, feed, session: me, onChange: () => refresh() });
   const listening = (): Listening => ({ playing: music.radio, tuned: feed.tuned, station: feed.station, mineOpen: mine.open });
   const [heard, setHeard] = createSignal<Listening>(listening());
   const refresh = () => setHeard(listening());

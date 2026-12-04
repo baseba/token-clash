@@ -152,7 +152,7 @@ export function cantText(event: BattleEventOf<'cant'>): string {
 }
 
 export function flinchNote(move: MoveView): string | null {
-  const chance = move.secondary?.find((secondary) => secondary.flinch)?.chance;
+  const chance = move.category === 'status' ? undefined : move.secondary?.find((secondary) => 'flinch' in secondary)?.chance;
   return chance ? `${chance}% de hacer retroceder al rival (pierde su turno) si golpeas antes que él.` : null;
 }
 

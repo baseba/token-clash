@@ -89,18 +89,7 @@ interface Closed extends ChallengeBasics, Unfinished {
 
 type ClosedChallenge = Closed & (Seated | Unseated);
 
-type ChallengeSnapshot = OpenChallenge | PlayingChallenge | FinishedChallenge | ClosedChallenge;
-
-export interface ChallengeState extends ChallengeBasics {
-  status: ChallengeStatus;
-  guestId?: string;
-  guestName?: string;
-  guestTeam?: RosterEntry[];
-  winnerId?: string | null;
-  turns?: number;
-  final?: FinalBattleState;
-  finishedAt?: number;
-}
+export type ChallengeState = OpenChallenge | PlayingChallenge | FinishedChallenge | ClosedChallenge;
 
 export function aiName(level: string, taken: string[] = [], random = Math.random): { base: string; name: string } {
   const used = new Set(taken);
@@ -124,41 +113,15 @@ const guestOf = (state: Seated): Guest => ({ id: state.guestId, name: state.gues
 const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null =>
   guestId !== undefined && guestName !== undefined && guestTeam !== undefined ? { guestId, guestName, guestTeam } : null;
 
-const unknownStatus = (id: string, status: never): never => {
-  throw invalid(`La pelea ${id} tiene un estado desconocido: ${String(status)}.`);
-};
-
-function snapshotOf(state: ChallengeState): ChallengeSnapshot {
-  const basics = basicsOf(state);
-  const seated = seatedIn(state);
-  const { status, turns, final, finishedAt, winnerId } = state;
-  switch (status) {
-    case 'open':
-      return { ...basics, status };
-    case 'cancelled':
-    case 'expired':
-      return seated ? { ...basics, status, ...seated } : { ...basics, status };
-    case 'active':
-    case 'abandoned':
-      if (!seated) throw invalid(`La pelea ${state.id} no tiene rival.`);
-      return { ...basics, status, ...seated };
-    case 'finished':
-      if (!seated || turns === undefined || final === undefined || finishedAt === undefined) throw invalid(`La pelea ${state.id} terminó sin su resultado.`);
-      return { ...basics, status, ...seated, turns, final, finishedAt, ...(winnerId !== undefined ? { winnerId } : {}) };
-    default:
-      return unknownStatus(state.id, status);
-  }
-}
-
 export class Challenge {
-  #state: ChallengeSnapshot;
+  #state: ChallengeState;
 
-  private constructor(state: ChallengeSnapshot) {
+  private constructor(state: ChallengeState) {
     this.#state = state;
   }
 
   static restore(state: ChallengeState): Challenge {
-    return new Challenge(snapshotOf(state));
+    return new Challenge(state);
   }
 
   get state(): Readonly<ChallengeState> {

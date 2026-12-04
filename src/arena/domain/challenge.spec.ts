@@ -169,17 +169,6 @@ test('restore keeps every field of the state, the optional ones included', () =>
   assert.deepEqual(JSON.parse(JSON.stringify(Challenge.restore(state))), state);
 });
 
-test('restore refuses an unknown status, a battle in course without its rival and a finished one without its result', () => {
-  const base = { id: 'c9', hostId: 'ana', hostName: 'Ana', hostTeam: [], createdAt: 1, mode: 'team', visibility: 'private' } satisfies Partial<ChallengeState>;
-  const rival = { guestId: 'beto', guestName: 'Beto', guestTeam: [] };
-  assert.equal(kindOf(() => Challenge.restore(JSON.parse(JSON.stringify({ ...base, status: 'paused' })))), 'invalid');
-  assert.equal(kindOf(() => Challenge.restore({ ...base, status: 'active' })), 'invalid');
-  assert.equal(kindOf(() => Challenge.restore({ ...base, status: 'abandoned', guestId: 'beto' })), 'invalid');
-  assert.equal(kindOf(() => Challenge.restore({ ...base, ...rival, status: 'finished', turns: 3, finishedAt: 2 })), 'invalid');
-  assert.equal(Challenge.restore({ ...base, status: 'cancelled' }).guest, null);
-  assert.deepEqual(Challenge.restore({ ...base, ...rival, status: 'expired' }).guest, { id: 'beto', name: 'Beto', team: [] });
-});
-
 test('only a tournament match knows its place in the bracket', () => {
   assert.equal(seated().bracketSpot, null);
   const match = Challenge.tournamentMatch({ id: 'm2', host: { ...ana, team: [], ai: null }, guest: { ...beto, team: [], ai: null }, mode: 'team', tournamentId: 'T1', round: 1, match: 0, at: 1 });

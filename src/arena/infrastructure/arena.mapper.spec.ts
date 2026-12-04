@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { MatchRow, SeatRow, TournamentRow } from './arena.schema.js';
-import { tournamentToDomain, tournamentToRows } from './arena.mapper.js';
+import type { ChallengeRow, MatchRow, SeatRow, TournamentRow } from './arena.schema.js';
+import { challengeToDomain, challengeToRow, tournamentToDomain, tournamentToRows } from './arena.mapper.js';
 
 const lobbyRow: TournamentRow = {
   id: 'T1',
@@ -40,4 +40,47 @@ test('a tournament with an unknown status, a drawn one without its bracket or a 
   assert.throws(() => tournamentToDomain({ ...lobbyRow, status: 'paused', startedAt: 2, drawAt: 2, champion: 0, finishedAt: 9 }, seats, playedBracket), /estado desconocido/);
   assert.throws(() => tournamentToDomain({ ...lobbyRow, status: 'running', startedAt: 2, drawAt: 2 }, seats, []), /sin su llave/);
   assert.throws(() => tournamentToDomain({ ...lobbyRow, status: 'finished', startedAt: 2, drawAt: 2, finishedAt: 9 }, seats, playedBracket), /sin campeón/);
+});
+
+const openRow: ChallengeRow = {
+  id: 'c9',
+  status: 'open',
+  mode: 'team',
+  levelCap: null,
+  visibility: 'private',
+  ai: null,
+  aiOnly: null,
+  hostId: 'ana',
+  hostName: 'Ana',
+  hostTeam: [],
+  guestId: null,
+  guestName: null,
+  guestTeam: null,
+  tournamentId: null,
+  round: null,
+  matchIndex: null,
+  winnerId: null,
+  turns: null,
+  final: null,
+  createdAt: 1,
+  finishedAt: null,
+  staging: null,
+};
+const rival = { guestId: 'beto', guestName: 'Beto', guestTeam: [] };
+
+test('a challenge reads back from its row into the same row, in every status', () => {
+  const finishedRow = { ...openRow, ...rival, status: 'finished', winnerId: 'ana', turns: 4, final: { winner: 0, sides: [] }, finishedAt: 5 };
+  for (const row of [openRow, { ...openRow, ...rival, status: 'active' }, { ...openRow, ...rival, status: 'abandoned' }, { ...openRow, status: 'cancelled' }, { ...openRow, ...rival, status: 'expired' }, finishedRow, { ...finishedRow, winnerId: null }]) {
+    const { levelCap, ...stored } = row;
+    assert.deepEqual(challengeToRow(challengeToDomain(row)), stored);
+  }
+});
+
+test('a challenge with an unknown status, a battle in course without its rival or a finished one without its result does not load', () => {
+  assert.throws(() => challengeToDomain({ ...openRow, status: 'paused' }), /estado desconocido/);
+  assert.throws(() => challengeToDomain({ ...openRow, status: 'active' }), /no tiene rival/);
+  assert.throws(() => challengeToDomain({ ...openRow, status: 'abandoned', guestId: 'beto' }), /no tiene rival/);
+  assert.throws(() => challengeToDomain({ ...openRow, ...rival, status: 'finished', turns: 3, finishedAt: 2 }), /sin su resultado/);
+  assert.equal(challengeToDomain({ ...openRow, status: 'cancelled' }).guest, null);
+  assert.deepEqual(challengeToDomain({ ...openRow, ...rival, status: 'expired' }).guest, { id: 'beto', name: 'Beto', team: [] });
 });

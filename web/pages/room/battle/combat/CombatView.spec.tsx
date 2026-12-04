@@ -160,7 +160,7 @@ test('the team panel offers switching to a benched fighter and explains why the 
 
 test('a move that picks a target asks on whom, and going back returns to the moves', async () => {
   const state = stateOf();
-  state.sides[0].team[0].moves[2] = { ...state.sides[0].team[0].moves[2], aimable: true } as (typeof state.sides)[0]['team'][0]['moves'][2];
+  Object.assign(state.sides[0].team[0].moves[2], { aimable: true });
   const page = await openCombat(frameOf({ state }));
   fireEvent.click(page.main.querySelectorAll('.battle-controls .moves .move')[2]);
   await settleTimers();

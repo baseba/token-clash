@@ -175,7 +175,7 @@ la página le devuelve la misma query por `tokenclash-poketokenbar://github` sin
 para que se cierren al salir; el mapa de cada piso lo dibuja `tower-map.js` dentro de `tower-map.ts`, que lo reusa
 mientras no cambia el piso, y los letreros de cada camino entran al mapa con un `Portal`. El ranking de la Torre es el
 mismo componente en `/torre` y en `/stats` (`web/pages/stats/TowerStats.tsx`). La pelea separa lo que Solid dibuja
-(marcadores, equipos, controles, resultado, diálogos y la barra de sala) de lo que corre sin componentes de Solid y dibuja a mano con `h` (`web/pages/room/battle/combat/engine/`): el controlador de la arena (`arena.ts`)
+(marcadores, equipos, controles, resultado, diálogos y la barra de sala) de lo que corre sin componentes de Solid y dibuja a mano con `element` (`web/pages/room/battle/combat/engine/`): el controlador de la arena (`arena.ts`)
 mueve los sprites, los entrenadores y los efectos de `fx.js` dentro de `.battle-field`, y `combat.ts` reproduce los
 eventos de cada turno en orden y con sus tiempos (`combat-events.ts`, con los textos en `narration.ts`), y al salir
 corta la cola, los sonidos y los timers. La barra de sala se dibuja con un `Portal` en el hueco que el shell deja

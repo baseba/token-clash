@@ -14,7 +14,11 @@ export const seat = (name: string, extra: Partial<TournamentSeat> = {}): Tournam
 export const aiSeat = (name: string, extra: Partial<TournamentSeat> = {}): TournamentSeat => seat(name, { ai: 'mid', ready: true, ...extra });
 export const match = (a: number | null, b: number | null, extra: Partial<TournamentMatch> = {}): TournamentMatch => ({ a, b, winner: null, coinFlip: false, challengeId: null, ...extra });
 
-export const lobby = (extra: Partial<Tournament> = {}): Tournament => ({
+type Lobby = Extract<Tournament, { status: 'open' | 'cancelled' }>;
+type Running = Extract<Tournament, { status: 'running' | 'abandoned' }>;
+type Finished = Extract<Tournament, { status: 'finished' }>;
+
+export const lobby = (extra: Partial<Lobby> = {}): Lobby => ({
   id: TOUR_ID,
   status: 'open',
   mode: 'team',
@@ -37,17 +41,22 @@ export const lobby = (extra: Partial<Tournament> = {}): Tournament => ({
 
 export const FOUR = [seat('Ash', { avatar: 'red', wins: 3, losses: 1, ready: true }), aiSeat('crubio ai - difícil', { ai: 'hard' }), seat('Misty', { avatar: 'misty', ready: true }), aiSeat('nora ai - fácil', { ai: 'easy' })];
 
-export const running = (extra: Partial<Tournament> = {}): Tournament =>
-  lobby({
-    status: 'running',
-    seats: FOUR,
-    rounds: [
-      { name: 'Semifinales', matches: [match(0, 1, { challengeId: 'semi0001' }), match(2, 3, { challengeId: null })] },
-      { name: 'Final', matches: [match(null, null)] },
-    ],
-    current: { round: 0, index: 0, challengeId: 'semi0001' },
-    ...extra,
-  });
+const DRAWN_AT_EPOCH = 1;
+
+export const running = (extra: Partial<Running> = {}): Running => ({
+  ...lobby(),
+  status: 'running',
+  seats: FOUR,
+  rounds: [
+    { name: 'Semifinales', matches: [match(0, 1, { challengeId: 'semi0001' }), match(2, 3, { challengeId: null })] },
+    { name: 'Final', matches: [match(null, null)] },
+  ],
+  current: { round: 0, index: 0, challengeId: 'semi0001' },
+  drawAt: DRAWN_AT_EPOCH,
+  ...extra,
+});
+
+export const finished = (extra: Partial<Finished> = {}): Finished => ({ ...running(), status: 'finished', current: null, nextAt: null, champion: 0, ...extra });
 
 export function signIn(user: Me = ASH) {
   rememberSession(KEY);
