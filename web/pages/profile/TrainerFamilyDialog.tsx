@@ -1,8 +1,8 @@
 import { For, Match, Show, Switch } from 'solid-js';
-import { TrainerImg } from '../../components/AvatarPic.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import type { Goal } from '../../lib/achievements.ts';
-import { trainerLabel } from '../../lib/trainers.ts';
+import { TrainerImg } from '../../trainer/AvatarPic.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import type { Goal } from '../home/achievements.ts';
+import { trainerLabel } from '../../trainer/trainers.ts';
 import { useProfileShop } from './profile.ts';
 import { ShopAction } from './ShopCards.tsx';
 import { baseOf, familyLabel, familyMembers, goalProgress, rarityLabel, recolorCount, STATE_GLYPH, unlockTip, VERSION_STATUS, versionName, versionState, type ShopItem, type VersionState } from './shop.ts';

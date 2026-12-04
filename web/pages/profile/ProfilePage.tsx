@@ -1,11 +1,11 @@
 import { createMemo, createSignal, flush, onCleanup, Show, untrack } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { AvatarPic } from '../../components/AvatarPic.tsx';
-import { ContributorBadge } from '../../components/ContributorBadge.tsx';
-import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
-import { loadAchievements, type TrainerProgress } from '../../lib/achievements.ts';
-import { skinName, trainerLabel } from '../../lib/trainers.ts';
-import { canSignInElsewhere, me, setMe } from '../../state/session.ts';
+import { AvatarPic } from '../../trainer/AvatarPic.tsx';
+import { ContributorBadge } from '../../trainer/ContributorBadge.tsx';
+import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
+import { loadAchievements, type TrainerProgress } from '../home/achievements.ts';
+import { skinName, trainerLabel } from '../../trainer/trainers.ts';
+import { canSignInElsewhere, me, setMe } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import { SignedIn } from '../home/SignedIn.tsx';
 import { AccountButton, AccountDialog } from './AccountDialog.tsx';

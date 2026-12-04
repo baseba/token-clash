@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
+import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
 import { SignedIn } from '../home/SignedIn.tsx';
 import { Recycler } from './Recycler.tsx';
 import { rescanSave, type Recycling } from './recycling.ts';

@@ -1,9 +1,9 @@
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { Glyph } from '../../components/Glyph.tsx';
-import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
 import { ago, compact, plural } from '../../lib/format.ts';
-import { loadMe, me, sessionKnown } from '../../state/session.ts';
+import { loadMe, me, sessionKnown } from '../../auth/session.ts';
 import { createFolds, FoldsContext, STATS_OPEN } from './Fold.tsx';
 import { MyChallengesCard } from './MyChallengesCard.tsx';
 import { RankingCard } from './Ranking.tsx';

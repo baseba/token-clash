@@ -1,10 +1,10 @@
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { Glyph } from '../../components/Glyph.tsx';
-import { ModeGlyph } from '../../components/ModeGlyph.tsx';
-import { Sprite } from '../../components/Sprite.tsx';
-import { TypeChips } from '../../components/TypeChips.tsx';
-import { WinLoss } from '../../components/WinLoss.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { ModeGlyph } from '../../ui/ModeGlyph.tsx';
+import { Sprite } from '../../mon/Sprite.tsx';
+import { TypeChips } from '../../mon/TypeChips.tsx';
+import { WinLoss } from '../../trainer/WinLoss.tsx';
 import { MODE_ICON } from '../../lib/battle.ts';
 import { ago, plural } from '../../lib/format.ts';
 import { Fold } from './Fold.tsx';

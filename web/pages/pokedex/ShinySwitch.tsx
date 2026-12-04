@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { fallBackToRaw } from '../../lib/sprites.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { fallBackToRaw } from '../../mon/sprites.ts';
 import { creature } from '../../served.ts';
 import { spritesReady } from '../../state/sprites.ts';
 import { storage } from '../../state/storage.ts';

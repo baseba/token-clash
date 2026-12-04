@@ -1,8 +1,8 @@
 import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { AvatarPic, TrainerImg } from '../../components/AvatarPic.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import { trainerLabel } from '../../lib/trainers.ts';
+import { AvatarPic, TrainerImg } from '../../trainer/AvatarPic.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { trainerLabel } from '../../trainer/trainers.ts';
 import { served, shop } from '../../served.ts';
 import type { ShopPick, TrainerProfile } from './stats.ts';
 

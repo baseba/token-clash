@@ -1,10 +1,10 @@
 import { createSignal, flush, For, getOwner, Show, untrack, runWithOwner } from 'solid-js';
 import { Portal, type JSX } from '@solidjs/web';
 import { useNavigate } from '@solidjs/router';
-import { AvatarPic, TrainerImg } from '../../components/AvatarPic.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import { SayBox, TYPE_STEP_MS } from '../../components/SayBox.tsx';
-import { TypeChips } from '../../components/TypeChips.tsx';
+import { AvatarPic, TrainerImg } from '../../trainer/AvatarPic.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { SayBox, TYPE_STEP_MS } from '../../ui/SayBox.tsx';
+import { TypeChips } from '../../mon/TypeChips.tsx';
 import { BATTLE_SIZE } from '../../lib/battle.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { overworld } from '../../served.ts';
@@ -12,9 +12,9 @@ import { FLOOR_ICON, floorKindLabel, leftBehind, levelsLabel, matchupAgainst, PA
 import { floorCast, forkExits, type Cast } from './tower-map.ts';
 import type { Tower } from './tower-store.ts';
 import { confirmDialog } from './TowerDialog.tsx';
-import { PartyCell } from './TowerMonCard.tsx';
+import { PartyCell } from './team/TowerMonCard.tsx';
 import { RestPanel } from './TowerPanels.tsx';
-import { TeamRows, TeamStrip } from './TowerTeam.tsx';
+import { TeamRows, TeamStrip } from './team/TowerTeam.tsx';
 import { TowerFloors, TowerTop } from './TowerTop.tsx';
 
 const TALK_MIN_MS = 2000;

@@ -1,5 +1,5 @@
 import { createSignal, onCleanup } from 'solid-js';
-import { Glyph } from '../components/Glyph.tsx';
+import { Glyph } from '../ui/Glyph.tsx';
 import { music, notifier } from '../state/audio.ts';
 import { RadioDialog } from './RadioDialog.tsx';
 

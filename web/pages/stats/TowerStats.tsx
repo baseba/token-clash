@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Portal } from '@solidjs/web';
 import { api } from '../../api/client.ts';
-import { Glyph } from '../../components/Glyph.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
 import { AI_LABEL, type AiLevel } from '../../lib/battle.ts';
 import { overworld, towerCast } from '../../served.ts';
 import { Fold } from './Fold.tsx';
