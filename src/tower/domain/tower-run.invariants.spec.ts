@@ -190,7 +190,10 @@ const commands: readonly Command<Climb>[] = [
         label: `takeReward(${reward?.kind ?? 'ghost'}, ${choice.uid})`,
         legal: run.status === 'resting' && run.picks > 0 && reward ? undefined : false,
         apply: () => {
+          const picks = run.picks;
           run.takeReward(reward?.id ?? 'ghost', choice, { at, roster });
+          assert.equal(run.picks, picks - 1, 'a reward spends one pick');
+          assert.ok(!run.rewards.some((candidate) => candidate.id === reward?.id), 'a taken reward leaves the table');
           return true;
         },
       };

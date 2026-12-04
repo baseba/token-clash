@@ -233,18 +233,22 @@ test('a dark deal takes one of your party', () => {
   assert.ok(run.rewards.some((reward) => reward.tier === 'epic'));
 });
 
-test('a dark deal never takes your last Pokémon', () => {
+test('a dark deal refuses a Pokémon you do not have and never takes your last one, leaving the run as it was', () => {
   const run = climbing(null);
   win(run);
   run.moveOn(4);
   win(run);
   run.moveOn(5);
-  while (run.party.length > 1) run.release(run.party[0].uid, 5);
   for (let draw = 0; draw < 500 && !run.rooms().includes('deal'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
   assert.ok(run.rooms().includes('deal'), 'some roll of this floor offers the deal');
-  const last = run.party[0].uid;
-  assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: last }), DomainError);
-  assert.deepEqual([run.status, run.room, run.party.map((mon) => mon.uid)], ['climbing', null, [last]]);
+  assert.ok(run.party.length > 1);
+  const withParty = JSON.stringify(run);
+  assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: 'ghost' }), DomainError);
+  assert.equal(JSON.stringify(run), withParty);
+  while (run.party.length > 1) run.release(run.party[0].uid, 5);
+  const alone = JSON.stringify(run);
+  assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: run.party[0].uid }), DomainError);
+  assert.equal(JSON.stringify(run), alone);
 });
 
 test('a full party recruits only by letting one go', () => {
