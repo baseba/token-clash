@@ -74,12 +74,12 @@ const doublesChoices = (): SlotChoice[] => [
   { at: { side: 0, slot: 1 }, actions: moves, aims: [] },
 ];
 
-async function openDoubles() {
+async function openDoubles(state = doublesState(), choices = doublesChoices()) {
   signIn();
   const challenge = challengeOf({ ai: 'easy' });
   const page = await mountBattle(challenge);
   page.room().open();
-  await page.receive(frameOf({ state: doublesState(), seat: 0, actions: moves, choices: doublesChoices() }));
+  await page.receive(frameOf({ state, seat: 0, actions: moves, choices }));
   await settleTimers(100);
   return page;
 }
@@ -239,4 +239,83 @@ test('a frame for a later turn that leaves one slot to choose asks for that slot
   fireEvent.click(controls.querySelectorAll('.moves .move')[2]);
   await settleTimers();
   expect(acts(page)).toEqual([{ type: 'act', actions: [{ type: 'move', move: 2 }] }]);
+});
+
+const replacementState = (fainted: number[]): BattleState => {
+  const state = doublesState();
+  state.phase = 'replace';
+  state.sides[0].team.push(fighter('Venusaur'));
+  for (const slot of fainted) {
+    const own = state.sides[0];
+    own.team[own.slots?.[slot]?.fighter ?? 0].hp = 0;
+    own.slots = own.slots?.map((view, index) => (index === slot ? { ...view, mustSwitch: true } : view));
+  }
+  return state;
+};
+
+const replacing = (slot: number, bench: number[]): SlotChoice => ({ at: { side: 0, slot }, actions: bench.map((to) => ({ type: 'switch' as const, to })), aims: [] });
+
+async function sendIn(page: Awaited<ReturnType<typeof openDoubles>>, index: number) {
+  const member = () => page.main.querySelectorAll<HTMLElement>('.team-panel.me .team-mon')[index];
+  fireEvent.click(member().querySelector('.team-main')!);
+  await settleTimers(1);
+  fireEvent.click(button(member(), '⇄ Cambiar'));
+  await settleTimers();
+}
+
+test('a doubles replacement with one fainted slot asks only for that slot and sends its switch alone', async () => {
+  const page = await openDoubles(replacementState([1]), [replacing(1, [1])]);
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  expect(controls.querySelector('.slot-steps')).toBeNull();
+  expect(controls.querySelector('h2')?.textContent).toBe('Blastoise no puede seguir. ¿Quién entra?');
+  expect(controls.querySelector('.switch-hint')).not.toBeNull();
+  await sendIn(page, 1);
+  expect(acts(page)).toEqual([{ type: 'act', actions: [{ type: 'switch', to: 1 }] }]);
+});
+
+test('a doubles replacement with both slots fainted goes slot by slot, can go back, and sends both switches as one order', async () => {
+  const page = await openDoubles(replacementState([0, 1]), [replacing(0, [1, 3]), replacing(1, [1, 3])]);
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('1 de 2 · Pikachu');
+  expect(controls.querySelector('h2')?.textContent).toBe('Pikachu no puede seguir. ¿Quién entra?');
+  await sendIn(page, 1);
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('2 de 2 · Blastoise');
+  expect(controls.querySelector('.slot-back')?.textContent).toBe('← Atrás · cambiar a Charizard');
+
+  fireEvent.click(controls.querySelector('.slot-back')!);
+  await settleTimers();
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('1 de 2 · Pikachu');
+  await sendIn(page, 3);
+  await sendIn(page, 1);
+  expect(acts(page)).toEqual([
+    {
+      type: 'act',
+      actions: [
+        { type: 'switch', to: 3 },
+        { type: 'switch', to: 1 },
+      ],
+    },
+  ]);
+});
+
+test('a timed-out turn arriving mid-choice plays out and starts the next choice from the first slot', async () => {
+  const page = await openDoubles();
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  fireEvent.click(controls.querySelectorAll('.moves .move')[1]);
+  await settleTimers();
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('2 de 2 · Blastoise');
+
+  const after = doublesState();
+  after.turn = 3;
+  await page.receive({
+    ...frameOf({ state: after, seat: 0, actions: moves, choices: doublesChoices() }),
+    type: 'events',
+    timedOut: true,
+    events: [{ type: 'move', side: 1, slot: 0, name: 'Psyduck', move: 'Placaje', key: 'placaje', kind: 'attack', moveType: 'normal', category: 'physical', target: 'normal', flags: [], targets: [{ side: 0, slot: 0 }] }],
+  });
+  await settleTimers(15_000);
+  expect(texts(page.main, '.card.log p').some((line) => line?.includes('Se acabó el tiempo'))).toBe(true);
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('1 de 2 · Pikachu');
+  expect(controls.querySelector('.slot-back')).toBeNull();
+  expect(acts(page)).toEqual([]);
 });
