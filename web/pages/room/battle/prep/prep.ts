@@ -37,7 +37,7 @@ export const seatsOn = (preview: Pick<PreviewState, 'sides'>, team: number): num
 
 export const rivalSeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => preview.sides.flatMap((_, other) => (teamOf(preview, other) === teamOf(preview, seat) ? [] : [other]));
 
-export const allySeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => seatsOn(preview, teamOf(preview, seat)).filter((other) => other !== seat);
+export const partnerSeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => seatsOn(preview, teamOf(preview, seat)).filter((other) => other !== seat);
 
 export const foePartyOf = (preview: Pick<PreviewState, 'sides'>, seat: number): PrepFighter[] => rivalSeats(preview, seat).flatMap((other) => preview.sides[other].party);
 

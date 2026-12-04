@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { DIE_FACES, type PrepSide, type PreviewFrame } from '../battle.ts';
-import { allySeats, foePartyOf, rivalSeats, seatsOn, shownOrder, sideStatus } from './prep.ts';
+import { foePartyOf, partnerSeats, rivalSeats, seatsOn, shownOrder, sideStatus } from './prep.ts';
 import type { Prep } from './prep-state.ts';
 import { PrepInfoCard } from './PrepInfoCard.tsx';
 import { PrepSlot } from './PrepSlot.tsx';
@@ -40,7 +40,7 @@ function SideStatus(props: { status: string; side: PrepSide }) {
   );
 }
 
-function SeenSide(props: { prep: Prep; frame: () => PreviewFrame; side: number; title: JSX.Element; rival?: boolean; ally?: boolean }) {
+function SeenSide(props: { prep: Prep; frame: () => PreviewFrame; side: number; title: JSX.Element; rival?: boolean; partner?: boolean }) {
   const sideOf = () => props.frame().preview.sides[props.side];
   const status = createMemo(() => sideStatus(sideOf(), props.prep.rollingOn(props.side)));
   const look = (index: number) => () => {
@@ -49,7 +49,7 @@ function SeenSide(props: { prep: Prep; frame: () => PreviewFrame; side: number; 
     return { chosen: at >= 0 && !drafting, drafting: at >= 0 && drafting, benched: Boolean(sideOf().picks) && at < 0, order: at };
   };
   return (
-    <div class={`card prep-side${props.rival ? ' rival' : ''}${props.ally ? ' ally' : ''}`}>
+    <div class={`card prep-side${props.rival ? ' rival' : ''}${props.partner ? ' partner' : ''}`}>
       <div class="row between">
         <h2 class="with-avatar">{props.title}</h2>
         <span class="row prep-chips">
@@ -277,7 +277,7 @@ export function PreviewView(props: { prep: Prep }) {
           {(shown) => (
             <>
               <MySide prep={prep} frame={frame} you={shown().you} />
-              <For each={allySeats(frame().preview, shown().you)}>{(ally) => <SeenSide prep={prep} frame={frame} side={ally} title={<PlayerPill side={frame().preview.sides[ally]} by="me" />} ally />}</For>
+              <For each={partnerSeats(frame().preview, shown().you)}>{(partner) => <SeenSide prep={prep} frame={frame} side={partner} title={<PlayerPill side={frame().preview.sides[partner]} by="me" />} partner />}</For>
               <div class="vs-mark">VS</div>
               <For each={rivalSeats(frame().preview, shown().you)}>{(rival) => <SeenSide prep={prep} frame={frame} side={rival} title={<PlayerPill side={frame().preview.sides[rival]} by="foe" />} rival />}</For>
             </>

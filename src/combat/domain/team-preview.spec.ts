@@ -71,12 +71,12 @@ const duoPreview = () =>
     ],
   });
 
-test('a duo partner sees the ally\'s whole party and draft, and the rivals only as cards', () => {
+test('a duo partner sees the partner\'s whole party and draft, and the rivals only as cards', () => {
   const p = duoPreview();
   p.sides[2].draft = [4];
   p.sides[1].draft = [0];
   const ana: any = previewView(p, 0);
-  assert.deepEqual(ana.sides.map((side) => side.ally ?? false), [false, false, true, false]);
+  assert.deepEqual(ana.sides.map((side) => side.partner ?? false), [false, false, true, false]);
   assert.deepEqual(ana.sides.map((side) => side.side), [0, 1, 0, 1]);
   assert.ok(ana.sides[2].party.every((f) => f.moves && f.stats));
   assert.deepEqual([ana.sides[2].draft, ana.sides[1].draft, ana.sides[3].draft], [[4], null, null]);

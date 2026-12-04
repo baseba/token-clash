@@ -457,8 +457,8 @@ input[type=text]:focus, input[type=password]:focus, .btn:focus-visible, .mon:foc
 .prep-side.rival::before { content: "RIVAL"; background: var(--side-foe); color: #2a0b14; }
 .prep.duo { grid-template-columns: 1fr 1fr; }
 .prep.duo > .vs-mark { grid-column: 1 / -1; justify-self: center; }
-.prep-side.ally { position: relative; border: 2px dashed rgb(94 200 255 / .4); }
-.prep-side.ally::before { content: "TU COMPAÑERO"; position: absolute; top: -.7rem; left: 1rem; z-index: 3; padding: .1rem .6rem; border-radius: 999px; background: var(--card-2); color: var(--side-me); font-size: .68rem; font-weight: 900; letter-spacing: .08em; }
+.prep-side.partner { position: relative; border: 2px dashed rgb(94 200 255 / .4); }
+.prep-side.partner::before { content: "TU COMPAÑERO"; position: absolute; top: -.7rem; left: 1rem; z-index: 3; padding: .1rem .6rem; border-radius: 999px; background: var(--card-2); color: var(--side-me); font-size: .68rem; font-weight: 900; letter-spacing: .08em; }
 .prep-side:not(.mine) .dice-slot { min-height: 9.8rem; }
 @media (hover: none) { .ms-x { opacity: 1; } }
 .ms-x { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(0 0 0 / .25); font-size: .7rem; }
@@ -2228,7 +2228,7 @@ body.signed-out .hero { margin-top: 0; }
   }
   .prep > .prep-side:not(.mine) { order: -2; padding: .6rem .6rem 1.4rem; }
   .prep > .prep-side.mine { padding-top: 1.4rem; }
-  .prep > .prep-side.ally { order: 0; }
+  .prep > .prep-side.partner { order: 0; }
   .prep-side:not(.mine) h2 { font-size: .95rem; }
   .prep-side:not(.mine) .prep-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin: .45rem 0 0; }
   .prep-side:not(.mine) .prep-card { align-content: start; padding: .35rem .2rem .45rem; gap: .2rem; }

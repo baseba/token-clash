@@ -1,6 +1,6 @@
 import type { Logger } from '@nestjs/common';
 import { actionsOf, choices, needsAction, publicState, validActions, viewEvents, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
-import { alliesIn, previewView, type PreviewState } from '../../combat/domain/team-preview.js';
+import { partnersIn, previewView, type PreviewState } from '../../combat/domain/team-preview.js';
 import { now } from '../../shared/domain/clock.js';
 import { DomainError } from '../../shared/domain/errors.js';
 import type { ClientConnection } from './connection.js';
@@ -99,10 +99,10 @@ export function broadcast(room: Room, cause: FrameCause): void {
 }
 
 export function broadcastDraft(room: Room, preview: PreviewState, drafter: number): void {
-  const allies = alliesIn(preview, drafter);
+  const partners = partnersIn(preview, drafter);
   for (const ws of room.sockets) {
     const seat = sideIn(preview.sides, ws.trainerId);
-    if (ws.open && (seat === null || allies[seat])) ws.send(frameFor(room, ws, { type: 'preview' }));
+    if (ws.open && (seat === null || partners[seat])) ws.send(frameFor(room, ws, { type: 'preview' }));
   }
 }
 

@@ -18,7 +18,7 @@ interface TeamView {
   watching: boolean;
   switchable: ReadonlySet<number>;
   partner: string | null;
-  partners: ReadonlySet<number>;
+  partnerFighters: ReadonlySet<number>;
 }
 
 function TeamChoice(props: { combat: Combat; fighter: BattleFighter; index: number; close: () => void; onInfo: () => void }) {
@@ -91,10 +91,10 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
         const percent = () => Math.max(0, Math.min(100, (fighter().hp / fighter().stats.hp) * 100));
         const fainted = () => fighter().hp <= 0;
         const canSwitch = () => props.team.switchable.has(props.index);
-        const partners = () => props.team.partners.has(props.index);
-        const commands = () => props.team.isYou && !partners();
+        const ownedByPartner = () => props.team.partnerFighters.has(props.index);
+        const commands = () => props.team.isYou && !ownedByPartner();
         return (
-          <div class={`team-mon${fainted() ? ' fainted' : ''}${props.team.fielded.has(props.index) && !fainted() ? ' active' : ''}${canSwitch() ? ' can-switch' : ''}${partners() ? ' partner' : ''}`}>
+          <div class={`team-mon${fainted() ? ' fainted' : ''}${props.team.fielded.has(props.index) && !fainted() ? ' active' : ''}${canSwitch() ? ' can-switch' : ''}${ownedByPartner() ? ' partner' : ''}`}>
             <button
               type="button"
               class="team-main"
@@ -111,7 +111,7 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
                   <GenderMark gender={fighter().gender} />
                 </b>
                 <small class="muted">{fainted() ? 'Debilitado' : `Nv ${fighter().level}`}</small>
-                <Show when={partners() ? props.team.partner : null}>{(partner) => <span class="owner-chip">{`De ${partner()}`}</span>}</Show>
+                <Show when={ownedByPartner() ? props.team.partner : null}>{(partner) => <span class="owner-chip">{`De ${partner()}`}</span>}</Show>
                 <Show when={props.team.showHp}>
                   <div class="team-hp" aria-label={`${Math.round(percent())}% de PV`}>
                     <i class={percent() < 20 ? 'low' : percent() < 50 ? 'mid' : undefined} style={{ width: `${percent()}%` }} />
@@ -148,9 +148,9 @@ export function TeamPanel(props: { half: Half; combat: Combat; onInfo: (side: nu
       const switchable = isYou ? props.combat.switchOptions().map((action) => action.to) : [];
       const fielded = fieldedOf(side);
       const partner = frame ? partnerOf(frame) : null;
-      const partners = side.team.flatMap((_, i) => (frame && partnerFighter(frame, index, i) ? [i] : []));
-      const sig = JSON.stringify([side.name, [...fielded], showHp, switchable, side.team.map(fighterSig), partner?.name, partners]);
-      return { sig, side, fielded, index, showHp, isYou, watching, switchable: new Set(switchable), partner: partner?.name ?? null, partners: new Set(partners) };
+      const partnerFighters = side.team.flatMap((_, i) => (frame && partnerFighter(frame, index, i) ? [i] : []));
+      const sig = JSON.stringify([side.name, [...fielded], showHp, switchable, side.team.map(fighterSig), partner?.name, partnerFighters]);
+      return { sig, side, fielded, index, showHp, isYou, watching, switchable: new Set(switchable), partner: partner?.name ?? null, partnerFighters: new Set(partnerFighters) };
     },
     { equals: (a, b) => a?.sig === b?.sig },
   );

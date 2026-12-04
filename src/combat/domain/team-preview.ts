@@ -65,7 +65,7 @@ export const picksNeeded = (preview: PreviewState, sideIndex: number): number =>
   return Math.min(side.needed ?? preview.picksPerSide, side.entries.length);
 };
 
-export const alliesIn = (preview: PreviewState, seat: number): boolean[] => {
+export const partnersIn = (preview: PreviewState, seat: number): boolean[] => {
   const own = preview.sides[seat]?.side;
   return preview.sides.map((side, index) => own !== undefined && index !== seat && side.side === own);
 };
@@ -138,7 +138,7 @@ export interface PreviewSideView {
   canReroll: boolean;
   rerolled: number | null;
   side?: number;
-  ally?: true;
+  partner?: true;
 }
 
 export interface PreviewView {
@@ -148,15 +148,15 @@ export interface PreviewView {
 }
 
 export function previewView(preview: PreviewState, viewer: number | null = null): PreviewView {
-  const allies = viewer === null ? [] : alliesIn(preview, viewer);
+  const partners = viewer === null ? [] : partnersIn(preview, viewer);
   const seated = preview.sides.length > 2;
   return {
     mode: preview.mode ?? 'team',
     sides: preview.sides.map((side, sideIndex) => {
       const fighters = side.entries.map((e) => buildFighter(e));
       const own = viewer === sideIndex;
-      const ally = allies[sideIndex] === true;
-      const watching = viewer === null || ally;
+      const partner = partners[sideIndex] === true;
+      const watching = viewer === null || partner;
       return {
         trainerId: side.trainerId,
         name: side.name,
@@ -171,7 +171,7 @@ export function previewView(preview: PreviewState, viewer: number | null = null)
         canReroll: canReroll(preview, sideIndex),
         rerolled: side.rerolled ?? null,
         ...(seated && side.side !== undefined ? { side: side.side } : {}),
-        ...(ally ? { ally: true as const } : {}),
+        ...(partner ? { partner: true as const } : {}),
       };
     }),
     revealed: !!preview.revealed,

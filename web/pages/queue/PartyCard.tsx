@@ -20,7 +20,7 @@ export interface QueueParty {
   members: PartyMember[];
 }
 
-export const partnerOf = (party: QueueParty, you: string | null): PartyMember | null => party.members.find((member) => member.id !== you) ?? null;
+export const partyPartner = (party: QueueParty, you: string | null): PartyMember | null => party.members.find((member) => member.id !== you) ?? null;
 
 function MemberSeat(props: { member: PartyMember; leader: boolean; you: boolean }) {
   return (

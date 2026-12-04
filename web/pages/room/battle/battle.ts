@@ -299,7 +299,7 @@ export interface PrepSide {
   canReroll?: boolean;
   rerolled?: number | null;
   side?: number;
-  ally?: true;
+  partner?: true;
 }
 
 export interface PreviewState {

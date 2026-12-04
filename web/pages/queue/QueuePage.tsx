@@ -10,7 +10,7 @@ import { connectLive, type LiveSocket } from '../room/live-socket.ts';
 import { battlePath } from '../room/battle/battle.ts';
 import { Banner } from '../room/battle/Banners.tsx';
 import { trainerShort } from '../room/names.ts';
-import { leaderName, partnerOf, PartyInvite, PartySeats, type QueueParty } from './PartyCard.tsx';
+import { leaderName, PartyInvite, partyPartner, PartySeats, type QueueParty } from './PartyCard.tsx';
 
 type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string } | { kind: 'closed' };
 
@@ -325,7 +325,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
 }
 
 function DuoGathering(props: { party: QueueParty; leads: boolean; search: () => void }) {
-  const partner = () => partnerOf(props.party, props.party.leaderId);
+  const partner = () => partyPartner(props.party, props.party.leaderId);
   return (
     <Show
       when={props.leads}
