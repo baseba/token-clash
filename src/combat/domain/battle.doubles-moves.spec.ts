@@ -116,9 +116,9 @@ test('an ally with Soundproof or Good as Gold is immune to Howl unless the user 
   }
 });
 
-test('Armor Tail, Dazzling and Queenly Majesty let an ally’s Prankster moves through', () => {
+test('Armor Tail, Dazzling and Queenly Majesty let an ally’s Prankster moves through but refuse a foe’s Quick Attack', () => {
   for (const guard of ['armor-tail', 'dazzling', 'queenly-majesty']) {
-    const battle = duel([mon(143, ['heal-pulse', 'howl']), mon(143)]);
+    const battle = duel([mon(143, ['heal-pulse', 'howl', 'splash']), mon(143)], [mon(143, ['splash', 'quick-attack']), mon(143), mon(143), mon(143)]);
     fighterAt(battle, USER).ability = 'prankster';
     fighterAt(battle, ALLY).ability = guard;
     fighterAt(battle, ALLY).hp = 100;
@@ -127,6 +127,10 @@ test('Armor Tail, Dazzling and Queenly Majesty let an ally’s Prankster moves t
     assert.ok(fighterAt(battle, ALLY).hp > 100, guard);
     assert.equal(fighterAt(battle, ALLY).boosts.atk, 1, guard);
     assert.equal(immuneAt([...healed, ...howled], ALLY), false, guard);
+    const hpBefore = fighterAt(battle, ALLY).hp;
+    const attacked = play(battle, [{ type: 'move', move: 2 }, FIRST], [{ type: 'move', move: 1, aim: ALLY }, FIRST]);
+    assert.equal(fighterAt(battle, ALLY).hp, hpBefore, guard);
+    assert.ok(immuneAt(attacked, ALLY), guard);
   }
 });
 
