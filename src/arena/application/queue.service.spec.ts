@@ -532,3 +532,13 @@ test('a duo leader gone for the whole grace breaks up the pair and the friend is
   assert.deepEqual(world.connect(duo.partyId, 'beto').frames, [{ type: 'gone' }]);
   world.queue.onModuleDestroy();
 });
+
+test('a leader cannot start an AI battle while the friend is offline', () => {
+  const world = queueWorld();
+  const duo = world.pair('ana', 'beto');
+  world.blink(duo.friend);
+  world.queue.playAgainstAi(duo.leader, 'easy');
+  assert.deepEqual(refusals(duo.leader), [['ai', 'beto no está conectado: espera a que vuelva para jugar contra la IA.']]);
+  assert.deepEqual(world.aiStarts, []);
+  world.queue.onModuleDestroy();
+});

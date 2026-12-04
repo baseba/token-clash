@@ -122,7 +122,7 @@ export class QueueService implements OnModuleDestroy {
 
   playAgainstAi(ws: ClientConnection, level: string): void {
     this.act(ws, 'ai', (party, trainerId) => {
-      const blocked = party.aiBlocker(trainerId);
+      const blocked = party.aiBlocker(trainerId, (memberId) => this.present(party, memberId));
       if (blocked) throw blocked;
       this.skynet.assertOffered(level, MATCH_RULES[party.format].slots);
       const team = this.teamOf(party);

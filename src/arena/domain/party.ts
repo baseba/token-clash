@@ -83,10 +83,12 @@ export class Party {
     if (this.#state.kind === 'searching') this.#state = { kind: 'gathering' };
   }
 
-  aiBlocker(byId: string | null): DomainError | null {
+  aiBlocker(byId: string | null, present: (memberId: string) => boolean = () => true): DomainError | null {
     if (byId !== this.leaderId) return forbidden('Solo quien armó la cola puede elegir la IA.');
     if (!this.waiting) return conflict('Esta cola ya no está buscando.');
-    return this.full ? null : conflict('Falta tu compañero para jugar contra la IA.');
+    if (!this.full) return conflict('Falta tu compañero para jugar contra la IA.');
+    const away = this.#members.find((member) => !present(member.id));
+    return away ? conflict(`${away.name} no está conectado: espera a que vuelva para jugar contra la IA.`) : null;
   }
 
   joinBlocker(trainerId: string): DomainError | null {
