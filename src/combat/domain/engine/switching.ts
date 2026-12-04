@@ -1,32 +1,33 @@
 import { effectiveness } from '../../../catalog/domain/creatures.js';
-import type { BattleFighter, BattleMove, BattleState } from '../battle-types.js';
+import type { BattleFighter, BattleMove, BattleState, Position } from '../battle-types.js';
 import { clearToxicSpikes, cure, grounded, heal, hurt } from './effects.js';
-import { activeFighters, activeOf, benchSlots, clamp, emit, freshBoosts, lookOf, nameOf, sideIndexOf } from './state.js';
+import { activeFighters, benchFor, clamp, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt } from './state.js';
 import { boost, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { flag } from './abilities.js';
 import { fighterView } from './fighter-view.js';
 
-export function prepareEntry(battle: BattleState, sideIndex: number): void {
-  const fighter = activeOf(battle, sideIndex);
+export function prepareEntry(battle: BattleState, at: Position): void {
+  const fighter = fighterAt(battle, at);
   fighter.volatiles = { enteredTurn: battle.turn };
   fighter.activeTurns = 0;
   if (flag(battle, fighter, 'disguisesOnEntry')) {
-    const mate = [...battle.sides[sideIndex].team].reverse().find((o) => o !== fighter && o.hp > 0);
+    const mate = [...battle.sides[at.side].team].reverse().find((o) => o !== fighter && o.hp > 0);
     if (mate) fighter.volatiles.illusion = lookOf(mate);
   }
   fighter.seen = true;
   fighter.seenAs = fighter.volatiles.illusion ?? null;
 }
 
-export function runEntry(battle: BattleState, sideIndex: number): void {
-  const fighter = activeOf(battle, sideIndex);
+export function runEntry(battle: BattleState, at: Position): void {
+  const fighter = fighterAt(battle, at);
   if (fighter.hp <= 0) return;
-  const side = battle.sides[sideIndex];
-  if (side.healingWish) {
-    const kind = side.healingWish;
-    delete side.healingWish;
+  const side = battle.sides[at.side];
+  const slot = slotAt(battle, at);
+  if (slot.healingWish) {
+    const kind = slot.healingWish;
+    delete slot.healingWish;
     if (fighter.hp < fighter.stats.hp || fighter.status) {
-      emit(battle, { type: 'healingWish', side: sideIndex, name: nameOf(fighter), kind });
+      emit(battle, { type: 'healingWish', side: at.side, name: nameOf(fighter), kind });
       heal(battle, fighter, fighter.stats.hp);
       cure(battle, fighter);
       if (kind === 'lunardance') fighter.pp = Object.fromEntries(fighter.moves.map((m) => [m.key, m.pp]));
@@ -37,12 +38,12 @@ export function runEntry(battle: BattleState, sideIndex: number): void {
     hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
   if (hz.spikes && grounded(battle, fighter) && fighter.hp > 0) hurt(battle, fighter, fighter.stats.hp / [8, 6, 4][hz.spikes - 1], 'spikes');
   if (hz.stickyweb && grounded(battle, fighter) && fighter.hp > 0) {
-    emit(battle, { type: 'stickyWeb', side: sideIndex, name: nameOf(fighter) });
+    emit(battle, { type: 'stickyWeb', side: at.side, name: nameOf(fighter) });
     boost(battle, fighter, { spd: -1 }, null);
   }
   if (fighter.hp <= 0) return;
   if (side.toxicSpikes && grounded(battle, fighter)) {
-    if (fighter.types.includes('poison')) clearToxicSpikes(battle, sideIndex);
+    if (fighter.types.includes('poison')) clearToxicSpikes(battle, at.side);
     else setStatus(battle, fighter, side.toxicSpikes >= 2 ? 'tox' : 'psn', null);
   }
   run(battle, fighter, 'onStart');
@@ -70,15 +71,16 @@ function leave(battle: BattleState, fighter: BattleFighter): boolean {
   return hadGas;
 }
 
-export function doSwitch(battle: BattleState, sideIndex: number, to: number): boolean {
-  const side = battle.sides[sideIndex];
-  const old = activeOf(battle, sideIndex);
-  const pass = old.hp > 0 ? side.pass : null;
-  delete side.pass;
+export function doSwitch(battle: BattleState, at: Position, to: number): boolean {
+  const slot = slotAt(battle, at);
+  const old = fighterAt(battle, at);
+  const pass = old.hp > 0 ? slot.pass : null;
+  delete slot.pass;
   const hadGas = leave(battle, old);
-  side.active = to;
-  prepareEntry(battle, sideIndex);
-  const fighter = activeOf(battle, sideIndex);
+  slot.fighter = to;
+  prepareEntry(battle, at);
+  const fighter = fighterAt(battle, at);
+  battle.chosen.set(fighter, battle.chosen.get(old) ?? null);
   if (pass) {
     const { boosts, ...vols } = pass;
     if (boosts) fighter.boosts = { ...boosts };
@@ -86,20 +88,20 @@ export function doSwitch(battle: BattleState, sideIndex: number, to: number): bo
   }
   emit(battle, {
     type: 'switch',
-    side: sideIndex,
+    side: at.side,
     to,
     name: nameOf(fighter),
     from: old.seenAs?.name ?? old.name,
     forced: old.hp <= 0,
-    card: fighterView(battle, sideIndex, to, true),
-    seen: fighterView(battle, sideIndex, to, false),
+    card: fighterView(battle, at.side, to, true),
+    seen: fighterView(battle, at.side, to, false),
   });
   return hadGas;
 }
 
-export function entryOrder(battle: BattleState, sides: number[]): number[] {
-  const gas = (sideIndex: number) => (activeOf(battle, sideIndex).ability === 'neutralizing-gas' ? 1 : 0);
-  return [...sides].sort((x, y) => gas(y) - gas(x) || speedOf(battle, activeOf(battle, y)) - speedOf(battle, activeOf(battle, x)));
+export function entryOrder(battle: BattleState, entered: Position[]): Position[] {
+  const gas = (at: Position) => (fighterAt(battle, at).ability === 'neutralizing-gas' ? 1 : 0);
+  return [...entered].sort((x, y) => gas(y) - gas(x) || speedOf(battle, fighterAt(battle, y)) - speedOf(battle, fighterAt(battle, x)));
 }
 
 export function wakeAbilities(battle: BattleState, except: BattleFighter): void {
@@ -129,19 +131,20 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
 }
 
 export function settle(battle: BattleState): void {
-  for (const sideIndex of [0, 1]) {
-    const fighter = activeOf(battle, sideIndex);
+  for (const at of positions(battle)) {
+    const fighter = fighterAt(battle, at);
     if (fighter.hp <= 0 && !fighter.fainted) faint(battle, fighter);
   }
 }
 
 export function dragOut(battle: BattleState, target: BattleFighter): boolean {
-  const sideIndex = sideIndexOf(battle, target);
-  const bench = benchSlots(battle.sides[sideIndex]);
+  const at = positionOf(battle, target);
+  if (!at) return false;
+  const bench = benchFor(battle, at);
   if (!bench.length || flag(battle, target, 'suctionCups') || target.volatiles.ingrain) return false;
   const to = bench[Math.floor(battle.random() * bench.length)];
-  emit(battle, { type: 'dragged', side: sideIndex, name: nameOf(target) });
-  if (doSwitch(battle, sideIndex, to)) wakeAbilities(battle, activeOf(battle, sideIndex));
-  runEntry(battle, sideIndex);
+  emit(battle, { type: 'dragged', side: at.side, name: nameOf(target) });
+  if (doSwitch(battle, at, to)) wakeAbilities(battle, fighterAt(battle, at));
+  runEntry(battle, at);
   return true;
 }

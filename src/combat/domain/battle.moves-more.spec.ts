@@ -9,7 +9,7 @@ const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 let n = 0;
 const mon = (finalID, moves, extra: any = {}): any => ({ id: `m${n++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves, ...extra });
 const battle = (a, b, seed = 1) => createBattle({ id: 'x', random: rng(seed), sides: [{ trainerId: 'a', name: 'A', entries: [a].flat() }, { trainerId: 'b', name: 'B', entries: [b].flat() }] });
-const active = (b, s) => b.sides[s].team[b.sides[s].active];
+const active = (b, s) => b.sides[s].team[b.sides[s].slots[0].fighter];
 const idx = (b, s, key) => active(b, s).moves.findIndex((m) => m.key === key);
 const act = (b, s, x) => (typeof x === 'string' ? { type: 'move', move: idx(b, s, x) } : x);
 const turn = (b, x0, x1) => {
@@ -141,10 +141,10 @@ test('Patada Baja depende del peso del rival', () => {
 test('Remolino arrastra al rival, salvo que tenga Arraigo', () => {
   const b = battle(mon(16, ['whirlwind'], { abilityChoice: 'keen-eye' }), [snorlax(['growl', 'ingrain']), mon(25, ['growl'], { abilityChoice: 'static' })]);
   assert.ok(has(turn(b, 'whirlwind', 'growl'), (e) => e.type === 'dragged' && e.side === 1));
-  assert.equal(b.sides[1].active, 1);
+  assert.equal(b.sides[1].slots[0].fighter, 1);
   const c = battle(mon(16, ['whirlwind'], { abilityChoice: 'keen-eye' }), [snorlax(['growl', 'ingrain']), mon(25, ['growl'], { abilityChoice: 'static' })]);
   turn(c, 'whirlwind', 'ingrain');
-  assert.equal(c.sides[1].active, 0);
+  assert.equal(c.sides[1].slots[0].fighter, 0);
   assert.ok(active(c, 1).volatiles.ingrain);
 });
 

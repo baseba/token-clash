@@ -12,7 +12,7 @@ const battle = (a, b) => {
   made.sides[1].team[0].stats.spd = 1;
   return made;
 };
-const active = (b, s) => b.sides[s].team[b.sides[s].active];
+const active = (b, s) => b.sides[s].team[b.sides[s].slots[0].fighter];
 const idx = (b, s, key) => active(b, s).moves.findIndex((m) => m.key === key);
 const turn = (b, k0, k1) => {
   submit(b, 0, { type: 'move', move: idx(b, 0, k0) });

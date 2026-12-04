@@ -7,7 +7,7 @@ import { TournamentRepository } from '../domain/arena.repositories.js';
 import type { Challenge } from '../domain/challenge.js';
 import type { ClientConnection } from './connection.js';
 import { Presence } from './presence.js';
-import { sideIn } from './room-frames.js';
+import { battleSideOf, sideIn } from './room-frames.js';
 
 type ChatChannel = { kind: 'room'; challengeId: string } | { kind: 'tournament'; tournamentId: string };
 
@@ -69,7 +69,7 @@ export class ArenaChatService {
     if (room) {
       const { challenge, phase } = room;
       const player = challenge.tournamentId ? this.seated(challenge.tournamentId, trainerId) : challenge.isPlayer(trainerId);
-      const side = phase.kind === 'battle' ? sideIn(phase.battle.sides, trainerId) : phase.kind === 'preview' ? sideIn(phase.preview.sides, trainerId) : null;
+      const side = phase.kind === 'battle' ? battleSideOf(phase.battle, trainerId) : phase.kind === 'preview' ? sideIn(phase.preview.sides, trainerId) : null;
       return { channel: channelOf(challenge), role: player ? 'player' : 'watcher', side };
     }
     const tournament = ws.tourId ? this.tournaments.findById(ws.tourId) : undefined;

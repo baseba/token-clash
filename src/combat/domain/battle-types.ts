@@ -281,6 +281,7 @@ export interface StatusCondition {
 }
 
 export interface BattleFighter extends Fighter {
+  seat: number;
   hp: number;
   boosts: Record<BoostKey, number>;
   status: StatusCondition | null;
@@ -343,26 +344,42 @@ export interface Hazards {
 export type SideCondition = 'tailwind' | 'safeguard' | 'mist' | 'luckychant';
 export type Guard = 'quickguard' | 'wideguard' | 'craftyshield' | 'matblock';
 
-export interface BattleSide {
+export type SlotCount = 1 | 2;
+
+export interface Position {
+  side: number;
+  slot: number;
+}
+
+export interface Seat {
   trainerId: string;
   name: string;
   avatar: string | null;
   frame: string | null;
   ball: string;
-  team: BattleFighter[];
-  active: number;
+  side: number;
+}
+
+export interface FieldSlot {
+  seat: number;
+  fighter: number;
   action: SideAction | null;
   mustSwitch: boolean;
+  pass?: Volatiles & { boosts?: Record<BoostKey, number> };
+  healingWish?: string;
+  wish?: { at: number; amount: number; name: string };
+  future?: { at: number; user: BattleFighter; move: BattleMove; name: string };
+}
+
+export interface BattleSide {
+  team: BattleFighter[];
+  slots: FieldSlot[];
   toxicSpikes: number;
   screens: Record<string, number>;
   hazards: Hazards;
   conds: Partial<Record<SideCondition, number>>;
   guards: Set<Guard>;
-  pass?: Volatiles & { boosts?: Record<BoostKey, number> };
-  healingWish?: string;
   faintedTurn?: number;
-  wish?: { at: number; amount: number; name: string };
-  future?: { at: number; user: BattleFighter; move: BattleMove; name: string };
 }
 
 interface About {
@@ -459,7 +476,7 @@ export interface AbilityDetails {
 }
 
 export interface Mover extends MoveAction {
-  sideIndex: number;
+  at: Position;
   auto?: boolean;
   fighter: BattleFighter;
   prio: number;
@@ -492,12 +509,14 @@ export interface BattleState {
   turn: number;
   winner: number | null;
   field: FieldState;
+  slots: SlotCount;
+  seats: Seat[];
   sides: BattleSide[];
   events: BattleEvent[];
   moved: Set<BattleFighter>;
   moldBreaker: { target: BattleFighter } | null;
   intro: BattleEvent[];
-  chosen: (MoveData | null)[];
+  chosen: Map<BattleFighter, MoveData | null>;
   memory: MoveMemory;
   pending?: PausedTurn;
 }

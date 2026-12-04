@@ -161,7 +161,7 @@ test('a side that forfeits loses at once, and a finished battle cannot be forfei
   assert.deepEqual(events, [{ type: 'end', winner: 1, reason: 'forfeit' }]);
   assert.equal(b.status, 'finished');
   assert.equal(b.winner, 1);
-  assert.equal(b.sides[0].action, null);
+  assert.equal(b.sides[0].slots[0].action, null);
   assert.throws(() => forfeit(b, 1), /ya terminó/);
 });
 

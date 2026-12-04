@@ -3,12 +3,12 @@ import { buildFighter } from './fighter.js';
 import { moveAt, type MoveData, STRUGGLE_MOVE } from './moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { invalid } from '../../shared/domain/errors.js';
-import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSideInput, BattleState, MoveAction, SwitchAction } from './battle-types.js';
+import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSideInput, BattleState, MoveAction, Position, SlotCount, SwitchAction } from './battle-types.js';
 import { resolveReplacements, resolveSwitchOut, resolveTurn } from './engine/turn.js';
 import { failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
 import { entryOrder, prepareEntry, runEntry, settle } from './engine/switching.js';
 import { asleep } from './engine/effects.js';
-import { activeOf, benchSlots, foeOf, freshBoosts, onField } from './engine/state.js';
+import { activeOf, benchFor, fighterAt, foeOf, freshBoosts, onField, positions, slotAt, slotsOf } from './engine/state.js';
 import { run } from './engine/ability-engine.js';
 import { abilityKey } from './engine/abilities.js';
 
@@ -17,13 +17,15 @@ export { STRUGGLE_MOVE } from './moves.js';
 export { forfeit, TURN_LIMIT } from './engine/turn.js';
 export { type EventView, viewEvents, publicState } from './battle-view.js';
 export { shownTarget } from './engine/fighter-view.js';
+export { actionsOf, captainOf } from './engine/state.js';
 
 export const BATTLE_SIZE = 3;
 
-function prepare(entry: RosterEntry): BattleFighter {
+function prepare(entry: RosterEntry, seat: number): BattleFighter {
   const fighter = buildFighter(entry);
   return {
     ...fighter,
+    seat,
     hp: fighter.stats.hp,
     boosts: freshBoosts(),
     status: null,
@@ -44,7 +46,7 @@ function prepare(entry: RosterEntry): BattleFighter {
   };
 }
 
-export function createBattle({ id, sides, random = Math.random }: { id: string; sides: BattleSideInput[]; random?: () => number }): BattleState {
+export function createBattle({ id, slots = 1, sides, random = Math.random }: { id: string; slots?: SlotCount; sides: BattleSideInput[]; random?: () => number }): BattleState {
   const init: Omit<BattleState, 'intro'> = {
     id,
     random,
@@ -53,16 +55,18 @@ export function createBattle({ id, sides, random = Math.random }: { id: string; 
     turn: 1,
     winner: null,
     field: { weather: null, weatherTurns: 0, weatherSetter: null, terrain: null, terrainTurns: 0, rooms: {} },
-    sides: sides.map((s) => ({
-      trainerId: s.trainerId,
-      name: s.name,
-      avatar: s.avatar ?? null,
-      frame: s.frame ?? null,
-      ball: s.ball ?? 'pb',
-      team: s.entries.slice(0, BATTLE_SIZE).map((e) => prepare(e)),
-      active: 0,
-      action: null,
-      mustSwitch: false,
+    slots,
+    seats: sides.map((input, sideIndex) => ({
+      trainerId: input.trainerId,
+      name: input.name,
+      avatar: input.avatar ?? null,
+      frame: input.frame ?? null,
+      ball: input.ball ?? 'pb',
+      side: sideIndex,
+    })),
+    sides: sides.map((input, sideIndex) => ({
+      team: input.entries.slice(0, BATTLE_SIZE).map((entry) => prepare(entry, sideIndex)),
+      slots: Array.from({ length: slots }, (_, slot) => ({ seat: sideIndex, fighter: slot, action: null, mustSwitch: false })),
       toxicSpikes: 0,
       screens: {},
       hazards: { spikes: 0, stealthrock: false, stickyweb: false },
@@ -72,14 +76,14 @@ export function createBattle({ id, sides, random = Math.random }: { id: string; 
     events: [],
     moved: new Set(),
     moldBreaker: null,
-    chosen: [],
+    chosen: new Map(),
     memory: { echo: { turn: -1, count: 0 } },
   };
   const battle = init as BattleState;
   battle.intro = withEvents(battle, () => {
-    const leads = entryOrder(battle, [0, 1]);
-    for (const sideIndex of leads) prepareEntry(battle, sideIndex);
-    for (const sideIndex of leads) runEntry(battle, sideIndex);
+    const leads = entryOrder(battle, positions(battle));
+    for (const at of leads) prepareEntry(battle, at);
+    for (const at of leads) runEntry(battle, at);
     settle(battle);
   });
   return battle;
@@ -93,15 +97,19 @@ function withEvents(battle: BattleState, fn: () => void): BattleEvent[] {
   return events;
 }
 
-export function needsAction(battle: BattleState, sideIndex: number): boolean {
-  if (battle.status !== 'active') return false;
-  const side = battle.sides[sideIndex];
-  if (side.action) return false;
-  return battle.phase === 'choose' ? true : side.mustSwitch;
+function owed(battle: BattleState, seat: number): Position[] {
+  if (battle.status !== 'active') return [];
+  return slotsOf(battle, seat).filter((at) => {
+    const slot = slotAt(battle, at);
+    return !slot.action && (battle.phase === 'choose' || slot.mustSwitch);
+  });
 }
 
-function trapped(battle: BattleState, sideIndex: number): boolean {
-  const me = activeOf(battle, sideIndex);
+export function needsAction(battle: BattleState, seat: number): boolean {
+  return owed(battle, seat).length > 0;
+}
+
+function trapped(battle: BattleState, me: BattleFighter): boolean {
   const foe = foeOf(battle, me);
   if (!foe || me.types.includes('ghost')) return false;
   if (me.volatiles.noRetreat || me.volatiles.bound || me.volatiles.ingrain || battle.field.rooms.fairylock) return true;
@@ -146,18 +154,22 @@ function lockedInMove(fighter: BattleFighter): number | null | undefined {
   return fighter.volatiles.mustRecharge ?? fighter.volatiles.charging ?? fighter.volatiles.rampage?.move ?? fighter.volatiles.locked?.move;
 }
 
-export function forcedAction(battle: BattleState, sideIndex: number): Action | null {
-  if (!needsAction(battle, sideIndex) || battle.phase !== 'choose') return null;
-  const forced = lockedInMove(activeOf(battle, sideIndex));
+export function forcedAction(battle: BattleState, seat: number): Action | null {
+  const at = owed(battle, seat).at(0);
+  if (!at || battle.phase !== 'choose') return null;
+  const forced = lockedInMove(fighterAt(battle, at));
   return forced == null ? null : { type: 'move', move: forced };
 }
 
-export function validActions(battle: BattleState, sideIndex: number): Action[] {
-  if (!needsAction(battle, sideIndex)) return [];
-  const side = battle.sides[sideIndex];
-  const switches = benchSlots(side).map((to): SwitchAction => ({ type: 'switch', to }));
+export function validActions(battle: BattleState, seat: number): Action[] {
+  const at = owed(battle, seat).at(0);
+  return at ? actionsAt(battle, at) : [];
+}
+
+function actionsAt(battle: BattleState, at: Position): Action[] {
+  const switches = benchFor(battle, at).map((to): SwitchAction => ({ type: 'switch', to }));
   if (battle.phase === 'replace' || battle.phase === 'switchout') return switches;
-  const fighter = side.team[side.active];
+  const fighter = fighterAt(battle, at);
   const forced = lockedInMove(fighter);
   if (forced != null) return [{ type: 'move', move: forced }];
   const encored = encoreMove(fighter);
@@ -165,32 +177,38 @@ export function validActions(battle: BattleState, sideIndex: number): Action[] {
     ? [{ type: 'move', move: encored }]
     : usableMoves(battle, fighter).map(({ slot }): Action => ({ type: 'move', move: slot }));
   const moves: Action[] = usable.length ? usable : [{ type: 'move', move: STRUGGLE_MOVE }];
-  return moves.concat(trapped(battle, sideIndex) ? [] : switches);
+  return moves.concat(trapped(battle, fighter) ? [] : switches);
 }
 
 const sameAction = (a: Action, b: Action): boolean => (a.type === 'move' ? b.type === 'move' && a.move === b.move : b.type === 'switch' && a.to === b.to);
 
-function moveAction(battle: BattleState, sideIndex: number, action: MoveAction): MoveAction {
-  const aimable = moveAt(activeOf(battle, sideIndex), action.move).aimable;
+function moveAction(battle: BattleState, at: Position, action: MoveAction): MoveAction {
+  const aimable = moveAt(fighterAt(battle, at), action.move).aimable;
   return aimable && (action.target === 'self' || action.target === 'foe') ? { type: 'move', move: action.move, target: action.target } : { type: 'move', move: action.move };
 }
 
-export function submit(battle: BattleState, sideIndex: number, action: Action | null | undefined): BattleEvent[] | null {
-  if (!action || !validActions(battle, sideIndex).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
-  battle.sides[sideIndex].action = action.type === 'move' ? moveAction(battle, sideIndex, action) : { type: 'switch', to: action.to };
-  if (battle.sides.some((_, i) => needsAction(battle, i))) return null;
+export function submit(battle: BattleState, seat: number, ...actions: (Action | null | undefined)[]): BattleEvent[] | null {
+  const slots = owed(battle, seat);
+  if (actions.length !== slots.length) throw invalid('Acción inválida');
+  const orders = slots.map((at, i) => {
+    const action = actions[i];
+    if (!action || !actionsAt(battle, at).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
+    return { at, action };
+  });
+  for (const { at, action } of orders) slotAt(battle, at).action = action.type === 'move' ? moveAction(battle, at, action) : { type: 'switch', to: action.to };
+  if (battle.seats.some((_, i) => needsAction(battle, i))) return null;
   if (battle.pending) return resolveSwitchOut(battle, battle.pending);
   return battle.phase === 'choose' ? resolveTurn(battle) : resolveReplacements(battle);
 }
 
-export function autoAction(battle: BattleState, sideIndex: number): Action | null {
-  const opts = validActions(battle, sideIndex);
-  if (!opts.length) return null;
+export function autoAction(battle: BattleState, seat: number): Action | null {
+  const at = owed(battle, seat).at(0);
+  const opts = at ? actionsAt(battle, at) : [];
+  if (!at || !opts.length) return null;
   const moves = opts.filter((o) => o.type === 'move');
   if (moves.length) {
-    const side = battle.sides[sideIndex];
-    const me = side.team[side.active];
-    const foe = battle.sides[1 - sideIndex].team[battle.sides[1 - sideIndex].active];
+    const me = fighterAt(battle, at);
+    const foe = activeOf(battle, 1 - at.side);
     let best = moves[0];
     let bestScore = -1;
     for (const action of moves) {
@@ -209,9 +227,9 @@ export function autoAction(battle: BattleState, sideIndex: number): Action | nul
   return opts[Math.floor(battle.random() * opts.length)];
 }
 
-export function moveWillFail(battle: BattleState, sideIndex: number, idx: number): boolean {
+export function moveWillFail(battle: BattleState, seat: number, idx: number): boolean {
   if (idx === STRUGGLE_MOVE) return false;
-  const me = activeOf(battle, sideIndex);
+  const me = fighterAt(battle, slotsOf(battle, seat)[0]);
   const move = me.moves[idx];
   if (!move || move.id === 'sucker-punch' || move.id === 'thunderclap' || move.id === 'focus-punch' || move.id === 'shell-trap') return false;
   return failReason(battle, me, foeOf(battle, me), move, !me.volatiles.acted) !== null;

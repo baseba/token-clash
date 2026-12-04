@@ -1,7 +1,7 @@
 import type { BoostKey, Boosts, MajorStatus, Stats, Weather } from '../../../catalog/domain/creatures.js';
 import { TYPES } from '../../../catalog/domain/type-chart.js';
 import type { AbilityEffect } from './ability-effects.js';
-import type { BattleEvent, BattleFighter, BattleMove, BattleSide, BattleState, Guard, Hazards, MoveData, SideCondition, Volatiles } from '../battle-types.js';
+import type { BattleEvent, BattleFighter, BattleMove, BattleSide, BattleState, FieldSlot, Guard, Hazards, MoveData, SideCondition, Volatiles } from '../battle-types.js';
 import { stageMult } from '../conditions.js';
 
 export interface CalledMove {
@@ -17,6 +17,7 @@ export interface MoveRuleApi {
   emit(event: BattleEvent): number;
   sideOf(fighter: BattleFighter): number;
   side(sideIndex: number): BattleSide;
+  slotOf(fighter: BattleFighter): FieldSlot | null;
   actives(): BattleFighter[];
   name(fighter: BattleFighter): string;
   hurt(fighter: BattleFighter, amount: number, cause?: string): number;
@@ -44,7 +45,7 @@ export interface MoveRuleApi {
   weight(fighter: BattleFighter): number;
   baseAttack(fighter: BattleFighter): number | undefined;
   moved(fighter: BattleFighter): boolean;
-  chosen(sideIndex: number): MoveData | null;
+  chosen(fighter: BattleFighter): MoveData | null;
   lastMove(): string | null;
   nothing(fighter: BattleFighter, reason?: string | null): false;
   volatile(fighter: BattleFighter, kind: string, extra?: { move?: string; count?: number }): number;
@@ -596,9 +597,9 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   aromatherapy: { useOn: (api, me) => api.cureTeam(me) },
   wish: {
     use(api, me) {
-      const side = api.side(api.sideOf(me));
-      if (side.wish) return api.nothing(me);
-      side.wish = { at: api.turn() + 1, amount: Math.floor(me.stats.hp / 2), name: api.name(me) };
+      const slot = api.slotOf(me);
+      if (!slot || slot.wish) return api.nothing(me);
+      slot.wish = { at: api.turn() + 1, amount: Math.floor(me.stats.hp / 2), name: api.name(me) };
       api.sideStart(api.sideOf(me), 'wish', { name: api.name(me) });
       return true;
     },
@@ -781,7 +782,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'me-first': {
     call(api, _me, foe) {
       if (!foe) return { fail: null };
-      const theirs = api.chosen(api.sideOf(foe));
+      const theirs = api.chosen(foe);
       if (!theirs || api.moved(foe) || theirs.kind === 'status' || theirs.flags.includes('failmefirst')) return { fail: null };
       return { key: theirs.key, powerMult: 1.5 };
     },
