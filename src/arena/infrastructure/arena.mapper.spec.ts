@@ -65,6 +65,8 @@ const openRow: ChallengeRow = {
   createdAt: 1,
   finishedAt: null,
   staging: null,
+  format: 'singles',
+  partners: null,
 };
 const rival = { guestId: 'beto', guestName: 'Beto', guestTeam: [] };
 
@@ -74,6 +76,28 @@ test('a challenge reads back from its row into the same row, in every status', (
     const { levelCap, ...stored } = row;
     assert.deepEqual(challengeToRow(challengeToDomain(row)), stored);
   }
+});
+
+test('a challenge reads back from its row into the same row, in every format', () => {
+  const caro = { id: 'caro', name: 'Caro', team: [] };
+  const dani = { id: 'dani', name: 'Dani', team: [] };
+  const active = { ...openRow, ...rival, status: 'active' };
+  for (const row of [active, { ...active, format: 'doubles' }, { ...active, format: 'duo', partners: { host: caro, guest: dani } }, { ...active, format: 'duo', partners: { host: caro, guest: null } }]) {
+    const { levelCap, ...stored } = row;
+    assert.deepEqual(challengeToRow(challengeToDomain(row)), stored);
+  }
+  assert.deepEqual(challengeToDomain({ ...active, format: 'duo', partners: { host: caro, guest: dani } }).lineup, { format: 'duo', hostPartner: caro, guestPartner: dani });
+});
+
+test('a challenge written before formats existed reads as singles and is written back as singles', () => {
+  const legacy = challengeToDomain({ ...openRow, ...rival, status: 'active', format: null });
+  assert.deepEqual(legacy.lineup, { format: 'singles' });
+  assert.equal(challengeToRow(legacy).format, 'singles');
+});
+
+test('a duo challenge without its partners or a challenge of an unknown format does not load', () => {
+  assert.throws(() => challengeToDomain({ ...openRow, format: 'duo' }), /no tiene a las parejas/);
+  assert.throws(() => challengeToDomain({ ...openRow, format: 'triples' }), /formato desconocido/);
 });
 
 test('a challenge with an unknown status, a battle in course without its rival or a finished one without its result does not load', () => {

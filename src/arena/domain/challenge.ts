@@ -10,6 +10,13 @@ export const BATTLE_MODES = ['team', 'random'] as const;
 export type BattleMode = (typeof BATTLE_MODES)[number];
 export const VISIBILITIES = ['public', 'private'] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
+export const MATCH_FORMATS = ['singles', 'doubles', 'duo'] as const;
+export type MatchFormat = (typeof MATCH_FORMATS)[number];
+export const MATCH_RULES: Record<MatchFormat, { slots: 1 | 2; picks: number; partySize: 1 | 2 }> = {
+  singles: { slots: 1, picks: 3, partySize: 1 },
+  doubles: { slots: 2, picks: 4, partySize: 1 },
+  duo: { slots: 2, picks: 2, partySize: 2 },
+};
 export interface Staging {
   scene: string;
   music: string;
@@ -34,6 +41,7 @@ interface ChallengeBasics {
   createdAt: number;
   mode: BattleMode;
   visibility: Visibility;
+  lineup: Lineup;
   ai?: string | null;
   aiOnly?: boolean;
   tournamentId?: string;
@@ -46,6 +54,14 @@ export interface Guest {
   id: string;
   name: string;
   team: RosterEntry[];
+}
+
+export type Lineup = { format: 'singles' | 'doubles' } | { format: 'duo'; hostPartner: Guest; guestPartner: Guest | null };
+
+export const SINGLES: Lineup = { format: 'singles' };
+
+export interface Seat extends Guest {
+  side: 0 | 1;
 }
 
 interface Seated {
@@ -99,7 +115,9 @@ export function aiName(level: string, taken: string[] = [], random = Math.random
   return { base, name: `${base} - ${DIFFICULTY_NAMES[level] ?? level}` };
 }
 
-export const isHumanDuel = (challenge: Pick<ChallengeState, 'ai' | 'tournamentId'>): boolean => !challenge.ai && !challenge.tournamentId;
+export const isHumanMatch = (challenge: Pick<ChallengeState, 'ai' | 'tournamentId'>): boolean => !challenge.ai && !challenge.tournamentId;
+
+export const isHumanDuel = (challenge: Pick<ChallengeState, 'ai' | 'tournamentId' | 'lineup'>): boolean => isHumanMatch(challenge) && challenge.lineup.format === 'singles';
 
 interface Player {
   id: string;
@@ -112,6 +130,29 @@ const guestOf = (state: Seated): Guest => ({ id: state.guestId, name: state.gues
 
 const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null =>
   guestId !== undefined && guestName !== undefined && guestTeam !== undefined ? { guestId, guestName, guestTeam } : null;
+
+export function seatsOf(state: ChallengeState): Seat[] {
+  const seated = seatedIn(state);
+  const { lineup } = state;
+  const partners = lineup.format === 'duo' ? lineup : null;
+  return [
+    { id: state.hostId, name: state.hostName, team: state.hostTeam, side: 0 as const },
+    ...(seated ? [{ ...guestOf(seated), side: 1 as const }] : []),
+    ...(partners ? [{ ...partners.hostPartner, side: 0 as const }] : []),
+    ...(partners?.guestPartner ? [{ ...partners.guestPartner, side: 1 as const }] : []),
+  ];
+}
+
+export function sideOf(state: ChallengeState, trainerId: string | null | undefined): 0 | 1 | null {
+  if (!trainerId) return null;
+  return seatsOf(state).find((seat) => seat.id === trainerId)?.side ?? null;
+}
+
+export function wonBy(state: ChallengeState, trainerId: string): boolean | null {
+  if (state.status !== 'finished') return null;
+  const side = sideOf(state, trainerId);
+  return side !== null && sideOf(state, state.winnerId) === side;
+}
 
 export class Challenge {
   #state: ChallengeState;
@@ -162,6 +203,10 @@ export class Challenge {
 
   get visibility(): Visibility {
     return this.#state.visibility;
+  }
+
+  get lineup(): Lineup {
+    return this.#state.lineup;
   }
 
   get ai(): string | null | undefined {
@@ -227,7 +272,7 @@ export class Challenge {
   }
 
   static open(input: { id: string; host: Player; hostTeam: RosterEntry[]; mode: BattleMode; visibility: Visibility; at: number }): Challenge {
-    return new Challenge({ id: input.id, hostId: input.host.id, hostName: input.host.name, hostTeam: input.hostTeam, mode: input.mode, visibility: input.visibility, status: 'open', createdAt: input.at });
+    return new Challenge({ id: input.id, hostId: input.host.id, hostName: input.host.name, hostTeam: input.hostTeam, mode: input.mode, visibility: input.visibility, lineup: SINGLES, status: 'open', createdAt: input.at });
   }
 
   static againstAi(input: { id: string; host: Player; hostTeam: RosterEntry[]; ai: { id: string; level: string; name?: string }; aiTeam: RosterEntry[]; mode: BattleMode; at: number; staging?: Staging }): Challenge {
@@ -241,6 +286,7 @@ export class Challenge {
       guestTeam: input.aiTeam,
       mode: input.mode,
       visibility: 'private',
+      lineup: SINGLES,
       ai: input.ai.level,
       status: 'active',
       createdAt: input.at,
@@ -271,6 +317,7 @@ export class Challenge {
       ai: guest.ai ?? host.ai ?? null,
       aiOnly: !!(host.ai && guest.ai),
       visibility: 'private',
+      lineup: SINGLES,
       tournamentId: input.tournamentId,
       round: input.round,
       match: input.match,
@@ -279,8 +326,20 @@ export class Challenge {
     });
   }
 
+  seats(): Seat[] {
+    return seatsOf(this.#state);
+  }
+
+  sideOf(trainerId: string | null | undefined): 0 | 1 | null {
+    return sideOf(this.#state, trainerId);
+  }
+
   isPlayer(trainerId: string | null | undefined): boolean {
-    return !!trainerId && (trainerId === this.hostId || trainerId === this.guestId);
+    return this.sideOf(trainerId) !== null;
+  }
+
+  wonBy(trainerId: string): boolean | null {
+    return wonBy(this.#state, trainerId);
   }
 
   joinBlocker(trainerId: string): DomainError | null {

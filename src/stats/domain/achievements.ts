@@ -5,8 +5,7 @@ import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, 
 import { CLASS_TRAINERS, SIGNATURE, SPECIES_NEED, STARTER_IDS, STARTER_NEED, TYPE_NEED, type ClassTrainer, type TrainerRarity } from '../../catalog/domain/trainer-goals.js';
 import { RARITIES, shopItem, shopItemOf } from '../../catalog/domain/shop.js';
 import { TYPES } from '../../catalog/domain/type-chart.js';
-import type { ChallengeState } from '../../arena/domain/challenge.js';
-import { isHumanDuel } from '../../arena/domain/challenge.js';
+import { isHumanDuel, seatsOf, sideOf, wonBy, type ChallengeState } from '../../arena/domain/challenge.js';
 import type { TournamentState } from '../../arena/domain/tournament.js';
 import { AI_LEVELS, type AiLevel } from '../../combat/domain/ai.js';
 import { SHOP_TRAINER_NOT_BOUGHT } from '../../trainers/domain/trainer.js';
@@ -64,12 +63,6 @@ export interface RecordSource {
 const typesOf = (entry: Pick<RosterEntry, 'finalID'>): string[] => speciesData(entry.finalID)?.types ?? [];
 const inRegion = (id: number, region: Region) => id >= REGIONS[region][0] && id <= REGIONS[region][1];
 
-function sideOf(challenge: ChallengeState, trainerId: string): 0 | 1 | null {
-  if (challenge.hostId === trainerId) return 0;
-  if (challenge.guestId === trainerId) return 1;
-  return null;
-}
-
 function bestStreak(duels: ChallengeState[], trainerId: string): number {
   let best = 0;
   let run = 0;
@@ -80,10 +73,11 @@ function bestStreak(duels: ChallengeState[], trainerId: string): number {
   return best;
 }
 
-function foughtEntries(challenge: ChallengeState, side: 0 | 1): RosterEntry[] {
-  const party = (side === 0 ? challenge.hostTeam : challenge.guestTeam) ?? [];
-  const uids = new Set((challenge.final?.sides[side]?.team ?? []).map((f) => f.uid).filter(Boolean));
-  return party.filter((entry) => uids.has(entry.id));
+function foughtEntries(challenge: ChallengeState, trainerId: string): RosterEntry[] {
+  const seat = seatsOf(challenge).find((candidate) => candidate.id === trainerId);
+  if (!seat) return [];
+  const uids = new Set((challenge.final?.sides[seat.side]?.team ?? []).map((f) => f.uid).filter(Boolean));
+  return seat.team.filter((entry) => uids.has(entry.id));
 }
 
 export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }: RecordSource): PlayerRecord {
@@ -102,7 +96,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const legendary = [...species.values()].filter((entries) => entries.some((entry) => entry.rarity === 'legendary')).map((entries) => entries[0].finalID);
 
   const finished = challenges.filter((challenge) => challenge.status === 'finished' && sideOf(challenge, trainer.id) !== null).sort((a, b) => (a.finishedAt ?? a.createdAt) - (b.finishedAt ?? b.createdAt));
-  const won = finished.filter((challenge) => challenge.winnerId === trainer.id);
+  const won = finished.filter((challenge) => wonBy(challenge, trainer.id));
   const aiWins = won.filter((challenge) => challenge.ai);
   const aiWinsAtLeast = Object.fromEntries(AI_LEVELS.map((level, rank) => [level, aiWins.filter((challenge) => AI_LEVELS.indexOf(challenge.ai as AiLevel) >= rank).length])) as Record<AiLevel, number>;
   const flawlessWins = won.filter((challenge) => {
@@ -111,8 +105,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
     return team.length > 0 && team.every((fighter) => (fighter.hp ?? 0) > 0);
   }).length;
   const lowLevelWins = won.filter((challenge) => {
-    const side = sideOf(challenge, trainer.id);
-    const fought = side === null ? [] : foughtEntries(challenge, side);
+    const fought = foughtEntries(challenge, trainer.id);
     return fought.length > 0 && fought.every((entry) => entry.level < LOW_LEVEL);
   }).length;
   const championOf = (tournament: TournamentState) => (tournament.status === 'finished' && tournament.champion != null ? tournament.seats[tournament.champion]?.id : undefined);

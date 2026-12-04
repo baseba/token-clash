@@ -1,6 +1,6 @@
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
-import type { FinalBattleState, Staging } from '../domain/challenge.js';
+import type { FinalBattleState, Guest, Staging } from '../domain/challenge.js';
 import type { MatchRef } from '../domain/tournament.js';
 
 export const challenges = sqliteTable(
@@ -28,6 +28,8 @@ export const challenges = sqliteTable(
     createdAt: integer('created_at').notNull(),
     finishedAt: integer('finished_at'),
     staging: text({ mode: 'json' }).$type<Staging>(),
+    format: text(),
+    partners: text({ mode: 'json' }).$type<{ host: Guest; guest: Guest | null }>(),
   },
   (t) => [index('challenges_host').on(t.hostId), index('challenges_guest').on(t.guestId), index('challenges_status').on(t.status), index('challenges_tournament').on(t.tournamentId)],
 );

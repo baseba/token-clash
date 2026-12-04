@@ -8,7 +8,7 @@ const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${e
 const GROUND = [27, 50, 74, 95, 104, 111, 194, 207, 231, 246, 259, 290, 322, 328, 339];
 const record = ({ roster = [], wins = 0, losses = 0, challenges = [], tournaments = [], rankedFirst = false, team = [], totalTokens = 0 }: any = {}) =>
   recordOf({ trainer: { id: 'me', roster, wins, losses, totalTokens }, team, challenges, tournaments, rankedFirst });
-const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', guestId: 'rival', hostTeam: [], status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, ...extra });
+const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', hostName: 'Yo', guestId: 'rival', guestName: 'Rival', hostTeam: [], guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, ...extra });
 
 test('every trainer sprite is either earned with an achievement or sold, and every original is earned', () => {
   for (const key of TRAINER_SPRITES) assert.equal([UNLOCKS.has(key), isShopTrainer(key)].filter(Boolean).length, 1, key);
@@ -90,6 +90,12 @@ test('Leon needs 10 wins in a row against people; AI and tournament battles do n
   assert.equal(record({ challenges: broken }).bestStreak, 5);
   const withAi = [...run.slice(0, 5), duel(4.5, 'rival', { ai: 'hard', guestId: 'ai:hard' }), ...run.slice(5)];
   assert.ok(isUnlocked(record({ challenges: withAi }), 'leon'));
+});
+
+test('a doubles or duo loss does not break the streak against people', () => {
+  const run = Array.from({ length: 10 }, (_, i) => duel(i, 'me'));
+  const duo = { format: 'duo', hostPartner: { id: 'ally', name: 'Ally', team: [] }, guestPartner: null };
+  for (const lineup of [{ format: 'doubles' }, duo]) assert.equal(record({ challenges: [...run.slice(0, 5), duel(4.5, 'rival', { lineup }), ...run.slice(5)] }).bestStreak, 10);
 });
 
 test('villains unlock by beating the AI: a harder level also counts for the easier ones', () => {
@@ -251,4 +257,11 @@ test('an Ultra Beast recolor also unlocks with three other Ultra Beasts, and a R
   assert.ok(!isUnlocked(record({ roster: [...rock, entry(1002)] }), 'hiker_ting_lu'));
   assert.ok(isUnlocked(record({ roster: [...rock, entry(1002), entry(1004)] }), 'hiker_ting_lu'), 'two Treasures of Ruin');
   assert.ok(!isUnlocked(record({ roster: [...rock, entry(1003)] }), 'hiker_ting_lu_shiny'), 'the shiny one still asks for a shiny Ting-Lu');
+});
+
+test('a duo partner wins and loses with their captain', () => {
+  const partnerMe = { format: 'duo', hostPartner: { id: 'me', name: 'Yo', team: [] }, guestPartner: null };
+  const duoVsAi = (winnerId: string) => duel(1, winnerId, { hostId: 'ally', hostName: 'Ally', guestId: 'ai:hard', guestName: 'IA', ai: 'hard', lineup: partnerMe });
+  assert.equal(record({ challenges: [duoVsAi('ally')] }).aiWinsAtLeast.hard, 1);
+  assert.equal(record({ challenges: [duoVsAi('ai:hard')] }).aiWinsAtLeast.hard, 0);
 });

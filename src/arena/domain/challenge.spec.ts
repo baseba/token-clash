@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DomainError } from '../../shared/domain/errors.js';
-import { AI_NAMES, aiName, Challenge, type ChallengeState, isHumanDuel, ROOM_MAX_AGE_MS } from './challenge.js';
+import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, type Lineup, ROOM_MAX_AGE_MS, SINGLES } from './challenge.js';
 
 const ana = { id: 'ana', name: 'Ana' };
 const beto = { id: 'beto', name: 'Beto' };
@@ -97,8 +97,85 @@ test('after a restart an open room keeps one Pokémon per species in its host te
 
 test('only a 1v1 between people is a human duel', () => {
   assert.equal(isHumanDuel(seated()), true);
-  assert.equal(isHumanDuel({ ai: 'hard' }), false);
-  assert.equal(isHumanDuel({ ai: null, tournamentId: 'T1' }), false);
+  assert.equal(isHumanDuel({ ai: 'hard', lineup: SINGLES }), false);
+  assert.equal(isHumanDuel({ ai: null, tournamentId: 'T1', lineup: SINGLES }), false);
+});
+
+test('a doubles or duo match between people is a human match but never a ranked duel', () => {
+  const duo: Lineup = { format: 'duo', hostPartner: { id: 'caro', name: 'Caro', team: [] }, guestPartner: null };
+  for (const lineup of [{ format: 'doubles' } as const, duo]) {
+    const match = { ai: null, lineup };
+    assert.equal(isHumanMatch(match), true);
+    assert.equal(isHumanDuel(match), false);
+  }
+});
+
+test('every way to create a challenge plays singles', () => {
+  const againstAi = Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard' }, aiTeam: [], mode: 'team', at: 1 });
+  const match = Challenge.tournamentMatch({ id: 'm1', host: { ...ana, team: [], ai: null }, guest: { ...beto, team: [], ai: null }, mode: 'team', tournamentId: 'T1', round: 0, match: 0, at: 1 });
+  for (const challenge of [open(), seated(), againstAi, match]) assert.deepEqual(challenge.lineup, { format: 'singles' });
+});
+
+test('a singles challenge seats the host on side 0 and the guest on side 1, once the guest sits', () => {
+  assert.deepEqual(open().seats(), [{ id: 'ana', name: 'Ana', team: [], side: 0 }]);
+  assert.deepEqual(seated().seats(), [
+    { id: 'ana', name: 'Ana', team: [], side: 0 },
+    { id: 'beto', name: 'Beto', team: [], side: 1 },
+  ]);
+  assert.deepEqual(['ana', 'beto', 'caro', null, undefined].map((id) => seated().sideOf(id)), [0, 1, null, null, null]);
+  assert.equal(open().sideOf('beto'), null);
+});
+
+test('a duo challenge seats the captains first and each partner on the side of their captain, and partners play it', () => {
+  const caro: Guest = { id: 'caro', name: 'Caro', team: [] };
+  const dani: Guest = { id: 'dani', name: 'Dani', team: [] };
+  const duo = (guestPartner: Guest | null) =>
+    Challenge.restore({
+      id: 'c1',
+      hostId: 'ana',
+      hostName: 'Ana',
+      hostTeam: [],
+      guestId: 'beto',
+      guestName: 'Beto',
+      guestTeam: [],
+      mode: 'team',
+      visibility: 'private',
+      lineup: { format: 'duo', hostPartner: caro, guestPartner },
+      status: 'active',
+      createdAt: 1,
+    });
+  assert.deepEqual(duo(dani).seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['beto', 1], ['caro', 0], ['dani', 1]]);
+  assert.deepEqual(duo(null).seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['beto', 1], ['caro', 0]]);
+  assert.deepEqual(['caro', 'dani'].map((id) => duo(dani).sideOf(id)), [0, 1]);
+  assert.equal(duo(null).sideOf('dani'), null);
+  assert.equal(duo(dani).isPlayer('caro'), true);
+});
+
+test('a finished match is won by every player on the winning side, lost by the rest and won by nobody outside it', () => {
+  const caro: Guest = { id: 'caro', name: 'Caro', team: [] };
+  const dani: Guest = { id: 'dani', name: 'Dani', team: [] };
+  const finishedDuo = (winnerId: string | null) =>
+    Challenge.restore({
+      id: 'c1',
+      hostId: 'ana',
+      hostName: 'Ana',
+      hostTeam: [],
+      guestId: 'beto',
+      guestName: 'Beto',
+      guestTeam: [],
+      mode: 'team',
+      visibility: 'private',
+      lineup: { format: 'duo', hostPartner: caro, guestPartner: dani },
+      status: 'finished',
+      winnerId,
+      turns: 3,
+      final: { winner: 0, sides: [] },
+      finishedAt: 2,
+      createdAt: 1,
+    });
+  assert.deepEqual(['ana', 'caro', 'beto', 'dani', 'eva'].map((id) => finishedDuo('ana').wonBy(id)), [true, true, false, false, false]);
+  assert.deepEqual(['ana', 'beto', 'eva'].map((id) => finishedDuo(null).wonBy(id)), [false, false, false]);
+  assert.equal(seated().wonBy('ana'), null);
 });
 
 test('a room that never started its battle closes itself after 20 minutes', () => {
@@ -151,6 +228,7 @@ test('restore keeps every field of the state, the optional ones included', () =>
     createdAt: 1,
     mode: 'team',
     visibility: 'public',
+    lineup: { format: 'duo', hostPartner: { id: 'caro', name: 'Caro', team: [] }, guestPartner: { id: 'dani', name: 'Dani', team: [] } },
     ai: 'hard',
     aiOnly: true,
     guestId: 'beto',

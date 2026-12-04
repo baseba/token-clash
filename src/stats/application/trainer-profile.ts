@@ -1,4 +1,4 @@
-import { isHumanDuel, type ChallengeState } from '../../arena/domain/challenge.js';
+import { isHumanDuel, sideOf, type ChallengeState } from '../../arena/domain/challenge.js';
 import { DEFAULT_BALL, shopItemOf, type ShopKind } from '../../catalog/domain/shop.js';
 import { isContributor } from '../../trainers/domain/contributors.js';
 import type { Equipped } from '../../trainers/domain/trainer.js';
@@ -16,7 +16,6 @@ const itemOf = (kind: ShopKind, key: string | null | undefined) => {
   return { key, name: item?.name ?? null, rarity: item?.rarity ?? null };
 };
 
-const sideOf = (challenge: ChallengeState, id: string) => (challenge.hostId === id ? 0 : challenge.guestId === id ? 1 : null);
 const finishedAt = (challenge: ChallengeState) => challenge.finishedAt ?? challenge.createdAt;
 
 function favoritesOf(battles: ChallengeState[], id: string) {
