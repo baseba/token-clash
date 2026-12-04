@@ -31,9 +31,9 @@ test('a public search joins a rival room with the same mode, never its own', () 
 });
 
 test('joining explains why a room is no longer available', () => {
-  const refusal = (c, options) => {
+  const refusal = (state, options) => {
     try {
-      joinableRoom(c && Challenge.restore(c), options);
+      joinableRoom(state && Challenge.restore(state), options);
       return null;
     } catch (error) {
       return error;

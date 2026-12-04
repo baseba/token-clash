@@ -389,7 +389,7 @@ no-unvalidated-parse web/pages/home/OpenRoomsCard.tsx::createRoomsFeed.connect.m
 no-unvalidated-parse web/pages/pokedex/ShinySwitch.tsx::savedShinies::JSON.parse
 no-unvalidated-parse web/pages/stats/Fold.tsx::savedFolds::JSON.parse
 no-unvalidated-parse web/pages/tower/tower.ts::entriesOf.saved::JSON.parse
-# WsConnection, BattlePage, combat y prep-state coordinan a mano su estado con señales y campos sueltos: cada uno pide su propia máquina de estado.
+# BattlePage, combat y prep-state coordinan a mano su estado con señales y campos sueltos: cada uno pide su propia máquina de estado.
 parallel-state-signals web/pages/battle/BattlePage.tsx::BattleRoom
 parallel-state-signals web/pages/battle/CombatView.tsx::CombatView
 parallel-state-signals web/pages/battle/combat.ts::createCombat
