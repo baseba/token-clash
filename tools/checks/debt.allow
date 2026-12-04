@@ -100,7 +100,7 @@ no-raw-timers web/pages/battle/TeamPanel.tsx::TeamChoice.armed::zero-delay(setTi
 no-raw-timers web/pages/battle/battle.ts::sleep::discarded(setTimeout)
 no-raw-timers web/pages/profile/AccountCard.tsx::PasswordForm.focus::zero-delay(setTimeout)
 no-raw-timers web/pages/profile/BallPreview.tsx::wait::discarded(setTimeout)
-# `t` (y el `n` de la magnitud) es el campo de los mensajes del WebSocket y de los eventos de pelea que leen el navegador y las repeticiones fijadas: se renombra en los dos lados a la vez, en su propio PR.
+# El `t` de FrameCause nombra el mensaje que la sala arma con esa causa: se renombra junto al campo `t` de los mensajes.
 no-single-letter-names src/arena/application/room-frames.ts::FrameCause::t
 # `a` y `b` son los dos asientos de un cruce del bracket, que la API manda tal cual a la vista: se renombran juntos.
 no-single-letter-names src/arena/domain/tournament.ts::BracketMatch::a

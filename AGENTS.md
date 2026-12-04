@@ -45,7 +45,8 @@ pregunta.
 
 - La regla vive en el agregado o en una función pura de `domain/`, con su spec al lado. El DTO revisa la forma de
   la petición y el dominio, lo que depende del estado. El endpoint va en el controller del dominio dueño de lo que
-  cambia.
+  cambia, y el controller solo llama a un caso de uso: `tools/checks/` ve sus `throw`, sus imports y lo que inyecta,
+  no sus ramas, sus ciclos ni varios casos de uso orquestados en un método.
 - Cada dominio es dueño de sus tablas: ninguna consulta escrita a mano toca la tabla de otro dominio, se le pide a
   su servicio.
 - Un puerto (clase abstracta que sirve de token) solo si el adaptador puede cambiar o hay que reemplazarlo en los

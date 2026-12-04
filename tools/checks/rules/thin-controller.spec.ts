@@ -79,6 +79,40 @@ test('a controller that injects something other than a use case of an applicatio
   assert.deepEqual(keys(code), [`${CONTROLLER}::ShopController.constructor::inject(Clock)`, `${CONTROLLER}::ShopController.constructor::inject(string)`]);
 });
 
+test('an optional use case, or a type an application folder builds from one, is a use case too', () => {
+  const code = [
+    "import { ShopService } from '../application/shop.service.js';",
+    "import type { ShopReader } from '../application/shop-reader.js';",
+    '@Controller()',
+    'export class ShopController {',
+    '  constructor(private readonly shop?: ShopService, private readonly reader: ShopReader | null = null) {}',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code, { 'src/shop/application/shop-reader.ts': "import { ShopService } from './shop.service.js';\nexport type ShopReader = Pick<ShopService, 'list'>;" }), []);
+});
+
+test('an application folder outside src/ is not a use case of this project', () => {
+  const code = "import { Vendored } from '../../../vendor/src/shop/application/vendored.js';\n@Controller()\nexport class ShopController { constructor(readonly vendored: Vendored) {} }";
+  assert.deepEqual(keys(code, { 'vendor/src/shop/application/vendored.ts': 'export class Vendored {}' }), [`${CONTROLLER}::ShopController.constructor::inject(Vendored)`]);
+});
+
+test('the dependency in a key is written on one line, so the allow file reads it back', () => {
+  const code = '@Controller()\nexport class ShopController {\n  constructor(readonly prices: Map<\n    string,\n    number\n  >) {}\n}';
+  assert.deepEqual(keys(code), [`${CONTROLLER}::ShopController.constructor::inject(Map<string,number>)`]);
+});
+
+test('an overloaded constructor is judged by its implementation', () => {
+  const code = [
+    "import { ShopService } from '../application/shop.service.js';",
+    '@Controller()',
+    'export class ShopController {',
+    '  constructor(label: string);',
+    '  constructor(private readonly shop: ShopService = new ShopService()) {}',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
 test('only a class marked @Controller has its constructor judged', () => {
   assert.deepEqual(keys('class Clock { now() { return 0; } }\nexport class Helper { constructor(readonly clock: Clock) {} }'), []);
 });

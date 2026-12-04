@@ -1,9 +1,10 @@
 import ts from 'typescript';
-import { type Finding, type Rule, type Source, eachNode, scopeOf } from '../rule.js';
+import { type Finding, type Rule, type Source, eachNode } from '../rule.js';
 
 const COUNTERS = new Set(['i', 'j']);
 const UNUSED = '_';
 const COMPARATOR = ['a', 'b'];
+const COMPARISON = ts.TypeFlags.NumberLike | ts.TypeFlags.BooleanLike;
 const GENERIC = /^[A-Z]$/;
 const GENERATOR = 'Random';
 
@@ -13,10 +14,22 @@ const isBinding = (node: ts.Node): node is Binding => ts.isVariableDeclaration(n
 
 const isTypeNamed = (type: ts.TypeNode | undefined, name: string): boolean => type !== undefined && ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && type.typeName.text === name;
 
-function declarationOf(identifier: ts.Identifier): ts.Node | undefined {
+const nameOf = (node: ts.Identifier | ts.PrivateIdentifier): string => (ts.isPrivateIdentifier(node) ? node.text.slice(1) : node.text);
+
+type Member = ts.MethodDeclaration | ts.AccessorDeclaration | ts.MethodSignature | ts.PropertyDeclaration | ts.PropertySignature | ts.NamedTupleMember;
+
+function declaresMember(parent: ts.Node): parent is Member {
+  const member = ts.isMethodDeclaration(parent) || ts.isAccessor(parent);
+  return (member && !ts.isObjectLiteralExpression(parent.parent)) || ts.isMethodSignature(parent) || ts.isPropertyDeclaration(parent) || ts.isPropertySignature(parent) || ts.isNamedTupleMember(parent);
+}
+
+function declarationOf(identifier: ts.Identifier | ts.PrivateIdentifier): ts.Node | undefined {
   const parent = identifier.parent;
+  if (ts.isImportSpecifier(parent)) return parent.propertyName !== undefined && parent.name === identifier ? parent : undefined;
   const declares =
     isBinding(parent) ||
+    ts.isImportClause(parent) ||
+    ts.isNamespaceImport(parent) ||
     ts.isFunctionDeclaration(parent) ||
     ts.isFunctionExpression(parent) ||
     ts.isClassLike(parent) ||
@@ -24,12 +37,9 @@ function declarationOf(identifier: ts.Identifier): ts.Node | undefined {
     ts.isTypeAliasDeclaration(parent) ||
     ts.isEnumDeclaration(parent) ||
     ts.isEnumMember(parent) ||
+    ts.isModuleDeclaration(parent) ||
     ts.isTypeParameterDeclaration(parent) ||
-    ts.isMethodDeclaration(parent) ||
-    ts.isMethodSignature(parent) ||
-    ts.isPropertyDeclaration(parent) ||
-    ts.isPropertySignature(parent) ||
-    ts.isAccessor(parent);
+    declaresMember(parent);
   return declares && parent.name === identifier ? parent : undefined;
 }
 
@@ -47,8 +57,12 @@ function isNamedFunction(holder: ts.Node): boolean {
 
 const isOneExpressionCallback = (holder: ts.SignatureDeclaration): boolean => ts.isArrowFunction(holder) && !ts.isBlock(holder.body) && !isNamedFunction(holder);
 
-const isComparator = (holder: ts.SignatureDeclaration): boolean =>
-  holder.parameters.length === COMPARATOR.length && holder.parameters.every((parameter, index) => ts.isIdentifier(parameter.name) && parameter.name.text === COMPARATOR[index]);
+function isComparator(holder: ts.SignatureDeclaration, checker: ts.TypeChecker): boolean {
+  const named = holder.parameters.length === COMPARATOR.length && holder.parameters.every((parameter, index) => ts.isIdentifier(parameter.name) && parameter.name.text === COMPARATOR[index]);
+  if (!named) return false;
+  const signature = checker.getSignatureFromDeclaration(holder);
+  return signature !== undefined && (checker.getReturnTypeOfSignature(signature).flags & COMPARISON) !== 0;
+}
 
 function insideGenerator(node: ts.Node): boolean {
   for (let current: ts.Node = node; !ts.isSourceFile(current); current = current.parent) {
@@ -57,34 +71,47 @@ function insideGenerator(node: ts.Node): boolean {
   return false;
 }
 
-function isExemptBinding(name: string, binding: Binding): boolean {
+function isExemptBinding(name: string, binding: Binding, checker: ts.TypeChecker): boolean {
   if (COUNTERS.has(name) || name === UNUSED) return true;
   if (!ts.isBindingElement(binding) && isTypeNamed(binding.type, GENERATOR)) return true;
   if (insideGenerator(binding)) return true;
   const parameter = parameterOf(binding);
-  return parameter !== undefined && (isOneExpressionCallback(parameter.parent) || isComparator(parameter.parent));
+  return parameter !== undefined && (isOneExpressionCallback(parameter.parent) || isComparator(parameter.parent, checker));
 }
 
-function isExempt(identifier: ts.Identifier, declaration: ts.Node): boolean {
-  if (ts.isTypeParameterDeclaration(declaration)) return GENERIC.test(identifier.text);
-  return isBinding(declaration) && isExemptBinding(identifier.text, declaration);
+function isExempt(name: string, declaration: ts.Node, checker: ts.TypeChecker): boolean {
+  if (ts.isTypeParameterDeclaration(declaration)) return GENERIC.test(name);
+  return isBinding(declaration) && isExemptBinding(name, declaration, checker);
 }
 
-function check(source: Source): Finding[] {
+function unionOf(node: ts.Node): ts.UnionTypeNode | undefined {
+  for (let current: ts.Node = node; !ts.isSourceFile(current); current = current.parent) {
+    if (ts.isUnionTypeNode(current)) return current;
+  }
+  return undefined;
+}
+
+function check(source: Source, checker: ts.TypeChecker): Finding[] {
   const findings: Finding[] = [];
-  const members = new Set<string>();
+  const repeated = new Map<ts.UnionTypeNode, Set<string>>();
+  const isRepeated = (declaration: ts.Node, name: string): boolean => {
+    const union = ts.isPropertySignature(declaration) ? unionOf(declaration) : undefined;
+    if (union === undefined) return false;
+    const names = repeated.get(union) ?? new Set<string>();
+    repeated.set(union, names);
+    if (names.has(name)) return true;
+    names.add(name);
+    return false;
+  };
   eachNode(source.syntax, (node) => {
-    if (!ts.isIdentifier(node) || node.text.length !== 1) return;
+    if (!ts.isIdentifier(node) && !ts.isPrivateIdentifier(node)) return;
+    const name = nameOf(node);
+    if (name.length !== 1) return;
     const declaration = declarationOf(node);
-    if (declaration === undefined || isExempt(node, declaration)) return;
-    if (ts.isPropertySignature(declaration)) {
-      const member = `${scopeOf(node)}::${node.text}`;
-      if (members.has(member)) return;
-      members.add(member);
-    }
+    if (declaration === undefined || isExempt(name, declaration, checker) || isRepeated(declaration, name)) return;
     findings.push({
       node,
-      subject: node.text,
+      subject: name,
       message: `\`${node.text}\` is a one-letter name: spell out what it holds. Only \`i\` and \`j\`, the parameters of a one-expression callback, a comparator's \`(a, b)\`, a generic \`<T>\` and the pseudo-random generator may be one letter.`,
     });
   });

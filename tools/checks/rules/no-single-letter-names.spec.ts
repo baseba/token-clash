@@ -70,9 +70,15 @@ test('a comparator may take (a, b), with or without a body, and only in that ord
   const code = [
     'export const sorted = (list: number[]) => list.sort((a, b) => a - b);',
     'export function compare(a: string, b: string): number { if (a === b) return 0; return a < b ? -1 : 1; }',
+    'export const same = (a: { id: string }, b: { id: string }): boolean => a.id === b.id;',
     'export function backwards(b: string, a: string): number { return a.localeCompare(b); }',
   ].join('\n');
   assert.deepEqual(keys(code), ['src/sample.ts::backwards::b', 'src/sample.ts::backwards::a']);
+});
+
+test('(a, b) that do not compare keep the rule: a constructor, or a function that returns no comparison', () => {
+  const code = ['export class Pair { constructor(readonly a: number, readonly b: number) {} }', 'export function connect(a: string, b: boolean): void { console.log(a, b); }'].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::Pair.constructor::a', 'src/sample.ts::Pair.constructor::b', 'src/sample.ts::connect::a', 'src/sample.ts::connect::b']);
 });
 
 test('a generic may be one capital letter', () => {
@@ -95,8 +101,30 @@ test('a property every member of a union repeats is one name, so a new member ad
   assert.deepEqual(keys(`${event} | { t: 'switch'; side: number; z: number }`), ['src/sample.ts::Event::t', 'src/sample.ts::Event::z']);
 });
 
+test('the same one-letter property in unrelated types of one scope is reported each time', () => {
+  assert.deepEqual(keys('export function draw(box: { x: number }, label: { x: string }): { x: boolean } { return { x: box.x > 0 && label.x !== "" }; }'), [
+    'src/sample.ts::draw::x',
+    'src/sample.ts::draw::x#2',
+    'src/sample.ts::draw::x#3',
+  ]);
+});
+
+test('private names, tuple labels and namespaces count too', () => {
+  const code = 'export class Box { #w = 1; #m() { return this.#w; } read() { return this.#m(); } }\nexport type Spot = [x: number, top: number];\nexport namespace N { export const size = 1; }';
+  assert.deepEqual(keys(code), ['src/sample.ts::Box.#w::w', 'src/sample.ts::Box.#m::m', 'src/sample.ts::Spot::x', 'src/sample.ts::N::N']);
+});
+
+test('an import that picks a one-letter local name is reported; one that keeps the exported name is not', () => {
+  const code = "import d from 'node:fs';\nimport * as p from 'node:path';\nimport { join as j2, basename as b, dirname } from 'node:path';\nexport const used = [d, p, j2, b, dirname];";
+  assert.deepEqual(keys(code), ['src/sample.ts::<module>::d', 'src/sample.ts::<module>::p', 'src/sample.ts::<module>::b']);
+});
+
+test('a method written inside an object literal is a key of that object, like its other keys', () => {
+  assert.deepEqual(keys('export const handlers = { k: 1, m() { return 1; }, get g() { return 2; } };'), []);
+});
+
 test('a name that only points at a declaration somewhere else is not a declaration', () => {
-  const code = "import { join as j2 } from 'node:path';\nexport interface Point { left: number }\nexport const origin = { x: 0 };\nexport const read = (point: Point) => point.left + origin.x + j2('a').length;";
+  const code = "import { join } from 'node:path';\nexport interface Point { left: number }\nexport const origin = { x: 0 };\nexport const read = (point: Point) => point.left + origin.x + join('a').length;";
   assert.deepEqual(keys(code), []);
 });
 

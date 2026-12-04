@@ -1,9 +1,9 @@
 import ts from 'typescript';
-import { type Finding, type Rule, type Source, eachNode } from '../rule.js';
+import { type Finding, type Rule, type Source, eachNode, shown } from '../rule.js';
 
 const CONTROLLER = /^src\/.+\.controller\.ts$/;
 const INNER_LAYER = /(^|\/)(domain|infrastructure)\//;
-const USE_CASES = /\/src\/[^/]+\/application\//;
+const USE_CASES = /^src\/[^/]+\/application\//;
 
 function bringsValues(clause: ts.ImportClause | undefined): boolean {
   if (clause === undefined) return true;
@@ -37,10 +37,15 @@ const isController = (holder: ts.ClassDeclaration): boolean =>
     return ts.isCallExpression(call) && ts.isIdentifier(call.expression) && call.expression.text === 'Controller';
   });
 
-function foreignDependency(parameter: ts.ParameterDeclaration, checker: ts.TypeChecker): Finding | undefined {
-  const declaration = checker.getTypeAtLocation(parameter).getSymbol()?.declarations?.[0];
-  if (declaration !== undefined && USE_CASES.test(declaration.getSourceFile().fileName)) return undefined;
-  const name = parameter.type === undefined ? parameter.name.getText() : parameter.type.getText();
+function declaredIn(type: ts.Type): string[] {
+  const symbols = [type.aliasSymbol, type.getSymbol()].filter((symbol) => symbol !== undefined);
+  return symbols.flatMap((symbol) => symbol.declarations ?? []).map((declaration) => declaration.getSourceFile().fileName);
+}
+
+function foreignDependency(parameter: ts.ParameterDeclaration, root: string, checker: ts.TypeChecker): Finding | undefined {
+  const files = declaredIn(checker.getNonNullableType(checker.getTypeAtLocation(parameter)));
+  if (files.some((file) => file.startsWith(root) && USE_CASES.test(file.slice(root.length)))) return undefined;
+  const name = shown(parameter.type ?? parameter.name).replaceAll(' ', '');
   return {
     node: parameter,
     subject: `inject(${name})`,
@@ -48,23 +53,24 @@ function foreignDependency(parameter: ts.ParameterDeclaration, checker: ts.TypeC
   };
 }
 
-function dependencies(holder: ts.ClassDeclaration, checker: ts.TypeChecker): (Finding | undefined)[] {
-  const constructor = holder.members.find(ts.isConstructorDeclaration);
-  return (constructor?.parameters ?? []).map((parameter) => foreignDependency(parameter, checker));
+function dependencies(holder: ts.ClassDeclaration, root: string, checker: ts.TypeChecker): (Finding | undefined)[] {
+  const constructor = holder.members.find((member): member is ts.ConstructorDeclaration => ts.isConstructorDeclaration(member) && member.body !== undefined);
+  return (constructor?.parameters ?? []).map((parameter) => foreignDependency(parameter, root, checker));
 }
 
-function judge(node: ts.Node, checker: ts.TypeChecker): (Finding | undefined)[] {
+function judge(node: ts.Node, root: string, checker: ts.TypeChecker): (Finding | undefined)[] {
   if (ts.isImportDeclaration(node)) return [innerImport(node)];
   if (ts.isThrowStatement(node)) return [thrown(node)];
-  if (ts.isClassDeclaration(node) && isController(node)) return dependencies(node, checker);
+  if (ts.isClassDeclaration(node) && isController(node)) return dependencies(node, root, checker);
   return [];
 }
 
 function check(source: Source, checker: ts.TypeChecker): Finding[] {
   if (!CONTROLLER.test(source.path)) return [];
+  const root = source.syntax.fileName.slice(0, -source.path.length);
   const findings: Finding[] = [];
   eachNode(source.syntax, (node) => {
-    findings.push(...judge(node, checker).filter((finding): finding is Finding => finding !== undefined));
+    findings.push(...judge(node, root, checker).filter((finding): finding is Finding => finding !== undefined));
   });
   return findings;
 }
