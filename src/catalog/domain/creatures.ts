@@ -196,6 +196,17 @@ const MOVEDEX: Record<string, MoveEntry> = MOVEDEX_SCHEMA.parse(readCatalog('mov
 export const ALL_MOVE_IDS: readonly string[] = Object.keys(MOVEDEX);
 export const moveEntry = (id: string): MoveEntry | null => MOVEDEX[id] ?? null;
 
+export const MOVE_REACHES = [
+  'normal', 'any', 'adjacentFoe', 'adjacentAlly', 'adjacentAllyOrSelf', 'allAdjacentFoes', 'allAdjacent',
+  'allies', 'allySide', 'allyTeam', 'foeSide', 'all', 'self', 'randomNormal', 'scripted',
+] as const;
+export type MoveReach = (typeof MOVE_REACHES)[number];
+
+const MOVE_REACH_SCHEMA = z.record(z.string(), z.enum(MOVE_REACHES));
+const MOVE_REACH_BY_ID: Record<string, MoveReach> = { struggle: 'randomNormal', ...MOVE_REACH_SCHEMA.parse(readCatalog('move-reach.json')) };
+
+export const moveReach = (id: string): MoveReach | null => MOVE_REACH_BY_ID[id] ?? null;
+
 export function lineage(id: number): number[] {
   const chain: number[] = [];
   for (let cur: number | undefined = id; cur && POKEAPI[cur] && !chain.includes(cur); cur = POKEAPI[cur].evolvesFrom) chain.push(cur);
