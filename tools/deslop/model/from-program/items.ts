@@ -33,6 +33,11 @@ const KEEPS_ITS_VALUE = new Set([
   ts.SyntaxKind.TypeAssertionExpression,
 ]);
 
+function boundNames(name: ts.BindingName, declaration: ts.Node): [ts.Node, string][] {
+  if (ts.isIdentifier(name)) return [[declaration, name.text]];
+  return name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : boundNames(element.name, element)));
+}
+
 export function unwrapped(expression: ts.Expression): ts.Expression {
   let inner = expression;
   while (KEEPS_ITS_VALUE.has(inner.kind)) inner = (inner as ts.ParenthesizedExpression).expression;
@@ -189,7 +194,7 @@ export function collectItems(checker: ts.TypeChecker, sources: Source[], modules
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
         const kind = functionValue(declaration.initializer) === undefined ? 'constant' : 'function';
-        if (ts.isIdentifier(declaration.name)) top(declaration, declaration.name.text, kind);
+        for (const [node, name] of boundNames(declaration.name, declaration)) top(node, name, kind);
       }
     }
   };
