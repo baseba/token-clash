@@ -18,8 +18,9 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
   carpetas anchas, archivos largos). Sus excepciones y sus reglas están en el README;
 - `tools/checks/`: con el type checker, en `src/` y `web/`, `switch` exhaustivos sobre uniones de literales, nada de
   `any`, `as unknown as` ni `!`, estados como uniones discriminadas en vez de campos opcionales o señales sueltas,
-  ninguna promesa sin `await`, `.catch` ni `void`, y ningún `JSON.parse` usado sin validar.
-  Sus reglas y su deuda (`tools/checks/debt.allow`) están en el README;
+  ninguna promesa sin `await`, `.catch` ni `void`, ningún `JSON.parse` usado sin validar, nombres de más de una
+  letra y controllers que solo llaman a un caso de uso: sin `throw`, sin valores de `domain/` ni de `infrastructure/`
+  y sin inyectar nada fuera de `application/`. Sus reglas y su deuda (`tools/checks/debt.allow`) están en el README;
 - `src/architecture.spec.ts`: qué carpeta de `src/` usa a cuál (`USES`) y qué capa importa a cuál (`LAYER_USES`);
   `domain/` sin Nest, Drizzle ni HTTP; nadie entra a la `infrastructure/` ni al repositorio de otro dominio; solo
   `infrastructure/` usa Drizzle; ningún módulo exporta su repositorio; las foreign keys no salen de su schema; solo
@@ -44,13 +45,14 @@ pregunta.
 
 - La regla vive en el agregado o en una función pura de `domain/`, con su spec al lado. El DTO revisa la forma de
   la petición y el dominio, lo que depende del estado. El endpoint va en el controller del dominio dueño de lo que
-  cambia, y el controller solo llama a un caso de uso.
+  cambia.
 - Cada dominio es dueño de sus tablas: ninguna consulta escrita a mano toca la tabla de otro dominio, se le pide a
   su servicio.
 - Un puerto (clase abstracta que sirve de token) solo si el adaptador puede cambiar o hay que reemplazarlo en los
   tests. Con un solo adaptador, impórtalo directo, como `SkynetService` con el cliente de Jev.
-- Nombres completos, también en los specs: nada de una letra, salvo `i` y `j`, el parámetro de un callback de una
-  sola expresión, los comparadores `(a, b)`, los genéricos `<T>` y el generador pseudoaleatorio.
+- Nombres completos también en los specs, que `tools/checks/` no revisa: nada de una letra, salvo `i` y `j`, el
+  parámetro de un callback de una sola expresión, los comparadores `(a, b)`, los genéricos `<T>` y el generador
+  pseudoaleatorio.
 - Un concepto, un nombre, un lugar: si renombras, renombra en todos lados, y un valor compartido se importa.
 - Si renombras algo que nombra [Cómo está armado](README.md#cómo-está-armado), actualiza esa sección en el mismo PR.
 - Identificadores en inglés. Los textos que ve el jugador, este archivo y el README, en español.
