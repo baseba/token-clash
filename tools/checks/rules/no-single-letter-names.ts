@@ -61,7 +61,9 @@ function isComparator(holder: ts.SignatureDeclaration, checker: ts.TypeChecker):
   const named = holder.parameters.length === COMPARATOR.length && holder.parameters.every((parameter, index) => ts.isIdentifier(parameter.name) && parameter.name.text === COMPARATOR[index]);
   if (!named) return false;
   const signature = checker.getSignatureFromDeclaration(holder);
-  return signature !== undefined && (checker.getReturnTypeOfSignature(signature).flags & COMPARISON) !== 0;
+  if (signature === undefined) return false;
+  const returned = checker.getReturnTypeOfSignature(signature);
+  return (returned.isUnion() ? returned.types : [returned]).every((member) => (member.flags & COMPARISON) !== 0);
 }
 
 function insideGenerator(node: ts.Node): boolean {
@@ -73,7 +75,7 @@ function insideGenerator(node: ts.Node): boolean {
 
 function isExemptBinding(name: string, binding: Binding, checker: ts.TypeChecker): boolean {
   if (COUNTERS.has(name) || name === UNUSED) return true;
-  if (!ts.isBindingElement(binding) && isTypeNamed(binding.type, GENERATOR)) return true;
+  if (checker.getNonNullableType(checker.getTypeAtLocation(binding.name)).aliasSymbol?.name === GENERATOR) return true;
   if (insideGenerator(binding)) return true;
   const parameter = parameterOf(binding);
   return parameter !== undefined && (isOneExpressionCallback(parameter.parent) || isComparator(parameter.parent, checker));
@@ -84,11 +86,11 @@ function isExempt(name: string, declaration: ts.Node, checker: ts.TypeChecker): 
   return isBinding(declaration) && isExemptBinding(name, declaration, checker);
 }
 
-function unionOf(node: ts.Node): ts.UnionTypeNode | undefined {
-  for (let current: ts.Node = node; !ts.isSourceFile(current); current = current.parent) {
-    if (ts.isUnionTypeNode(current)) return current;
-  }
-  return undefined;
+function unionOf(property: ts.PropertySignature): ts.UnionTypeNode | undefined {
+  let member: ts.Node = property.parent;
+  if (!ts.isTypeLiteralNode(member)) return undefined;
+  while (ts.isParenthesizedTypeNode(member.parent) || ts.isIntersectionTypeNode(member.parent)) member = member.parent;
+  return ts.isUnionTypeNode(member.parent) ? member.parent : undefined;
 }
 
 function check(source: Source, checker: ts.TypeChecker): Finding[] {

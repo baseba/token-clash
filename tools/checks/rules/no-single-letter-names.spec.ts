@@ -40,7 +40,7 @@ test('destructured names count, in variables and in parameters', () => {
   assert.deepEqual(keys(code), ['src/sample.ts::at::x', 'src/sample.ts::at::x#2', 'src/sample.ts::at::y', 'src/sample.ts::at::w']);
 });
 
-test('i, j and an unused _ may be one letter anywhere', () => {
+test('i, j and an unused _ may name any variable or parameter', () => {
   const code = 'export function grid(rows: number[][]) { for (let i = 0; i < rows.length; i++) for (let j = 0; j < rows[i].length; j++) rows[i][j] = 0; const [_, second] = rows; return second; }';
   assert.deepEqual(keys(code), []);
 });
@@ -76,6 +76,15 @@ test('a comparator may take (a, b), with or without a body, and only in that ord
   assert.deepEqual(keys(code), ['src/sample.ts::backwards::b', 'src/sample.ts::backwards::a']);
 });
 
+test('a three-way comparator that returns -1, 0 or 1 is a comparator too', () => {
+  const code = [
+    'export const sorted = (list: string[]) => list.sort((a, b) => { if (a < b) return -1; if (a > b) return 1; return 0; });',
+    'export const order = (a: string, b: string): -1 | 0 | 1 => (a < b ? -1 : a > b ? 1 : 0);',
+    'export function maybe(a: string, b: string): number | undefined { return a === b ? undefined : 1; }',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['src/sample.ts::maybe::a', 'src/sample.ts::maybe::b']);
+});
+
 test('(a, b) that do not compare keep the rule: a constructor, or a function that returns no comparison', () => {
   const code = ['export class Pair { constructor(readonly a: number, readonly b: number) {} }', 'export function connect(a: string, b: boolean): void { console.log(a, b); }'].join('\n');
   assert.deepEqual(keys(code), ['src/sample.ts::Pair.constructor::a', 'src/sample.ts::Pair.constructor::b', 'src/sample.ts::connect::a', 'src/sample.ts::connect::b']);
@@ -91,6 +100,7 @@ test('the pseudo-random generator may use one letter, in its parameter and insid
     'export function roll(r: Random) { return Math.floor(r() * 6); }',
     'export function mulberry(seed: number): Random { let a = seed; return () => { a += 1; const t = a * 7; return (t % 100) / 100; }; }',
     'export function noisy(seed: number) { const t = seed * 7; return t; }',
+    'export function rollTwice(seed: number, fallback?: Random) { const r = mulberry(seed); const s: Random | undefined = fallback; return [r(), s?.()]; }',
   ].join('\n');
   assert.deepEqual(keys(code), ['src/sample.ts::noisy.t::t']);
 });
@@ -99,6 +109,11 @@ test('a property every member of a union repeats is one name, so a new member ad
   const event = "export type Event = { t: 'turn'; turn: number } | { t: 'faint'; side: number }";
   assert.deepEqual(keys(event), ['src/sample.ts::Event::t']);
   assert.deepEqual(keys(`${event} | { t: 'switch'; side: number; z: number }`), ['src/sample.ts::Event::t', 'src/sample.ts::Event::z']);
+});
+
+test('a property nested inside a union member is its own name, not the member repeated', () => {
+  const code = "export type Event = ({ t: 'a'; meta: { t: number } } & { side: number }) | { t: 'b' };\nexport function find(): { x: number; inner: { x: string } } | undefined { return undefined; }";
+  assert.deepEqual(keys(code), ['src/sample.ts::Event::t', 'src/sample.ts::Event::t#2', 'src/sample.ts::find::x', 'src/sample.ts::find::x#2']);
 });
 
 test('the same one-letter property in unrelated types of one scope is reported each time', () => {
