@@ -3,6 +3,7 @@ import { Glyph } from '../../ui/Glyph.tsx';
 import { Sprite } from '../../mon/Sprite.tsx';
 import { backgrounds, ballFx, fx } from '../../served.ts';
 import { music } from '../../state/audio.ts';
+import { wait } from '../../lib/motion.ts';
 import { useProfileShop } from './profile.ts';
 import { ballIcon, ShopAction } from './ShopCards.tsx';
 import { ballPreviewNote, itemLabel, rarityLabel, type ShopItem } from './shop.ts';
@@ -10,8 +11,6 @@ import { ballPreviewNote, itemLabel, rarityLabel, type ShopItem } from './shop.t
 const ARENA_WIDTH = 320;
 const BETWEEN_THROWS_MS = 450;
 const SIDES = ['foe', 'me'] as const;
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function BallPreview(props: { item: ShopItem }) {
   const profile = useProfileShop();
@@ -27,6 +26,7 @@ export function BallPreview(props: { item: ShopItem }) {
     (key) => {
       let closed = false;
       let throwing = false;
+      const stopped = new AbortController();
       const scale = () => arena.style.setProperty('--s', String(arena.clientWidth / ARENA_WIDTH));
       const fit = new ResizeObserver(scale);
       fit.observe(arena);
@@ -53,7 +53,7 @@ export function BallPreview(props: { item: ShopItem }) {
             },
             key,
           );
-          await wait(BETWEEN_THROWS_MS);
+          await wait(BETWEEN_THROWS_MS, stopped.signal);
         }
         throwing = false;
         if (!closed) setRunning(false);
@@ -63,6 +63,7 @@ export function BallPreview(props: { item: ShopItem }) {
       let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => void run())));
       return () => {
         closed = true;
+        stopped.abort();
         cancelAnimationFrame(frame);
         fit.disconnect();
         music.stopCues();
