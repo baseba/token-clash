@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
-import { forgetSession } from '../session.ts';
+import { forgetSession } from './session.ts';
 import { AccessCard } from './AccessCard.tsx';
 
 const onScreen = (phone: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query === '(max-width: 640px)' }));

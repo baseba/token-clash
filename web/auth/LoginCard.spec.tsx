@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
-import { forgetSession, me, token } from '../session.ts';
+import { forgetSession, me, token } from './session.ts';
 import { toastState } from '../state/toast.ts';
 import { LoginCard } from './LoginCard.tsx';
 

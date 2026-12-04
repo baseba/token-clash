@@ -3,7 +3,7 @@ import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { flush, untrack } from 'solid-js';
 import { vi } from 'vitest';
 import { RoomBarSlot } from '../../../shell/RoomBarSlot.tsx';
-import { me, rememberSession, setMe, type Me } from '../../../session.ts';
+import { me, rememberSession, setMe, type Me } from '../../../auth/session.ts';
 import { answering, FakeSocket, KEY, settle, trainer } from '../../home/home.setup.tsx';
 import { ROOM_ID } from '../tournament/tournament.ts';
 import type { BattleFighter, BattleFrame, BattleSide, BattleState, Challenge, CountdownFrame, LobbyFrame, PrepFighter, PreviewFrame, PrepSide } from './battle.ts';

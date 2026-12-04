@@ -1,7 +1,7 @@
 import { createSignal, Show, untrack } from 'solid-js';
 import { api } from '../api/client.ts';
 import { savestore } from '../served.ts';
-import { me, rememberSession, setMe, type Me } from '../session.ts';
+import { me, rememberSession, setMe, type Me } from './session.ts';
 import { toast } from '../state/toast.ts';
 import { Glyph } from '../ui/Glyph.tsx';
 import { PASSWORD_MIN_LENGTH, passwordProblem } from './password.ts';

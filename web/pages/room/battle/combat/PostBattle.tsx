@@ -3,7 +3,7 @@ import { useNavigate } from '@solidjs/router';
 import { api } from '../../../../api/client.ts';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { trainerShort } from '../../names.ts';
-import { me } from '../../../../session.ts';
+import { me } from '../../../../auth/session.ts';
 import { toast } from '../../../../state/toast.ts';
 import { battlePath, type BattleFrame, type Challenge } from '../battle.ts';
 import { SayBox } from '../../../../ui/SayBox.tsx';

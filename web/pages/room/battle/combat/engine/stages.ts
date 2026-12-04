@@ -1,4 +1,4 @@
-import type { BoostKey, StatKey } from '../../../../api/mon.ts';
+import type { BoostKey, StatKey } from '../../../../../api/mon.ts';
 
 export const signed = (amount: number): string => `${amount > 0 ? '+' : ''}${amount}`;
 

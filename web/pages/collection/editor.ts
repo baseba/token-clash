@@ -2,7 +2,7 @@ import { createMemo, createSignal, onCleanup, untrack } from 'solid-js';
 import { api } from '../../api/client.ts';
 import type { StatKey, Stats } from '../../api/mon.ts';
 import { natures } from '../../served.ts';
-import { setMe, type Me } from '../../session.ts';
+import { setMe, type Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import { buildChanges, HIDDEN_POWER, sameBuild, savedBuild, spread, statsWith, withEv, type MonBuild, type MonDetail, type MoveOption, type MoveOrigin } from './collection.ts';
 import { playClass } from '../../lib/play-class.ts';

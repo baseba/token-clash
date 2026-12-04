@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { compact } from '../../lib/format.ts';
-import { forgetSession, me, rememberSession, setMe } from '../../session.ts';
+import { forgetSession, me, rememberSession, setMe } from '../../auth/session.ts';
 import { loadSprites } from '../../state/sprites.ts';
 import { toastState } from '../../state/toast.ts';
 import { HomePage } from './HomePage.tsx';

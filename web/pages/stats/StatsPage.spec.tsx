@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { CONTRIBUTOR_TIP } from '../../trainer/ContributorBadge.tsx';
-import { forgetSession, rememberSession, setMe } from '../../session.ts';
+import { forgetSession, rememberSession, setMe } from '../../auth/session.ts';
 import { answering, KEY, settle } from '../home/home.setup.tsx';
 import { EMPTY_STATS, mountStatsRoutes, ranked, STATS, statsServer, stopFollowingLinks, ashSignedIn } from './stats.setup.tsx';
 

@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
 import { AvatarPic } from '../trainer/AvatarPic.tsx';
-import { me } from '../session.ts';
+import { me } from '../auth/session.ts';
 
 export function WhoBar() {
   return (

@@ -1,4 +1,4 @@
-import type { FighterView, MajorStatus } from '../../../../api/mon.ts';
+import type { FighterView, MajorStatus } from '../../../../../api/mon.ts';
 
 export interface ConditionInfo {
   icon: string;

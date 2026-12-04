@@ -1,7 +1,7 @@
 import { untrack } from 'solid-js';
 import type { AiLevel } from '../../lib/battle.ts';
 import type { AbilityInfo, Gender, MoveView, NatureInfo, Stats } from '../../api/mon.ts';
-import { me } from '../../session.ts';
+import { me } from '../../auth/session.ts';
 import { storage } from '../../state/storage.ts';
 import { towerCast, types } from '../../served.ts';
 import { FLOOR_LABEL, type FloorKind, type FloorScore, type TowerRecord } from '../stats/stats.ts';

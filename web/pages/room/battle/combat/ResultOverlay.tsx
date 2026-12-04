@@ -6,7 +6,7 @@ import { PlayerPill } from '../../PlayerPill.tsx';
 import { TrainerName } from '../../TrainerName.tsx';
 import { overworld } from '../../../../served.ts';
 import type { BattleSide, Position } from '../battle.ts';
-import type { ResultView } from './replay/result.ts';
+import type { ResultView } from './engine/result.ts';
 
 export function VsSplash(props: { sides: [BattleSide, BattleSide] }) {
   const Who = (who: { side: BattleSide; position: Position }) => (

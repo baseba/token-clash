@@ -1,7 +1,7 @@
 import { untrack } from 'solid-js';
-import { api, ApiError, setToken, token } from './api/client.ts';
-import type { MonView } from './api/mon.ts';
-import { createLive } from './state/live.ts';
+import { api, ApiError, setToken, token } from '../api/client.ts';
+import type { MonView } from '../api/mon.ts';
+import { createLive } from '../state/live.ts';
 
 export interface RosterMon extends MonView {
   uid: string;

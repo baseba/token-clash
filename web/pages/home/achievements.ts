@@ -1,6 +1,6 @@
 import { api } from '../../api/client.ts';
 import { glyphs, type shop } from '../../served.ts';
-import type { Me } from '../../session.ts';
+import type { Me } from '../../auth/session.ts';
 import { storage } from '../../state/storage.ts';
 import { toast } from '../../state/toast.ts';
 import { trainerLabel } from '../../trainer/trainers.ts';

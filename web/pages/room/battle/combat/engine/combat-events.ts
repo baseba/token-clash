@@ -1,6 +1,6 @@
 import { typeColor } from '../../../../../mon/TypeChips.tsx';
-import { signed } from '../stages.ts';
-import { STATUS_INFO } from '../conditions.ts';
+import { signed } from './stages.ts';
+import { STATUS_INFO } from './conditions.ts';
 import { STAT } from '../../../../../details/format.ts';
 import { trainerShort } from '../../../names.ts';
 import type { BoostKey, MajorStatus } from '../../../../../api/mon.ts';

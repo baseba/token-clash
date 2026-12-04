@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { trainer } from '../home/home.setup.tsx';
-import { forgetSession, rememberSession, setMe } from '../../session.ts';
+import { forgetSession, rememberSession, setMe } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { CHAT_OPEN_KEY, ChatDock, PEEK_LIMIT } from './ChatDock.tsx';
 import { COOLDOWN_MS, createChatStore, type ChatMessage } from './chat.ts';

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { forgetSession, setMe } from '../../session.ts';
+import { forgetSession, setMe } from '../../auth/session.ts';
 import { trainer } from '../home/home.setup.tsx';
 import { CHARMANDER, EMBER, FLAMETHROWER, GROWL, growth, move, offer, restRun, reward, SQUIRTLE, TACKLE, towerMon, towerRun } from './tower.setup.tsx';
 import { floorLabel, floorPillText, joinNames, leftBehind, levelsLabel, lineFor, matchupAgainst, stopLine, toPlayer, typeDefense, upcomingFoes } from './tower.ts';

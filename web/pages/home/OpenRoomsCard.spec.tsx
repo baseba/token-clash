@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
-import { forgetSession, rememberSession } from '../../session.ts';
+import { forgetSession, rememberSession } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { answering, FakeSocket, KEY, mountAt, settle } from './home.setup.tsx';
 import { OpenRoomsCard, type LiveBattle, type OpenRoom } from './OpenRoomsCard.tsx';

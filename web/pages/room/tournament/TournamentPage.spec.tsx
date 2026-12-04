@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { notifier } from '../../../state/audio.ts';
-import { forgetSession, token } from '../../../session.ts';
+import { forgetSession, token } from '../../../auth/session.ts';
 import { toastState } from '../../../state/toast.ts';
 import { setCameFromMatch } from '../tournament-handoff.ts';
 import { FakeSocket, KEY, settle } from '../../home/home.setup.tsx';

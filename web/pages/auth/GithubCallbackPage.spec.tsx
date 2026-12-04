@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, render } from '@solidjs/testing-library';
 import { createRouter, useLocation } from '@solidjs/router';
 import { GITHUB_CALLBACK_PATH } from '../../auth/github.ts';
-import { forgetSession, me, rememberSession, setMe, token } from '../../session.ts';
+import { forgetSession, me, rememberSession, setMe, token } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { answering, KEY, settle, trainer } from '../home/home.setup.tsx';
 import { GithubCallbackPage } from './GithubCallbackPage.tsx';

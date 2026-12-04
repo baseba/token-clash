@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../state/audio.ts';
-import { forgetSession, me } from '../../session.ts';
+import { forgetSession, me } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { button, CHARIZARD, click, collectionServer, collector, monDetail, mountCollection, settle, signInAs } from './collection.setup.tsx';
 

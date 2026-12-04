@@ -5,7 +5,7 @@ import { ContributorBadge } from '../../trainer/ContributorBadge.tsx';
 import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
 import { loadAchievements, type TrainerProgress } from '../home/achievements.ts';
 import { skinName, trainerLabel } from '../../trainer/trainers.ts';
-import { canSignInElsewhere, me, setMe } from '../../session.ts';
+import { canSignInElsewhere, me, setMe } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import { SignedIn } from '../home/SignedIn.tsx';
 import { AccountButton, AccountDialog } from './AccountDialog.tsx';

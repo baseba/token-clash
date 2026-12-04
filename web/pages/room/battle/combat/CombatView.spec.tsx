@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../../../state/audio.ts';
-import { forgetSession } from '../../../../session.ts';
+import { forgetSession } from '../../../../auth/session.ts';
 import { toastState } from '../../../../state/toast.ts';
 import { takeCameFromMatch } from '../../tournament-handoff.ts';
 import { FakeResizeObserver } from '../../../profile/profile.setup.tsx';

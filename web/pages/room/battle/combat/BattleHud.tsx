@@ -3,12 +3,12 @@ import { BoostChips } from './BoostChips.tsx';
 import { GenderMark } from '../../../../mon/GenderMark.tsx';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { TypeChips } from '../../../../mon/TypeChips.tsx';
-import { conditionsOf, STATUS_INFO } from './conditions.ts';
+import { conditionsOf, STATUS_INFO } from './engine/conditions.ts';
 import { STAT } from '../../../../details/format.ts';
 import type { BoostKey, MajorStatus } from '../../../../api/mon.ts';
 import type { BattleSide, Position } from '../battle.ts';
-import type { Combat, HpTween } from './replay/combat.ts';
-import { HIDDEN_HUD_VOLATILES, SCREEN, SCREEN_GUARDS, SIDE_COND, type ScreenKind } from './replay/narration.ts';
+import type { Combat, HpTween } from './engine/combat.ts';
+import { HIDDEN_HUD_VOLATILES, SCREEN, SCREEN_GUARDS, SIDE_COND, type ScreenKind } from './engine/narration.ts';
 
 interface Chip {
   className: string;

@@ -9,7 +9,7 @@ import { createChatStore } from '../chat.ts';
 import { connectTournamentFeed, type TournamentFeed } from '../tournament-feed.ts';
 import { createWatchState, WatchControl, type WatchState } from '../WatchControl.tsx';
 import { MODE_LABEL } from '../../../lib/battle.ts';
-import { loadMe } from '../../../session.ts';
+import { loadMe } from '../../../auth/session.ts';
 import { toast } from '../../../state/toast.ts';
 import { takeCameFromMatch } from '../tournament-handoff.ts';
 import { createTournamentAlerts } from './alerts.ts';

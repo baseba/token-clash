@@ -1,4 +1,4 @@
-import { token } from '../../session.ts';
+import { token } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import type { ChatMessage } from './chat.ts';
 import { connectLive } from './live-socket.ts';

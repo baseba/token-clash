@@ -4,7 +4,7 @@ import { PlayerPill } from '../../PlayerPill.tsx';
 import { Sprite } from '../../../../mon/Sprite.tsx';
 import { toast } from '../../../../state/toast.ts';
 import type { BattleFighter, BattleSide, Position } from '../battle.ts';
-import type { Combat } from './replay/combat.ts';
+import type { Combat } from './engine/combat.ts';
 
 interface TeamView {
   sig: string;

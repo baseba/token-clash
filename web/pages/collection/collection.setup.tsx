@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@solidjs/testing-library';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import type { NatureInfo, StatKey, Stats } from '../../api/mon.ts';
-import type { Me, RosterMon } from '../../session.ts';
+import type { Me, RosterMon } from '../../auth/session.ts';
 import { answering, rosterMon, settle, trainer } from '../home/home.setup.tsx';
 import { signInAs } from '../profile/profile.setup.tsx';
 import { CollectionPage } from './CollectionPage.tsx';

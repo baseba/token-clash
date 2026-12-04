@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { setMe } from '../session.ts';
+import { setMe } from './session.ts';
 import { trainer } from '../pages/home/home.setup.tsx';
 import { githubAvailable, goToGithub, poketokenbarReturn, takeGithubReturn } from './github.ts';
 

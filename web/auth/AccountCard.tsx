@@ -5,7 +5,7 @@ import { Glyph } from '../ui/Glyph.tsx';
 import { PASSWORD_MIN_LENGTH, passwordProblem } from './password.ts';
 import { TextField } from './TextField.tsx';
 import { githubAvailable, goToGithub } from './github.ts';
-import { canSignInElsewhere, forgetSession, me, setMe, type Me } from '../session.ts';
+import { canSignInElsewhere, forgetSession, me, setMe, type Me } from './session.ts';
 import { toast } from '../state/toast.ts';
 
 function PasswordForm(props: { withCurrent: boolean; onSaved: () => void }) {

@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { Glyph } from '../../../ui/Glyph.tsx';
 import { PlayerPill } from '../PlayerPill.tsx';
 import { createWatchState, WatchControl } from '../WatchControl.tsx';
-import { me } from '../../../session.ts';
+import { me } from '../../../auth/session.ts';
 import type { Challenge, PlayerTag } from './battle.ts';
 
 export interface CombatStatus {

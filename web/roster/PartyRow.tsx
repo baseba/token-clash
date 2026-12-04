@@ -1,7 +1,7 @@
 import { For, Show } from 'solid-js';
 import { PARTY_SIZE } from '../lib/battle.ts';
 import type { SpriteView } from '../api/mon.ts';
-import type { RosterMon } from '../session.ts';
+import type { RosterMon } from '../auth/session.ts';
 import { GenderMark } from '../mon/GenderMark.tsx';
 import { Glyph } from '../ui/Glyph.tsx';
 import { Sprite } from '../mon/Sprite.tsx';

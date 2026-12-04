@@ -9,7 +9,7 @@ import { MonCard } from '../../../../roster/MonCard.tsx';
 import { MODE_LABEL, PARTY_SIZE } from '../../../../lib/battle.ts';
 import type { MonView } from '../../../../api/mon.ts';
 import { shareMessage } from '../../../../served.ts';
-import { me, type Me } from '../../../../session.ts';
+import { me, type Me } from '../../../../auth/session.ts';
 import { toast } from '../../../../state/toast.ts';
 import { battlePath, DIE_FACES, type Challenge } from '../battle.ts';
 

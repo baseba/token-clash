@@ -1,7 +1,7 @@
 import { createEffect, For, Show } from 'solid-js';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import type { FieldView } from '../battle.ts';
-import { ROOM, ROOM_DESC, TERRAIN, TERRAIN_DESC, WEATHER, WEATHER_DESC } from './replay/narration.ts';
+import { ROOM, ROOM_DESC, TERRAIN, TERRAIN_DESC, WEATHER, WEATHER_DESC } from './engine/narration.ts';
 
 const FIELD_ICONS = 4;
 const FIELD_ICONS_NARROW = 2;

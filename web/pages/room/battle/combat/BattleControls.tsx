@@ -7,8 +7,8 @@ import { CATEGORY_ICON, moveDesc } from '../../../../details/format.ts';
 import type { MoveView } from '../../../../api/mon.ts';
 import { types } from '../../../../served.ts';
 import type { BattleFighter, BattleFrame, BattleSide, Challenge } from '../battle.ts';
-import type { Combat } from './replay/combat.ts';
-import { flinchNote } from './replay/narration.ts';
+import type { Combat } from './engine/combat.ts';
+import { flinchNote } from './engine/narration.ts';
 import { PostBattle } from './PostBattle.tsx';
 
 const typeTint = (type: string | null | undefined) => ({ '--type': typeColor(type ?? '') });

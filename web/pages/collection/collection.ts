@@ -1,6 +1,6 @@
 import { STAT_NAME } from '../../details/format.ts';
 import type { AbilityInfo, MoveView, NatureInfo, StatKey, Stats } from '../../api/mon.ts';
-import type { RosterMon } from '../../session.ts';
+import type { RosterMon } from '../../auth/session.ts';
 import { statFormula } from '../../served.ts';
 
 export const COLLECTION_PATH = '/coleccion';

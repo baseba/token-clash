@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For } from 'solid-js';
 import { MonCard } from '../../roster/MonCard.tsx';
 import { CollectionBar, matchesRoster, NO_ROSTER_FILTER, type RosterFilter } from './RosterFilters.tsx';
-import type { RosterMon } from '../../session.ts';
+import type { RosterMon } from '../../auth/session.ts';
 
 export interface CollectionActions {
   selected: () => string | null;

@@ -8,7 +8,7 @@ import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
 import { ModeGlyph } from '../../ui/ModeGlyph.tsx';
 import { ago, compact, plural } from '../../lib/format.ts';
 import { skinName, trainerLabel } from '../../trainer/trainers.ts';
-import { loadMe, sessionKnown } from '../../session.ts';
+import { loadMe, sessionKnown } from '../../auth/session.ts';
 import { MonUsageGrid, MonUsageSection, NumberList, type NumberRow } from './StatsCards.tsx';
 import { bestClimbs, percent, RESULT_CHIP, trainerPath, type TowerRecord, type TrainerProfile } from './stats.ts';
 import { BestClimbsCard, fetchTowerRecords } from './TowerStats.tsx';

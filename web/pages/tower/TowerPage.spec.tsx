@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../state/audio.ts';
-import { forgetSession } from '../../session.ts';
+import { forgetSession } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { answering, settle, trainer } from '../home/home.setup.tsx';
 import { buttonWith, click, dialogs, lostRun, mountTower, openDialog, restRun, signInAsh, stopFollowingLinks, stubBrowser, summaryData, text, towerRun, towerServer } from './tower.setup.tsx';

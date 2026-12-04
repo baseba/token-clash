@@ -6,7 +6,7 @@ import { Glyph } from '../../ui/Glyph.tsx';
 import { AI_LABEL, AI_ORDER, BATTLE_SIZE, MODE_ICON, MODE_LABEL, PARTY_SIZE, type AiLevel, type BattleMode } from '../../lib/battle.ts';
 import { plural } from '../../lib/format.ts';
 import { towerCast } from '../../served.ts';
-import type { Me } from '../../session.ts';
+import type { Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Rival = 'friend' | 'ai' | 'tournament' | 'tower';

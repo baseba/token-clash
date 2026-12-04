@@ -9,7 +9,7 @@ import { countdownCaption } from './lobby/CountdownView.tsx';
 import { waitingCaption } from './lobby/DuelLobby.tsx';
 import { fieldStates } from './combat/FieldPill.tsx';
 import { matchupOf, togglePick } from './prep/prep.ts';
-import { resultView } from './combat/replay/result.ts';
+import { resultView } from './combat/engine/result.ts';
 
 afterEach(() => {
   vi.useRealTimers();

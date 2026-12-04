@@ -1,6 +1,6 @@
 import { api, ApiError } from '../api/client.ts';
 import { createLive } from '../state/live.ts';
-import { me } from '../session.ts';
+import { me } from './session.ts';
 import { tabStorage } from '../state/storage.ts';
 
 export type GithubIntent = 'login' | 'link';

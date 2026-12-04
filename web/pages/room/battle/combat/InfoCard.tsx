@@ -1,6 +1,6 @@
 import { For, Show } from 'solid-js';
-import { multText, stageMult } from './stages.ts';
-import { conditionsOf } from './conditions.ts';
+import { multText, stageMult } from './engine/stages.ts';
+import { conditionsOf } from './engine/conditions.ts';
 import { STAT, STAT_ROWS, statBreakdown } from '../../../../details/format.ts';
 import type { BoostKey, FighterView, MoveView, StatKey } from '../../../../api/mon.ts';
 import { AbilityChip } from '../../../../mon/AbilityChip.tsx';

@@ -3,7 +3,7 @@ import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { flush } from 'solid-js';
 import { vi } from 'vitest';
 import { answering, FakeSocket, KEY, settle, trainer } from '../../home/home.setup.tsx';
-import { rememberSession, setMe, type Me } from '../../../session.ts';
+import { rememberSession, setMe, type Me } from '../../../auth/session.ts';
 import { ROOM_ID, type Tournament, type TournamentMatch, type TournamentSeat } from './tournament.ts';
 import { TournamentPage } from './TournamentPage.tsx';
 

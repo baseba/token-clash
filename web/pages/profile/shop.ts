@@ -2,7 +2,7 @@ import type { Goal, ShopRarity, TrainerProgress } from '../home/achievements.ts'
 import { ago, tokensM } from '../../lib/format.ts';
 import { trainerLabel, trainerVariant } from '../../trainer/trainers.ts';
 import { ballFx, shop as shopModule, trainerSprites } from '../../served.ts';
-import type { EquipKind, ShopSummary } from '../../session.ts';
+import type { EquipKind, ShopSummary } from '../../auth/session.ts';
 
 export type ShopKind = EquipKind | 'trainer';
 

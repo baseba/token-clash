@@ -1,5 +1,5 @@
 import { createSignal, flush, untrack } from 'solid-js';
-import { me } from '../../session.ts';
+import { me } from '../../auth/session.ts';
 
 export const COOLDOWN_MS = 800;
 const BOTTOM_SLACK_PX = 24;

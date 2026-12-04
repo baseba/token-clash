@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { LoadingScreen } from '../../ui/LoadingScreen.tsx';
-import { loadMe, me, signedOut } from '../../session.ts';
+import { loadMe, me, signedOut } from '../../auth/session.ts';
 import { Landing } from './Landing.tsx';
 
 export function SignedIn(props: { loadingText: string; children: JSX.Element }) {

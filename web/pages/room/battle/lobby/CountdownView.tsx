@@ -7,7 +7,7 @@ import { WinLoss } from '../../../../trainer/WinLoss.tsx';
 import { MODE_LABEL } from '../../../../lib/battle.ts';
 import { trainerShort } from '../../names.ts';
 import { playClass } from '../../../../lib/play-class.ts';
-import { me } from '../../../../session.ts';
+import { me } from '../../../../auth/session.ts';
 import type { Challenge, CountdownFrame, CountdownPlayer } from '../battle.ts';
 
 const COUNTDOWN_TICK_MS = 100;

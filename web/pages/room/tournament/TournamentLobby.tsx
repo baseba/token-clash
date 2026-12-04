@@ -5,7 +5,7 @@ import { InvitePanel } from '../InvitePanel.tsx';
 import { ReadyButton, SeatCard } from '../SeatCard.tsx';
 import { AI_LABEL, type AiLevel } from '../../../lib/battle.ts';
 import { shareMessage } from '../../../served.ts';
-import { me } from '../../../session.ts';
+import { me } from '../../../auth/session.ts';
 import { freeSeats, isSeated, lobbyCount, tournamentPath, type Tournament } from './tournament.ts';
 
 export interface TournamentAction {

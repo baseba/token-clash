@@ -5,7 +5,7 @@ import { PartyRow } from '../../roster/PartyRow.tsx';
 import { loadAchievements } from './achievements.ts';
 import { BATTLE_SIZE, PARTY_SIZE } from '../../lib/battle.ts';
 import { compact } from '../../lib/format.ts';
-import type { Me, RosterMon } from '../../session.ts';
+import type { Me, RosterMon } from '../../auth/session.ts';
 import { CredentialsNudge, credentialsNudgeWanted } from './CredentialsNudge.tsx';
 import { InstallNudge } from './InstallNudge.tsx';
 import { NewBattleCard } from './NewBattleCard.tsx';

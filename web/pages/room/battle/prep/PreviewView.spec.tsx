@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../../../state/audio.ts';
-import { forgetSession } from '../../../../session.ts';
+import { forgetSession } from '../../../../auth/session.ts';
 import { challengeOf, FakeSocket, mountBattle, previewOf, settleTimers, signIn, stopFollowingLinks } from '../battle.setup.tsx';
 import { REROLL_BANNER_MS, REROLL_MS, ROLL_START_MS, ROLL_STEP_MS, ROLL_TAIL_MS, rolledRooms } from './prep.ts';
 

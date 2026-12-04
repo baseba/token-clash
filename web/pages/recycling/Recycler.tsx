@@ -4,7 +4,7 @@ import { Glyph } from '../../ui/Glyph.tsx';
 import { tokensM } from '../../lib/format.ts';
 import { creature } from '../../served.ts';
 import { music } from '../../state/audio.ts';
-import { me, setMe } from '../../session.ts';
+import { me, setMe } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import { startDrag } from './drag.ts';
 import { DuplicateCard, HistoryRow, NoDuplicates, ShredConfirm } from './RecycleCards.tsx';

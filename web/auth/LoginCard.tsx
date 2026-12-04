@@ -1,7 +1,7 @@
 import { createSignal, Show } from 'solid-js';
 import { api } from '../api/client.ts';
 import { githubAvailable, goToGithub } from './github.ts';
-import { me, rememberSession, setMe, type Me } from '../session.ts';
+import { me, rememberSession, setMe, type Me } from './session.ts';
 import { toast } from '../state/toast.ts';
 import { TextField } from './TextField.tsx';
 

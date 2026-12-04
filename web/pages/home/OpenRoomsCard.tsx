@@ -8,7 +8,7 @@ import { WinLoss } from '../../trainer/WinLoss.tsx';
 import { MODE_LABEL, type BattleMode } from '../../lib/battle.ts';
 import { trainerShort } from '../room/names.ts';
 import { ago } from '../../lib/format.ts';
-import { token } from '../../session.ts';
+import { token } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 
 interface Player {

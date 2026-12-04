@@ -1,6 +1,6 @@
 import { createSignal, For, flush, onCleanup, Show, untrack } from 'solid-js';
 import { Portal } from '@solidjs/web';
-import { me } from '../../session.ts';
+import { me } from '../../auth/session.ts';
 import { storage } from '../../state/storage.ts';
 import { toast } from '../../state/toast.ts';
 import { isPhone } from '../../auth/PhoneSaveNote.tsx';

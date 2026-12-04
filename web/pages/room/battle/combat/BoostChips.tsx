@@ -1,5 +1,5 @@
 import { For } from 'solid-js';
-import { multText, signed } from './stages.ts';
+import { multText, signed } from './engine/stages.ts';
 import { STAT } from '../../../../details/format.ts';
 import type { BoostKey, Boosts } from '../../../../api/mon.ts';
 

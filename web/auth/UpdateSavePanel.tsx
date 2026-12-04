@@ -1,5 +1,5 @@
 import { createSignal, Show } from 'solid-js';
-import { me } from '../session.ts';
+import { me } from './session.ts';
 import { toast } from '../state/toast.ts';
 import { Glyph } from '../ui/Glyph.tsx';
 import { HackerGuide } from './HackerGuide.tsx';
