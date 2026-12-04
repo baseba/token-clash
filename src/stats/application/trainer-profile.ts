@@ -22,12 +22,14 @@ const finishedAt = (challenge: ChallengeState) => challenge.finishedAt ?? challe
 function favoritesOf(battles: ChallengeState[], id: string) {
   const usage = new Map<string, { name: string; sprite?: string; types?: string[]; uses: number; wins: number }>();
   for (const challenge of battles) {
-    const side = sideOf(challenge, id)!;
-    for (const fighter of challenge.final!.sides[side]?.team ?? []) {
+    const side = sideOf(challenge, id);
+    const final = challenge.final;
+    if (side === null || !final) continue;
+    for (const fighter of final.sides[side]?.team ?? []) {
       if (!fighter.speciesName || fighter.hidden) continue;
       const row = usage.get(fighter.speciesName) ?? { name: fighter.speciesName, sprite: fighter.sprite, types: fighter.types, uses: 0, wins: 0 };
       row.uses += 1;
-      if (challenge.final!.winner === side) row.wins += 1;
+      if (final.winner === side) row.wins += 1;
       usage.set(fighter.speciesName, row);
     }
   }
@@ -70,7 +72,7 @@ export function trainerProfile(source: ProfileSource, id: string) {
     },
     favorites: favoritesOf(battles, id),
     recent: battles.slice(0, RECENT).map((challenge) => {
-      const side = sideOf(challenge, id)!;
+      const side = sideOf(challenge, id);
       const rivalId = side === 0 ? challenge.guestId : challenge.hostId;
       const rivalName = side === 0 ? challenge.guestName : challenge.hostName;
       return {
