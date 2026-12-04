@@ -66,8 +66,15 @@ export class DuelService implements OnModuleDestroy {
       lineup,
       at: now(),
     });
+    const room = this.presence.room(challenge);
+    try {
+      this.previews.startCountdown(room);
+    } catch (error) {
+      room.phase = { kind: 'waiting' };
+      this.presence.dropIfEmpty(room);
+      throw error;
+    }
     this.challenges.save(challenge);
-    this.previews.startCountdown(this.presence.room(challenge));
     return challenge;
   }
 
