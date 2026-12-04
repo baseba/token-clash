@@ -62,9 +62,7 @@ export interface TowerMonView {
   moves: MoveView[];
 }
 
-export interface TowerMove extends MoveView {
-  key: string;
-}
+export type TowerMove = MoveView & { key: string };
 
 export interface TowerMon extends TowerMonView {
   uid: string;

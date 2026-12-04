@@ -21,28 +21,25 @@ interface NatureName {
 
 export type NatureInfo = (NatureName & { up: StatKey; down: StatKey }) | (NatureName & { up: null; down: null });
 
-export interface MoveSecondary {
-  chance: number;
-  boosts?: Boosts;
-  self?: Boosts;
-  status?: MajorStatus;
-  flinch?: boolean;
-  confuse?: boolean;
-}
+type SecondaryEffect = { boosts: Boosts } | { self: Boosts } | { status: MajorStatus } | { flinch: true } | { confuse: true };
 
-export interface MoveView {
+export type MoveSecondary = SecondaryEffect & { chance: number };
+
+interface MoveBasics {
   key?: string;
   id?: string;
   name: string;
   desc: string;
   type: string | null;
-  category: MoveCategory;
   power: number;
   accuracy?: number | null;
   pp?: number;
   priority?: number;
-  kind?: 'attack' | 'status';
   contact?: boolean;
+}
+
+interface AttackMoveView extends MoveBasics {
+  category: Exclude<MoveCategory, 'status'>;
   multihit?: boolean;
   crit?: number;
   secondary?: MoveSecondary[];
@@ -51,6 +48,12 @@ export interface MoveView {
   drain?: number;
   breaksScreens?: boolean;
 }
+
+interface StatusMoveView extends MoveBasics {
+  category: 'status';
+}
+
+export type MoveView = AttackMoveView | StatusMoveView;
 
 export interface SpriteView {
   sprite: string;

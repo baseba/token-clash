@@ -9,7 +9,7 @@ export const UNSAVED_MSG = 'Tienes cambios sin guardar. ¿Descartarlos?';
 
 export type MoveOrigin = 'level' | 'machine' | 'tutor' | 'egg' | 'other';
 
-export interface MoveOption extends MoveView {
+export type MoveOption = MoveView & {
   key: string;
   type: string;
   pp: number;
@@ -18,7 +18,7 @@ export interface MoveOption extends MoveView {
   level: number | null;
   supported: boolean;
   chosen: boolean;
-}
+};
 
 export interface AbilityOption extends AbilityInfo {
   key: string;

@@ -4,9 +4,9 @@ import { createSignal, flush } from 'solid-js';
 import type { FighterView, MoveView } from '../../../../api/mon.ts';
 import { InfoCard } from './InfoCard.tsx';
 
-const THUNDERBOLT: MoveView = { key: 'thunderbolt', name: 'Rayo', desc: 'Puede paralizar.', type: 'electric', category: 'special', power: 90, accuracy: 100, pp: 15, priority: 0, kind: 'attack' };
-const QUICK_ATTACK: MoveView = { key: 'quick-attack', name: 'Ataque Rápido', desc: '', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 30, priority: 1, kind: 'attack', contact: true };
-const SWIFT: MoveView = { key: 'swift', name: 'Rapidez', desc: 'Nunca falla.', type: 'normal', category: 'special', power: 60, accuracy: null, pp: 20, priority: 0, kind: 'attack' };
+const THUNDERBOLT: MoveView = { key: 'thunderbolt', name: 'Rayo', desc: 'Puede paralizar.', type: 'electric', category: 'special', power: 90, accuracy: 100, pp: 15, priority: 0 };
+const QUICK_ATTACK: MoveView = { key: 'quick-attack', name: 'Ataque Rápido', desc: '', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 30, priority: 1, contact: true };
+const SWIFT: MoveView = { key: 'swift', name: 'Rapidez', desc: 'Nunca falla.', type: 'normal', category: 'special', power: 60, accuracy: null, pp: 20, priority: 0 };
 
 const SPARKY: FighterView = {
   name: 'Sparky',

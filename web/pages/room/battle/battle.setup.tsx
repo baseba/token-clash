@@ -30,7 +30,7 @@ export const challengeOf = (extra: ChallengeExtra = {}): Challenge => ({
   ...extra,
 });
 
-const move = (name: string, extra: Partial<BattleFighter['moves'][number]> = {}) => ({ key: name.toLowerCase().replace(/ /g, '-'), name, desc: `${name} pega.`, type: 'normal', category: 'physical' as const, power: 40, accuracy: 100, pp: 35, priority: 0, kind: 'attack' as const, ...extra });
+const move = (name: string, extra: Partial<BattleFighter['moves'][number]> = {}) => ({ key: name.toLowerCase().replace(/ /g, '-'), name, desc: `${name} pega.`, type: 'normal', category: 'physical' as const, power: 40, accuracy: 100, pp: 35, priority: 0, ...extra });
 
 export const fighter = (name: string, extra: Partial<BattleFighter> = {}): BattleFighter => ({
   uid: name.toLowerCase(),
@@ -48,7 +48,7 @@ export const fighter = (name: string, extra: Partial<BattleFighter> = {}): Battl
   boosts: {},
   status: null,
   volatiles: {},
-  moves: [move('Placaje'), move('Ascuas', { type: 'fire', category: 'special' }), move('Danza Espada', { kind: 'status', category: 'status', power: 0, type: 'normal' })],
+  moves: [move('Placaje'), move('Ascuas', { type: 'fire', category: 'special' }), move('Danza Espada', { category: 'status', power: 0, type: 'normal' })],
   ...extra,
 });
 
