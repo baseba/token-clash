@@ -113,10 +113,6 @@ export class QueueService implements OnModuleDestroy {
     const party = this.partyOf(ws);
     if (!party) return;
     this.socketsOf(party).delete(ws);
-    if (!party.waiting) {
-      if (!this.socketsOf(party).size) this.drop(party);
-      return;
-    }
     if (this.present(party, party.leaderId)) return;
     if (party.state.kind === 'searching') party.stop(party.leaderId);
     this.dropWhenAbandoned(party);
