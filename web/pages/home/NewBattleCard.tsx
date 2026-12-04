@@ -10,6 +10,7 @@ import type { Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Rival = 'friend' | 'ai' | 'tournament' | 'tower';
+type Format = 'singles' | 'doubles';
 type Visibility = 'public' | 'private';
 type TowerLength = number | 'infinite';
 
@@ -73,6 +74,18 @@ const MODES: Choice<BattleMode>[] = [
   { value: 'random', icon: MODE_ICON.random, label: MODE_LABEL.random, desc: `Los dados sortean ${PARTY_SIZE} de tu colección, con movimientos y habilidad al azar.` },
 ];
 
+const DOUBLES_PICKS = 4;
+
+const FORMATS: Choice<Format>[] = [
+  { value: 'singles', label: 'Individual' },
+  { value: 'doubles', label: 'Dobles' },
+];
+
+const FORMAT_NOTES: Record<Format, string> = {
+  singles: 'Uno contra uno: sale un Pokémon por lado.',
+  doubles: `Dos contra dos a la vez: eliges ${DOUBLES_PICKS} de tus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos.`,
+};
+
 const VISIBILITIES: Choice<Visibility>[] = [
   { value: 'public', icon: 'globe', label: 'Pública' },
   { value: 'private', icon: 'lock', label: 'Privada' },
@@ -127,6 +140,7 @@ export function NewBattleCard(props: { me: Me }) {
   const [visibility, setVisibility] = createSignal<Visibility>('public');
   const [size, setSize] = createSignal(8);
   const [aiLevel, setAiLevel] = createSignal<AiLevel>('mid');
+  const [format, setFormat] = createSignal<Format>('singles');
   const [towerLength, setTowerLength] = createSignal<TowerLength>(25);
   const [climb, setClimb] = createSignal<Climb | null>(null);
   const [starting, setStarting] = createSignal(false);
@@ -137,6 +151,7 @@ export function NewBattleCard(props: { me: Me }) {
 
   const tower = () => rival() === 'tower';
   const tournament = () => rival() === 'tournament';
+  const doubles = () => rival() === 'ai' && format() === 'doubles';
   const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
   const roomNote = () => {
     if (visibility() === 'private') return 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
@@ -147,7 +162,7 @@ export function NewBattleCard(props: { me: Me }) {
   const start = (): [icon: string, text: string] => {
     const running = climb();
     if (tower()) return running ? ['flag', `Continuar subida · piso ${running.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel()]} · ${lengthLabel(towerLength())}`];
-    if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}`];
+    if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}${doubles() ? ' · Dobles' : ''}`];
     if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}`] : ['lock', `Crear torneo privado de ${size()}`];
     return visibility() === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
   };
@@ -166,7 +181,7 @@ export function NewBattleCard(props: { me: Me }) {
         if (joined) toast('Te uniste a un torneo abierto');
         return navigate(`/t/${created.id}`);
       }
-      const opponent = rival() === 'ai' ? { ai: aiLevel() } : { visibility: visibility() };
+      const opponent = rival() === 'ai' ? { ai: aiLevel(), ...(doubles() ? { format: 'doubles' } : {}) } : { visibility: visibility() };
       const { challenge, joined } = await api<{ challenge: { id: string; host: { name: string } }; joined: boolean }>('/api/challenges', { method: 'POST', body: { mode: mode(), ...opponent } });
       if (joined) toast(`Te uniste a la sala de ${challenge.host.name}`);
       navigate(`/b/${challenge.id}`);
@@ -181,7 +196,7 @@ export function NewBattleCard(props: { me: Me }) {
       <div class="nb-head">
         <h2>Nueva batalla</h2>
         <p class="muted small">
-          Cada uno ve los {PARTY_SIZE} del otro y elige {BATTLE_SIZE} · turnos de 60 s
+          Cada uno ve los {PARTY_SIZE} del otro y elige {doubles() ? DOUBLES_PICKS : BATTLE_SIZE} · turnos de 60 s
         </p>
       </div>
       <div class="nb-form">
@@ -194,6 +209,12 @@ export function NewBattleCard(props: { me: Me }) {
           <div class="cards2" role="group" aria-label="Modo de juego">
             <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
           </div>
+          <Show when={rival() === 'ai'}>
+            <div class="segmented nb-format" role="group" aria-label="Formato de la batalla">
+              <ChoiceItems kind="seg" options={FORMATS} current={format()} onPick={setFormat} />
+            </div>
+            <p class="nb-note">{FORMAT_NOTES[format()]}</p>
+          </Show>
         </Field>
         <Field label="Jugadores" hidden={!tournament()}>
           <div class="segmented" role="group" aria-label="Jugadores del torneo">
