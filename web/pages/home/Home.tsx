@@ -1,11 +1,11 @@
 import { Show, untrack, type Accessor } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { Glyph } from '../../components/Glyph.tsx';
-import { PartyRow } from '../../components/PartyRow.tsx';
-import { loadAchievements } from '../../lib/achievements.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { PartyRow } from '../../roster/PartyRow.tsx';
+import { loadAchievements } from './achievements.ts';
 import { BATTLE_SIZE, PARTY_SIZE } from '../../lib/battle.ts';
 import { compact } from '../../lib/format.ts';
-import type { Me, RosterMon } from '../../state/session.ts';
+import type { Me, RosterMon } from '../../auth/session.ts';
 import { CredentialsNudge, credentialsNudgeWanted } from './CredentialsNudge.tsx';
 import { InstallNudge } from './InstallNudge.tsx';
 import { NewBattleCard } from './NewBattleCard.tsx';

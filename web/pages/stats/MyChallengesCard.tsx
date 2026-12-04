@@ -1,8 +1,8 @@
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { Glyph } from '../../components/Glyph.tsx';
-import { LoadingScreen } from '../../components/LoadingScreen.tsx';
-import { ModeGlyph } from '../../components/ModeGlyph.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { LoadingScreen } from '../../ui/LoadingScreen.tsx';
+import { ModeGlyph } from '../../ui/ModeGlyph.tsx';
 import { plural } from '../../lib/format.ts';
 import { Fold } from './Fold.tsx';
 import type { ChallengeHistory, PastChallenge, PastTournament } from './stats.ts';

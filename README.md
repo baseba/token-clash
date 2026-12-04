@@ -96,9 +96,8 @@ Vitest.
 Hay una sola excepción, en `tools/deslop/debt.allow`: `shallow-module` en `src::catalog::domain`, una biblioteca
 de consulta que usan cinco dominios y `web`, cada uno para algo distinto. El día que el catálogo deje de mostrar
 más de lo que esconde, borra la entrada: una entrada que ya no hace falta solo avisa, no falla. Un diagnóstico
-nuevo se arregla en el código, no en ese archivo. La deuda que `web/` ya tenía cuando empezó a revisarse está en
-`tools/deslop/web-debt.allow`, con el mismo trato. Para ver también lo excusado: `node dist/tools/deslop/main.js`
-sin `--allow`.
+nuevo se arregla en el código, no en ese archivo. `web/` no tiene excepciones. Para ver también lo excusado:
+`node dist/tools/deslop/main.js` sin `--allow`.
 
 Cada diferencia a propósito con el original y cada caso que la regla no ve está fijado en una fila de
 `tools/deslop/lint/leaks.rows.spec.ts`, `leaks.spec.ts` (por ejemplo `Object.assign`), `check.parity.spec.ts`,
@@ -160,24 +159,30 @@ Atrás ni Adelante. Solid también es dueño de la sesión y de los manifests de
 el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
-en `web/pages/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
-los dados y la pelea misma), en `web/pages/battle/`, y `/torre` (el laboratorio, los resultados de cada piso, los
-caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/`. `/auth/github/callback`, en
-`web/pages/auth/`, es adonde vuelve GitHub: revisa el `state` que guardó la pestaña (`web/lib/github.ts`, con PKCE)
+en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
+los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), y `/torre` (el laboratorio, los resultados de cada piso, los
+caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
+la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
+(señales, almacenamiento, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
+buscador, globo de diálogo y portapapeles), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y
+récord), `mon/` (sprite, tipos, género y habilidad), `details/` (naturaleza, stats y movimientos) y `roster/` (la
+tarjeta y la fila del equipo). Una ruta también le presta piezas suyas a otra, como `SignedIn` y los logros (`achievements.ts`) de `home/` o
+`PrepInfoCard` de la pelea. `/auth/github/callback`, en
+`web/pages/auth/`, es adonde vuelve GitHub: revisa el `state` que guardó la pestaña (`web/auth/github.ts`, con PKCE)
 y entra o vincula la cuenta, salvo que el `state` empiece con `poketokenbar.`: ese inicio lo empezó PokeTokenBar, y
 la página le devuelve la misma query por `tokenclash-poketokenbar://github` sin tocar lo que guardó la pestaña. La Torre guarda la subida en
 `tower-store.ts`, que la vuelve a dibujar entera después de cada respuesta, como antes, y abre sus diálogos desde ahí
 para que se cierren al salir; el mapa de cada piso lo dibuja `tower-map.js` dentro de `tower-map.ts`, que lo reusa
 mientras no cambia el piso, y los letreros de cada camino entran al mapa con un `Portal`. El ranking de la Torre es el
 mismo componente en `/torre` y en `/stats` (`web/pages/stats/TowerStats.tsx`). La pelea separa lo que Solid dibuja
-(marcadores, equipos, controles, resultado, diálogos y la barra de sala) del controlador de la arena (`arena.ts`), que
-mueve los sprites, los entrenadores y los efectos de `fx.js` dentro de `.battle-field`; `combat.ts` reproduce los
+(marcadores, equipos, controles, resultado, diálogos y la barra de sala) de lo que corre sin componentes de Solid y dibuja a mano con `h` (`web/pages/room/battle/combat/engine/`): el controlador de la arena (`arena.ts`)
+mueve los sprites, los entrenadores y los efectos de `fx.js` dentro de `.battle-field`, y `combat.ts` reproduce los
 eventos de cada turno en orden y con sus tiempos (`combat-events.ts`, con los textos en `narration.ts`), y al salir
 corta la cola, los sonidos y los timers. La barra de sala se dibuja con un `Portal` en el hueco que el shell deja
 entre la cabecera y `<main>` (`web/shell/RoomBarSlot.tsx`). Las piezas de sala (chat flotante, asientos, botón de
 listo, espectadores, confeti, el WebSocket con reconexión de `live-socket.ts` y el del torneo) viven en
-`web/components/room/`. Cuando una pelea de torneo termina, `follow.ts` espera el resultado, avisa con
-`setCameFromMatch` (`web/state/tournament-handoff.ts`) y las llaves marcan el resultado antes de seguir a la próxima
+`web/pages/room/`, junto a las dos salas que las usan. Cuando una pelea de torneo termina, `follow.ts` espera el resultado, avisa con
+`setCameFromMatch` (`web/pages/room/tournament-handoff.ts`) y las llaves marcan el resultado antes de seguir a la próxima
 pelea. Una ruta de Solid que pide sesión, como `/torre`, se envuelve en `SignedIn` (`web/pages/home/`), que muestra la
 portada mientras no hay sesión; `/coleccion` manda al inicio, como antes. El aviso de cambios sin guardar del editor
 vive en la página (`useBeforeLeave` y `beforeunload`), y un link que el editor frena no deja pendiente la subida al

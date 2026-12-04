@@ -1,9 +1,9 @@
 import { createSignal, For, onCleanup } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { Sprite } from '../../components/Sprite.tsx';
-import { AccessCard } from '../../components/auth/AccessCard.tsx';
-import { PokeTokenBarInstallRow, XcodeToolsStep } from '../../components/PokeTokenBarInstall.tsx';
-import type { SpriteView } from '../../lib/mon.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { Sprite } from '../../mon/Sprite.tsx';
+import { AccessCard } from '../../auth/AccessCard.tsx';
+import { PokeTokenBarInstallRow, XcodeToolsStep } from '../collection/PokeTokenBarInstall.tsx';
+import type { SpriteView } from '../../api/mon.ts';
 import { InstallNudge } from './InstallNudge.tsx';
 
 const DEMO_MONS: SpriteView[] = ['4', '7', '1'].map((sprite) => ({ sprite, shiny: false, rarity: 'rare' }));

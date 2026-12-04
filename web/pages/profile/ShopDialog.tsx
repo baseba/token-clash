@@ -1,6 +1,6 @@
 import { createSignal, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { Glyph } from '../../components/Glyph.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
 import { tokensM } from '../../lib/format.ts';
 import { glyphs } from '../../served.ts';
 import { music } from '../../state/audio.ts';

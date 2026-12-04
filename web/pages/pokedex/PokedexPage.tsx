@@ -1,8 +1,8 @@
 import { createSignal, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { LoadingScreen, loadingTextFor } from '../../components/LoadingScreen.tsx';
-import { ImportCard } from '../../components/auth/ImportCard.tsx';
-import { loadMe, me, signedOut } from '../../state/session.ts';
+import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
+import { ImportCard } from '../../auth/ImportCard.tsx';
+import { loadMe, me, signedOut } from '../../auth/session.ts';
 import { Pokedex } from './Pokedex.tsx';
 import type { Pokedex as PokedexData } from './pokedex.ts';
 

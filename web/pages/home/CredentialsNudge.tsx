@@ -1,6 +1,6 @@
 import { createSignal, Show } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { canSignInElsewhere, type Me } from '../../state/session.ts';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { canSignInElsewhere, type Me } from '../../auth/session.ts';
 import { storage } from '../../state/storage.ts';
 
 const LATER_KEY = 'tc_credentials_later';

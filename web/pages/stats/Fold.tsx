@@ -1,6 +1,6 @@
 import { createContext, createSignal, useContext } from 'solid-js';
 import { Dynamic, type JSX } from '@solidjs/web';
-import { Glyph } from '../../components/Glyph.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
 import { storage } from '../../state/storage.ts';
 
 const FOLDS_KEY = 'tc_stats_folds';

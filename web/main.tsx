@@ -1,7 +1,7 @@
 import { render } from '@solidjs/web';
 import { App } from './App.tsx';
 import { upstream } from './served.ts';
-import { takeKeyFromFragment } from './state/session.ts';
+import { takeKeyFromFragment } from './auth/session.ts';
 
 takeKeyFromFragment();
 upstream.fallBackToRaw(document);

@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
 import { AI_LABEL } from '../../lib/battle.ts';
 import { overworld } from '../../served.ts';
 import { pointsText } from '../stats/stats.ts';

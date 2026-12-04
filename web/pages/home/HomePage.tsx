@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
-import { LoadingScreen } from '../../components/LoadingScreen.tsx';
-import { loadMe, me, signedOut } from '../../state/session.ts';
+import { LoadingScreen } from '../../ui/LoadingScreen.tsx';
+import { loadMe, me, signedOut } from '../../auth/session.ts';
 import { Home } from './Home.tsx';
 import { Landing } from './Landing.tsx';
 
