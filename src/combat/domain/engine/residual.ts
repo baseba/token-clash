@@ -1,9 +1,9 @@
 import { poisoned } from '../conditions.js';
-import type { BattleFighter, BattleState, SideCondition } from '../battle-types.js';
+import type { BattleFighter, BattleState, Position, SideCondition } from '../battle-types.js';
 import { computeDamage } from './damage.js';
 import { faint, settle } from './switching.js';
 import { currentWeather, grounded, heal, hurt, SCREEN_KINDS, typeEffectiveness } from './effects.js';
-import { activeFighters, activeOf, emit, foeOf, nameOf, onField, sideIndexOf } from './state.js';
+import { activeFighters, emit, fighterAt, foeOf, nameOf, onField, positionsOn, sideIndexOf, slotAt } from './state.js';
 import { boost, chain, clearTerrain, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { abilityDef, flag } from './abilities.js';
 
@@ -21,6 +21,32 @@ function statusDamage(battle: BattleState, fighter: BattleFighter): void {
   }
   amount = chain(battle, fighter, 'onStatusDamage', Math.max(1, Math.floor(amount)), status.kind);
   if (amount > 0) hurt(battle, fighter, amount, status.kind);
+}
+
+function landDelayed(battle: BattleState, at: Position): void {
+  const slot = slotAt(battle, at);
+  const fighter = fighterAt(battle, at);
+  if (slot.wish && slot.wish.at <= battle.turn) {
+    const wish = slot.wish;
+    delete slot.wish;
+    if (fighter.hp > 0) {
+      emit(battle, { type: 'wish', side: at.side, name: wish.name });
+      heal(battle, fighter, wish.amount);
+    }
+  }
+  if (slot.future && slot.future.at <= battle.turn) {
+    const future = slot.future;
+    delete slot.future;
+    if (fighter.hp > 0) {
+      emit(battle, { type: 'futureHit', side: at.side, name: nameOf(fighter), move: future.name });
+      const eff = typeEffectiveness(battle, future.move, future.user, fighter);
+      if (eff === 0) emit(battle, { type: 'immune', side: at.side });
+      else {
+        const { dmg } = computeDamage(battle, future.user, fighter, future.move, eff, future.move.power);
+        hurt(battle, fighter, dmg, 'future');
+      }
+    }
+  }
 }
 
 export function residual(battle: BattleState): void {
@@ -83,28 +109,7 @@ export function residual(battle: BattleState): void {
     }
   }
   battle.sides.forEach((side, sideIndex) => {
-    const fighter = activeOf(battle, sideIndex);
-    if (side.wish && side.wish.at <= battle.turn) {
-      const wish = side.wish;
-      delete side.wish;
-      if (fighter.hp > 0) {
-        emit(battle, { type: 'wish', side: sideIndex, name: wish.name });
-        heal(battle, fighter, wish.amount);
-      }
-    }
-    if (side.future && side.future.at <= battle.turn) {
-      const future = side.future;
-      delete side.future;
-      if (fighter.hp > 0) {
-        emit(battle, { type: 'futureHit', side: sideIndex, name: nameOf(fighter), move: future.name });
-        const eff = typeEffectiveness(battle, future.move, future.user, fighter);
-        if (eff === 0) emit(battle, { type: 'immune', side: sideIndex });
-        else {
-          const { dmg } = computeDamage(battle, future.user, fighter, future.move, eff, future.move.power);
-          hurt(battle, fighter, dmg, 'future');
-        }
-      }
-    }
+    for (const at of positionsOn(battle, sideIndex)) landDelayed(battle, at);
     side.guards.clear();
     for (const [kind, turns] of Object.entries(side.conds) as [SideCondition, number][]) {
       if (turns > 1) side.conds[kind] = turns - 1;

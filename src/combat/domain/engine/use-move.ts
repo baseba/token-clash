@@ -6,7 +6,7 @@ import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveEvent, OrderR
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits } from './damage.js';
 import { faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setScreen, statusImmune, typeEffectiveness } from './effects.js';
-import { activeOf, emit, foeOf, nameOf, onField, sideIndexOf } from './state.js';
+import { emit, foeOf, nameOf, onField, sideIndexOf } from './state.js';
 import { addVolatile, boost, run, setStatus, setTerrain, setWeather } from './ability-engine.js';
 import { abilityKey, anyActiveHas, flag, showAbility } from './abilities.js';
 import { makeMoveApi } from './move-rule-api.js';
@@ -105,14 +105,13 @@ const WEATHER_BALL: Partial<Record<Weather, string>> = { sun: 'fire', harshsun: 
 const TERRAIN_PULSE: Record<string, string> = { electric: 'electric', grassy: 'grass', misty: 'fairy', psychic: 'psychic' };
 
 export function failReason(battle: BattleState, me: BattleFighter, foe: BattleFighter | null, move: AnyMove, firstAction: boolean): string | null {
-  const sideIndex = sideIndexOf(battle, me);
   if (move.firstTurnOnly && !firstAction) return 'notFirstTurn';
   if (move.id === 'sucker-punch' || move.id === 'thunderclap') {
-    const theirs = battle.chosen[1 - sideIndex];
+    const theirs = foe && battle.chosen.get(foe);
     if (!foe || battle.moved.has(foe) || !theirs || theirs.kind === 'status') return 'suckerPunch';
   }
   if (move.id === 'upper-hand') {
-    const theirs = battle.chosen[1 - sideIndex];
+    const theirs = foe && battle.chosen.get(foe);
     if (!foe || battle.moved.has(foe) || !theirs || theirs.kind === 'status' || theirs.priority <= 0) return 'upperHand';
   }
   if (move.id === 'poltergeist' && !foe?.item) return 'noItem';
@@ -250,9 +249,9 @@ function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { 
   perform(battle, sideIndex, me, foeOf(battle, me), base, move, null, false, { called: true });
 }
 
-export function useMove(battle: BattleState, sideIndex: number, moveIdx: number, priority: number, why: OrderReason | null = null, aim: MoveTarget | null = null): void {
-  const me = activeOf(battle, sideIndex);
+export function useMove(battle: BattleState, me: BattleFighter, moveIdx: number, priority: number, why: OrderReason | null = null, aim: MoveTarget | null = null): void {
   if (me.hp <= 0) return;
+  const sideIndex = sideIndexOf(battle, me);
   battle.moved.add(me);
   if (me.volatiles.mustRecharge != null) {
     delete me.volatiles.mustRecharge;

@@ -1,23 +1,56 @@
 import type { BoostKey } from '../../../catalog/domain/creatures.js';
-import type { BattleEvent, BattleFighter, BattleSide, BattleState, Look } from '../battle-types.js';
+import type { BattleEvent, BattleFighter, BattleState, FieldSlot, Look, Position, Seat, SideAction } from '../battle-types.js';
 
 export const freshBoosts = (): Record<BoostKey, number> => ({ atk: 0, def: 0, satk: 0, sdef: 0, spd: 0, acc: 0, eva: 0 });
 export const clamp = (value: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, value));
 
 export const emit = (battle: BattleState, event: BattleEvent): number => battle.events.push(event);
-export const activeOf = (battle: BattleState, sideIndex: number): BattleFighter => battle.sides[sideIndex].team[battle.sides[sideIndex].active];
 export const sideIndexOf = (battle: BattleState, fighter: BattleFighter): number => battle.sides.findIndex((side) => side.team.includes(fighter));
-export const onField = (battle: BattleState, fighter: BattleFighter): boolean =>
-  fighter.hp > 0 && activeOf(battle, sideIndexOf(battle, fighter)) === fighter;
-export const activeFighters = (battle: BattleState): BattleFighter[] => [0, 1].map((s) => activeOf(battle, s)).filter((f) => f.hp > 0);
-export const foeOf = (battle: BattleState, fighter: BattleFighter): BattleFighter | null => {
-  const foe = activeOf(battle, 1 - sideIndexOf(battle, fighter));
-  return foe.hp > 0 ? foe : null;
+
+export const positionsOn = (battle: BattleState, sideIndex: number): Position[] => battle.sides[sideIndex].slots.map((_, slot) => ({ side: sideIndex, slot }));
+export const positions = (battle: BattleState): Position[] => battle.sides.flatMap((_, sideIndex) => positionsOn(battle, sideIndex));
+export const samePosition = (a: Position, b: Position): boolean => a.side === b.side && a.slot === b.slot;
+export const across = (at: Position): Position => ({ side: 1 - at.side, slot: at.slot });
+export const slotAt = (battle: BattleState, at: Position): FieldSlot => battle.sides[at.side].slots[at.slot];
+export const fighterAt = (battle: BattleState, at: Position): BattleFighter => battle.sides[at.side].team[slotAt(battle, at).fighter];
+export const captainOf = (battle: BattleState, sideIndex: number): Seat => battle.seats[sideIndex];
+export const slotsOf = (battle: BattleState, seat: number): Position[] => positions(battle).filter((at) => slotAt(battle, at).seat === seat);
+export const actionsOf = (battle: BattleState, seat: number): SideAction[] => slotsOf(battle, seat).flatMap((at) => slotAt(battle, at).action ?? []);
+
+export const positionOf = (battle: BattleState, fighter: BattleFighter): Position | null => {
+  const sideIndex = sideIndexOf(battle, fighter);
+  const { team, slots } = battle.sides[sideIndex];
+  const slot = slots.findIndex((held) => team[held.fighter] === fighter);
+  return slot === -1 ? null : { side: sideIndex, slot };
 };
+
+export const activeOf = (battle: BattleState, sideIndex: number): BattleFighter => fighterAt(battle, { side: sideIndex, slot: 0 });
+export const onField = (battle: BattleState, fighter: BattleFighter): boolean => fighter.hp > 0 && positionOf(battle, fighter) !== null;
+
+function livingOn(battle: BattleState, sideIndex: number, living: BattleFighter[] = []): BattleFighter[] {
+  const { team, slots } = battle.sides[sideIndex];
+  for (const slot of slots) if (team[slot.fighter].hp > 0) living.push(team[slot.fighter]);
+  return living;
+}
+
+export function activeFighters(battle: BattleState): BattleFighter[] {
+  const living: BattleFighter[] = [];
+  for (let sideIndex = 0; sideIndex < battle.sides.length; sideIndex++) livingOn(battle, sideIndex, living);
+  return living;
+}
+
+const foesOf = (battle: BattleState, fighter: BattleFighter): BattleFighter[] => livingOn(battle, 1 - sideIndexOf(battle, fighter));
+export const foeOf = (battle: BattleState, fighter: BattleFighter): BattleFighter | null => foesOf(battle, fighter)[0] ?? null;
+
+export const benchFor = (battle: BattleState, at: Position): number[] => {
+  const { team, slots } = battle.sides[at.side];
+  const { seat } = slotAt(battle, at);
+  return team.flatMap((fighter, index) => (fighter.seat === seat && fighter.hp > 0 && !slots.some((slot) => slot.fighter === index) ? [index] : []));
+};
+
 export const nameOf = (fighter: BattleFighter): string => fighter.volatiles.illusion?.name ?? fighter.name;
 export const hasBench = (battle: BattleState, fighter: BattleFighter): boolean =>
   battle.sides[sideIndexOf(battle, fighter)].team.some((other) => other !== fighter && other.hp > 0);
-export const benchSlots = (side: BattleSide): number[] => side.team.flatMap((fighter, slot) => (slot !== side.active && fighter.hp > 0 ? [slot] : []));
 
 export function lookOf(fighter: BattleFighter): Look {
   return {

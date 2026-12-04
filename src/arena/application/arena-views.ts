@@ -71,7 +71,7 @@ export class ArenaViews {
       id: challenge.id,
       mode: challenge.mode,
       startedAt: phase.startedAt,
-      sides: phase.battle.sides.map((side) => ({ name: side.name, avatar: side.avatar, frame: side.frame, ai: aiLevelOf(side.trainerId) ?? null })),
+      sides: phase.battle.seats.map((seat) => ({ name: seat.name, avatar: seat.avatar, frame: seat.frame, ai: aiLevelOf(seat.trainerId) ?? null })),
       tournament: tournament ? { id: tournament.id, size: tournament.size } : null,
     };
   }

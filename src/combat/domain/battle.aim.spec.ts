@@ -8,7 +8,7 @@ const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 let n = 0;
 const mon = (finalID, moves, extra: any = {}): any => ({ id: `m${n++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves, ...extra });
 const battle = (a, b) => createBattle({ id: 'x', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [a] }, { trainerId: 'b', name: 'B', entries: [b] }] });
-const active = (b, s) => b.sides[s].team[b.sides[s].active];
+const active = (b, s) => b.sides[s].team[b.sides[s].slots[0].fighter];
 const idx = (b, s, key) => active(b, s).moves.findIndex((m) => m.key === key);
 const turn = (b, key, target?) => {
   submit(b, 0, { type: 'move', move: idx(b, 0, key), ...(target ? { target } : {}) });

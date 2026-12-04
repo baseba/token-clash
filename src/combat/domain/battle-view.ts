@@ -2,6 +2,7 @@ import type { BattleEvent, BattleState } from './battle-types.js';
 import { needsAction } from './battle.js';
 import { currentWeather } from './engine/effects.js';
 import { fighterView, percentOf } from './engine/fighter-view.js';
+import { captainOf, slotAt } from './engine/state.js';
 
 function inPercent(event: Extract<BattleEvent, { hp: number }>) {
   const hp = percentOf(event.hp, event.max);
@@ -41,22 +42,26 @@ export function publicState(battle: BattleState, viewer: number | null = null) {
       rooms: { ...battle.field.rooms },
     },
     intro: battle.turn === 1 && battle.phase === 'choose' ? viewEvents(battle.intro, viewer) : [],
-    sides: battle.sides.map((side, s) => ({
-      trainerId: side.trainerId,
-      name: side.name,
-      avatar: side.avatar,
-      frame: side.frame,
-      ball: side.ball,
-      active: side.active,
-      ready: !needsAction(battle, s),
-      mustSwitch: side.mustSwitch,
-      toxicSpikes: side.toxicSpikes,
-      screens: { ...side.screens },
-      hazards: { ...side.hazards },
-      conds: { ...side.conds },
-      ...(side.wish ? { wish: true } : {}),
-      ...(side.future ? { future: side.future.name } : {}),
-      team: side.team.map((_, i) => fighterView(battle, s, i, viewer === s || battle.status === 'finished', viewer === null)),
-    })),
+    sides: battle.sides.map((side, sideIndex) => {
+      const captain = captainOf(battle, sideIndex);
+      const lead = slotAt(battle, { side: sideIndex, slot: 0 });
+      return {
+        trainerId: captain.trainerId,
+        name: captain.name,
+        avatar: captain.avatar,
+        frame: captain.frame,
+        ball: captain.ball,
+        active: lead.fighter,
+        ready: !needsAction(battle, sideIndex),
+        mustSwitch: lead.mustSwitch,
+        toxicSpikes: side.toxicSpikes,
+        screens: { ...side.screens },
+        hazards: { ...side.hazards },
+        conds: { ...side.conds },
+        ...(lead.wish ? { wish: true } : {}),
+        ...(lead.future ? { future: lead.future.name } : {}),
+        team: side.team.map((_, i) => fighterView(battle, sideIndex, i, viewer === sideIndex || battle.status === 'finished', viewer === null)),
+      };
+    }),
   };
 }

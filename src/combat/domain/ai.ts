@@ -7,6 +7,7 @@ import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
+import { activeOf } from './engine/state.js';
 import { alwaysDamages, randomize, GUARANTEED_ATTACKS } from './random-party.js';
 import { PARTY_SIZE } from './team-preview.js';
 
@@ -251,8 +252,10 @@ export function beliefOf(battle: BattleState, sideIndex: number): BattleState {
   const { random, ...state } = battle;
   const copy = structuredClone(state) as BattleState;
   const theirs = copy.sides[1 - sideIndex];
-  theirs.action = null;
-  theirs.team = theirs.team.map(believedFoe);
+  for (const slot of theirs.slots) slot.action = null;
+  const seen = theirs.team;
+  theirs.team = seen.map(believedFoe);
+  copy.chosen = new Map([...copy.chosen].map(([fighter, move]) => [theirs.team[seen.indexOf(fighter)] ?? fighter, move]));
   return copy;
 }
 
@@ -379,10 +382,8 @@ function viability(battle: BattleState, sideIndex: number, move: MoveData, me: B
 }
 
 export function scoreMoves(battle: BattleState, sideIndex: number, profile: AiProfile, random: Random, legal: Action[] = validActions(battle, sideIndex)): { action: MoveAction; score: number }[] {
-  const side = battle.sides[sideIndex];
-  const me = side.team[side.active];
-  const foeSide = battle.sides[1 - sideIndex];
-  const foe = foeSide.team[foeSide.active];
+  const me = activeOf(battle, sideIndex);
+  const foe = activeOf(battle, 1 - sideIndex);
   const actions = legal.filter((o): o is MoveAction => o.type === 'move');
   const smart = has(profile, 'tryToFaint') || has(profile, 'checkViability');
   if (!foe || foe.hp <= 0) return actions.map((action) => ({ action, score: BASE_SCORE }));
@@ -414,7 +415,7 @@ export function scoreMoves(battle: BattleState, sideIndex: number, profile: AiPr
 }
 
 export function scoreMove(battle: BattleState, sideIndex: number, idx: number): number {
-  const scored = scoreMoves(battle, sideIndex, AI_PROFILES.veryhard, () => 0, battle.sides[sideIndex].team[battle.sides[sideIndex].active].moves.map((_, move) => ({ type: 'move', move })));
+  const scored = scoreMoves(battle, sideIndex, AI_PROFILES.veryhard, () => 0, activeOf(battle, sideIndex).moves.map((_, move) => ({ type: 'move', move })));
   return scored.find((x) => x.action.move === idx)?.score ?? 0;
 }
 
@@ -477,8 +478,7 @@ function safeLookahead(battle: BattleState, sideIndex: number, options: Action[]
 function chooseReplacement(battle: BattleState, sideIndex: number, profile: AiProfile, switches: SwitchAction[], random: Random): SwitchAction {
   if (!has(profile, 'smartMonChoices')) return profile.noise >= AI_PROFILES.easy.noise ? switches[0] : pickOne(switches, random);
   const side = battle.sides[sideIndex];
-  const foeSide = battle.sides[1 - sideIndex];
-  const foe = foeSide.team[foeSide.active];
+  const foe = activeOf(battle, 1 - sideIndex);
   if (foe && foe.hp > 0) {
     const revenge = switches.find((action) => {
       const mon = side.team[action.to];
@@ -499,10 +499,9 @@ const justCameIn = (battle: BattleState, me: BattleFighter): boolean => battle.t
 function shouldSwitch(battle: BattleState, sideIndex: number, profile: AiProfile, best: number, switches: SwitchAction[], random: Random): SwitchAction | null {
   if (!switches.length || !has(profile, 'smartSwitching') || random() < profile.switchFailure) return null;
   const side = battle.sides[sideIndex];
-  const me = side.team[side.active];
+  const me = activeOf(battle, sideIndex);
   if (justCameIn(battle, me)) return null;
-  const foeSide = battle.sides[1 - sideIndex];
-  const foe = foeSide.team[foeSide.active];
+  const foe = activeOf(battle, 1 - sideIndex);
   if (!foe || foe.hp <= 0) return null;
   const canKo = bestDamage(battle, me, foe, true) >= foe.hp;
   const doomed = bestDamage(battle, foe, me, true) >= me.hp && speedOf(foe) > speedOf(me);
@@ -523,13 +522,12 @@ export function chooseAction(battle: BattleState, sideIndex: number, level: AiLe
   if (options.length === 1) return options[0];
   const belief = beliefOf(battle, sideIndex);
   const switches = options.filter((o): o is SwitchAction => o.type === 'switch');
-  const foeSide = belief.sides[1 - sideIndex];
-  const foe = foeSide.team[foeSide.active];
+  const foe = activeOf(belief, 1 - sideIndex);
 
   if (!options.some((o) => o.type === 'move')) return chooseReplacement(belief, sideIndex, profile, switches, random);
   const scored = scoreMoves(belief, sideIndex, profile, random, options).sort((x, y) => y.score - x.score);
   if (has(profile, 'lookahead') && belief.phase === 'choose' && foe && foe.hp > 0) {
-    const me = belief.sides[sideIndex].team[belief.sides[sideIndex].active];
+    const me = activeOf(belief, sideIndex);
     const shortlist = [...scored.map((x) => x.action), ...(justCameIn(belief, me) ? [] : switches)];
     const chosen = safeLookahead(belief, sideIndex, shortlist);
     if (chosen) return chosen;

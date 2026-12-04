@@ -161,11 +161,25 @@ test('a side that forfeits loses at once, and a finished battle cannot be forfei
   assert.deepEqual(events, [{ type: 'end', winner: 1, reason: 'forfeit' }]);
   assert.equal(b.status, 'finished');
   assert.equal(b.winner, 1);
-  assert.equal(b.sides[0].action, null);
+  assert.equal(b.sides[0].slots[0].action, null);
   assert.throws(() => forfeit(b, 1), /ya terminó/);
 });
 
 test('each side throws its own Poké Ball, and every viewer sees both', () => {
   const b = createBattle({ id: 'balls', random: rng(1), sides: [{ trainerId: 'a', name: 'A', ball: 'mb', entries: roster.slice(0, 1) }, { trainerId: 'b', name: 'B', entries: roster.slice(1, 2) }] });
   for (const viewer of [0, 1, null]) assert.deepEqual(publicState(b, viewer).sides.map((side) => side.ball), ['mb', 'pb']);
+});
+
+test('a seat sends exactly one action per slot it still owes, and nothing once it owes none', () => {
+  const battle = createBattle({ id: 'arity', random: rng(11), sides: [{ trainerId: 'a', name: 'A', entries: roster }, { trainerId: 'b', name: 'B', entries: roster }] });
+  const [first] = validActions(battle, 0);
+  assert.throws(() => submit(battle, 0), /Acción inválida/);
+  assert.throws(() => submit(battle, 0, first, first), /Acción inválida/);
+  assert.equal(submit(battle, 0, first), null);
+  assert.throws(() => submit(battle, 0), /Acción inválida/);
+  assert.throws(() => submit(battle, 0, first), /Acción inválida/);
+  forfeit(battle, 1);
+  const turn = battle.turn;
+  assert.throws(() => submit(battle, 1), /Acción inválida/);
+  assert.equal(battle.turn, turn);
 });

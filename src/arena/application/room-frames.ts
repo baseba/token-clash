@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import { publicState, validActions, viewEvents, type BattleEvent } from '../../combat/domain/battle.js';
+import { actionsOf, publicState, validActions, viewEvents, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
 import { previewView, type PreviewState } from '../../combat/domain/team-preview.js';
 import { now } from '../../shared/domain/clock.js';
 import { DomainError } from '../../shared/domain/errors.js';
@@ -14,6 +14,11 @@ export function sideIn(sides: { trainerId: string }[], trainerId: string | null 
   if (!trainerId) return null;
   const index = sides.findIndex((side) => side.trainerId === trainerId);
   return index === -1 ? null : index;
+}
+
+export function battleSideOf(battle: BattleState, trainerId: string | null | undefined): number | null {
+  const seat = sideIn(battle.seats, trainerId);
+  return seat === null ? null : battle.seats[seat].side;
 }
 
 export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): Record<string, unknown> {
@@ -54,14 +59,15 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
     }
     case 'battle': {
       const { battle } = phase;
-      const you = sideIn(battle.sides, ws.trainerId);
+      const seat = sideIn(battle.seats, ws.trainerId);
+      const you = battleSideOf(battle, ws.trainerId);
       return {
         ...cause,
         ...(cause.type === 'events' ? { events: viewEvents(cause.events, you) } : {}),
         state: publicState(battle, you),
         you,
-        actions: you === null ? [] : validActions(battle, you),
-        forced: you !== null && !!battle.sides[you].action?.auto,
+        actions: seat === null ? [] : validActions(battle, seat),
+        forced: seat !== null && actionsOf(battle, seat).some((action) => action.auto),
         deadline: phase.deadline,
         watchers: room.sockets.size,
       };

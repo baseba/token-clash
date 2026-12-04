@@ -8,12 +8,12 @@ const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 let n = 0;
 const mon = (finalID, ability, moves, extra: any = {}): any => ({ id: `m${n++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, abilityChoice: ability, learned: moves, moveset: moves, ...extra });
 const battle = (a, b, seed = 1) => createBattle({ id: 'x', random: rng(seed), sides: [{ trainerId: 'a', name: 'A', entries: [a].flat() }, { trainerId: 'b', name: 'B', entries: [b].flat() }] });
-const idx = (b, s, k) => b.sides[s].team[b.sides[s].active].moves.findIndex((m) => m.key === k);
+const idx = (b, s, k) => b.sides[s].team[b.sides[s].slots[0].fighter].moves.findIndex((m) => m.key === k);
 const turn = (b, k0, k1) => {
   submit(b, 0, { type: 'move', move: idx(b, 0, k0) });
   return submit(b, 1, { type: 'move', move: idx(b, 1, k1) }) ?? [];
 };
-const active = (b, s) => b.sides[s].team[b.sides[s].active];
+const active = (b, s) => b.sides[s].team[b.sides[s].slots[0].fighter];
 const damageOn = (ev, s) => ev.filter((e) => e.type === 'damage' && e.side === s).reduce((sum, e) => sum + e.amount, 0);
 const shedinja = () => mon(292, 'wonder-guard', ['growl']);
 
@@ -54,7 +54,7 @@ test('Ventosas impide que lo arrastren fuera del combate', () => {
     const b = battle(mon(149, 'inner-focus', ['dragon-tail'], { level: 70 }), [mon(224, 'suction-cups', ['growl']), mon(143, 'thick-fat', ['growl'])], seed);
     const ev = turn(b, 'dragon-tail', 'growl');
     if (!damageOn(ev, 1)) continue;
-    assert.equal(b.sides[1].active, 0);
+    assert.equal(b.sides[1].slots[0].fighter, 0);
     assert.ok(!ev.some((e) => e.type === 'dragged'));
     return;
   }

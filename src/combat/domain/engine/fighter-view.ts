@@ -1,6 +1,7 @@
 import { HELD_ITEMS } from '../../../catalog/domain/held-items.js';
 import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import type { BattleFighter, BattleState, FighterView, MoveData, PublicMove, PublicVolatiles } from '../battle-types.js';
+import { onField } from './state.js';
 
 function publicMove(move: MoveData): PublicMove {
   const basics = {
@@ -92,11 +93,10 @@ export const percentOf = (hp: number, max: number): number => (hp <= 0 ? 0 : Mat
 
 const heldItemView = (key: string) => ({ key, name: HELD_ITEMS[key]?.name ?? key, desc: HELD_ITEMS[key]?.desc ?? '' });
 
-export function fighterView(battle: BattleState, sideIndex: number, slot: number, own: boolean, spectator = false): FighterView {
-  const side = battle.sides[sideIndex];
-  const fighter = side.team[slot];
-  if (!own && !spectator && !fighter.seen) return { uid: `hidden-${sideIndex}-${slot}`, hidden: true };
-  const disguise = slot === side.active && fighter.hp > 0 && fighter.volatiles.illusion ? fighter.volatiles.illusion : own ? null : fighter.seenAs;
+export function fighterView(battle: BattleState, sideIndex: number, index: number, own: boolean, spectator = false): FighterView {
+  const fighter = battle.sides[sideIndex].team[index];
+  if (!own && !spectator && !fighter.seen) return { uid: `hidden-${sideIndex}-${index}`, hidden: true };
+  const disguise = onField(battle, fighter) && fighter.volatiles.illusion ? fighter.volatiles.illusion : own ? null : fighter.seenAs;
   const abilityKnown = own || fighter.revealedAbilities.has(fighter.ability);
   return {
     uid: fighter.uid,

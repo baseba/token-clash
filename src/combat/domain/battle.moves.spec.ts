@@ -7,7 +7,7 @@ import { moveData } from './moves.js';
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const mon = (id, finalID, moves, extra: any = {}): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves, ...extra });
 const battle = (a, b, seed = 1) => createBattle({ id: 'x', random: rng(seed), sides: [{ trainerId: 'a', name: 'A', entries: [a].flat() }, { trainerId: 'b', name: 'B', entries: [b].flat() }] });
-const idx = (b, s, key) => b.sides[s].team[b.sides[s].active].moves.findIndex((m) => m.key === key);
+const idx = (b, s, key) => b.sides[s].team[b.sides[s].slots[0].fighter].moves.findIndex((m) => m.key === key);
 const canPick = (b, s, key) => validActions(b, s).some((a) => a.type === 'move' && a.move === idx(b, s, key));
 const turn = (b, k0, k1) => {
   const a0 = typeof k0 === 'string' ? { type: 'move', move: idx(b, 0, k0) } : k0;
@@ -140,7 +140,7 @@ test('Atadura traps the rival and hurts it 1/8 each turn', () => {
 test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out', () => {
   const b = battle([mon('s', 123, ['u-turn']), mon('z', 41, ['bite'])], [wall(), mon('w2', 25, ['growl'])]);
   const ev = turn(b, 'u-turn', 'growl');
-  assert.equal(b.sides[0].active, 1);
+  assert.equal(b.sides[0].slots[0].fighter, 1);
   assert.equal(b.phase, 'choose');
   const out = ev.findIndex((e) => e.type === 'switchOut' && e.side === 0);
   const foeMove = ev.findIndex((e) => e.type === 'move' && e.side === 1);
@@ -155,7 +155,7 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
   assert.deepEqual(validActions(pick, 0), [{ type: 'switch', to: 1 }, { type: 'switch', to: 2 }]);
   assert.ok(!first.some((e) => e.type === 'move' && e.side === 1));
   const rest = submit(pick, 0, { type: 'switch', to: 2 });
-  assert.equal(pick.sides[0].active, 2);
+  assert.equal(pick.sides[0].slots[0].fighter, 2);
   assert.ok(rest.some((e) => e.type === 'move' && e.side === 1));
   assert.ok(rest.some((e) => e.type === 'damage' && e.side === 0));
   assert.equal(pick.sides[0].team[0].hp, pick.sides[0].team[0].stats.hp);
@@ -167,7 +167,7 @@ test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out',
     const ev = turn(d, 'dragon-tail', 'growl');
     if (!hitOn(ev, 1).length) continue;
     assert.ok(ev.some((e) => e.type === 'dragged' && e.side === 1));
-    assert.equal(d.sides[1].active, 1);
+    assert.equal(d.sides[1].slots[0].fighter, 1);
     dragged = true;
   }
   assert.ok(dragged);

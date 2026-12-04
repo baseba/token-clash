@@ -53,8 +53,8 @@ function duel(a, b, { random = () => 0.5, benchA = [], benchB = [] }: { random?:
   });
 }
 
-const moveIndex = (b, s, pred) => b.sides[s].team[b.sides[s].active].moves.findIndex(pred);
-const fighter = (b, s) => b.sides[s].team[b.sides[s].active];
+const moveIndex = (b, s, pred) => b.sides[s].team[b.sides[s].slots[0].fighter].moves.findIndex(pred);
+const fighter = (b, s) => b.sides[s].team[b.sides[s].slots[0].fighter];
 
 function turn(b, a0, a1) {
   submit(b, 0, a0);

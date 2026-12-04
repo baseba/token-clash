@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { aiLevelOf, chooseAction, JEV_LEVEL } from '../../combat/domain/ai.js';
-import { autoAction, createBattle, forcedAction, forfeit, needsAction, publicState, submit, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
+import { actionsOf, autoAction, captainOf, createBattle, forcedAction, forfeit, needsAction, publicState, submit, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
 import { chosenEntries, type PreviewState } from '../../combat/domain/team-preview.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
@@ -19,7 +19,7 @@ import { Timers } from './timers.js';
 
 const FINISHED_ROOM_MS = 10 * 60_000;
 
-const aiOnly = (battle: BattleState) => battle.sides.every((side) => aiLevelOf(side.trainerId));
+const aiOnly = (battle: BattleState) => battle.seats.every((seat) => aiLevelOf(seat.trainerId));
 
 @Injectable()
 export class LiveBattleService implements OnModuleDestroy {
@@ -67,11 +67,11 @@ export class LiveBattleService implements OnModuleDestroy {
     const room = this.presence.roomOf(ws);
     if (room?.phase.kind !== 'battle' || room.phase.battle.status !== 'active') return;
     const { phase } = room;
-    const sideIndex = sideIn(phase.battle.sides, ws.trainerId);
-    if (sideIndex === null) return;
+    const seat = sideIn(phase.battle.seats, ws.trainerId);
+    if (seat === null) return;
     let events: BattleEvent[] | null;
     try {
-      events = submit(phase.battle, sideIndex, action);
+      events = submit(phase.battle, seat, action);
     } catch (error) {
       return refuse(ws, error, this.logger);
     }
@@ -83,10 +83,10 @@ export class LiveBattleService implements OnModuleDestroy {
     const room = this.presence.roomOf(ws);
     if (room?.phase.kind !== 'battle' || room.phase.battle.status !== 'active') return;
     const { phase } = room;
-    const sideIndex = sideIn(phase.battle.sides, ws.trainerId);
-    if (sideIndex === null) return;
+    const seat = sideIn(phase.battle.seats, ws.trainerId);
+    if (seat === null) return;
     clearTimeout(room.timer ?? undefined);
-    this.afterResolve(room, phase, forfeit(phase.battle, sideIndex));
+    this.afterResolve(room, phase, forfeit(phase.battle, phase.battle.seats[seat].side));
   }
 
   seen(ws: ClientConnection, turn: number): void {
@@ -114,32 +114,32 @@ export class LiveBattleService implements OnModuleDestroy {
     if (battle.status !== 'active') return;
     let events: BattleEvent[] | null = null;
     let acted = false;
-    battle.sides.forEach((side, sideIndex) => {
-      const level = aiLevelOf(side.trainerId);
-      if (!level || !needsAction(battle, sideIndex)) return;
-      if (level === JEV_LEVEL) return void this.jevTurn(room, phase, sideIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
-      const action = chooseAction(battle, sideIndex, level) ?? autoAction(battle, sideIndex);
+    battle.seats.forEach((seat, seatIndex) => {
+      const level = aiLevelOf(seat.trainerId);
+      if (!level || !needsAction(battle, seatIndex)) return;
+      if (level === JEV_LEVEL) return void this.jevTurn(room, phase, seatIndex).catch((e) => this.logger.error(`Skynet: ${e}`));
+      const action = chooseAction(battle, seatIndex, level) ?? autoAction(battle, seatIndex);
       if (!action) return;
       acted = true;
-      events = submit(battle, sideIndex, action) || events;
+      events = submit(battle, seatIndex, action) || events;
     });
     if (events) this.afterResolve(room, phase, events);
     else if (acted) broadcast(room, { type: 'ready' });
   }
 
-  private async jevTurn(room: Room, phase: BattlePhase, sideIndex: number): Promise<void> {
+  private async jevTurn(room: Room, phase: BattlePhase, seat: number): Promise<void> {
     const { battle, jevAsked } = phase;
     const at = `${battle.turn}:${battle.phase}`;
     if (jevAsked.has(at)) return;
     jevAsked.add(at);
-    const picked = await this.skynet.choose(battle, sideIndex);
+    const picked = await this.skynet.choose(battle, seat);
     jevAsked.delete(at);
-    if (room.phase !== phase || battle.status !== 'active' || `${battle.turn}:${battle.phase}` !== at || !needsAction(battle, sideIndex)) return;
-    const action = picked ?? chooseAction(battle, sideIndex, JEV_LEVEL) ?? autoAction(battle, sideIndex);
+    if (room.phase !== phase || battle.status !== 'active' || `${battle.turn}:${battle.phase}` !== at || !needsAction(battle, seat)) return;
+    const action = picked ?? chooseAction(battle, seat, JEV_LEVEL) ?? autoAction(battle, seat);
     if (!action) return;
     let events: BattleEvent[] | null;
     try {
-      events = submit(battle, sideIndex, action);
+      events = submit(battle, seat, action);
     } catch (error) {
       this.logger.warn(`Skynet: no se pudo jugar su acción (${error}).`);
       return;
@@ -154,14 +154,14 @@ export class LiveBattleService implements OnModuleDestroy {
     phase.deadline = null;
     const { battle } = phase;
     if (battle.status !== 'active') return;
-    const ms = someoneAbsent(room, battle.sides) ? Math.min(this.timings.absentLimitMs, this.timings.turnLimitMs) : this.timings.turnLimitMs;
+    const ms = someoneAbsent(room, battle.seats) ? Math.min(this.timings.absentLimitMs, this.timings.turnLimitMs) : this.timings.turnLimitMs;
     phase.deadline = now() + ms;
     room.timer = setTimeout(() => {
       let events: BattleEvent[] | null = null;
-      battle.sides.forEach((_, sideIndex) => {
-        if (needsAction(battle, sideIndex)) {
-          const action = autoAction(battle, sideIndex);
-          if (action) events = submit(battle, sideIndex, action) || events;
+      battle.seats.forEach((_, seat) => {
+        if (needsAction(battle, seat)) {
+          const action = autoAction(battle, seat);
+          if (action) events = submit(battle, seat, action) || events;
         }
       });
       this.afterResolve(room, phase, events ?? [], true);
@@ -181,13 +181,12 @@ export class LiveBattleService implements OnModuleDestroy {
     const { battle } = phase;
     let events: BattleEvent[] | null = null;
     let submitted = false;
-    battle.sides.forEach((_, sideIndex) => {
-      const action = forcedAction(battle, sideIndex);
+    battle.seats.forEach((_, seat) => {
+      const action = forcedAction(battle, seat);
       if (!action) return;
       submitted = true;
-      events = submit(battle, sideIndex, action) || events;
-      const chosen = battle.sides[sideIndex].action;
-      if (chosen) chosen.auto = true;
+      events = submit(battle, seat, action) || events;
+      for (const chosen of actionsOf(battle, seat)) chosen.auto = true;
     });
     if (events) this.afterResolve(room, phase, events);
     else if (submitted) broadcast(room, { type: 'ready' });
@@ -199,10 +198,10 @@ export class LiveBattleService implements OnModuleDestroy {
     phase.deadline = null;
     const { battle } = phase;
     const { challenge } = room;
-    const winnerId = battle.winner !== null ? battle.sides[battle.winner].trainerId : null;
+    const winnerId = battle.winner !== null ? captainOf(battle, battle.winner).trainerId : null;
     challenge.finish({ winnerId, turns: battle.turn, final: publicState(battle), at: now() });
     if (battle.winner !== null && isHumanDuel(challenge))
-      this.trainers.recordRankedResult(battle.sides[battle.winner].trainerId, battle.sides[1 - battle.winner].trainerId);
+      this.trainers.recordRankedResult(captainOf(battle, battle.winner).trainerId, captainOf(battle, 1 - battle.winner).trainerId);
     this.challenges.save(challenge);
     this.lobby.notify();
     this.events.matchFinished({ challenge, winnerSide: battle.winner });
