@@ -1,12 +1,11 @@
-import { createEffect, createSignal, For, Match, onCleanup, Show, Switch, untrack } from 'solid-js';
+import { createSignal, For, Match, onCleanup, onSettled, Show, Switch, untrack } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { SayBox } from '../../ui/SayBox.tsx';
 import { Sprite } from '../../mon/Sprite.tsx';
 import { STAT_ROWS } from '../../details/format.ts';
-import type { MoveView } from '../../api/mon.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { pointsText } from '../stats/stats.ts';
-import { PARTY_LIMIT, resultKey, sessionFlag, takeEntrance, type Growth, type TowerRun } from './tower.ts';
+import { PARTY_LIMIT, resultKey, sessionFlag, takeEntrance, type FloorResult, type Growth, type TowerMove, type TowerRun } from './tower.ts';
 import { floorCast } from './tower-map.ts';
 import type { Tower } from './tower-store.ts';
 import { ForgetPicker } from './team/ForgetPicker.tsx';
@@ -16,12 +15,12 @@ import { TowerFloors } from './TowerTop.tsx';
 const EVOLVE_MS = 2600;
 const MOVE_SLOTS = 4;
 
-export type ResultStep = { kind: 'summary' } | { kind: 'levelUp'; growth: Growth } | { kind: 'learn'; growth: Growth; move: MoveView } | { kind: 'evolve'; growth: Growth };
+export type ResultStep = { kind: 'summary'; result: FloorResult } | { kind: 'levelUp'; growth: Growth } | { kind: 'learn'; growth: Growth; move: TowerMove } | { kind: 'evolve'; growth: Growth };
 
 export function resultSteps(run: TowerRun): ResultStep[] {
   const result = run.lastResult;
   if (!result) return [];
-  const steps: ResultStep[] = result.rival || result.growth.length ? [{ kind: 'summary' }] : [];
+  const steps: ResultStep[] = result.rival || result.growth.length ? [{ kind: 'summary', result }] : [];
   for (const growth of result.growth.filter((entry) => entry.toLevel > entry.fromLevel)) {
     if (!run.party.some((member) => member.uid === growth.uid)) continue;
     steps.push({ kind: 'levelUp', growth });
@@ -36,7 +35,7 @@ const learner = (step: ResultStep, latest: TowerRun | null) => (step.kind === 'l
 const shows = (step: ResultStep, latest: TowerRun | null): boolean => {
   if (step.kind !== 'learn') return true;
   const current = learner(step, latest);
-  return Boolean(current) && !current!.equipped.includes(step.move.key ?? '') && current!.equipped.length >= MOVE_SLOTS;
+  return current !== undefined && !current.equipped.includes(step.move.key) && current.equipped.length >= MOVE_SLOTS;
 };
 
 export const nextShownStep = (steps: readonly ResultStep[], from: number, latest: TowerRun | null): number => {
@@ -45,16 +44,15 @@ export const nextShownStep = (steps: readonly ResultStep[], from: number, latest
   return at;
 };
 
-function Summary(props: { tower: Tower; run: TowerRun }) {
-  const result = () => props.run.lastResult!;
+function Summary(props: { tower: Tower; run: TowerRun; result: FloorResult }) {
   const lastLog = () => props.run.log?.at(-1);
   return (
     <div class="tw-step-screen">
-      <Show when={result().rival}>{(rival) => <SayBox speaker={`${rival().title} ${rival().name}`} text={rival().lose} mini={rival().key} />}</Show>
+      <Show when={props.result.rival}>{(rival) => <SayBox speaker={`${rival().title} ${rival().name}`} text={rival().lose} mini={rival().key} />}</Show>
       <div class="card">
         <div class="tw-panel-head">
-          <h2>{`Piso ${result().floor} superado`}</h2>
-          <Show when={lastLog()?.floor === result().floor ? lastLog() : null}>
+          <h2>{`Piso ${props.result.floor} superado`}</h2>
+          <Show when={lastLog()?.floor === props.result.floor ? lastLog() : null}>
             {(entry) => (
               <span class="chip">
                 <Glyph name="trophy" />
@@ -63,7 +61,7 @@ function Summary(props: { tower: Tower; run: TowerRun }) {
             )}
           </Show>
         </div>
-        <TeamRows tower={props.tower} run={props.run} growth={result().growth} />
+        <TeamRows tower={props.tower} run={props.run} growth={props.result.growth} />
       </div>
     </div>
   );
@@ -94,8 +92,9 @@ function LevelUp(props: { growth: Growth }) {
 }
 
 function Learn(props: { tower: Tower; step: Extract<ResultStep, { kind: 'learn' }>; next: () => void }) {
-  const current = untrack(() => learner(props.step, props.tower.latest().run)!);
+  const current = untrack(() => learner(props.step, props.tower.latest().run));
   const move = untrack(() => props.step.move);
+  if (!current) return null;
   return (
     <div class="tw-step-screen">
       <SayBox speaker={current.name} text={`¡Quiere aprender ${move.name}! Pero ya lleva cuatro movimientos.`} />
@@ -119,28 +118,20 @@ type EvolveState = 'evolving' | 'stopped' | 'evolved';
 
 function Evolve(props: { tower: Tower; growth: Growth }) {
   const growth = untrack(() => props.growth);
-  const [state, setState] = createSignal<EvolveState>('evolving');
-  const [glowing, setGlowing] = createSignal(false);
+  const motion = !reducedMotion();
+  const [state, setState] = createSignal<EvolveState>(motion ? 'evolving' : 'evolved');
+  const glowing = () => motion && state() === 'evolving';
   let alive = true;
   onCleanup(() => (alive = false));
-  createEffect(
-    () => undefined,
-    () => {
-      void (async () => {
-        if (!reducedMotion()) {
-          setGlowing(true);
-          await wait(EVOLVE_MS);
-        }
-        if (!alive || untrack(state) !== 'evolving') return;
-        setGlowing(false);
-        setState('evolved');
-      })();
-    },
-  );
+  onSettled(() => {
+    if (!motion) return;
+    void wait(EVOLVE_MS).then(() => {
+      if (alive && state() === 'evolving') setState('evolved');
+    });
+  });
   const stop = async (button: HTMLButtonElement) => {
     if (!(await props.tower.call(button, `/api/tower/party/${encodeURIComponent(growth.uid)}/hold`, { render: false }))) return;
     if (!alive || state() !== 'evolving') return;
-    setGlowing(false);
     setState('stopped');
   };
   const say = () => {
@@ -195,9 +186,7 @@ export function TowerResults(props: { tower: Tower; run: TowerRun }) {
       <Show when={step()} keyed>
         {(shown) => (
           <Switch>
-            <Match when={shown.kind === 'summary'}>
-              <Summary tower={tower} run={run} />
-            </Match>
+            <Match when={shown.kind === 'summary' && shown}>{(summary) => <Summary tower={tower} run={run} result={summary().result} />}</Match>
             <Match when={shown.kind === 'levelUp' && shown}>{(levelUp) => <LevelUp growth={levelUp().growth} />}</Match>
             <Match when={shown.kind === 'learn' && shown}>{(learn) => <Learn tower={tower} step={learn()} next={advance} />}</Match>
             <Match when={shown.kind === 'evolve' && shown}>{(evolve) => <Evolve tower={tower} growth={evolve().growth} />}</Match>

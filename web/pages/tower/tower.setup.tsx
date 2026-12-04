@@ -5,12 +5,12 @@ import type { MoveView, Stats } from '../../api/mon.ts';
 import { rememberSession, setMe } from '../../auth/session.ts';
 import { answering, KEY, settle, trainer } from '../home/home.setup.tsx';
 import { climb } from '../stats/stats.setup.tsx';
-import type { Floor, Growth, Offer, Reward, Room, TowerData, TowerMon, TowerRun } from './tower.ts';
+import type { Floor, Growth, Offer, Reward, Room, TowerData, TowerMon, TowerMove, TowerRun } from './tower.ts';
 import { TowerPage } from './TowerPage.tsx';
 
 const STATS: Stats = { hp: 40, atk: 50, def: 40, satk: 30, sdef: 35, spd: 60 };
 
-export const move = (key: string, name: string, extra: Partial<MoveView> = {}): MoveView => ({ key, name, desc: `${name}.`, type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35, ...extra });
+export const move = (key: string, name: string, extra: Partial<MoveView> = {}): TowerMove => ({ key, name, desc: `${name}.`, type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35, ...extra });
 
 export const TACKLE = move('tackle', 'Placaje');
 export const EMBER = move('ember', 'Ascuas', { type: 'fire', category: 'special' });
@@ -97,7 +97,9 @@ export const growth = (mon: TowerMon, extra: Partial<Growth> = {}): Growth => ({
   ...extra,
 });
 
-export const towerRun = (extra: Partial<TowerRun> = {}): TowerRun => ({
+type RunIn<Status extends TowerRun['status']> = Extract<TowerRun, { status: Status }>;
+
+export const towerRun = (extra: Partial<RunIn<'climbing'>> = {}): RunIn<'climbing'> => ({
   id: 'run1',
   difficulty: 'mid',
   length: 10,
@@ -132,12 +134,39 @@ export const towerRun = (extra: Partial<TowerRun> = {}): TowerRun => ({
   ...extra,
 });
 
-export const labRun = (extra: Partial<TowerRun> = {}): TowerRun =>
-  towerRun({ status: 'drafting', floor: 1, cleared: 0, party: [], offers: [offer('o1', CHARMANDER), offer('o2', SQUIRTLE), offer('o3', BULBASAUR), offer('o4', towerMon('25', 'Pikachu', { types: ['electric'] }))], ...extra });
+export const labRun = (extra: Partial<RunIn<'drafting'>> = {}): RunIn<'drafting'> => ({
+  ...towerRun(),
+  status: 'drafting',
+  floor: 1,
+  cleared: 0,
+  room: null,
+  challengeId: null,
+  lastResult: null,
+  party: [],
+  offers: [offer('o1', CHARMANDER), offer('o2', SQUIRTLE), offer('o3', BULBASAUR), offer('o4', towerMon('25', 'Pikachu', { types: ['electric'] }))],
+  ...extra,
+});
 
-export const restRun = (extra: Partial<TowerRun> = {}): TowerRun => towerRun({ status: 'resting', floor: 4, room: null, lastResult: { floor: 3, room: 'trainer', rival: { ...FOE, lose: 'Perdí…' }, growth: [] }, ...extra });
+export const restRun = (extra: Partial<RunIn<'resting'>> = {}): RunIn<'resting'> => ({
+  ...towerRun(),
+  status: 'resting',
+  floor: 4,
+  room: null,
+  challengeId: null,
+  lastResult: { floor: 3, room: 'trainer', rival: { ...FOE, lose: 'Perdí…' }, growth: [] },
+  ...extra,
+});
 
-export const lostRun = (extra: Partial<TowerRun> = {}): TowerRun => towerRun({ status: 'lost', floor: 4, cleared: 3, points: 2100, ...extra });
+export const lostRun = (extra: Partial<RunIn<'lost'>> = {}): RunIn<'lost'> => ({
+  ...towerRun(),
+  status: 'lost',
+  floor: 4,
+  cleared: 3,
+  points: 2100,
+  challengeId: null,
+  lastResult: { floor: 4, rival: null, growth: [] },
+  ...extra,
+});
 
 export const RECORDS = [climb('u1', 'Ash', 'mid', 3900), climb('misty1', 'Misty', 'hard', 5100)];
 

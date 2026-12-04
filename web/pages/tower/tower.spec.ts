@@ -2,12 +2,26 @@ import { beforeEach, expect, test } from 'vitest';
 import { forgetSession, setMe } from '../../auth/session.ts';
 import { trainer } from '../home/home.setup.tsx';
 import { CHARMANDER, EMBER, FLAMETHROWER, GROWL, growth, move, offer, restRun, reward, SQUIRTLE, TACKLE, towerMon, towerRun } from './tower.setup.tsx';
-import { floorLabel, floorPillText, joinNames, leftBehind, levelsLabel, lineFor, matchupAgainst, stopLine, toPlayer, typeDefense, upcomingFoes } from './tower.ts';
+import { entriesOf, floorLabel, floorPillText, joinNames, leftBehind, levelsLabel, lineFor, matchupAgainst, rememberEntry, stopLine, toPlayer, typeDefense, upcomingFoes } from './tower.ts';
 import { compareTag, moveWhy, suggestedSwap } from './team/tower-moves.ts';
 import { itemURL, rewardSummary } from './team/tower-rewards.ts';
 import { nextShownStep, resultSteps } from './TowerResults.tsx';
 
-beforeEach(() => forgetSession());
+beforeEach(() => {
+  forgetSession();
+  localStorage.removeItem('tower-entries');
+});
+
+test('saved map entries come back only for their own run and with string or number exits', () => {
+  rememberEntry('run1', '3:floor', 'left');
+  rememberEntry('run1', '3:fork', 4);
+  expect(entriesOf('run1')).toEqual({ '3:floor': 'left', '3:fork': 4 });
+  expect(entriesOf('run2')).toEqual({});
+  for (const saved of ['{"run":"run1","entries":{"3:floor":{"col":4}}}', '{"run":"run1","entries":[4]}', '{"run":"run1"}', '[]', '"run1"', 'no es json']) {
+    localStorage.setItem('tower-entries', saved);
+    expect(entriesOf('run1')).toEqual({});
+  }
+});
 
 test('names join with commas and a final «y»', () => {
   expect(joinNames([])).toBe('');

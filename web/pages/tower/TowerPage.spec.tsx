@@ -75,7 +75,7 @@ test('a lost climb shows the summary with the party, the points, another climb a
 });
 
 test('a cleared climb celebrates in the Hall of Fame with the champion farewell', async () => {
-  towerServer({ data: summaryData(lostRun({ status: 'cleared', lastResult: { floor: 10, rival: { key: 'red', title: 'Campeón', name: 'Rojo', lose: 'Bien jugado.' }, growth: [] } })) });
+  towerServer({ data: summaryData({ ...lostRun(), status: 'cleared', room: null, lastResult: { floor: 10, rival: { key: 'red', title: 'Campeón', name: 'Rojo', lose: 'Bien jugado.' }, growth: [] } }) });
   signInAsh();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   const { main } = await mountTower();
@@ -87,7 +87,7 @@ test('a cleared climb celebrates in the Hall of Fame with the champion farewell'
 });
 
 test('abandoning from the menu confirms, deletes the run and lands on the summary', async () => {
-  const sent = towerServer({ data: { run: towerRun(), last: null, records: [] }, routes: { 'DELETE /api/tower': () => ({ run: towerRun({ status: 'abandoned' }) }) } });
+  const sent = towerServer({ data: { run: towerRun(), last: null, records: [] }, routes: { 'DELETE /api/tower': () => ({ run: { ...towerRun(), status: 'abandoned', challengeId: null } }) } });
   signInAsh();
   const { main } = await mountTower();
   await click(buttonWith(main.querySelector('.tw-menu-list')!, 'Abandonar'));

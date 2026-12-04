@@ -1,6 +1,6 @@
 import { CATEGORY, INFLICT } from '../../../details/format.ts';
 import type { MoveView, StatKey } from '../../../api/mon.ts';
-import type { TowerMon } from '../tower.ts';
+import type { TowerMon, TowerMove } from '../tower.ts';
 
 export type Tone = 'good' | 'bad' | '';
 export type Tag = [tone: Tone, text: string];
@@ -24,9 +24,9 @@ export function moveWhy(mon: TowerMon, move: MoveView): Tag[] {
 
 const moveWorth = (mon: TowerMon, move: MoveView): number => (move.category === 'status' ? STATUS_WORTH : (move.power || UNKNOWN_POWER) * (move.type && mon.types?.includes(move.type) ? 1.5 : 1) * ((move.accuracy || 100) / 100));
 
-export const equippedMoves = (mon: TowerMon): MoveView[] => mon.known.filter((known) => mon.equipped.includes(known.key ?? ''));
+export const equippedMoves = (mon: TowerMon): TowerMove[] => mon.known.filter((known) => mon.equipped.includes(known.key));
 
-export const suggestedSwap = (mon: TowerMon): MoveView | null => [...equippedMoves(mon)].sort((a, b) => moveWorth(mon, a) - moveWorth(mon, b))[0] ?? null;
+export const suggestedSwap = (mon: TowerMon): TowerMove | null => [...equippedMoves(mon)].sort((a, b) => moveWorth(mon, a) - moveWorth(mon, b))[0] ?? null;
 
 export function compareTag(mon: TowerMon, known: MoveView, move: MoveView): Tag {
   if (known.category === 'status') return ['', `Sin daño: ${(known.desc ?? '').split('.')[0].toLowerCase() || 'de estado'}`];

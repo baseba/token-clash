@@ -7,7 +7,6 @@ import { towerCast, types } from '../../served.ts';
 import { FLOOR_LABEL, type FloorKind, type FloorScore, type TowerRecord } from '../stats/stats.ts';
 
 export type RoomKind = 'trainer' | 'tough' | 'calm' | 'rest' | 'den' | 'hideout' | 'deal';
-export type RunStatus = 'drafting' | 'climbing' | 'resting' | 'cleared' | 'lost' | 'abandoned';
 export type Entrance = 'walk' | 'fromBelow' | 'battle';
 
 export interface Foe {
@@ -63,10 +62,14 @@ export interface TowerMonView {
   moves: MoveView[];
 }
 
+export interface TowerMove extends MoveView {
+  key: string;
+}
+
 export interface TowerMon extends TowerMonView {
   uid: string;
   exp: { now: number; from: number; to: number };
-  known: MoveView[];
+  known: TowerMove[];
   equipped: string[];
   item: HeldItem | null;
   ability: string | null;
@@ -99,7 +102,7 @@ export interface Reward {
   stat?: string;
   natures?: Record<string, string>;
   item?: string;
-  moveInfo?: MoveView;
+  moveInfo?: TowerMove;
   itemInfo?: HeldItem;
   statsAfter?: Record<string, Stats>;
 }
@@ -121,7 +124,7 @@ export interface Floor {
   kind: FloorKind;
   room: RoomKind | null;
   foe: Foe | null;
-  types?: string[];
+  types: string[];
   scene: string;
   level: number;
   levels: LevelRange | null;
@@ -150,7 +153,7 @@ export interface Growth {
   toSprite: string;
   statsBefore: Stats;
   statsAfter: Stats;
-  learned: MoveView[];
+  learned: TowerMove[];
 }
 
 export interface Rival extends Foe {
@@ -164,11 +167,10 @@ export interface FloorResult {
   growth: Growth[];
 }
 
-export interface TowerRun {
+interface RunBase {
   id: string;
   difficulty: AiLevel;
   length: number | null;
-  status: RunStatus;
   floor: number;
   cleared: number;
   twist: string | null;
@@ -179,16 +181,57 @@ export interface TowerRun {
   picks: number;
   rerolls: number;
   rooms: Room[];
-  room: RoomKind | null;
-  challengeId: string | null;
   party: TowerMon[];
   offers: Offer[];
   rewards: Reward[];
   natures: NatureInfo[];
   current: Floor;
   trail: TrailStep[];
+}
+
+interface DraftingRun extends RunBase {
+  status: 'drafting';
+  room: null;
+  challengeId: null;
+  lastResult: null;
+}
+
+interface ClimbingRun extends RunBase {
+  status: 'climbing';
+  room: RoomKind | null;
+  challengeId: string | null;
   lastResult: FloorResult | null;
 }
+
+interface RestingRun extends RunBase {
+  status: 'resting';
+  room: null;
+  challengeId: null;
+  lastResult: FloorResult;
+}
+
+interface ClearedRun extends RunBase {
+  status: 'cleared';
+  room: null;
+  challengeId: null;
+  lastResult: FloorResult;
+}
+
+interface LostRun extends RunBase {
+  status: 'lost';
+  room: RoomKind | null;
+  challengeId: null;
+  lastResult: FloorResult;
+}
+
+interface AbandonedRun extends RunBase {
+  status: 'abandoned';
+  room: RoomKind | null;
+  challengeId: null;
+  lastResult: FloorResult | null;
+}
+
+export type TowerRun = DraftingRun | ClimbingRun | RestingRun | ClearedRun | LostRun | AbandonedRun;
 
 export interface TowerData {
   run: TowerRun | null;
@@ -236,7 +279,7 @@ export function floorLabel(step: TrailStep): string {
 export const floorPillText = (run: TowerRun): string => (run.status === 'resting' ? `Piso ${run.floor - 1} ✓` : `Piso ${run.floor}${run.length ? ` de ${run.length}` : ''}`);
 
 export const upcomingFoes = (run: TowerRun): { name: string; types: string[] }[] =>
-  run.status === 'climbing' && run.room && run.current?.foe && run.current.types?.length ? [{ name: `${run.current.foe.title} ${run.current.foe.name}`, types: run.current.types }] : [];
+  run.status === 'climbing' && run.room && run.current.foe && run.current.types.length ? [{ name: `${run.current.foe.title} ${run.current.foe.name}`, types: run.current.types }] : [];
 
 export function leftBehind(run: TowerRun): string | null {
   const rewards = run.picks > 0 ? run.rewards.length : 0;
@@ -264,10 +307,10 @@ export function typeDefense(monTypes: readonly string[]): { weak: [string, numbe
 
 export function matchupAgainst(party: readonly TowerMon[], foeTypes: readonly string[]): { strong: string[]; weak: string[] } {
   const hits = (mon: TowerMon) =>
-    [...new Set([...(mon.types ?? []), ...mon.known.filter((move) => mon.equipped.includes(move.key ?? '') && move.category !== 'status').map((move) => move.type)])].filter(
-      (type): type is string => Boolean(type) && foeTypes.some((foeType) => types.effectiveness(type!, [foeType]) >= 2),
+    [...new Set([...mon.types, ...mon.known.filter((move) => mon.equipped.includes(move.key) && move.category !== 'status').flatMap((move) => move.type || [])])].filter((type) =>
+      foeTypes.some((foeType) => types.effectiveness(type, [foeType]) >= 2),
     );
-  const fears = (mon: TowerMon) => foeTypes.filter((type) => types.effectiveness(type, mon.types ?? []) >= 2);
+  const fears = (mon: TowerMon) => foeTypes.filter((type) => types.effectiveness(type, mon.types) >= 2);
   const describe = (word: string, by: (mon: TowerMon) => string[]) =>
     party
       .map((mon) => ({ mon, found: by(mon) }))
@@ -298,10 +341,17 @@ export const sessionFlag = {
 
 const TOWER_ENTRIES = 'tower-entries';
 
-export function entriesOf(runId: string): Record<string, string | number> {
+type Entries = Record<string, string | number>;
+
+const isEntry = (from: unknown): from is string | number => typeof from === 'string' || typeof from === 'number';
+
+const isEntries = (entries: unknown): entries is Entries => typeof entries === 'object' && entries !== null && !Array.isArray(entries) && Object.values(entries).every(isEntry);
+
+export function entriesOf(runId: string): Entries {
   try {
-    const saved = JSON.parse(storage.getItem(TOWER_ENTRIES) ?? 'null') as { run: string; entries: Record<string, string | number> } | null;
-    return saved?.run === runId ? saved.entries : {};
+    const saved: unknown = JSON.parse(storage.getItem(TOWER_ENTRIES) ?? 'null');
+    if (typeof saved !== 'object' || saved === null || !('run' in saved) || saved.run !== runId || !('entries' in saved)) return {};
+    return isEntries(saved.entries) ? saved.entries : {};
   } catch {
     return {};
   }

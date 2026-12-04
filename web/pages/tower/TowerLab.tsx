@@ -1,4 +1,4 @@
-import { createEffect, createSignal, flush, For, Show, untrack } from 'solid-js';
+import { createSignal, flush, For, onSettled, Show, untrack } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { BallFrame } from '../../roster/PartyRow.tsx';
 import { SayBox } from '../../ui/SayBox.tsx';
@@ -19,9 +19,10 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
   const tower = untrack(() => props.tower);
   const twist = twistOf(run);
   const [picked, setPicked] = createSignal<string[]>([]);
-  const [stage, setStage] = createSignal<LabStage>('intro');
+  const [stage, setStage] = createSignal<LabStage>(isDesk() ? 'picking' : 'intro');
   let pick!: HTMLDivElement;
   const cast = drawMap({
+    stage: 'lab',
     scene: 'lab',
     seed: run.id,
     hero: playerOverworld(),
@@ -93,13 +94,9 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
       setStage('picking');
     }
   };
-  createEffect(
-    () => undefined,
-    () => {
-      if (isDesk()) toPick();
-      if (!reducedMotion()) void cast.arrive().then(() => (tower.alive() ? cast.approach() : undefined));
-    },
-  );
+  onSettled(() => {
+    if (!reducedMotion()) void cast.arrive().then(() => (tower.alive() ? cast.approach() : undefined));
+  });
   const greeting = twist ? `${PROFESSOR_LINES.hello} ${PROFESSOR_LINES.twist} «${twist.name}». ${twist.text}` : PROFESSOR_LINES.hello;
   const missing = () => run.starters - picked().length;
   const slots = Array.from({ length: run.starters }, (_, slot) => slot);
@@ -155,8 +152,16 @@ export function TowerLab(props: { tower: Tower; run: TowerRun }) {
             <For each={Array.from({ length: run.starters }, (_, slot) => slot)}>
               {(slot) => {
                 const offer = () => offerOf(picked()[slot]);
+                const label = () => {
+                  const chosen = offer();
+                  return chosen ? `Quitar a ${chosen.mon.name}` : 'Espacio libre';
+                };
+                const remove = () => {
+                  const chosen = offer();
+                  if (chosen) toggle(chosen);
+                };
                 return (
-                  <button type="button" class="tw-chosen-slot" disabled={!offer()} aria-label={offer() ? `Quitar a ${offer()!.mon.name}` : 'Espacio libre'} onClick={() => offer() && toggle(offer()!)}>
+                  <button type="button" class="tw-chosen-slot" disabled={!offer()} aria-label={label()} onClick={remove}>
                     <BallFrame mon={offer()?.mon ?? null} size="sm" />
                   </button>
                 );

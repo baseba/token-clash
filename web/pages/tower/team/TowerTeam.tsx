@@ -24,6 +24,10 @@ export function TeamRows(props: { tower: Tower; run: TowerRun; growth?: readonly
             const found = growth();
             return found ? found.toLevel - found.fromLevel : 0;
           };
+          const levelText = () => {
+            const found = growth();
+            return found && gained() ? `Nv ${found.fromLevel} → ${found.toLevel}` : `Nv ${mon.level}`;
+          };
           return (
             <button type="button" class="tw-row" onClick={() => props.tower.openDialog(monEditor(props.tower, props.run, mon))}>
               <span>
@@ -31,7 +35,7 @@ export function TeamRows(props: { tower: Tower; run: TowerRun; growth?: readonly
               </span>
               <span class="tw-row-text">
                 <b>
-                  {mon.name} <small>{growth() && gained() ? `Nv ${growth()!.fromLevel} → ${growth()!.toLevel}` : `Nv ${mon.level}`}</small>
+                  {mon.name} <small>{levelText()}</small>
                 </b>
                 <ExpBar mon={mon} />
               </span>

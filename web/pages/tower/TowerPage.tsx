@@ -26,10 +26,10 @@ function showsResults(run: TowerRun): boolean {
 function TowerScreen(props: { tower: Tower; data: TowerData }) {
   const tower = untrack(() => props.tower);
   const data = untrack(() => props.data);
-  const run = data.run;
+  const { run, last } = data;
   if (!run) {
     music.play('tab:home');
-    return <TowerSummary last={data.last!} records={data.records} />;
+    return last && <TowerSummary last={last} records={data.records} />;
   }
   music.play(`track:${run.status === 'drafting' ? 'laboratory' : towerCast.sceneMusic(run.current.scene)}`);
   if (run.status === 'drafting') return <TowerLab tower={tower} run={run} />;

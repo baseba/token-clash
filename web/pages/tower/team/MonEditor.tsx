@@ -2,9 +2,8 @@ import { createSignal, For, Show } from 'solid-js';
 import { AbilityChip } from '../../../mon/AbilityChip.tsx';
 import { Glyph } from '../../../ui/Glyph.tsx';
 import { MoveDetails } from '../../../details/MoveDetails.tsx';
-import type { MoveView } from '../../../api/mon.ts';
 import { toast } from '../../../state/toast.ts';
-import type { TowerMon, TowerRun } from '../tower.ts';
+import type { TowerMon, TowerMove, TowerRun } from '../tower.ts';
 import type { DialogSpec, Tower } from '../tower-store.ts';
 import { TowerInfoCard } from './TowerMonCard.tsx';
 
@@ -15,7 +14,7 @@ function MonEditorBody(props: { tower: Tower; run: TowerRun; mon: TowerMon; clos
   const [equipped, setEquipped] = createSignal([...mon.equipped]);
   const [ability, setAbility] = createSignal(mon.ability);
   const learnedNow = new Set((props.run.lastResult?.growth ?? []).filter((growth) => growth.uid === mon.uid).flatMap((growth) => growth.learned.map((move) => move.key)));
-  const toggle = (move: MoveView, inUse: boolean) => {
+  const toggle = (move: TowerMove, inUse: boolean) => {
     const carried = equipped();
     if (inUse) {
       if (carried.length <= 1) return toast('Lleva al menos 1 movimiento');
@@ -23,16 +22,16 @@ function MonEditorBody(props: { tower: Tower; run: TowerRun; mon: TowerMon; clos
       return;
     }
     if (carried.length >= MOVE_SLOTS) return toast('Ya lleva 4: quita uno de arriba primero');
-    setEquipped([...carried, move.key!]);
+    setEquipped([...carried, move.key]);
   };
-  const moveItem = (move: MoveView, inUse: boolean) => (
+  const moveItem = (move: TowerMove, inUse: boolean) => (
     <li class={`tw-move-pick${learnedNow.has(move.key) ? ' mv-new' : ''}`} role="button" tabindex="0" aria-label={inUse ? `Dejar de llevar ${move.name}` : `Llevar ${move.name}`} onClick={() => toggle(move, inUse)}>
       <MoveDetails move={move} />
       <span class="tw-move-action">{inUse ? 'Quitar' : 'Llevar'}</span>
     </li>
   );
-  const carried = () => equipped().map((key) => mon.known.find((move) => move.key === key)!);
-  const rest = () => mon.known.filter((move) => !equipped().includes(move.key!));
+  const carried = () => equipped().flatMap((key) => mon.known.find((move) => move.key === key) ?? []);
+  const rest = () => mon.known.filter((move) => !equipped().includes(move.key));
   const info = () => mon.abilities.find((option) => option.key === ability()) ?? mon.abilityInfo;
   const save = async (button: HTMLButtonElement) => {
     const same = equipped().join() === mon.equipped.join() && ability() === mon.ability;

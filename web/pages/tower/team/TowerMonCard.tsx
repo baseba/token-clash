@@ -138,13 +138,15 @@ export function TowerInfoCard(props: { mon: TowerMon; cap?: number | null; extra
         </section>
       </Show>
       <Show when={props.ability !== false && props.mon.abilityInfo}>
-        <section>
-          <h3>Habilidad</h3>
-          <p>
-            <AbilityChip info={props.mon.abilityInfo} />
-          </p>
-          <p class="small">{props.mon.abilityInfo!.desc}</p>
-        </section>
+        {(info) => (
+          <section>
+            <h3>Habilidad</h3>
+            <p>
+              <AbilityChip info={info()} />
+            </p>
+            <p class="small">{info().desc}</p>
+          </section>
+        )}
       </Show>
       <Show when={props.moves !== false}>
         <section>

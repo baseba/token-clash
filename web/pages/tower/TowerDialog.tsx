@@ -1,4 +1,4 @@
-import { createEffect, For, Show, untrack } from 'solid-js';
+import { For, onSettled, Show, untrack } from 'solid-js';
 import { Portal } from '@solidjs/web';
 import type { DialogSpec, OpenDialog, Tower } from './tower-store.ts';
 
@@ -7,13 +7,10 @@ function TowerDialog(props: { dialog: OpenDialog; onClosed: () => void }) {
   const close = () => dialog.close();
   const spec = untrack(() => props.dialog);
   const body = spec.body(close);
-  createEffect(
-    () => undefined,
-    () => {
-      if (!spec.title && !spec.label) dialog.setAttribute('aria-label', dialog.querySelector('h2')?.textContent ?? '');
-      dialog.showModal();
-    },
-  );
+  onSettled(() => {
+    if (!spec.title && !spec.label) dialog.setAttribute('aria-label', dialog.querySelector('h2')?.textContent ?? '');
+    dialog.showModal();
+  });
   return (
     <dialog ref={dialog} class={spec.bare ? 'info-dlg' : 'info-dlg tw-dlg'} aria-label={spec.title ?? spec.label} onClick={(event) => event.target === event.currentTarget && close()} onClose={() => props.onClosed()}>
       <Show when={!spec.bare} fallback={body}>

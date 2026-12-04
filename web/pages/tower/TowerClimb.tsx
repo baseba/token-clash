@@ -8,7 +8,7 @@ import { TypeChips } from '../../mon/TypeChips.tsx';
 import { BATTLE_SIZE } from '../../lib/battle.ts';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { overworld } from '../../served.ts';
-import { FLOOR_ICON, floorKindLabel, leftBehind, levelsLabel, matchupAgainst, PARTY_LIMIT, playerOverworld, rememberEntry, setEntrance, takeEntrance, joinNames, type Room, type TowerRun } from './tower.ts';
+import { FLOOR_ICON, floorKindLabel, leftBehind, levelsLabel, matchupAgainst, PARTY_LIMIT, playerOverworld, rememberEntry, setEntrance, takeEntrance, joinNames, type Foe, type Room, type TowerRun } from './tower.ts';
 import { floorCast, forkExits, type Cast } from './tower-map.ts';
 import type { Tower } from './tower-store.ts';
 import { confirmDialog } from './TowerDialog.tsx';
@@ -44,31 +44,30 @@ function MatchLine(props: { tone: string; label: string; list: string[] }) {
   );
 }
 
-function NextBattle(props: { run: TowerRun; children: JSX.Element }) {
+function NextBattle(props: { run: TowerRun; foe: Foe; children: JSX.Element }) {
   const floor = () => props.run.current;
-  const foe = () => floor().foe!;
   const yours = () => {
     const levels = props.run.party.map((mon) => mon.level);
     return Math.min(...levels) === Math.max(...levels) ? `Nv ${levels[0]}` : `Nv ${Math.min(...levels)} a ${Math.max(...levels)}`;
   };
-  const matchup = () => (floor().types?.length ? matchupAgainst(props.run.party, floor().types!) : null);
+  const matchup = () => (floor().types.length ? matchupAgainst(props.run.party, floor().types) : null);
   return (
     <div class="tw-panel">
       <div class="tw-foe-head">
-        <AvatarPic avatar={foe().key} size="md" />
+        <AvatarPic avatar={props.foe.key} size="md" />
         <div>
           <span class="tw-kind">
             <Glyph name={FLOOR_ICON[floor().kind]} />
             {` ${floorKindLabel(floor())}`}
           </span>
-          <h2>{`${foe().title} ${foe().name}`}</h2>
+          <h2>{`${props.foe.title} ${props.foe.name}`}</h2>
         </div>
       </div>
       <div class="tw-facts">
         <div>
           <small>Tema</small>
           <span>
-            <Show when={floor().types?.length} fallback="Variado">
+            <Show when={floor().types.length} fallback="Variado">
               <TypeChips types={floor().types} />
             </Show>
           </span>
@@ -216,9 +215,8 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
     tower.openDialog(confirmDialog({ title: '¿Subir sin elegir?', text: `Todavía tienes ${lost}. Si subes ahora, no hay vuelta atrás.`, stay: 'Volver a elegir', go: 'Subir igual', onGo: () => void walkUp(button) }));
   };
 
-  const startFight = async (button: HTMLButtonElement) => {
+  const startFight = async (button: HTMLButtonElement, foe: Foe) => {
     const floor = run.current;
-    const foe = floor.foe!;
     const name = `${foe.title} ${foe.name}`;
     button.disabled = true;
     if (!run.challengeId && !reducedMotion()) {
@@ -241,6 +239,7 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
   };
 
   const waiting = run.picks > 0 && run.rewards.length > 0;
+  const nextFoe = run.current.foe;
   const main = () => {
     if (choosing)
       return (
@@ -262,9 +261,10 @@ export function TowerClimb(props: { tower: Tower; run: TowerRun }) {
           </button>
         </div>
       );
+    if (!nextFoe) return null;
     return (
-      <NextBattle run={run}>
-        <button class="btn primary block tw-cta" onClick={(event) => void startFight(event.currentTarget)}>
+      <NextBattle run={run} foe={nextFoe}>
+        <button class="btn primary block tw-cta" onClick={(event) => void startFight(event.currentTarget, nextFoe)}>
           <Glyph name="swords" />
           {run.challengeId ? ' Volver a la pelea' : ' ¡A pelear!'}
         </button>
