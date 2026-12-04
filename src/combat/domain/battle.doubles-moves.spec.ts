@@ -178,7 +178,9 @@ test('a two-turn move lands on the slot it was aimed at when it charged, with no
   const battle = duel([mon(143, ['solar-beam']), mon(143)]);
   play(battle, [{ type: 'move', move: 0, aim: RIGHT }, FIRST]);
   assert.deepEqual(choices(battle, 0)[0].aims, []);
-  play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  submit(battle, 0, { type: 'move', move: 0, aim: LEFT }, FIRST);
+  assert.deepEqual(battle.sides[0].slots[0].action, { type: 'move', move: 0 });
+  submit(battle, 1, FIRST, FIRST);
   assert.deepEqual([hurtAt(battle, LEFT), hurtAt(battle, RIGHT)], [false, true]);
 });
 
