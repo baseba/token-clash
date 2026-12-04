@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { autoAction, autoOrder, choices, createBattle, forcedOrder, needsAction, submit } from './battle.js';
+import { fighterAt } from './engine/state.js';
+
+const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
+let counter = 0;
+const mon = (finalID: number, moves: string[] = ['splash']): any => ({ id: `a${counter++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
+
+const SPLASH = { type: 'move', move: 0 } as const;
+
+const doubles = (slots: 1 | 2 = 2) =>
+  createBattle({
+    id: 'auto',
+    slots,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(76, ['rock-slide']), mon(143, ['tackle']), mon(1), mon(7)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143), mon(143), mon(10), mon(16)] },
+    ],
+  });
+
+test('a timed-out seat gets one automatic action per slot it owes', () => {
+  const battle = doubles();
+  const order = autoOrder(battle, 0);
+  assert.equal(order.length, 2);
+  assert.ok(order.every((action, i) => choices(battle, 0)[i].actions.some((option) => JSON.stringify(option) === JSON.stringify(action))));
+  assert.equal(submit(battle, 0, ...order), null);
+  assert.ok(!needsAction(battle, 0));
+});
+
+test('two automatic replacements never send in the same fighter', () => {
+  const battle = doubles();
+  fighterAt(battle, { side: 1, slot: 0 }).hp = 1;
+  fighterAt(battle, { side: 1, slot: 1 }).hp = 1;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'switch', to: 2 });
+  submit(battle, 1, SPLASH, SPLASH);
+  assert.equal(battle.phase, 'replace');
+  const order = autoOrder(battle, 1);
+  assert.equal(order.length, 2);
+  assert.notDeepEqual(order[0], order[1]);
+  submit(battle, 1, ...order);
+  assert.equal(battle.phase, 'choose');
+});
+
+test('with one slot, the automatic order is the automatic action', () => {
+  const first = doubles(1);
+  const second = doubles(1);
+  assert.deepEqual(autoOrder(first, 0), [autoAction(second, 0)]);
+});
+
+test('a seat plays itself only when every slot it owes is locked into a move', () => {
+  const battle = doubles();
+  assert.equal(forcedOrder(battle, 0), null);
+  fighterAt(battle, { side: 0, slot: 0 }).volatiles.mustRecharge = 0;
+  assert.equal(forcedOrder(battle, 0), null);
+  fighterAt(battle, { side: 0, slot: 1 }).volatiles.mustRecharge = 0;
+  assert.deepEqual(forcedOrder(battle, 0), [{ type: 'move', move: 0 }, { type: 'move', move: 0 }]);
+  assert.equal(forcedOrder(battle, 1), null);
+});
