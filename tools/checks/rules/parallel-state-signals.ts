@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { type ClassField, type Finding, type Rule, type Source, classFields, hasModifier, listed, scopeOf } from '../rule.js';
+import { CREATE_SIGNAL, type ClassField, type Finding, type Rule, type Source, classFields, hasModifier, isCallTo, listed, scopeOf } from '../rule.js';
 import { isStateSignal } from '../typing.js';
 
 const PARALLEL_SIGNALS = 3;
@@ -8,14 +8,8 @@ type Scope = ts.SourceFile | ts.FunctionLikeDeclaration | ts.ClassLikeDeclaratio
 
 const isScope = (node: ts.Node): node is Scope => ts.isSourceFile(node) || ts.isFunctionLike(node) || ts.isClassLike(node);
 
-function isCreateSignal(expression: ts.Expression | undefined): boolean {
-  if (expression === undefined || !ts.isCallExpression(expression)) return false;
-  const callee = expression.expression;
-  return (ts.isIdentifier(callee) && callee.text === 'createSignal') || (ts.isPropertyAccessExpression(callee) && callee.name.text === 'createSignal');
-}
-
 function signalValue(declaration: ts.VariableDeclaration, checker: ts.TypeChecker): { name: string; type: ts.Type } | undefined {
-  if (!ts.isArrayBindingPattern(declaration.name) || !isCreateSignal(declaration.initializer)) return undefined;
+  if (!ts.isArrayBindingPattern(declaration.name) || declaration.initializer === undefined || !isCallTo(declaration.initializer, CREATE_SIGNAL)) return undefined;
   const getter = declaration.name.elements[0];
   if (getter === undefined || ts.isOmittedExpression(getter) || !ts.isIdentifier(getter.name)) return undefined;
   const signature = checker.getTypeAtLocation(getter.name).getCallSignatures()[0];

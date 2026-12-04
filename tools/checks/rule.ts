@@ -64,6 +64,14 @@ export function scopeOf(node: ts.Node): string {
   return names.length === 0 ? '<module>' : names.join('.');
 }
 
+export const CREATE_SIGNAL: ReadonlySet<string> = new Set(['createSignal']);
+
+export function isCallTo(node: ts.Node, names: ReadonlySet<string>): node is ts.CallExpression {
+  if (!ts.isCallExpression(node)) return false;
+  const callee = node.expression;
+  return (ts.isIdentifier(callee) && names.has(callee.text)) || (ts.isPropertyAccessExpression(callee) && names.has(callee.name.text));
+}
+
 export function unwrapped(expression: ts.Expression): ts.Expression {
   return ts.isParenthesizedExpression(expression) ? unwrapped(expression.expression) : expression;
 }
