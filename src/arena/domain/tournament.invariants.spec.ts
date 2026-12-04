@@ -6,7 +6,7 @@ import type { Random } from '../../shared/domain/random.js';
 import { AI_NAMES } from './challenge.js';
 import { isFull, Tournament, TOURNAMENT_SIZES, type TournamentStatus } from './tournament.js';
 
-interface Event {
+interface Venue {
   tournament: Tournament;
   clock: number;
   matches: number;
@@ -49,7 +49,7 @@ function assertTournamentInvariants(tournament: Tournament): void {
   if (aiBases.length <= AI_NAMES.length) assert.equal(new Set(aiBases).size, aiBases.length, 'no two AIs share a name while names are left');
   const drawn = status === 'running' || status === 'finished' || status === 'abandoned';
   if (!drawn) {
-    for (const field of ['bracket', 'startedAt', 'drawAt', 'current', 'champion', 'finishedAt'] as const) assert.equal(tournament[field], undefined, `a ${status} tournament has no ${field}`);
+    for (const field of ['bracket', 'startedAt', 'drawAt', 'nextAt', 'current', 'champion', 'finishedAt'] as const) assert.equal(tournament[field], undefined, `a ${status} tournament has no ${field}`);
     return;
   }
   assert.ok(isFull(tournament) && seats.every((seat) => seat.ready), 'only a full, ready room is drawn');
@@ -62,6 +62,7 @@ function assertTournamentInvariants(tournament: Tournament): void {
   if (status === 'finished') assert.ok(tournament.champion === final.winner && tournament.finishedAt! >= tournament.startedAt!);
   const current = tournament.current;
   if (status === 'finished') assert.ok(!current, 'a finished tournament has no match in course');
+  if (status === 'running') assert.equal(typeof tournament.nextAt === 'number', !current, 'a running tournament schedules its next match exactly when none is in course');
   if (current) {
     const match = tournament.bracket![current.round][current.index];
     assert.ok(match.a !== null && match.b !== null && match.winner === null, 'the match in course has two seats and no winner yet');
@@ -69,7 +70,7 @@ function assertTournamentInvariants(tournament: Tournament): void {
   }
 }
 
-function start(random: Random, seed: number): Event {
+function start(random: Random, seed: number): Venue {
   const tournament = Tournament.create({ id: `t${seed}`, host: HOST, mode: 'team', size: pick(random, TOURNAMENT_SIZES), visibility: 'public', at: 0 });
   return { tournament, clock: 0, matches: 0 };
 }
@@ -77,7 +78,7 @@ function start(random: Random, seed: number): Event {
 const lobby = (tournament: Tournament) => tournament.status === 'open';
 const isHost = (tournament: Tournament, trainerId: string) => trainerId === tournament.hostId;
 
-const commands: readonly Command<Event>[] = [
+const commands: readonly Command<Venue>[] = [
   {
     name: 'join',
     weight: 3,
@@ -88,6 +89,7 @@ const commands: readonly Command<Event>[] = [
         legal: lobby(tournament) && !isFull(tournament) && tournament.seatOf(trainer.id) === -1,
         apply: () => {
           tournament.join(trainer);
+          assert.equal(tournament.seats[tournament.seats.length - 1].ready, false, 'a human sits down not ready');
           return true;
         },
       };
@@ -95,7 +97,7 @@ const commands: readonly Command<Event>[] = [
   },
   {
     name: 'leave',
-    weight: 2,
+    weight: 1,
     issue: ({ tournament }, random) => {
       const trainer = pick(random, HUMANS);
       return { label: `leave(${trainer.id})`, legal: lobby(tournament) && tournament.seatOf(trainer.id) > 0, apply: () => tournament.leave(trainer.id) };
@@ -103,7 +105,7 @@ const commands: readonly Command<Event>[] = [
   },
   {
     name: 'kick',
-    weight: 1,
+    weight: 0.5,
     issue: ({ tournament }, random) => {
       const by = pick(random, HUMANS.slice(0, 2)).id;
       const index = Math.floor(random() * (tournament.size + 2)) - 1;
@@ -122,7 +124,7 @@ const commands: readonly Command<Event>[] = [
     weight: 4,
     issue: ({ tournament }, random) => {
       const trainer = pick(random, HUMANS);
-      const ready = random() < 0.8;
+      const ready = random() < 0.9;
       return {
         label: `setReady(${trainer.id}, ${ready})`,
         legal: lobby(tournament) && tournament.seatOf(trainer.id) !== -1,
@@ -168,9 +170,9 @@ const commands: readonly Command<Event>[] = [
   {
     name: 'start',
     weight: 3,
-    issue: (event, random) => {
-      const { tournament } = event;
-      const at = (event.clock += 1_000);
+    issue: (venue, random) => {
+      const { tournament } = venue;
+      const at = (venue.clock += 1_000);
       return {
         label: 'start',
         legal: lobby(tournament) && isFull(tournament) && tournament.seats.every((seat) => seat.ready),
@@ -181,24 +183,24 @@ const commands: readonly Command<Event>[] = [
   {
     name: 'startMatch',
     weight: 5,
-    issue: (event) => {
-      const { tournament } = event;
+    issue: (venue) => {
+      const { tournament } = venue;
       if (tournament.status === 'running' && tournament.current) return null;
-      const challengeId = `m${(event.matches += 1)}`;
+      const challengeId = `m${(venue.matches += 1)}`;
       return { label: `startMatch(${challengeId})`, legal: tournament.status === 'running', apply: () => tournament.startNextMatch(challengeId) !== null };
     },
   },
   {
     name: 'matchFinished',
     weight: 6,
-    issue: (event, random) => {
-      const { tournament } = event;
+    issue: (venue, random) => {
+      const { tournament } = venue;
       const current = tournament.current;
       if (tournament.status !== 'running' || !current) return null;
       const match = tournament.bracket![current.round][current.index];
       const outsider = tournament.seats.find((_, seatIndex) => seatIndex !== match.a && seatIndex !== match.b)?.id ?? null;
       const winnerId = pick(random, [tournament.seats[match.a!].id, tournament.seats[match.b!].id, null, 'nobody', outsider]);
-      const now = (event.clock += 1_000);
+      const now = (venue.clock += 1_000);
       return {
         label: `matchFinished(${current.round}.${current.index}, ${winnerId})`,
         legal: winnerId === null || winnerId !== outsider,
@@ -211,16 +213,16 @@ const commands: readonly Command<Event>[] = [
   },
   {
     name: 'restart',
-    weight: 0.3,
+    weight: 0.5,
     issue: ({ tournament }) => ({ label: 'restart', legal: tournament.status === 'running', apply: () => tournament.recoverAfterRestart() }),
   },
 ];
 
-const machine: Machine<Event, TournamentStatus> = {
+const machine: Machine<Venue, TournamentStatus> = {
   seeds: 150,
-  steps: 80,
+  steps: 100,
   start,
-  aggregate: (event) => event.tournament,
+  aggregate: (venue) => venue.tournament,
   commands,
   edges: {
     join: ['open>open'],
@@ -235,7 +237,7 @@ const machine: Machine<Event, TournamentStatus> = {
     restart: ['running>abandoned'],
   },
   terminal: TERMINAL,
-  assertInvariants: (event) => assertTournamentInvariants(event.tournament),
+  assertInvariants: (venue) => assertTournamentInvariants(venue.tournament),
 };
 
 test('a tournament walks only the edges of its graph, keeps its seats and bracket consistent after every command and never leaves a terminal status', () => {

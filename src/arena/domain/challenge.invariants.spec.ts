@@ -29,7 +29,7 @@ function assertChallengeInvariants(challenge: Challenge): void {
   assert.equal(challenge.turns !== undefined, finished, 'only a finished battle counts turns');
   assert.equal(challenge.final !== undefined, finished, 'only a finished battle keeps its final state');
   if (finished) assert.ok(challenge.finishedAt! >= challenge.createdAt && challenge.turns! >= 0);
-  if (challenge.winnerId !== undefined) assert.ok(finished && [challenge.hostId, challenge.guestId].includes(challenge.winnerId),'the winner is one of the two players');
+  if (challenge.winnerId !== undefined) assert.ok(finished && [challenge.hostId, challenge.guestId].includes(challenge.winnerId), 'the winner is one of the two players');
   if (status === 'open') assert.ok(!seated && !challenge.ai && !challenge.tournamentId, 'an open room is a human duel waiting for a rival');
   if (status === 'active' || status === 'finished' || status === 'abandoned') assert.ok(seated, `a ${status} battle has two players`);
   if (status === 'cancelled' || status === 'expired') assert.ok(!challenge.tournamentId, 'a tournament match is never closed nor expires');
@@ -43,8 +43,8 @@ function start(random: Random, seed: number): Room {
   const id = `c${seed}`;
   const mode = pick(random, BATTLE_MODES);
   const roll = random();
-  if (roll < 0.6) return { challenge: Challenge.open({ id, host: HOST, hostTeam: [], mode, visibility: pick(random, VISIBILITIES), at: CREATED_AT }), readyCheck: false };
-  if (roll < 0.8)
+  if (roll < 0.5) return { challenge: Challenge.open({ id, host: HOST, hostTeam: [], mode, visibility: pick(random, VISIBILITIES), at: CREATED_AT }), readyCheck: false };
+  if (roll < 0.7)
     return { challenge: Challenge.againstAi({ id, host: HOST, hostTeam: [], ai: { id: 'ai:hard', level: 'hard', name: 'Rival' }, aiTeam: [], mode, at: CREATED_AT }), readyCheck: false };
   const [hostAi, guestAi] = pick(random, [
     [null, null],
@@ -64,7 +64,8 @@ function start(random: Random, seed: number): Room {
   return { challenge, readyCheck: false };
 }
 
-const waiting = ({ challenge, readyCheck }: Room) => challenge.status === 'open' || (challenge.status === 'active' && readyCheck);
+const waiting = (challenge: Challenge, readyCheck: boolean) => challenge.status === 'open' || (challenge.status === 'active' && readyCheck);
+const claimedReadyCheck = ({ challenge, readyCheck }: Room, random: Random) => readyCheck || (!!(challenge.ai || challenge.tournamentId) && random() < 0.5);
 
 const commands: readonly Command<Room>[] = [
   {
@@ -120,12 +121,14 @@ const commands: readonly Command<Room>[] = [
     weight: 2,
     issue: (room, random) => {
       const by = pick(random, [...TRAINERS.map((trainer) => trainer.id), undefined]);
+      const readyCheck = claimedReadyCheck(room, random);
       const { challenge } = room;
       return {
-        label: `cancel(${by})`,
-        legal: by === challenge.hostId && !challenge.tournamentId && waiting(room),
+        label: `cancel(${by}, readyCheck ${readyCheck})`,
+        legal: by === challenge.hostId && !challenge.tournamentId && waiting(challenge, readyCheck),
         apply: () => {
-          challenge.cancel(by, { readyCheck: room.readyCheck });
+          challenge.cancel(by, { readyCheck });
+          room.readyCheck = false;
           return true;
         },
       };
@@ -133,14 +136,19 @@ const commands: readonly Command<Room>[] = [
   },
   {
     name: 'expire',
-    weight: 2,
+    weight: 3,
     issue: (room, random) => {
       const age = pick(random, [0, ROOM_MAX_AGE_MS - 1, ROOM_MAX_AGE_MS, 2 * ROOM_MAX_AGE_MS]);
+      const readyCheck = claimedReadyCheck(room, random);
       const { challenge } = room;
       return {
-        label: `expire(+${age})`,
-        legal: waiting(room) && !challenge.tournamentId && !challenge.ai && age >= ROOM_MAX_AGE_MS,
-        apply: () => challenge.expire(challenge.createdAt + age, { readyCheck: room.readyCheck }),
+        label: `expire(+${age}, readyCheck ${readyCheck})`,
+        legal: waiting(challenge, readyCheck) && !challenge.tournamentId && !challenge.ai && age >= ROOM_MAX_AGE_MS,
+        apply: () => {
+          if (!challenge.expire(challenge.createdAt + age, { readyCheck })) return false;
+          room.readyCheck = false;
+          return true;
+        },
       };
     },
   },
@@ -157,6 +165,7 @@ const commands: readonly Command<Room>[] = [
         legal: challenge.status === 'active',
         apply: () => {
           challenge.finish({ winnerId, turns, final: { winner: null, sides: [] }, at: challenge.createdAt + turns * 1_000 });
+          room.readyCheck = false;
           return true;
         },
       };
@@ -169,9 +178,9 @@ const commands: readonly Command<Room>[] = [
       label: 'restart',
       legal: room.challenge.status === 'active',
       apply: () => {
-        const changed = room.challenge.recoverAfterRestart();
+        if (!room.challenge.recoverAfterRestart()) return false;
         room.readyCheck = false;
-        return changed;
+        return true;
       },
     }),
   },

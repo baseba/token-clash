@@ -232,6 +232,19 @@ test('a dark deal takes one of your party', () => {
   assert.ok(run.rewards.some((reward) => reward.tier === 'epic'));
 });
 
+test('a dark deal never takes your last Pokémon', () => {
+  const run = climbing(null);
+  win(run);
+  run.moveOn(4);
+  win(run);
+  run.moveOn(5);
+  while (run.party.length > 1) run.release(run.party[0].uid, 5);
+  for (let draw = 0; !run.rooms().includes('deal'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
+  const last = run.party[0].uid;
+  assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: last }), DomainError);
+  assert.deepEqual([run.status, run.room, run.party.map((mon) => mon.uid)], ['climbing', null, [last]]);
+});
+
 test('the rewards of a rest can be changed once', () => {
   const run = climbing();
   win(run);
