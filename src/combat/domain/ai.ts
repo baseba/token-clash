@@ -203,17 +203,17 @@ const guesses = new Map<string, MoveData[]>();
 
 function expectedMoves(speciesId: number, level: number): MoveData[] {
   const key = `${speciesId}:${level}`;
-  if (!guesses.has(key)) {
-    let moves: MoveData[] = [];
-    try {
-      const probe = { id: `guess-${speciesId}`, finalID: speciesId, baseID: speciesId, level, ivs: PERFECT_IVS, learned: [] } as unknown as RosterEntry;
-      moves = pickMoveset(probe, 'hard', () => 0.5).map(moveData) as MoveData[];
-    } catch {
-      moves = [];
-    }
-    guesses.set(key, moves);
+  const known = guesses.get(key);
+  if (known) return known;
+  let moves: MoveData[] = [];
+  try {
+    const probe: RosterEntry = { id: `guess-${speciesId}`, finalID: speciesId, baseID: speciesId, rarity: 'common', shiny: false, level, ivs: PERFECT_IVS, learned: [] };
+    moves = pickMoveset(probe, 'hard', () => 0.5).map(moveData) as MoveData[];
+  } catch {
+    moves = [];
   }
-  return guesses.get(key)!;
+  guesses.set(key, moves);
+  return moves;
 }
 
 function believedFoe(fighter: BattleFighter): BattleFighter {
@@ -264,7 +264,7 @@ function typeEffect(move: MoveData, target: BattleFighter, knowsAbilities: boole
 }
 
 function speedOf(fighter: BattleFighter): number {
-  return fighter.stats.spd * stageMult(fighter.boosts.spd) * (fighter.status === 'par' ? 0.5 : 1);
+  return fighter.stats.spd * stageMult(fighter.boosts.spd) * (fighter.status?.kind === 'par' ? 0.5 : 1);
 }
 
 export function estimateDamage(
@@ -274,7 +274,7 @@ export function estimateDamage(
   move: MoveData | null | undefined,
   knowsAbilities = true,
 ): number {
-  if (!move || move.kind === 'status' || move.category === 'status') return 0;
+  if (!move || move.kind === 'status') return 0;
   const eff = typeEffect(move, target, knowsAbilities);
   if (eff === 0) return 0;
   if (move.ohko) return target.level > attacker.level ? 0 : target.hp * ((move.accuracy ?? 30) / 100);
@@ -290,7 +290,7 @@ export function estimateDamage(
   const weather = battle.field?.weather;
   if (isSun(weather)) dmg *= move.type === 'fire' ? 1.5 : move.type === 'water' ? 0.5 : 1;
   if (isRain(weather)) dmg *= move.type === 'water' ? 1.5 : move.type === 'fire' ? 0.5 : 1;
-  if (attacker.status === 'brn' && physical && attacker.ability !== 'guts') dmg *= 0.5;
+  if (attacker.status?.kind === 'brn' && physical && attacker.ability !== 'guts') dmg *= 0.5;
   const screens: Record<string, number> = battle.sides[battle.sides.findIndex((s) => s.team.includes(target))]?.screens ?? {};
   if (screens.auroraveil || (physical ? screens.reflect : screens.lightscreen)) dmg *= 0.5;
   return dmg;
@@ -343,7 +343,7 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
   const move = moveAt(me, idx);
   const side = battle.sides[sideIndex];
   if (moveWillFail(battle, sideIndex, idx)) return true;
-  if (move.kind !== 'status' && move.category !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
+  if (move.kind !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
   if (move.status) return statusImmune(foe, move.status);
   if (move.heal) return hpShare(me) >= 1;
   if (move.screen) return !!side.screens?.[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
@@ -361,7 +361,7 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
 }
 
 function viability(battle: BattleState, sideIndex: number, move: MoveData, me: BattleFighter, foe: BattleFighter, damage: number, threat: number): number {
-  if (move.kind !== 'status' && move.category !== 'status') {
+  if (move.kind !== 'status') {
     let score = DAMAGE_WEIGHT * Math.min(1, damage / Math.max(1, foe.hp));
     if (move.selfDestruct) score -= 30;
     if (move.flags.includes('recharge') && damage < foe.hp) score -= 15;
@@ -393,7 +393,7 @@ export function scoreMoves(battle: BattleState, sideIndex: number, profile: AiPr
   return actions.map((action, i) => {
     const move = moveAt(me, action.move);
     const damage = damages[i];
-    const attacking = move.kind !== 'status' && move.category !== 'status';
+    const attacking = move.kind !== 'status';
     let score = BASE_SCORE;
     if (has(profile, 'checkBadMove') && badMove(battle, sideIndex, action.move, me, foe, true)) score += BAD_MOVE;
     if (has(profile, 'tryToFaint') && attacking && damage >= foe.hp) {

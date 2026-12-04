@@ -1,5 +1,5 @@
 import { moveAt } from '../moves.js';
-import type { BattleEvent, BattleSide, BattleState, Mover, SwitchAction } from '../battle-types.js';
+import type { BattleEvent, BattleSide, BattleState, Mover, PausedTurn, SwitchAction } from '../battle-types.js';
 import { useMove } from './use-move.js';
 import { residual } from './residual.js';
 import { doSwitch, entryOrder, runEntry, settle, wakeAbilities } from './switching.js';
@@ -150,7 +150,7 @@ function selfSwitch(battle: BattleState, sideIndex: number, to: number): void {
   settle(battle);
 }
 
-export function resolveSwitchOut(battle: BattleState): BattleEvent[] {
+export function resolveSwitchOut(battle: BattleState, paused: PausedTurn): BattleEvent[] {
   const events: BattleEvent[] = [];
   battle.events = events;
   const sideIndex = battle.sides.findIndex((side) => side.mustSwitch);
@@ -158,7 +158,7 @@ export function resolveSwitchOut(battle: BattleState): BattleEvent[] {
   const to = (side.action as SwitchAction).to;
   for (const side of battle.sides) side.action = null;
   side.mustSwitch = false;
-  const { movers, next } = battle.pending!;
+  const { movers, next } = paused;
   delete battle.pending;
   battle.phase = 'choose';
   selfSwitch(battle, sideIndex, to);

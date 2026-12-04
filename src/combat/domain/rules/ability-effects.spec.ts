@@ -144,7 +144,7 @@ test('Robustez aguanta con 1 PV un golpe que lo debilitaría', () => {
 test('Elec. Estática paraliza a quien la golpea con contacto', () => {
   const b = duel(mon(19, 'run-away'), mon(25, 'static'), { random: () => 0.1 });
   turn(b, attackOfType(b, 0, 'normal'), idle(b, 1));
-  assert.equal(fighter(b, 0).status, 'par');
+  assert.equal(fighter(b, 0).status?.kind, 'par');
 });
 
 test('Inmunidad evita el envenenamiento', () => {
@@ -155,7 +155,7 @@ test('Inmunidad evita el envenenamiento', () => {
   assert.equal(fighter(b, 1).status, null);
   const c = duel(mon(89, 'stench', { want: [poisons] }), mon(143, 'thick-fat'), { random: () => 0.01 });
   turn(c, poisoning(c), idle(c, 1));
-  assert.ok(['psn', 'tox'].includes(fighter(c, 1).status));
+  assert.ok(['psn', 'tox'].includes(fighter(c, 1).status?.kind));
 });
 
 test('Sombratrampa impide cambiar', () => {

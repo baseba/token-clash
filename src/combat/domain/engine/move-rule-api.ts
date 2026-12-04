@@ -64,8 +64,8 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
     weight: (fighter: BattleFighter): number => speciesData(fighter.speciesId)?.weight ?? 50,
     baseAttack: (fighter: BattleFighter): number | undefined => speciesData(fighter.speciesId)?.base.attack,
     moved: (fighter: BattleFighter) => battle.moved.has(fighter),
-    chosen: (sideIndex: number): MoveData | null => battle.chosen?.[sideIndex] ?? null,
-    lastMove: (): string | null => battle.lastMove ?? null,
+    chosen: (sideIndex: number): MoveData | null => battle.chosen[sideIndex] ?? null,
+    lastMove: (): string | null => battle.memory.last ?? null,
     nothing: (fighter: BattleFighter, reason: string | null = null): false => {
       emit(battle, { t: 'nothing', side: sideOf(fighter), ...(reason ? { reason } : {}) });
       return false;
@@ -143,7 +143,6 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
           if (ally === activeOf(battle, sideOf(fighter))) cure(battle, ally);
           else {
             ally.status = null;
-            ally.statusTurns = 0;
           }
           did = true;
         }

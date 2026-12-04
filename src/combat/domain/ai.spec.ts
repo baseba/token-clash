@@ -228,7 +228,7 @@ test('each harder AI keeps the modules of the easier one and adds its own, like 
 test('a move that cannot do anything scores under the base, a knock out over it', () => {
   const jolteon = mon('j', 135, ['thunder-wave', 'thunderbolt']);
   const b = duel([jolteon], [mon('t', 121, ['surf'])]);
-  b.sides[1].team[0].status = 'par';
+  b.sides[1].team[0].status = { kind: 'par', turns: 0 };
   b.sides[1].team[0].hp = 10;
   const scores = Object.fromEntries(scoreMoves(b, 0, AI_PROFILES.mid, () => 0).map((x) => [moveKey(b, 0, x.action), x.score]));
   assert.ok(scores['thunder-wave'] < 100);

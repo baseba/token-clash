@@ -4,14 +4,6 @@
 
 # ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro. La vista de la torre en web/ pasa a unión discriminada en su propio PR.
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
-# En los movimientos y los Pokémon, kind y status son la categoría y el estado alterado, no una fase: la regla los ve igual.
-implicit-state-bag src/catalog/domain/creatures.ts::MoveEntry
-implicit-state-bag src/catalog/domain/creatures.ts::MoveSecondary
-implicit-state-bag src/combat/domain/battle-types.ts::BattleFighter
-implicit-state-bag src/combat/domain/battle-types.ts::BattleState
-implicit-state-bag src/combat/domain/battle-types.ts::MoveData
-implicit-state-bag src/combat/domain/battle-types.ts::MoveEvent
-implicit-state-bag src/combat/domain/battle-types.ts::PublicMove
 implicit-state-bag web/api/mon.ts::MoveSecondary
 implicit-state-bag web/api/mon.ts::MoveView
 implicit-state-bag web/pages/profile/shop.ts::ShopItem
@@ -102,22 +94,6 @@ no-single-letter-names web/pages/room/tournament/tournament.ts::TournamentMatch:
 # `h` es la función de hyperscript que usan las vistas armadas a mano: se renombra en todas a la vez.
 no-single-letter-names web/shell/hyperscript.ts::h::h
 # Las aserciones `!` y los casts dobles anteriores a este chequeo: se borran archivo por archivo, y uno nuevo falla.
-no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.entries.family.name::non-null
-no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.row::non-null
-no-type-escape src/combat/domain/ai.ts::expectedMoves.probe::as-unknown-as
-no-type-escape src/combat/domain/ai.ts::expectedMoves::non-null
-no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.key::non-null
-no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.move::non-null
-no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.name::non-null
-no-type-escape src/combat/domain/engine/turn.ts::resolveSwitchOut::non-null
-no-type-escape src/combat/domain/engine/use-move.ts::selfStatus::non-null
-no-type-escape src/combat/domain/engine/use-move.ts::selfStatus::non-null#2
-no-type-escape src/combat/domain/engine/use-move.ts::statusMove::non-null
-no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null
-no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#2
-no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#3
-no-type-escape src/combat/domain/rules/move-rules.ts::MOVE_RULES.magnitude.before::non-null
-no-type-escape src/combat/domain/team-preview.ts::chosenEntries::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle.imported.body.password::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle.passwordError::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle::non-null
@@ -320,10 +296,6 @@ no-type-escape web/shell/RadioDialog.tsx::RadioDialog.tip::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null#2
 # Los JSON.parse anteriores a este chequeo: los de src/ leen archivos del repo con un cast, los de web/ leen sobre todo frames y localStorage; cada uno pasa por un schema o un type guard en su propio PR.
-no-unvalidated-parse src/catalog/domain/abilities.ts::CATALOG::JSON.parse
-no-unvalidated-parse src/catalog/domain/creatures.ts::AIRBORNE::JSON.parse
-no-unvalidated-parse src/catalog/domain/creatures.ts::MOVEDEX::JSON.parse
-no-unvalidated-parse src/catalog/domain/creatures.ts::POKEAPI_FILE::JSON.parse
 no-unvalidated-parse web/auth/github.ts::readPending.pending::JSON.parse
 no-unvalidated-parse web/pages/home/OpenRoomsCard.tsx::createRoomsFeed.connect.message::JSON.parse
 no-unvalidated-parse web/pages/pokedex/ShinySwitch.tsx::savedShinies::JSON.parse

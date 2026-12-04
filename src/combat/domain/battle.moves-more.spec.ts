@@ -126,8 +126,7 @@ test('Metrónomo y Sonámbulo llaman a otro movimiento', () => {
   const ev = turn(b, 'metronome', 'growl');
   assert.ok(has(ev, (e) => e.t === 'move' && e.side === 0 && e.called));
   const c = battle(snorlax(['sleep-talk', 'body-slam']), mon(25, ['growl'], { abilityChoice: 'static' }));
-  active(c, 0).status = 'slp';
-  active(c, 0).statusTurns = 3;
+  active(c, 0).status = { kind: 'slp', turns: 3 };
   assert.ok(has(turn(c, 'sleep-talk', 'growl'), (e) => e.t === 'move' && e.side === 0 && e.key === 'body-slam' && e.called));
 });
 
@@ -158,8 +157,8 @@ test('Transformación copia tipos, stats y movimientos del rival', () => {
 
 test('Campana Cura cura a todo el equipo', () => {
   const b = battle([mon(113, ['heal-bell'], { abilityChoice: 'natural-cure' }), snorlax()], snorlax(['growl']));
-  b.sides[0].team[0].status = 'par';
-  b.sides[0].team[1].status = 'brn';
+  b.sides[0].team[0].status = { kind: 'par', turns: 0 };
+  b.sides[0].team[1].status = { kind: 'brn', turns: 0 };
   turn(b, 'heal-bell', 'growl');
   assert.equal(b.sides[0].team[0].status, null);
   assert.equal(b.sides[0].team[1].status, null);
@@ -258,7 +257,7 @@ test('Desahogo duplica su poder si al usuario le bajaron una característica en 
 test('Lluvia de Púas duplica su poder contra un rival envenenado', () => {
   const clean = battle(snorlax(['barb-barrage']), snorlax(['splash']), 4);
   const poisoned = battle(snorlax(['barb-barrage']), snorlax(['splash']), 4);
-  active(poisoned, 1).status = 'psn';
+  active(poisoned, 1).status = { kind: 'psn', turns: 0 };
   assert.ok(dmgOn(turn(poisoned, 'barb-barrage', 'splash'), 1) > dmgOn(turn(clean, 'barb-barrage', 'splash'), 1) * 1.5);
 });
 
@@ -302,7 +301,7 @@ test('Garra Nociva a veces envenena, paraliza o duerme', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const b = battle(snorlax(['dire-claw']), snorlax(['splash']), seed);
     turn(b, 'dire-claw', 'splash');
-    statuses.add(active(b, 1).status);
+    statuses.add(active(b, 1).status?.kind ?? null);
   }
   for (const status of ['psn', 'par', 'slp', null]) assert.ok(statuses.has(status), `${status}`);
 });
@@ -317,7 +316,7 @@ test('Hacha de Piedra deja Trampa Rocas en el lado del rival', () => {
 });
 
 test('Envidia Ardiente quema y Voz Cautivadora confunde al rival que subió características en el turno', () => {
-  const cases: [string, (fighter: any) => boolean][] = [['burning-jealousy', (fighter) => fighter.status === 'brn'], ['alluring-voice', (fighter) => !!fighter.volatiles.confusion]];
+  const cases: [string, (fighter: any) => boolean][] = [['burning-jealousy', (fighter) => fighter.status?.kind === 'brn'], ['alluring-voice', (fighter) => !!fighter.volatiles.confusion]];
   for (const [move, check] of cases) {
     const idle = battle(snorlax([move]), snorlax(['splash', 'swords-dance']));
     active(idle, 1).stats.spd = 999;
@@ -375,7 +374,7 @@ test('Patinaje Helado borra el campo, Aria Burbuja cura la quemadura y Puño Pla
   turn(spinner, 'ice-spinner', 'splash');
   assert.equal(spinner.field.terrain, null);
   const aria = battle(snorlax(['sparkling-aria']), snorlax(['splash']));
-  active(aria, 1).status = 'brn';
+  active(aria, 1).status = { kind: 'brn', turns: 0 };
   turn(aria, 'sparkling-aria', 'splash');
   assert.equal(active(aria, 1).status, null);
   const fists = battle(snorlax(['plasma-fists']), snorlax(['tackle']));
@@ -384,4 +383,13 @@ test('Patinaje Helado borra el campo, Aria Burbuja cura la quemadura y Puño Pla
   assert.ok(has(ev, (e) => e.t === 'fieldStart' && e.kind === 'iondeluge'));
   assert.ok(has(ev, (e) => e.t === 'move' && e.side === 1 && e.key === 'tackle' && e.type === 'electric'), 'the foe Tackle turns Electric');
   assert.ok(has(ev, (e) => e.t === 'fieldEnd' && e.kind === 'iondeluge'));
+});
+
+test('Eco Voz pega con su poder base el primer turno y lo dobla si se repite al siguiente', () => {
+  const duel = battle(snorlax(['echoed-voice', 'tackle']), snorlax(['growl', 'tackle']));
+  const first = dmgOn(turn(duel, 'echoed-voice', 'growl'), 1);
+  assert.deepEqual(duel.memory.echo, { turn: 1, count: 1 });
+  const second = dmgOn(turn(duel, 'echoed-voice', 'growl'), 1);
+  assert.deepEqual(duel.memory.echo, { turn: 2, count: 2 });
+  assert.ok(first > 0 && second / first > 1.6 && second / first < 2.5, `${first} → ${second}`);
 });

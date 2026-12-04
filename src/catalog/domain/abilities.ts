@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { catalogFile } from './data-file.js';
+import { z } from 'zod';
+import { readCatalog } from './data-file.js';
 
 export interface AbilityInfo {
   key: string;
@@ -8,7 +8,7 @@ export interface AbilityInfo {
   inert?: string;
 }
 
-const CATALOG = JSON.parse(readFileSync(catalogFile('abilities.json'), 'utf8')) as Record<string, { name: string; desc: string }>;
+const CATALOG = z.record(z.string(), z.strictObject({ name: z.string(), desc: z.string() })).parse(readCatalog('abilities.json'));
 
 export const INERT_REASONS: Record<string, string> = {
   items: 'Token Clash no tiene objetos ni bayas.',

@@ -80,7 +80,7 @@ test('Último Recurso no se puede elegir hasta usar los demás movimientos', () 
 test('Ronquido solo se puede elegir dormido', () => {
   const b = battle(mon(143, 'thick-fat', ['snore', 'tackle']), mon(133, 'run-away', ['splash']));
   assert.deepEqual(moveOptions(b, 0), ['tackle']);
-  active(b, 0).status = 'slp';
+  active(b, 0).status = { kind: 'slp', turns: 0 };
   assert.deepEqual(moveOptions(b, 0), ['snore', 'tackle']);
 });
 

@@ -97,8 +97,7 @@ export function setStatusWithTriggers(
   if (status === 'slp' && activeFighters(battle).some((o) => o.volatiles.uproar)) return false;
   if (triggers.run(fighter, 'onSetStatus', status, source) === false) return false;
   if (opts.ability) showAbility(battle, opts.ability);
-  fighter.status = status;
-  fighter.statusTurns = status === 'slp' ? 1 + Math.floor(battle.random() * 3) : 0;
+  fighter.status = { kind: status, turns: status === 'slp' ? 1 + Math.floor(battle.random() * 3) : 0 };
   emit(battle, { t: 'status', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
   triggers.run(fighter, 'onAfterSetStatus', status, source);
   if (source && source !== fighter) triggers.run(source, 'onInflictStatus', fighter, status);
@@ -107,9 +106,8 @@ export function setStatusWithTriggers(
 
 export function cure(battle: BattleState, fighter: BattleFighter, announce = true): void {
   if (!fighter.status) return;
-  const status = fighter.status;
+  const status = fighter.status.kind;
   fighter.status = null;
-  fighter.statusTurns = 0;
   if (announce) emit(battle, { t: 'cure', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
 }
 
@@ -134,13 +132,13 @@ export function addVolatileWithTriggers(
   if (kind === 'flinch') fighter.volatiles.flinch = true;
   else if (kind === 'confusion') fighter.volatiles.confusion = 2 + Math.floor(battle.random() * 4);
   else if (kind === 'attract' && source) fighter.volatiles.attract = source;
-  else if (kind === 'disable') fighter.volatiles.disabled = { key: opts.move!.key, name: opts.move!.name, turns: 4 };
+  else if (kind === 'disable' && opts.move) fighter.volatiles.disabled = { key: opts.move.key, name: opts.move.name, turns: 4 };
   else if (kind === 'perish') fighter.volatiles.perish = 4;
   else if (kind === 'charge') fighter.volatiles.charge = true;
   else if (kind === 'leechseed') fighter.volatiles.leechSeed = true;
   else if (kind === 'tarshot') fighter.volatiles.tarShot = true;
   if (kind !== 'flinch')
-    emit(battle, { t: 'volatile', side: sideIndex, name: nameOf(fighter), kind, ...(kind === 'disable' ? { move: opts.move!.name } : {}) });
+    emit(battle, { t: 'volatile', side: sideIndex, name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });
   return true;
 }
 
@@ -336,7 +334,7 @@ export function speedOfWithTriggers(triggers: AbilityTriggers, battle: BattleSta
   let spd = fighter.stats.spd * stageMult(fighter.boosts.spd);
   if (battle.sides[sideIndexOf(battle, fighter)]?.conds.tailwind) spd *= 2;
   spd = triggers.chain(fighter, 'onSpeed', spd);
-  if (fighter.status === 'par' && !flag(battle, fighter, 'ignoresParalysisSpeed')) spd *= 0.5;
+  if (fighter.status?.kind === 'par' && !flag(battle, fighter, 'ignoresParalysisSpeed')) spd *= 0.5;
   return spd;
 }
 
@@ -366,4 +364,4 @@ export function typeEffectiveness(battle: BattleState, move: AnyMove, attacker: 
 export const movePriority = (battle: BattleState, fighter: BattleFighter, move: AnyMove): number =>
   move.priority + (move.id === 'grassy-glide' && battle.field.terrain === 'grassy' && grounded(battle, fighter) ? 1 : 0);
 
-export const asleep = (battle: BattleState, fighter: BattleFighter): boolean => fighter.status === 'slp' || flag(battle, fighter, 'comatose');
+export const asleep = (battle: BattleState, fighter: BattleFighter): boolean => fighter.status?.kind === 'slp' || flag(battle, fighter, 'comatose');

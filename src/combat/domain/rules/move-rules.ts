@@ -101,7 +101,8 @@ const STATS: BoostKey[] = ['atk', 'def', 'satk', 'sdef', 'spd', 'acc', 'eva'];
 const NATURE_POWER: Record<string, string> = { electric: 'thunderbolt', grassy: 'energy-ball', misty: 'moonblast', psychic: 'psychic' };
 const CAMOUFLAGE: Record<string, string> = { electric: 'electric', grassy: 'grass', misty: 'fairy', psychic: 'psychic' };
 export const FULL_FRIENDSHIP_POWER = 102;
-const MAGNITUDES: [number, number, number][] = [[4, 10, 0.05], [5, 30, 0.15], [6, 50, 0.35], [7, 70, 0.65], [8, 90, 0.85], [9, 110, 0.95], [10, 150, 1]];
+const MAGNITUDES: [number, number, number][] = [[4, 10, 0.05], [5, 30, 0.15], [6, 50, 0.35], [7, 70, 0.65], [8, 90, 0.85], [9, 110, 0.95]];
+const TOP_MAGNITUDE: [number, number] = [10, 150];
 
 const pick = <T>(api: MoveRuleApi, list: readonly T[]): T => list[Math.floor(api.random() * list.length)];
 const positive = (boosts: Boosts): number => (Object.values(boosts) as number[]).reduce((sum, v) => sum + Math.max(0, v), 0);
@@ -390,7 +391,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       return setVol(api, foe, 'yawn', 2);
     },
   },
-  nightmare: { useOn: (api, me, foe) => (foe.status === 'slp' ? setVol(api, foe, 'nightmare', true) : api.nothing(me, 'notAsleep')) },
+  nightmare: { useOn: (api, me, foe) => (foe.status?.kind === 'slp' ? setVol(api, foe, 'nightmare', true) : api.nothing(me, 'notAsleep')) },
   curse: {
     useOn(api, me, foe) {
       if (!me.types.includes('ghost')) return Object.keys(api.boost(me, { spd: -1, atk: 1, def: 1 }, me)).length > 0;
@@ -491,7 +492,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, foe) {
       if (api.abilityDef(foe.ability)?.unsuppressable || foe.ability === 'insomnia') return api.nothing(me);
       api.changeAbility(foe, 'insomnia');
-      if (foe.status === 'slp') api.cure(foe);
+      if (foe.status?.kind === 'slp') api.cure(foe);
       return true;
     },
   },
@@ -548,13 +549,12 @@ export const MOVE_RULES: Record<string, MoveRule> = {
 
   'venom-drench': {
     useOn: (api, me, foe) =>
-      (foe.status === 'psn' || foe.status === 'tox' ? Object.keys(api.boost(foe, { atk: -1, satk: -1, spd: -1 }, me)).length > 0 : api.nothing(me)),
+      (foe.status?.kind === 'psn' || foe.status?.kind === 'tox' ? Object.keys(api.boost(foe, { atk: -1, satk: -1, spd: -1 }, me)).length > 0 : api.nothing(me)),
   },
   'psycho-shift': {
     useOn(api, me, foe) {
       if (!me.status || foe.status) return api.nothing(me);
-      const status = me.status;
-      if (!api.setStatus(foe, status, me)) return api.nothing(me);
+      if (!api.setStatus(foe, me.status.kind, me)) return api.nothing(me);
       api.cure(me);
       return true;
     },
@@ -591,7 +591,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       return healed > 0 || cured || api.nothing(me);
     },
   },
-  refresh: { use: (api, me) => ((['brn', 'par', 'psn', 'tox'] as (string | null)[]).includes(me.status) ? (api.cure(me), true) : api.nothing(me)) },
+  refresh: { use: (api, me) => ((['brn', 'par', 'psn', 'tox'] as (string | undefined)[]).includes(me.status?.kind) ? (api.cure(me), true) : api.nothing(me)) },
   'heal-bell': { useOn: (api, me) => api.cureTeam(me) },
   aromatherapy: { useOn: (api, me) => api.cureTeam(me) },
   wish: {
@@ -681,7 +681,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   magnitude: {
     before(api, me, _foe, move) {
       const roll = api.random();
-      const [magnitude, power] = MAGNITUDES.find(([, , p]) => roll < p)!;
+      const [magnitude, power] = MAGNITUDES.find(([, , p]) => roll < p) ?? TOP_MAGNITUDE;
       move.power = power;
       api.emit({ t: 'magnitude', side: api.sideOf(me), n: magnitude });
       return null;
@@ -732,7 +732,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
         me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 2 };
         me.volatiles.uproar = true;
         api.volatile(me, 'uproar');
-        for (const fighter of api.actives()) if (fighter.status === 'slp') api.cure(fighter);
+        for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
       } else if (--lock.turns <= 0) {
         delete me.volatiles.locked;
         delete me.volatiles.uproar;
@@ -750,7 +750,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
 
   'sleep-talk': {
     call(api, me) {
-      if (me.status !== 'slp' && !api.flag(me, 'comatose')) return { fail: 'notAsleepSelf' };
+      if (me.status?.kind !== 'slp' && !api.flag(me, 'comatose')) return { fail: 'notAsleepSelf' };
       const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.key !== 'sleep-talk' && m.supported);
       return options.length ? { key: pick(api, options).key } : { fail: null };
     },

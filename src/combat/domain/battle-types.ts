@@ -1,13 +1,12 @@
 import type { AbilityInfo } from '../../catalog/domain/abilities.js';
-import type { BoostKey, Boosts, MajorStatus, MoveCategory, MoveEntry, MoveSecondary, NatureInfo, StatKey, Stats, Weather } from '../../catalog/domain/creatures.js';
+import type { AttackEntry, BoostKey, Boosts, MajorStatus, MoveCategory, MoveSecondary, NatureInfo, StatKey, Stats, StatusEntry, Weather } from '../../catalog/domain/creatures.js';
 import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 
 export type MoveTarget = 'foe' | 'self';
 
-export interface MoveData extends MoveEntry {
+interface MoveFacts extends Omit<AttackEntry, 'category'>, Omit<StatusEntry, 'category'> {
   key: string;
   id: string;
-  kind: 'attack' | 'status';
   supported: boolean;
   weakenedByGrassyTerrain?: boolean;
   ignoresAbility?: boolean;
@@ -39,6 +38,8 @@ export interface MoveData extends MoveEntry {
   aimable?: MoveTarget;
 }
 
+export type MoveData = MoveFacts & ({ kind: 'attack'; category: AttackEntry['category'] } | { kind: 'status'; category: StatusEntry['category'] });
+
 export interface Fighter {
   uid: string;
   name: string;
@@ -63,13 +64,12 @@ export interface Fighter {
   item?: string | null;
 }
 
-export interface PublicMove {
+interface PublicMoveBasics {
   name: string;
   type: string | null;
   power: number;
   accuracy: number | null;
   priority: number;
-  kind: 'attack' | 'status';
   category: MoveCategory;
   desc: string;
   key: string;
@@ -77,23 +77,33 @@ export interface PublicMove {
   pp: number;
   target: string;
   aimable?: MoveTarget;
-  boosts?: Boosts;
-  status?: MajorStatus;
-  heal?: number;
-  weather?: Weather;
-  screen?: string;
-  breaksScreens?: boolean;
-  fixedDamage?: number | string;
-  ohko?: boolean;
   charge?: boolean;
-  recharge?: boolean;
-  secondary?: MoveSecondary[];
-  self?: Boosts;
-  recoil?: number;
-  drain?: number;
-  crit?: number;
-  multihit?: boolean;
 }
+
+export type PublicMove = PublicMoveBasics &
+  (
+    | {
+        kind: 'attack';
+        breaksScreens?: boolean;
+        fixedDamage?: number | string;
+        ohko?: boolean;
+        recharge?: boolean;
+        secondary?: MoveSecondary[];
+        self?: Boosts;
+        recoil?: number;
+        drain?: number;
+        crit?: number;
+        multihit?: boolean;
+      }
+    | {
+        kind: 'status';
+        boosts?: Boosts;
+        status?: MajorStatus;
+        heal?: number;
+        weather?: Weather;
+        screen?: string;
+      }
+  );
 
 export interface PublicVolatiles {
   confusion?: boolean;
@@ -265,11 +275,15 @@ export interface Look {
   rarity: Rarity;
 }
 
+export interface StatusCondition {
+  kind: MajorStatus;
+  turns: number;
+}
+
 export interface BattleFighter extends Fighter {
   hp: number;
   boosts: Record<BoostKey, number>;
-  status: MajorStatus | null;
-  statusTurns: number;
+  status: StatusCondition | null;
   volatiles: Volatiles;
   activeTurns: number;
   form: string | null;
@@ -297,7 +311,7 @@ export interface BattleFighter extends Fighter {
   syrupUsed?: boolean;
 }
 
-export interface BattleMove extends MoveData {
+interface MoveInUse {
   effectivePriority: number;
   slot: number | null;
   skinBoost?: boolean;
@@ -305,6 +319,8 @@ export interface BattleMove extends MoveData {
   powerMult?: number;
   bideDamage?: number;
 }
+
+export type BattleMove = MoveData & MoveInUse;
 
 export type AnyMove = MoveData | BattleMove;
 
@@ -362,22 +378,19 @@ interface HpChange {
 
 export type OrderReason = 'priority' | 'speed' | 'tie';
 
-export interface MoveEvent extends About {
+export type StatusMoveEffect = { effect: 'heal' | 'weather' } | { effect: 'boost'; stat: string } | { effect: 'debuff'; stat?: string };
+
+export type MoveEvent = About & {
   t: 'move';
   move: string;
   type: string | null;
-  kind: MoveData['kind'];
   key: string;
   category: MoveCategory;
   target: string;
   flags: string[];
-  effect?: 'heal' | 'weather' | 'boost' | 'debuff';
-  stat?: string;
-  multihit?: true;
-  drain?: true;
   called?: true;
   why?: OrderReason;
-}
+} & ({ kind: 'attack'; multihit?: true; drain?: true } | ({ kind: 'status' } & StatusMoveEffect));
 
 export type BattleEvent =
   | { t: 'turn'; turn: number }
@@ -456,6 +469,21 @@ export interface Mover extends MoveAction {
   why?: OrderReason | null;
 }
 
+export interface PausedTurn {
+  movers: Mover[];
+  next: number;
+}
+
+export interface EchoChain {
+  turn: number;
+  count: number;
+}
+
+export interface MoveMemory {
+  last?: string;
+  echo: EchoChain;
+}
+
 export interface BattleState {
   id: string;
   random: () => number;
@@ -469,10 +497,9 @@ export interface BattleState {
   moved: Set<BattleFighter>;
   moldBreaker: { target: BattleFighter } | null;
   intro: BattleEvent[];
-  chosen?: (MoveData | null)[];
-  lastMove?: string;
-  echo?: { turn: number; count: number };
-  pending?: { movers: Mover[]; next: number };
+  chosen: (MoveData | null)[];
+  memory: MoveMemory;
+  pending?: PausedTurn;
 }
 
 export interface BattleSideInput {

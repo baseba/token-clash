@@ -55,7 +55,7 @@ test('stat support raises the picked Pokémon', () => {
 test('Purificación on the user cures its own status and heals it', () => {
   const b = battle(user(['purify']), rival());
   const me = active(b, 0);
-  me.status = 'psn';
+  me.status = { kind: 'psn', turns: 0 };
   me.hp = 1;
   const ev = turn(b, 'purify', 'self');
   assert.equal(me.status, null);

@@ -47,8 +47,9 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
     lineage(entry.finalID).forEach((id, depth) => {
       const species = speciesData(id);
       if (!species) return;
-      if (!rows.has(id)) {
-        rows.set(id, {
+      let row = rows.get(id);
+      if (!row) {
+        row = {
           id,
           name: species.name,
           types: species.types,
@@ -67,9 +68,9 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
           owned: 0,
           shiny: false,
           levels: [],
-        });
+        };
+        rows.set(id, row);
       }
-      const row = rows.get(id)!;
       if (depth === 0) {
         row.owned += 1;
         row.levels.push(entry.level);
@@ -79,6 +80,6 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
   }
   const entries = [...rows.values()]
     .sort((a, b) => a.id - b.id)
-    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), family: family(row.id).map(({ id, stage }) => ({ id, stage, name: rows.has(id) ? rows.get(id)!.name : null })) }));
+    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), family: family(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
   return { total: DEX_LIMIT, generations: GENERATIONS, registered: entries.length, shinies: entries.filter((e) => e.shiny).length, entries };
 }

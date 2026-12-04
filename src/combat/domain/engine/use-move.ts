@@ -2,7 +2,7 @@ import type { Weather } from '../../../catalog/domain/creatures.js';
 import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, type MoveTarget, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
-import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveEvent, OrderReason } from '../battle-types.js';
+import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveEvent, OrderReason, StatusMoveEffect } from '../battle-types.js';
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hiddenFrom, hits } from './damage.js';
 import { faint } from './switching.js';
 import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, heal, hurt, setScreen, statusImmune, typeEffectiveness } from './effects.js';
@@ -42,13 +42,13 @@ function canAct(battle: BattleState, me: BattleFighter, move: BattleMove): boole
     emit(battle, { t: 'cant', side: sideIndex, name: nameOf(me), reason });
     return false;
   };
-  if (me.status === 'slp') {
-    me.statusTurns -= flag(battle, me, 'wakesFaster') ? 2 : 1;
-    if (me.statusTurns > 0) {
+  if (me.status?.kind === 'slp') {
+    me.status.turns -= flag(battle, me, 'wakesFaster') ? 2 : 1;
+    if (me.status.turns > 0) {
       if (!move.usableAsleep && !move.sleepUsable) return cant('slp');
     } else cure(battle, me);
   }
-  if (me.status === 'frz') {
+  if (me.status?.kind === 'frz') {
     if (!move.thaws && battle.random() >= 0.2) return cant('frz');
     cure(battle, me);
   }
@@ -80,11 +80,11 @@ function canAct(battle: BattleState, me: BattleFighter, move: BattleMove): boole
       if (battle.random() < 0.5) return cant('attract');
     }
   }
-  if (me.status === 'par' && battle.random() < 0.25) return cant('par');
+  if (me.status?.kind === 'par' && battle.random() < 0.25) return cant('par');
   return true;
 }
 
-function statusEffectOf(move: AnyMove): Pick<MoveEvent, 'effect' | 'stat'> {
+function statusEffectOf(move: AnyMove): StatusMoveEffect {
   if (move.heal || HEALS_WITH_WEATHER[move.id] || move.id === 'rest') return { effect: 'heal' };
   if (move.weather || move.terrain) return { effect: 'weather' };
   if (move.screen) return { effect: 'boost', stat: move.screen === 'lightscreen' ? 'sdef' : 'def' };
@@ -108,11 +108,11 @@ export function failReason(battle: BattleState, me: BattleFighter, foe: BattleFi
   const sideIndex = sideIndexOf(battle, me);
   if (move.firstTurnOnly && !firstAction) return 'notFirstTurn';
   if (move.id === 'sucker-punch' || move.id === 'thunderclap') {
-    const theirs = battle.chosen?.[1 - sideIndex];
+    const theirs = battle.chosen[1 - sideIndex];
     if (!foe || battle.moved.has(foe) || !theirs || theirs.kind === 'status') return 'suckerPunch';
   }
   if (move.id === 'upper-hand') {
-    const theirs = battle.chosen?.[1 - sideIndex];
+    const theirs = battle.chosen[1 - sideIndex];
     if (!foe || battle.moved.has(foe) || !theirs || theirs.kind === 'status' || theirs.priority <= 0) return 'upperHand';
   }
   if (move.id === 'poltergeist' && !foe?.item) return 'noItem';
@@ -185,12 +185,12 @@ function perform(
     return;
   }
   if (rules?.before?.(moveApi(battle), me, foe, move) === 'skip') return;
-  if (base.id === 'echoed-voice')
-    battle.echo = battle.echo?.turn === battle.turn
-      ? battle.echo
-      : { turn: battle.turn, count: battle.echo?.turn === battle.turn - 1 ? Math.min(5, battle.echo.count + 1) : 1 };
+  if (base.id === 'echoed-voice') {
+    const echo = battle.memory.echo;
+    battle.memory.echo = echo.turn === battle.turn ? echo : { turn: battle.turn, count: echo.turn === battle.turn - 1 ? Math.min(5, echo.count + 1) : 1 };
+  }
   if (!opts.called) (me.volatiles.usedMoves ??= new Set()).add(base.key);
-  if (!move.flags.includes('failcopycat')) battle.lastMove = base.key;
+  if (!move.flags.includes('failcopycat')) battle.memory.last = base.key;
   if (move.curls) me.volatiles.defenseCurl = true;
   let dealt = 0;
   let landed = true;
@@ -227,14 +227,13 @@ function announceMove(battle: BattleState, sideIndex: number, me: BattleFighter,
     name: nameOf(me),
     move: move.name,
     type: move.type,
-    kind: move.kind,
     key: base.key,
     category: move.category,
     target: shownTarget(me, base.key, move.target),
     flags: move.flags,
-    ...(move.kind === 'status' ? statusEffectOf(move) : {}),
-    ...(move.multihit ? { multihit: true } : {}),
-    ...(move.drain ? { drain: true } : {}),
+    ...(move.kind === 'status'
+      ? { kind: 'status', ...statusEffectOf(move) }
+      : { kind: 'attack', ...(move.multihit ? { multihit: true } : {}), ...(move.drain ? { drain: true } : {}) }),
     ...extra,
   });
 }
@@ -328,9 +327,10 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove): v
     emit(battle, { t: 'snatched', side: 1 - sideIndex, name: nameOf(snatcher), move: move.name });
     return selfStatus(battle, snatcher, move);
   }
-  const rules = MOVE_RULES[move.id];
-  if (rules?.use) return failLoudly(battle, me, () => rules.use!(moveApi(battle), me, foeOf(battle, me), move));
-  if (rules?.useOn) return failLoudly(battle, me, () => rules.useOn!(moveApi(battle), me, me, move));
+  const use = MOVE_RULES[move.id]?.use;
+  if (use) return failLoudly(battle, me, () => use(moveApi(battle), me, foeOf(battle, me), move));
+  const useOn = MOVE_RULES[move.id]?.useOn;
+  if (useOn) return failLoudly(battle, me, () => useOn(moveApi(battle), me, me, move));
   let did = false;
   if (move.selfCost) {
     if (!Object.keys(boost(battle, me, move.boosts ?? {}, me)).length) {
@@ -366,11 +366,10 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove): v
   }
   if (move.id === 'rest'
     && me.hp < me.stats.hp
-    && me.status !== 'slp'
+    && me.status?.kind !== 'slp'
     && run(battle, me, 'onSetStatus', 'slp', me) !== false
     && !statusImmune(battle, me, 'slp', me)) {
-    me.status = 'slp';
-    me.statusTurns = 3;
+    me.status = { kind: 'slp', turns: 3 };
     emit(battle, { t: 'status', side: sideIndexOf(battle, me), name: nameOf(me), status: 'slp' });
     heal(battle, me, me.stats.hp);
     did = true;
@@ -430,9 +429,9 @@ function statusMove(battle: BattleState, me: BattleFighter, foe: BattleFighter |
     battle.moldBreaker = null;
   }
   const source = target === me ? foe : me;
-  const rules = MOVE_RULES[move.id];
-  if (rules?.useOn) {
-    failLoudly(battle, source, () => rules.useOn!(moveApi(battle), source, target, move));
+  const useOn = MOVE_RULES[move.id]?.useOn;
+  if (useOn) {
+    failLoudly(battle, source, () => useOn(moveApi(battle), source, target, move));
     return true;
   }
   let did = false;

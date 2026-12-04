@@ -39,8 +39,9 @@ test('movedex.json only names the statuses and weathers the engine knows', () =>
   const weathers: Record<Weather, true> = { sun: true, rain: true, sand: true, hail: true, snow: true, harshsun: true, heavyrain: true, winds: true };
   for (const id of ALL_MOVE_IDS) {
     const move = moveEntry(id)!;
-    for (const status of [move.status, ...(move.secondary ?? []).map((s) => s.status)]) if (status) assert.ok(status in statuses, `${id}: ${status}`);
-    if (move.weather) assert.ok(move.weather in weathers, `${id}: ${move.weather}`);
+    const inflicted = move.category === 'status' ? [move.status] : (move.secondary ?? []).map((effect) => ('status' in effect ? effect.status : undefined));
+    for (const status of inflicted) if (status) assert.ok(status in statuses, `${id}: ${status}`);
+    if (move.category === 'status' && move.weather) assert.ok(move.weather in weathers, `${id}: ${move.weather}`);
   }
 });
 
