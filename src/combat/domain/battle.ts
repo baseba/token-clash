@@ -278,8 +278,9 @@ export function timeOut(battle: BattleState): BattleEvent[] {
   const late = battle.seats.flatMap((_, seat) => (needsAction(battle, seat) ? [seat] : []));
   const events: BattleEvent[] = [];
   for (const seat of late) {
+    if (!needsAction(battle, seat)) continue;
     const order = autoOrder(battle, seat);
-    if (order.length && needsAction(battle, seat)) events.push(...(submit(battle, seat, ...order) ?? []));
+    if (order.length) events.push(...(submit(battle, seat, ...order) ?? []));
   }
   return events;
 }
