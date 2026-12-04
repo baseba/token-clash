@@ -1,0 +1,162 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { diagnose, keysOf } from '../testing/program.js';
+import { restrictedCreateEffect } from './restricted-create-effect.js';
+
+const SOLID = [
+  'declare function createSignal<T>(value: T): [() => T, (next: T) => void];',
+  'declare function createEffect<T>(compute: () => T, effect: ((value: T) => void | (() => void)) | { effect: (value: T) => void }): void;',
+  'declare function untrack<T>(read: () => T): T;',
+  'declare function setTimeout(run: () => void, ms?: number): number;',
+  'declare function clearTimeout(handle: number): void;',
+  'declare const button: { addEventListener(type: string, listener: () => void): void };',
+  'declare const canvas: { width: number; draw(value: number): void };',
+  '',
+].join('\n');
+
+const keys = (code: string) => keysOf(restrictedCreateEffect, `${SOLID}${code}`, 'web/Page.tsx');
+
+test('a signal setter called synchronously in an effect is hidden derived state', () => {
+  const code = 'export function Page(props: { query: string }) {\n  const [query, setQuery] = createSignal(\'\');\n  createEffect(() => props.query, (next) => {\n    setQuery(next.trim());\n  });\n  return query;\n}';
+  const [diagnostic, ...rest] = diagnose(restrictedCreateEffect, `${SOLID}${code}`, 'web/Page.tsx');
+  assert.deepEqual(rest, []);
+  assert.equal(diagnostic.key, 'web/Page.tsx::Page::writes(setQuery)');
+  assert.equal(diagnostic.line, 10);
+  assert.match(diagnostic.message, /`createEffect` calls the signal setter `setQuery` synchronously, which hides derived state: derive the value with `createMemo`/);
+});
+
+test('a write in the compute function counts too', () => {
+  assert.deepEqual(keys('export function Page() { const [count, setCount] = createSignal(0); createEffect(() => setCount(1), () => undefined); return count; }'), ['web/Page.tsx::Page::writes(setCount)']);
+});
+
+test('writes deferred to an event listener, a timer, a promise or the cleanup are not synchronous', () => {
+  const code = [
+    'export function Page() {',
+    '  const [open, setOpen] = createSignal(false);',
+    '  createEffect(() => open(), () => {',
+    '    button.addEventListener("click", () => setOpen(true));',
+    '    const timer = setTimeout(() => setOpen(false), 100);',
+    '    Promise.resolve(1).then(() => setOpen(true));',
+    '    return () => { clearTimeout(timer); setOpen(false); };',
+    '  });',
+    '  return open;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
+test('a setter reached through a local helper is reported with the path to it', () => {
+  const code = 'export function Page() {\n  const [shown, setShown] = createSignal(0);\n  const finish = () => setShown(10);\n  function reset() { finish(); }\n  createEffect(() => shown(), () => reset());\n  return shown;\n}';
+  const [diagnostic] = diagnose(restrictedCreateEffect, `${SOLID}${code}`, 'web/Page.tsx');
+  assert.equal(diagnostic.key, 'web/Page.tsx::Page::writes(setShown)');
+  assert.match(diagnostic.message, /`setShown` synchronously through `reset` → `finish`/);
+});
+
+test('a helper only handed to a deferred callback is not followed', () => {
+  const code = 'export function Page() { const [shown, setShown] = createSignal(0); const finish = () => setShown(10); createEffect(() => shown(), () => { button.addEventListener("click", finish); setTimeout(finish, 50); }); return shown; }';
+  assert.deepEqual(keys(code), []);
+});
+
+test('callbacks run on the spot by array methods, untrack and an immediately invoked function are synchronous', () => {
+  const code = [
+    'export function Page(props: { ids: number[] }) {',
+    '  const [last, setLast] = createSignal(0);',
+    '  const [total, setTotal] = createSignal(0);',
+    '  const [ready, setReady] = createSignal(false);',
+    '  const [seen, setSeen] = createSignal(0);',
+    '  createEffect(() => props.ids, (ids) => {',
+    '    ids.forEach((id) => setLast(id));',
+    '    untrack(() => setTotal(ids.length));',
+    '    (() => setReady(true))();',
+    '    ids.forEach(setSeen);',
+    '  });',
+    '  return [last, total, ready, seen];',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setLast)', 'web/Page.tsx::Page::writes(setTotal)', 'web/Page.tsx::Page::writes(setReady)', 'web/Page.tsx::Page::writes(setSeen)']);
+});
+
+test('an async function writes synchronously only until its first await', () => {
+  const code = [
+    'export function Page() {',
+    '  const [glowing, setGlowing] = createSignal(false);',
+    '  const [done, setDone] = createSignal(false);',
+    '  const [value, setValue] = createSignal(0);',
+    '  createEffect(() => undefined as number | undefined, () => {',
+    '    void (async () => {',
+    '      if (glowing()) { setGlowing(true); await Promise.resolve(); }',
+    '      setDone(true);',
+    '      setValue(await Promise.resolve(1));',
+    '    })();',
+    '  });',
+    '  return [glowing, done, value];',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setGlowing)']);
+});
+
+test('a write awaited in the same expression still runs before the suspension', () => {
+  const code = 'export function Page() { const [busy, setBusy] = createSignal(false); createEffect(() => busy(), () => { void (async () => { await Promise.resolve(setBusy(true)); })(); }); return busy; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setBusy)']);
+});
+
+test('only the setter of a createSignal pair is a write: getters, props and look-alikes are not', () => {
+  const code = [
+    'export function Page(props: { setOpen: (open: boolean) => void }) {',
+    '  const [open] = createSignal(false);',
+    '  const setLabel = (label: string) => label.length;',
+    '  const [first, second] = [() => 1, (next: number) => next];',
+    '  createEffect(() => open(), (value) => { props.setOpen(value); setLabel("x"); second(first()); });',
+    '  return open;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
+test('each setter is reported once per effect, however often it is called', () => {
+  const code = 'export function Page() { const [a, setA] = createSignal(0); const [b, setB] = createSignal(0); createEffect(() => a(), () => { setA(1); setA(2); setB(3); }); createEffect(() => b(), () => setA(4)); return [a, b]; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setA)', 'web/Page.tsx::Page::writes(setB)', 'web/Page.tsx::Page::writes(setA)#2']);
+});
+
+test('the effect of an effect bundle is scanned like a plain effect function', () => {
+  const code = 'export function Page() { const [count, setCount] = createSignal(0); createEffect(() => count(), { effect: () => setCount(0) }); return count; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)']);
+});
+
+test('a recursive helper is followed once', () => {
+  const code = 'export function Page() { const [count, setCount] = createSignal(0); function step(left: number): void { if (left > 0) step(left - 1); else setCount(left); } createEffect(() => count(), () => step(3)); return count; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)']);
+});
+
+test('an effect with a constant compute is the mount hack', () => {
+  const code = [
+    'export function Dialog() {',
+    '  createEffect(() => undefined, () => canvas.draw(1));',
+    '  createEffect(() => {}, () => canvas.draw(2));',
+    '  createEffect(() => null, () => canvas.draw(3));',
+    '  createEffect(function () { return; }, () => canvas.draw(4));',
+    '  createEffect(() => void 0, () => canvas.draw(5));',
+    '}',
+  ].join('\n');
+  const [first, ...rest] = diagnose(restrictedCreateEffect, `${SOLID}${code}`, 'web/Page.tsx');
+  assert.equal(first.key, 'web/Page.tsx::Dialog::mount-hack');
+  assert.match(first.message, /tracks nothing and only runs once after mount: use `onSettled`/);
+  assert.deepEqual(rest.map((diagnostic) => diagnostic.key), ['web/Page.tsx::Dialog::mount-hack#2', 'web/Page.tsx::Dialog::mount-hack#3', 'web/Page.tsx::Dialog::mount-hack#4', 'web/Page.tsx::Dialog::mount-hack#5']);
+});
+
+test('the mount hack that also writes a signal is reported for both', () => {
+  const code = 'export function Sprite() { const [inSpot, setInSpot] = createSignal(false); createEffect(() => undefined, () => { setInSpot(true); }); return inSpot; }';
+  assert.deepEqual(keys(code), ['web/Page.tsx::Sprite::mount-hack', 'web/Page.tsx::Sprite::writes(setInSpot)']);
+});
+
+test('effects that only touch the DOM, a canvas or audio from tracked values are clean', () => {
+  const code = [
+    'export function Chart(props: { value: number; title: string }) {',
+    '  const [scale] = createSignal(2);',
+    '  createEffect(() => props.value * scale(), (scaled) => { canvas.width = scaled; canvas.draw(scaled); });',
+    '  createEffect(() => props.title, (title) => { button.addEventListener(title, () => canvas.draw(0)); });',
+    '  createEffect((previous?: number) => previous ?? 0, () => undefined);',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
