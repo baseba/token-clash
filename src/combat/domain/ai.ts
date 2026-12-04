@@ -690,9 +690,8 @@ function replacements(battle: BattleState, sideIndex: number, owed: SlotChoice[]
   });
 }
 
-function plannedOrders(battle: BattleState, seat: number, profile: AiProfile, random: Random): Order[] {
+function plannedOrders(battle: BattleState, seat: number, profile: AiProfile, random: Random, owed: SlotChoice[] = choices(battle, seat)): Order[] {
   const sideIndex = battle.seats[seat].side;
-  const owed = choices(battle, seat);
   if (!owed.length) return [];
   if (battle.phase !== 'choose') return [{ actions: replacements(battle, sideIndex, owed, profile, random), score: 0 }];
   const fighters = owed.map(({ at }) => fighterAt(battle, at));
@@ -744,7 +743,7 @@ export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, r
   }
   const profile = AI_PROFILES[tactics(level)];
   const belief = beliefOf(battle, battle.seats[seat].side);
-  const orders = plannedOrders(belief, seat, profile, random);
+  const orders = plannedOrders(belief, seat, profile, random, choices(battle, seat));
   if (!orders.length) return [];
   if (has(profile, 'lookahead') && belief.phase === 'choose' && orders.length > 1) {
     const searched = safeSearch(belief, seat, orders.slice(0, ORDERS_SEARCHED));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type BattleState, createBattle, needsAction, submit } from './battle.js';
+import { type Action, type BattleState, createBattle, needsAction, submit } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
 import { AI_LEVELS, aiPicks, buildAiTeam, chooseAction, chooseOrder } from './ai.js';
@@ -71,5 +71,42 @@ test('the AI replaces two fainted slots with two different fighters', () => {
     const order = chooseOrder(battle, 1, level, rng(6));
     assert.equal(order.length, 2, level);
     assert.notDeepEqual(order[0], order[1], level);
+  }
+});
+
+test('a fighter trapped by a foe still gets a legal order from every level', () => {
+  for (const level of AI_LEVELS) {
+    const battle = pair(rng(8));
+    fighterAt(battle, { side: 0, slot: 0 }).volatiles.trappedBy = fighterAt(battle, LEFT);
+    const order = chooseOrder(battle, 0, level, rng(9));
+    assert.equal(order.length, 2, level);
+    assert.ok(order[0].type !== 'switch', level);
+    assert.ok(submit(battle, 0, ...order) !== undefined, level);
+  }
+});
+
+function stuck(shadowTag: boolean) {
+  const battle = createBattle({
+    id: 'stuck',
+    slots: 2,
+    random: rng(10),
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(143, ['splash']), mon(143, ['splash']), mon(68, ['cross-chop']), mon(68, ['cross-chop'])] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['body-slam']), mon(143, ['body-slam']), mon(143, ['body-slam']), mon(143, ['body-slam'])] },
+    ],
+  });
+  if (shadowTag) fighterAt(battle, LEFT).ability = 'shadow-tag';
+  return battle;
+}
+
+test('a foe with an unrevealed Shadow Tag never gets the AI to order a switch it cannot make', () => {
+  const switches = (order: Action[]) => order.filter((action) => action.type === 'switch').length;
+  const switchers = AI_LEVELS.filter((level) => switches(chooseOrder(stuck(false), 0, level, rng(11))) > 0);
+  assert.ok(switchers.length > 0);
+  for (const level of switchers) {
+    const battle = stuck(true);
+    const order = chooseOrder(battle, 0, level, rng(11));
+    assert.equal(switches(order), 0, `${level} ${JSON.stringify(order)}`);
+    assert.ok(submit(battle, 0, ...order) !== undefined, level);
   }
 });
