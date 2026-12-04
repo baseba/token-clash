@@ -110,6 +110,20 @@ test('an ally with Soundproof is immune to Howl unless the user has Mold Breaker
   }
 });
 
+test('Armor Tail, Dazzling and Queenly Majesty let an ally’s Prankster moves through', () => {
+  for (const guard of ['armor-tail', 'dazzling', 'queenly-majesty']) {
+    const battle = duel([mon(143, ['heal-pulse', 'howl']), mon(143)]);
+    fighterAt(battle, USER).ability = 'prankster';
+    fighterAt(battle, ALLY).ability = guard;
+    fighterAt(battle, ALLY).hp = 100;
+    const healed = play(battle, [{ type: 'move', move: 0, aim: ALLY }, FIRST]);
+    const howled = play(battle, [{ type: 'move', move: 1 }, FIRST]);
+    assert.ok(fighterAt(battle, ALLY).hp > 100, guard);
+    assert.equal(fighterAt(battle, ALLY).boosts.atk, 1, guard);
+    assert.equal(immuneAt([...healed, ...howled], ALLY), false, guard);
+  }
+});
+
 test('Life Dew heals the user and its ally, and Jungle Healing also cures them', () => {
   for (const move of ['life-dew', 'jungle-healing']) {
     const battle = duel([mon(143, [move]), mon(7)]);
