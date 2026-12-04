@@ -32,7 +32,11 @@ export class Station implements StationState {
   nowPlaying: NowPlaying | null;
 
   private constructor(state: StationState) {
-    Object.assign(this, state);
+    this.ownerId = state.ownerId;
+    this.name = state.name;
+    this.openedAt = state.openedAt;
+    this.queue = state.queue;
+    this.nowPlaying = state.nowPlaying;
   }
 
   static restore(state: StationState): Station {

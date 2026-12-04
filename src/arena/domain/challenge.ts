@@ -89,7 +89,27 @@ export class Challenge implements ChallengeState {
   staging?: Staging;
 
   private constructor(state: ChallengeState) {
-    Object.assign(this, state);
+    this.id = state.id;
+    this.hostId = state.hostId;
+    this.hostName = state.hostName;
+    this.hostTeam = state.hostTeam;
+    this.status = state.status;
+    this.createdAt = state.createdAt;
+    this.mode = state.mode;
+    this.visibility = state.visibility;
+    this.ai = state.ai;
+    this.aiOnly = state.aiOnly;
+    this.guestId = state.guestId;
+    this.guestName = state.guestName;
+    this.guestTeam = state.guestTeam;
+    this.tournamentId = state.tournamentId;
+    this.round = state.round;
+    this.match = state.match;
+    this.winnerId = state.winnerId;
+    this.turns = state.turns;
+    this.final = state.final;
+    this.finishedAt = state.finishedAt;
+    this.staging = state.staging;
   }
 
   static restore(state: ChallengeState): Challenge {

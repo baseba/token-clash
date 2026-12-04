@@ -102,7 +102,27 @@ export class Trainer implements TrainerState {
   recycled?: RecycledRecord[];
 
   private constructor(state: TrainerState) {
-    Object.assign(this, state);
+    this.id = state.id;
+    this.name = state.name;
+    this.tokenHash = state.tokenHash;
+    this.passwordHash = state.passwordHash;
+    this.github = state.github;
+    this.sessions = state.sessions;
+    this.roster = state.roster;
+    this.team = state.team;
+    this.wins = state.wins;
+    this.losses = state.losses;
+    this.totalTokens = state.totalTokens;
+    this.createdAt = state.createdAt;
+    this.updatedAt = state.updatedAt;
+    this.lastSeen = state.lastSeen;
+    this.avatar = state.avatar;
+    this.shopBaseline = state.shopBaseline;
+    this.shopSpent = state.shopSpent;
+    this.owned = state.owned;
+    this.equipped = state.equipped;
+    this.duplicates = state.duplicates;
+    this.recycled = state.recycled;
   }
 
   static restore(state: TrainerState): Trainer {

@@ -107,32 +107,54 @@ const REST_PICKS = 2;
 const BOSS_PICKS = 2;
 
 export class TowerRun implements TowerRunState {
-  id!: string;
-  trainerId!: string;
-  difficulty!: AiLevel;
-  length!: number | null;
-  seed!: string;
-  status!: RunStatus;
-  floor!: number;
-  party!: TowerMon[];
-  offers!: Offer[];
-  rewards!: Reward[];
-  room!: RoomKind | null;
-  picks!: number;
-  rerolls!: number;
-  rolls!: Rolls;
-  log!: FloorScore[];
-  detourAt!: number | null;
-  twist!: TwistKey | null;
-  challengeId!: string | null;
-  lastResult!: FloorResult | null;
-  cleared!: number;
-  createdAt!: number;
-  updatedAt!: number;
-  finishedAt!: number | null;
+  id: string;
+  trainerId: string;
+  difficulty: AiLevel;
+  length: number | null;
+  seed: string;
+  status: RunStatus;
+  floor: number;
+  party: TowerMon[];
+  offers: Offer[];
+  rewards: Reward[];
+  room: RoomKind | null;
+  picks: number;
+  rerolls: number;
+  rolls: Rolls;
+  log: FloorScore[];
+  detourAt: number | null;
+  twist: TwistKey | null;
+  challengeId: string | null;
+  lastResult: FloorResult | null;
+  cleared: number;
+  createdAt: number;
+  updatedAt: number;
+  finishedAt: number | null;
 
   private constructor(state: TowerRunState) {
-    Object.assign(this, state);
+    this.id = state.id;
+    this.trainerId = state.trainerId;
+    this.difficulty = state.difficulty;
+    this.length = state.length;
+    this.seed = state.seed;
+    this.status = state.status;
+    this.floor = state.floor;
+    this.party = state.party;
+    this.offers = state.offers;
+    this.rewards = state.rewards;
+    this.room = state.room;
+    this.picks = state.picks;
+    this.rerolls = state.rerolls;
+    this.rolls = state.rolls;
+    this.log = state.log;
+    this.detourAt = state.detourAt;
+    this.twist = state.twist;
+    this.challengeId = state.challengeId;
+    this.lastResult = state.lastResult;
+    this.cleared = state.cleared;
+    this.createdAt = state.createdAt;
+    this.updatedAt = state.updatedAt;
+    this.finishedAt = state.finishedAt;
   }
 
   static restore(state: TowerRunState): TowerRun {
