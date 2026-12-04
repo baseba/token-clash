@@ -232,18 +232,20 @@ export class LiveBattleService implements OnModuleDestroy {
 
   private playForcedMoves(room: Room, phase: BattlePhase): boolean {
     const { battle } = phase;
-    let events: BattleEvent[] | null = null;
     let submitted = false;
-    battle.seats.forEach((_, seat) => {
+    for (const seat of battle.seats.keys()) {
       const order = forcedOrder(battle, seat);
-      if (!order) return;
+      if (!order) continue;
       submitted = true;
-      events = submit(battle, seat, ...order) || events;
+      const events = submit(battle, seat, ...order);
       for (const chosen of actionsOf(battle, seat)) chosen.auto = true;
-    });
-    if (events) this.afterResolve(room, phase, events);
-    else if (submitted) broadcast(room, { type: 'ready' });
-    return !!events;
+      if (events) {
+        this.afterResolve(room, phase, events);
+        return true;
+      }
+    }
+    if (submitted) broadcast(room, { type: 'ready' });
+    return false;
   }
 
   private markAway(room: Room, phase: BattlePhase, seat: number): void {
