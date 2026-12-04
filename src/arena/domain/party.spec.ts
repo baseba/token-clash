@@ -24,8 +24,64 @@ test('a solo queue entry is a party of one, full at birth and gathering until it
   assert.equal(party.isMember(null), false);
 });
 
-test('the duo queue is not open yet', () => {
-  assert.equal(kindOf(() => Party.open({ id: 'p2', format: 'duo', leader: ana })), 'invalid');
+const beto = { id: 'beto', name: 'Beto' };
+const caro = { id: 'caro', name: 'Caro' };
+const duo = () => Party.open({ id: 'p2', format: 'duo', leader: ana });
+
+test('a duo party opens with its leader alone and fills with one friend', () => {
+  const party = duo();
+  assert.deepEqual([party.solo, party.full, party.members], [false, false, [ana]]);
+  assert.equal(party.joinBlocker('beto'), null);
+  party.join(beto);
+  party.join(beto);
+  assert.deepEqual([party.full, party.members, party.leaderId], [true, [ana, beto], 'ana']);
+  assert.equal(party.joinBlocker('beto'), null, 'a member is already in');
+  assert.equal(party.joinBlocker('caro')?.message, 'Esta pareja ya está completa.');
+  assert.equal(kindOf(() => party.join(caro)), 'conflict');
+});
+
+test('nobody joins a solo party or a duo party that stopped waiting', () => {
+  assert.equal(solo().joinBlocker('beto')?.kind, 'forbidden');
+  const matched = duo();
+  matched.join(beto);
+  matched.search('ana', 1);
+  matched.matched('battle-1');
+  assert.equal(matched.joinBlocker('caro')?.kind, 'conflict');
+});
+
+test('only a full duo party searches or plays the AI', () => {
+  const party = duo();
+  assert.equal(kindOf(() => party.search('ana', 10)), 'conflict');
+  assert.equal(party.aiBlocker('ana')?.message, 'Falta tu compañero para jugar contra la IA.');
+  party.join(beto);
+  assert.equal(party.aiBlocker('beto')?.kind, 'forbidden', 'the friend does not choose the AI');
+  assert.equal(party.aiBlocker('ana'), null);
+  assert.equal(kindOf(() => party.search('beto', 10)), 'forbidden', 'the friend does not start the search');
+  party.search('ana', 10);
+  assert.deepEqual(party.state, { kind: 'searching', since: 10 });
+});
+
+test('a friend who leaves during a search frees the seat and sends the party back to gathering', () => {
+  const party = duo();
+  party.join(beto);
+  party.search('ana', 10);
+  party.leave('beto');
+  assert.deepEqual([party.state, party.members, party.full], [{ kind: 'gathering' }, [ana], false]);
+  party.join(caro);
+  assert.deepEqual(party.members, [ana, caro]);
+});
+
+test('a friend leaving a matched party changes nothing, and the leader leaving a duo party closes it', () => {
+  const matched = duo();
+  matched.join(beto);
+  matched.search('ana', 10);
+  matched.matched('battle-1');
+  matched.leave('beto');
+  assert.deepEqual([matched.state, matched.members], [{ kind: 'matched', challengeId: 'battle-1' }, [ana, beto]]);
+  const gathering = duo();
+  gathering.join(beto);
+  gathering.leave('ana');
+  assert.deepEqual(gathering.state, { kind: 'closed' });
 });
 
 test('only the leader starts and stops the search, and searching twice keeps the first time', () => {

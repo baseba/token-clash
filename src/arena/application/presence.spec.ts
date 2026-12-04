@@ -39,7 +39,7 @@ const connection = (trainerId: string): ClientConnection => ({
 function inBattle(room: Room, startedAt: number): BattlePhase {
   const entries = buildAiTeam({ difficulty: 'easy', random: rng(room.challenge.id) }).slice(0, 3);
   const battle = createBattle({ id: room.challenge.id, sides: [{ trainerId: 'ana', name: 'Ana', entries }, { trainerId: 'beto', name: 'Beto', entries }], random: rng('battle') });
-  const phase: BattlePhase = { kind: 'battle', battle, startedAt, deadline: null, jevAsked: new Set() };
+  const phase: BattlePhase = { kind: 'battle', battle, startedAt, deadline: null, jevAsked: new Set(), away: new Map(), autopilot: new Set(), surrenders: new Set() };
   room.phase = phase;
   return phase;
 }

@@ -27,7 +27,7 @@ function roomWith(slots: SlotCount): Room & { phase: BattlePhase } {
   const entries = buildAiTeam({ difficulty: 'easy', random: rng('frames') }).slice(0, 4);
   const challenge = Challenge.againstAi({ id: `room-${slots}`, host: { id: 'ana', name: 'Ana' }, hostTeam: entries, ai: { id: 'ai:easy', level: 'easy' }, aiTeam: entries, mode: 'team', lineup: slots === 2 ? { format: 'doubles' } : SINGLES, at: 1 });
   const battle = createBattle({ id: challenge.id, slots, sides: [{ trainerId: 'ana', name: 'Ana', entries }, { trainerId: 'ai:easy', name: 'IA', entries }], random: rng('battle') });
-  return { challenge, sockets: new Set(), phase: { kind: 'battle', battle, startedAt: 1, deadline: null, jevAsked: new Set() }, timer: null };
+  return { challenge, sockets: new Set(), phase: { kind: 'battle', battle, startedAt: 1, deadline: null, jevAsked: new Set(), away: new Map(), autopilot: new Set(), surrenders: new Set() }, timer: null };
 }
 
 test('a one-slot battle frame keeps exactly the keys it always had', () => {

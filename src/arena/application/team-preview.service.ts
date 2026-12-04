@@ -5,13 +5,13 @@ import { canReroll, createPreview, fillMissing, pick, picksNeeded, previewReady 
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
 import { now } from '../../shared/domain/clock.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
-import { isQueueMatch, MATCH_RULES } from '../domain/challenge.js';
+import { isQueueMatch, MATCH_RULES, picksFor } from '../domain/challenge.js';
 import { pendingArrivals, type TournamentLabel } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
 import { LiveBattleService } from './live-battle.service.js';
 import { Presence, someoneAbsent, type CountdownPhase, type PreviewPhase, type Room } from './presence.js';
-import { broadcast, broadcastToViewers, refuse, sideIn } from './room-frames.js';
+import { broadcast, broadcastDraft, refuse, sideIn } from './room-frames.js';
 import { Timers } from './timers.js';
 
 @Injectable()
@@ -53,17 +53,22 @@ export class TeamPreviewService implements OnModuleDestroy {
 
   open(room: Room): void {
     const { challenge } = room;
-    const { guest } = challenge;
-    if (!guest) return;
+    if (!challenge.guest) return;
+    const seats = challenge.seats();
+    const partnered = challenge.lineup.format === 'duo';
     const phase: PreviewPhase = {
       kind: 'preview',
       preview: createPreview({
         mode: challenge.mode,
         picks: MATCH_RULES[challenge.lineup.format].picks,
-        sides: [
-          { trainerId: challenge.hostId, name: this.views.nameOf(challenge.hostId, challenge.hostName), avatar: this.views.avatarOf(challenge.hostId, challenge), frame: this.views.frameOf(challenge.hostId), entries: challenge.hostTeam },
-          { trainerId: guest.id, name: this.views.nameOf(guest.id, guest.name), avatar: this.views.avatarOf(guest.id, challenge), frame: this.views.frameOf(guest.id), entries: guest.team },
-        ],
+        sides: seats.map((seat) => ({
+          trainerId: seat.id,
+          name: this.views.nameOf(seat.id, seat.name),
+          avatar: this.views.avatarOf(seat.id, challenge),
+          frame: this.views.frameOf(seat.id),
+          entries: seat.team,
+          ...(partnered ? { side: seat.side, needed: picksFor(challenge.lineup.format, { partnered: seats.filter((other) => other.side === seat.side).length > 1 }) } : {}),
+        })),
       }),
       deadline: null,
       short: false,
@@ -95,7 +100,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     if (sideIndex === null || preview.sides[sideIndex].picks) return;
     const side = preview.sides[sideIndex];
     side.draft = [...new Set(picks)].filter((i) => i >= 0 && i < side.entries.length).slice(0, picksNeeded(preview, sideIndex));
-    broadcastToViewers(room, preview);
+    broadcastDraft(room, preview, sideIndex);
   }
 
   pick(ws: ClientConnection, picks: number[]): void {
@@ -138,7 +143,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     const { challenge } = room;
     const pending = challenge.tournamentId || isQueueMatch(challenge)
       ? pendingArrivals({
-          players: [challenge.hostId, challenge.guest?.id].filter((id): id is string => id !== undefined && !aiLevelOf(id)),
+          players: challenge.seats().map((seat) => seat.id).filter((id) => !aiLevelOf(id)),
           followers: challenge.tournamentId ? this.tournamentFollowers(challenge.tournamentId) : [],
           present: [...room.sockets].filter((ws) => ws.open).map((ws) => ws.trainerId),
         })
@@ -193,7 +198,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       this.timers.after(this.timings.diceAnimationMs + step * (i + 2), () => {
         if (!still()) return;
         side.draft = choice.slice(0, i + 1);
-        broadcastToViewers(room, preview);
+        broadcastDraft(room, preview, sideIndex);
       });
     });
     this.timers.after(this.timings.diceAnimationMs + this.timings.aiPickMs, () => {

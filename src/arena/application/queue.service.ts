@@ -6,11 +6,11 @@ import { type DomainError, notFound } from '../../shared/domain/errors.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
-import { type Challenge, lineupFor, MATCH_RULES, teamBlocker } from '../domain/challenge.js';
+import { type Challenge, MATCH_RULES, teamBlocker } from '../domain/challenge.js';
 import { Party, type PartyMember, type PartyState, type QueueFormat } from '../domain/party.js';
 import { pairUp } from '../domain/queue.js';
 import type { ClientConnection } from './connection.js';
-import { DuelService } from './duel.service.js';
+import { DuelService, type QueuedTeam } from './duel.service.js';
 import { refusalOf } from './room-frames.js';
 
 type PartyAction = 'search' | 'stop' | 'ai';
@@ -19,11 +19,15 @@ const refusal = (action: PartyAction, error: string) => ({ type: 'party-refused'
 
 type PartyStateView = Exclude<PartyState, { kind: 'searching' } | { kind: 'matched' }> | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string };
 
+export interface PartyMemberView extends PartyMember {
+  online: boolean;
+}
+
 export interface PartyView {
   id: string;
   format: QueueFormat;
   leaderId: string;
-  members: PartyMember[];
+  members: PartyMemberView[];
   state: PartyStateView;
 }
 
@@ -39,7 +43,15 @@ function stateView(state: PartyState, at: number): PartyStateView {
   }
 }
 
-const partyView = (party: Party, at: number): PartyView => ({ id: party.id, format: party.format, leaderId: party.leaderId, members: [...party.members], state: stateView(party.state, at) });
+const partyView = (party: Party, at: number, online: (memberId: string) => boolean): PartyView => ({
+  id: party.id,
+  format: party.format,
+  leaderId: party.leaderId,
+  members: party.members.map((member) => ({ ...member, online: online(member.id) })),
+  state: stateView(party.state, at),
+});
+
+const absenceKey = (party: Party, memberId: string): string => `${party.id}:${memberId}`;
 
 @Injectable()
 export class QueueService implements OnModuleDestroy {
@@ -71,18 +83,22 @@ export class QueueService implements OnModuleDestroy {
     for (const old of this.parties.values()) if (old.isMember(trainer.id)) this.leave(old, trainer.id);
     this.parties.set(party.id, party);
     this.sockets.set(party.id, new Set());
-    this.awaitReturn(party);
-    return partyView(party, now());
+    this.awaitReturn(party, trainer.id);
+    return partyView(party, now(), () => false);
   }
 
   enter(ws: ClientConnection, partyId: string, token: string | undefined): void {
     if (token !== undefined) ws.signIn(this.accounts.authenticate(token));
     const party = this.parties.get(partyId);
     if (!party) return ws.send({ type: 'gone' });
-    if (!party.isMember(ws.trainerId)) return ws.send({ type: 'foreign' });
+    const trainerId = ws.trainerId;
+    if (!trainerId || (party.solo && !party.isMember(trainerId))) return ws.send({ type: 'foreign' });
+    const blocked = this.joinBlocker(party, trainerId);
+    if (blocked) return ws.send({ type: 'refused', error: blocked.message });
     if (!ws.enterParty(party.id)) return;
+    if (!party.isMember(trainerId)) this.join(party, trainerId);
     this.socketsOf(party).add(ws);
-    ws.send(this.frame(party));
+    this.broadcast(party);
   }
 
   search(ws: ClientConnection): void {
@@ -105,9 +121,9 @@ export class QueueService implements OnModuleDestroy {
       const blocked = party.aiBlocker(trainerId);
       if (blocked) throw blocked;
       this.skynet.assertOffered(level, MATCH_RULES[party.format].slots);
-      const leader = this.trainers.byId(party.leaderId);
-      if (!leader) throw notFound('No encontramos tu cuenta.');
-      const challenge = this.duels.startAgainstAi(leader, { mode: 'team', level, lineup: lineupFor(party.format, { opponent: 'ai' }) });
+      const team = this.teamOf(party);
+      if (!team) return;
+      const challenge = this.duels.startAgainstAi(team.leader, { mode: 'team', level, format: party.format, partner: team.partner });
       party.matched(challenge.id);
       this.broadcast(party);
     });
@@ -115,14 +131,13 @@ export class QueueService implements OnModuleDestroy {
 
   left(ws: ClientConnection): void {
     const party = this.partyOf(ws);
-    if (!party) return;
+    const trainerId = ws.trainerId;
+    if (!party || !trainerId) return;
     this.socketsOf(party).delete(ws);
-    if (this.present(party, party.leaderId)) return;
-    if (party.state.kind === 'searching') {
-      party.stop(party.leaderId);
-      this.broadcast(party);
-    }
-    this.awaitReturn(party);
+    if (this.present(party, trainerId)) return;
+    if (trainerId === party.leaderId && party.state.kind === 'searching') party.stop(party.leaderId);
+    this.broadcast(party);
+    this.awaitReturn(party, trainerId);
   }
 
   private act(ws: ClientConnection, action: PartyAction, run: (party: Party, trainerId: string | null) => void): void {
@@ -140,12 +155,12 @@ export class QueueService implements OnModuleDestroy {
   }
 
   private startMatch([home, away]: [Party, Party]): void {
-    const homeLeader = this.seatable(home);
-    const awayLeader = this.seatable(away);
-    if (!homeLeader || !awayLeader) return;
+    const homeTeam = this.teamOf(home);
+    const awayTeam = this.teamOf(away);
+    if (!homeTeam || !awayTeam) return;
     let challenge: Challenge;
     try {
-      challenge = this.duels.startQueued({ lineup: lineupFor(home.format, { opponent: 'queue' }), home: homeLeader, away: awayLeader });
+      challenge = this.duels.startQueued({ format: home.format, home: homeTeam, away: awayTeam });
     } catch (error) {
       const reason = refusalOf(error, this.logger);
       for (const party of [home, away]) this.unqueue(party, reason);
@@ -163,11 +178,36 @@ export class QueueService implements OnModuleDestroy {
     this.broadcast(party);
   }
 
-  private seatable(party: Party): Trainer | null {
-    const leader = this.trainers.byId(party.leaderId);
+  private teamOf(party: Party): QueuedTeam | null {
+    const [leader, partner] = party.members.map((member) => this.trainers.byId(member.id));
     if (!leader) return this.dismiss(party, notFound('No encontramos tu cuenta.'));
     const blocked = teamBlocker(party.format, leader.teamSnapshot());
-    return blocked ? this.dismiss(party, blocked) : leader;
+    if (blocked) return this.dismiss(party, blocked);
+    if (party.solo) return { leader, partner: null };
+    const partnerBlocked = partner ? teamBlocker(party.format, partner.teamSnapshot()) : notFound('No encontramos a tu compañero.');
+    return partnerBlocked ? this.dropPartner(party, partnerBlocked) : { leader, partner: partner ?? null };
+  }
+
+  private dropPartner(party: Party, reason: DomainError): null {
+    const partner = party.members.find((member) => member.id !== party.leaderId);
+    if (partner) party.leave(partner.id);
+    for (const ws of this.socketsOf(party)) if (ws.open) ws.send(refusal('search', reason.message));
+    this.broadcast(party);
+    return null;
+  }
+
+  private joinBlocker(party: Party, trainerId: string): DomainError | null {
+    const blocked = party.joinBlocker(trainerId);
+    if (blocked || party.isMember(trainerId)) return blocked;
+    const trainer = this.trainers.byId(trainerId);
+    return trainer ? teamBlocker(party.format, trainer.teamSnapshot()) : notFound('No encontramos tu cuenta.');
+  }
+
+  private join(party: Party, trainerId: string): void {
+    const trainer = this.trainers.byId(trainerId);
+    if (!trainer) return;
+    for (const old of this.parties.values()) if (old !== party && old.isMember(trainerId)) this.leave(old, trainerId);
+    party.join({ id: trainer.id, name: trainer.name });
   }
 
   private dismiss(party: Party, reason: DomainError): null {
@@ -177,20 +217,22 @@ export class QueueService implements OnModuleDestroy {
     return null;
   }
 
-  private awaitReturn(party: Party): void {
-    this.cancelAbsence(party);
+  private awaitReturn(party: Party, memberId: string): void {
+    this.cancelAbsence(party, memberId);
+    const key = absenceKey(party, memberId);
     const timer = setTimeout(() => {
-      this.absences.delete(party.id);
-      if (this.parties.get(party.id) !== party || this.present(party, party.leaderId)) return;
-      this.leave(party, party.leaderId);
+      this.absences.delete(key);
+      if (this.parties.get(party.id) !== party || this.present(party, memberId)) return;
+      this.leave(party, memberId);
     }, this.timings.seatGraceMs);
     timer.unref();
-    this.absences.set(party.id, timer);
+    this.absences.set(key, timer);
   }
 
-  private cancelAbsence(party: Party): void {
-    clearTimeout(this.absences.get(party.id));
-    this.absences.delete(party.id);
+  private cancelAbsence(party: Party, memberId: string): void {
+    const key = absenceKey(party, memberId);
+    clearTimeout(this.absences.get(key));
+    this.absences.delete(key);
   }
 
   private leave(party: Party, trainerId: string): void {
@@ -201,7 +243,7 @@ export class QueueService implements OnModuleDestroy {
 
   private drop(party: Party): void {
     if (this.parties.get(party.id) !== party) return;
-    this.cancelAbsence(party);
+    for (const member of party.members) this.cancelAbsence(party, member.id);
     this.parties.delete(party.id);
     this.sockets.delete(party.id);
   }
@@ -224,7 +266,7 @@ export class QueueService implements OnModuleDestroy {
   }
 
   private frame(party: Party): object {
-    return { type: 'party', party: partyView(party, now()) };
+    return { type: 'party', party: partyView(party, now(), (memberId) => this.present(party, memberId)) };
   }
 
   private broadcast(party: Party): void {

@@ -1,10 +1,10 @@
 import type { Logger } from '@nestjs/common';
-import { actionsOf, choices, publicState, validActions, viewEvents, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
-import { previewView, type PreviewState } from '../../combat/domain/team-preview.js';
+import { actionsOf, choices, needsAction, publicState, validActions, viewEvents, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
+import { alliesIn, previewView, type PreviewState } from '../../combat/domain/team-preview.js';
 import { now } from '../../shared/domain/clock.js';
 import { DomainError } from '../../shared/domain/errors.js';
 import type { ClientConnection } from './connection.js';
-import { inRoom, type Room } from './presence.js';
+import { inRoom, type BattlePhase, type Room } from './presence.js';
 
 export type FrameCause =
   | { type: 'lobby' | 'countdown' | 'preview' | 'presence' | 'ready' | 'start' }
@@ -19,6 +19,15 @@ export function sideIn(sides: { trainerId: string }[], trainerId: string | null 
 export function battleSideOf(battle: BattleState, trainerId: string | null | undefined): number | null {
   const seat = sideIn(battle.seats, trainerId);
   return seat === null ? null : battle.seats[seat].side;
+}
+
+function duoView({ battle, autopilot, surrenders }: BattlePhase) {
+  return {
+    owners: battle.sides.map((side) => side.team.map((fighter) => fighter.seat)),
+    owing: battle.seats.flatMap((_, seat) => (needsAction(battle, seat) ? [seat] : [])),
+    autopilot: [...autopilot].sort((a, b) => a - b),
+    surrenders: [...surrenders].sort((a, b) => a - b),
+  };
 }
 
 export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): Record<string, unknown> {
@@ -71,6 +80,7 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
         deadline: phase.deadline,
         watchers: room.sockets.size,
         ...(battle.slots === 2 ? { seat, choices: seat === null ? [] : choices(battle, seat) } : {}),
+        ...(battle.seats.length > battle.sides.length ? { duo: duoView(phase) } : {}),
       };
     }
   }
@@ -80,8 +90,12 @@ export function broadcast(room: Room, cause: FrameCause): void {
   for (const ws of room.sockets) if (ws.open) ws.send(frameFor(room, ws, cause));
 }
 
-export function broadcastToViewers(room: Room, preview: PreviewState): void {
-  for (const ws of room.sockets) if (ws.open && sideIn(preview.sides, ws.trainerId) === null) ws.send(frameFor(room, ws, { type: 'preview' }));
+export function broadcastDraft(room: Room, preview: PreviewState, drafter: number): void {
+  const allies = alliesIn(preview, drafter);
+  for (const ws of room.sockets) {
+    const seat = sideIn(preview.sides, ws.trainerId);
+    if (ws.open && (seat === null || allies[seat])) ws.send(frameFor(room, ws, { type: 'preview' }));
+  }
 }
 
 export function refusalOf(error: unknown, logger: Pick<Logger, 'error'>): string {
