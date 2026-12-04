@@ -6,7 +6,8 @@ import { TypeChips } from '../../../../mon/TypeChips.tsx';
 import { conditionsOf, STATUS_INFO } from './engine/conditions.ts';
 import { STAT } from '../../../../details/format.ts';
 import type { BoostKey, MajorStatus } from '../../../../api/mon.ts';
-import type { BattleSide, Position } from '../battle.ts';
+import type { BattleFighter, BattleSide } from '../battle.ts';
+import { spotKey, type Spot } from './engine/board.ts';
 import type { Combat, HpTween } from './engine/combat.ts';
 import { HIDDEN_HUD_VOLATILES, SCREEN, SCREEN_GUARDS, SIDE_COND, type ScreenKind } from './engine/narration.ts';
 
@@ -34,8 +35,7 @@ export function sideChips(side: BattleSide): Chip[] {
   return chips;
 }
 
-function hudChips(side: BattleSide): Chip[] {
-  const fighter = side.team[side.active];
+function hudChips(side: BattleSide, fighter: BattleFighter): Chip[] {
   const alive = fighter.hp > 0;
   const volatiles = alive ? conditionsOf({ status: null, volatiles: fighter.volatiles }).filter((condition) => !HIDDEN_HUD_VOLATILES.has(condition.key)) : [];
   return [
@@ -70,24 +70,27 @@ function countTo(element: HTMLElement, tween: HpTween): (() => void) | undefined
 
 const barClass = (percent: number): string | undefined => (percent < 20 ? 'low' : percent < 50 ? 'mid' : undefined);
 
-export function BattleHud(props: { position: Position; combat: Combat; onInfo: () => void }) {
+export function BattleHud(props: { spot: Spot; combat: Combat; onInfo: () => void }) {
   let number!: HTMLDivElement;
   const side = () => {
     const view = props.combat.snapshot();
-    return view ? view.sides[props.combat.sideAt(props.position)] : null;
+    return view ? view.sides[props.combat.sideAt(props.spot.half)] : null;
   };
+  const fighterIndex = () => side()?.slots[props.spot.slot]?.fighter ?? null;
   const fighter = () => {
     const shown = side();
-    return shown ? shown.team[shown.active] : null;
+    const index = fighterIndex();
+    return shown && index !== null ? shown.team[index] : null;
   };
-  const tween = createMemo(() => props.combat.hp()[props.position]);
+  const tween = createMemo(() => props.combat.hp()[spotKey(props.spot)]);
   const percent = () => {
     const shown = fighter();
     return shown ? Math.max(0, (shown.hp / shown.stats.hp) * 100) : null;
   };
   const chips = () => {
     const shown = side();
-    return shown ? hudChips(shown) : [];
+    const active = fighter();
+    return shown && active ? hudChips(shown, active) : [];
   };
   const level = () => {
     const shown = fighter();
@@ -101,9 +104,13 @@ export function BattleHud(props: { position: Position; combat: Combat; onInfo: (
     const shown = fighter();
     return shown && shown.hp > 0 && (Object.keys(STAT) as BoostKey[]).some((key) => shown.boosts?.[key]) ? shown : null;
   };
+  const acting = () => {
+    const current = props.combat.acting();
+    return current !== null && spotKey(current) === spotKey(props.spot);
+  };
   createEffect(tween, (shown) => (shown ? countTo(number, shown) : undefined));
   return (
-    <div class={`hud ${props.position}${props.combat.acting() === props.position ? ' acting' : ''}`}>
+    <div class={`hud ${props.spot.half}${props.spot.slot ? ' second' : ''}${acting() ? ' acting' : ''}`}>
       <div class="nm">
         <span>
           <Show when={fighter()}>
@@ -128,7 +135,7 @@ export function BattleHud(props: { position: Position; combat: Combat; onInfo: (
       <div class="sub">
         <Show when={side()}>
           {(shown) => {
-            const active = () => shown().team[shown().active];
+            const active = () => shown().team[fighterIndex() ?? shown().active];
             const standing = () => shown().team.filter((member) => member.hp > 0).length;
             return (
               <>

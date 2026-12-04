@@ -67,6 +67,17 @@ export interface BattleFighter extends FighterView {
   aimable?: boolean;
 }
 
+export interface Position {
+  side: number;
+  slot: number;
+}
+
+export interface SlotView {
+  fighter: number;
+  seat: number;
+  mustSwitch: boolean;
+}
+
 export interface BattleSide {
   trainerId?: string;
   name: string;
@@ -83,6 +94,7 @@ export interface BattleSide {
   wish?: boolean;
   toxicSpikes?: number;
   future?: string | null;
+  slots?: SlotView[];
 }
 
 export interface FieldView {
@@ -100,9 +112,21 @@ export interface BattleState {
   field: FieldView;
   sides: BattleSide[];
   intro?: BattleEvent[];
+  slots?: 1 | 2;
 }
 
-export type BattleAction = { type: 'move'; move: number; target?: 'self' | 'foe' } | { type: 'switch'; to: number };
+export type BattleAction = { type: 'move'; move: number; target?: 'self' | 'foe'; aim?: Position } | { type: 'switch'; to: number };
+
+export interface Aim {
+  move: number;
+  options: Position[];
+}
+
+export interface SlotChoice {
+  at: Position;
+  actions: BattleAction[];
+  aims: Aim[];
+}
 
 export interface BattleFrame {
   type?: 'presence' | 'ready' | 'start' | 'events';
@@ -113,15 +137,20 @@ export interface BattleFrame {
   forced?: boolean;
   events?: BattleEvent[];
   timedOut?: boolean;
+  seat?: number | null;
+  choices?: SlotChoice[];
 }
 
-interface Acting {
+interface Where {
   side: number;
+  slot?: number;
+}
+
+interface Acting extends Where {
   name: string;
 }
 
-interface HpChange {
-  side: number;
+interface HpChange extends Where {
   hp: number;
   max: number;
   pct?: boolean;
@@ -129,15 +158,15 @@ interface HpChange {
 
 export type BattleEvent =
   | { type: 'turn'; turn: number }
-  | (Acting & { type: 'move'; move: string; key: string; kind: string; moveType: string | null; category: string; target: string; flags: string[]; effect?: string; stat?: string; multihit?: boolean; drain?: boolean; called?: boolean; why?: string })
+  | (Acting & { type: 'move'; move: string; key: string; kind: string; moveType: string | null; category: string; target: string; flags: string[]; effect?: string; stat?: string; multihit?: boolean; drain?: boolean; called?: boolean; why?: string; targets?: Position[] })
   | (Acting & { type: 'charging'; move: string; key: string; hidden?: boolean })
   | (Acting & { type: 'focus'; move: string; key: string })
   | (Acting & { type: 'cant'; reason: string; move?: string })
-  | { type: 'nothing'; side: number; reason?: string }
-  | { type: 'notarget'; side: number }
-  | { type: 'miss'; side: number }
-  | { type: 'immune'; side: number; terrain?: string }
-  | { type: 'fizzle'; side: number; weather: string }
+  | (Where & { type: 'nothing'; reason?: string })
+  | (Where & { type: 'notarget' })
+  | (Where & { type: 'miss' })
+  | (Where & { type: 'immune'; terrain?: string })
+  | (Where & { type: 'fizzle'; weather: string })
   | (Acting & { type: 'protected' })
   | (Acting & { type: 'protectBroken' })
   | (Acting & { type: 'endured' })
@@ -161,28 +190,28 @@ export type BattleEvent =
   | (HpChange & { type: 'heal'; amount: number; quiet?: boolean })
   | (HpChange & { type: 'revive'; index: number; name: string })
   | (HpChange & { type: 'form'; form: string | null; stats: BattleFighter['stats']; types: string[]; sprite: string })
-  | { type: 'hits'; side: number; count: number }
+  | (Where & { type: 'hits'; count: number })
   | (Acting & { type: 'destinyBond'; from: string })
   | (Acting & { type: 'infatuated'; by: string })
   | (Acting & { type: 'perish'; count: number })
   | (Acting & { type: 'pp'; move?: string; lost: number })
   | (Acting & { type: 'status'; status: MajorStatus })
   | (Acting & { type: 'cure'; status: MajorStatus })
-  | { type: 'boost'; side: number; name?: string; stat: BoostKey; by: number; stage: number }
+  | (Where & { type: 'boost'; name?: string; stat: BoostKey; by: number; stage: number })
   | (Acting & { type: 'boosts'; boosts: Boosts })
   | (Acting & { type: 'stats'; stats: BattleFighter['stats'] })
   | (Acting & { type: 'volatile'; kind: string; move?: string; count?: number })
   | (Acting & { type: 'volatileEnd'; kind: string; move?: string })
   | (Acting & { type: 'protect'; kind: string })
   | (Acting & { type: 'healingWish'; kind: string })
-  | { type: 'sideStart'; side: number; kind: string; layers?: number; name?: string }
-  | { type: 'sideEnd'; side: number; kind: string }
-  | { type: 'hazard'; side: number; layers: number }
-  | { type: 'hazardEnd'; side: number }
-  | { type: 'teamCured'; side: number }
-  | { type: 'replace'; side: number }
-  | { type: 'screen'; side: number; screen: string; turns: number }
-  | { type: 'screenEnd'; side: number; screen: string; cause: string }
+  | (Where & { type: 'sideStart'; kind: string; layers?: number; name?: string })
+  | (Where & { type: 'sideEnd'; kind: string })
+  | (Where & { type: 'hazard'; layers: number })
+  | (Where & { type: 'hazardEnd' })
+  | (Where & { type: 'teamCured' })
+  | (Where & { type: 'replace' })
+  | (Where & { type: 'screen'; screen: string; turns: number })
+  | (Where & { type: 'screenEnd'; screen: string; cause: string })
   | { type: 'fieldStart'; kind: string }
   | { type: 'fieldEnd'; kind: string }
   | { type: 'weather'; weather: string }
@@ -190,12 +219,12 @@ export type BattleEvent =
   | { type: 'terrain'; terrain: string }
   | { type: 'terrainEnd'; terrain: string }
   | { type: 'courtChange' }
-  | { type: 'magnitude'; side: number; magnitude: number }
+  | (Where & { type: 'magnitude'; magnitude: number })
   | (Acting & { type: 'ability'; ability: string | null; info: AbilityInfo | null; note?: string; copied?: string; move?: string; look?: Partial<BattleFighter>; stat?: string })
   | (Acting & { type: 'item'; item: string; usedUp?: boolean })
-  | { type: 'abilityChange'; side: number; ability: AbilityInfo | null }
-  | { type: 'types'; side: number; types: string[] }
-  | { type: 'transform'; side: number; into: string; sprite: string; floats: boolean; types: string[]; stats: BattleFighter['stats']; moves: BattleFighter['moves']; boosts: Boosts }
+  | (Where & { type: 'abilityChange'; ability: AbilityInfo | null })
+  | (Where & { type: 'types'; types: string[] })
+  | (Where & { type: 'transform'; into: string; sprite: string; floats: boolean; types: string[]; stats: BattleFighter['stats']; moves: BattleFighter['moves']; boosts: Boosts })
   | (Acting & { type: 'switch'; to: number; from: string; forced: boolean; mon: BattleFighter })
   | { type: 'end'; winner: number | null; reason?: 'limit' | 'forfeit' };
 
@@ -267,8 +296,8 @@ export interface PreviewFrame {
   deadline: number | null;
 }
 
-export type Position = 'me' | 'foe';
-export const POSITIONS: Position[] = ['me', 'foe'];
+export type Half = 'me' | 'foe';
+export const HALVES: Half[] = ['foe', 'me'];
 
 export interface PlayerTag {
   name: string;
