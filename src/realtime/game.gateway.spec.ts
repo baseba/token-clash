@@ -59,6 +59,7 @@ function connectedGateway() {
       enter: (connection: ClientConnection, party: string) => enter('queue.enter', connection, connection.enterParty(party)),
       search: record('queue.search'),
       stop: record('queue.stop'),
+      quit: record('queue.quit'),
       playAgainstAi: record('queue.playAgainstAi'),
       left: record('queue.left'),
     } as unknown as QueueService,
@@ -212,6 +213,7 @@ test('a queue page binds its socket to one party: the queue messages reach the q
   for (const socket of [idle, inRoom]) {
     gateway.onPartySearch(ws(socket));
     gateway.onPartyStop(ws(socket));
+    gateway.onPartyLeave(ws(socket));
     gateway.onPartyAi(ws(socket), { type: 'party-ai', level: 'easy' });
   }
   gateway.onParty(ws(inRoom), { type: 'party', id: 'party-1', token: undefined });
@@ -223,7 +225,8 @@ test('a queue page binds its socket to one party: the queue messages reach the q
   gateway.onPartySearch(ws(queued));
   gateway.onPartyStop(ws(queued));
   gateway.onPartyAi(ws(queued), { type: 'party-ai', level: 'easy' });
-  assert.deepEqual(calls, ['duels.enter', 'queue.enter', 'queue.search', 'queue.stop', 'queue.playAgainstAi']);
+  gateway.onPartyLeave(ws(queued));
+  assert.deepEqual(calls, ['duels.enter', 'queue.enter', 'queue.search', 'queue.stop', 'queue.playAgainstAi', 'queue.quit']);
   assert.deepEqual(entered.map((connection) => [connection.roomId, connection.partyId]), [['room-1', null], [null, 'party-1']]);
   calls.length = 0;
   gateway.handleDisconnect(ws(queued));

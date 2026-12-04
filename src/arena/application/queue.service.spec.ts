@@ -348,3 +348,14 @@ test('joining a duo party leaves the party the friend was waiting in', () => {
   assert.deepEqual(membersOf(duo.leader), [['ana', true], ['beto', true]]);
   world.queue.onModuleDestroy();
 });
+
+test('a friend who leaves on purpose frees the seat at once and a leader who leaves closes the party', () => {
+  const world = queueWorld();
+  const duo = world.pair('ana', 'beto');
+  world.queue.search(duo.leader);
+  world.queue.quit(duo.friend);
+  assert.deepEqual([duo.leader.lastState, membersOf(duo.leader)], [{ kind: 'gathering' }, [['ana', true]]]);
+  world.queue.quit(duo.leader);
+  assert.deepEqual(duo.leader.lastState, { kind: 'closed' });
+  world.queue.onModuleDestroy();
+});

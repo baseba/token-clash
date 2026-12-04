@@ -53,6 +53,7 @@ test('the queue messages name a party, search, stop or pick an AI level, and a m
   assert.deepEqual(parse({ type: 'party', id: 9 })?.data, { type: 'party', id: '' });
   assert.deepEqual(parse({ type: 'party-search', extra: true })?.data, { type: 'party-search' });
   assert.deepEqual(parse({ type: 'party-stop' })?.data, { type: 'party-stop' });
+  assert.deepEqual(parse({ type: 'party-leave' })?.data, { type: 'party-leave' });
   assert.deepEqual(parse({ type: 'party-ai', level: 'hard' })?.data, { type: 'party-ai', level: 'hard' });
   assert.deepEqual(parse({ type: 'party-ai', level: ['hard'] })?.data, { type: 'party-ai', level: '' });
 });

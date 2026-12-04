@@ -129,6 +129,12 @@ export class QueueService implements OnModuleDestroy {
     });
   }
 
+  quit(ws: ClientConnection): void {
+    const party = this.partyOf(ws);
+    const trainerId = ws.trainerId;
+    if (party && trainerId && party.isMember(trainerId)) this.leave(party, trainerId);
+  }
+
   left(ws: ClientConnection): void {
     const party = this.partyOf(ws);
     const trainerId = ws.trainerId;

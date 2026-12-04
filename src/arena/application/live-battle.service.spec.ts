@@ -21,7 +21,7 @@ const ABSENT_MS = 20_000;
 
 interface Frame {
   type: string;
-  duo?: { owners: number[][]; owing: number[]; autopilot: number[]; surrenders: number[] };
+  duo?: { seats: { name: string; side: number }[]; owners: number[][]; owing: number[]; autopilot: number[]; surrenders: number[] };
   choices?: { actions: { type: string; to?: number }[] }[];
 }
 
@@ -127,6 +127,7 @@ test('each duo player owes one order for their own slot, and their bench holds o
     for (const action of owed[0].actions) if (action.type === 'switch') assert.equal(side.team[action.to].seat, seat);
   });
   const frame = world.sockets.get('ana')?.last;
+  assert.deepEqual(frame?.duo?.seats, [{ name: 'Ana', side: 0 }, { name: 'Beto', side: 1 }, { name: 'Caro', side: 0 }, { name: 'Dani', side: 1 }]);
   assert.deepEqual(frame?.duo?.owners, [[0, 0, 2, 2], [1, 1, 3, 3]]);
   assert.deepEqual(frame?.duo?.owing, [0, 1, 2, 3]);
   world.battles.onModuleDestroy();

@@ -23,6 +23,7 @@ export function battleSideOf(battle: BattleState, trainerId: string | null | und
 
 function duoView({ battle, autopilot, surrenders }: BattlePhase) {
   return {
+    seats: battle.seats.map((seat) => ({ name: seat.name, side: seat.side })),
     owners: battle.sides.map((side) => side.team.map((fighter) => fighter.seat)),
     owing: battle.seats.flatMap((_, seat) => (needsAction(battle, seat) ? [seat] : [])),
     autopilot: [...autopilot].sort((a, b) => a - b),
