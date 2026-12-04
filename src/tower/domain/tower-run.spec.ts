@@ -4,6 +4,7 @@ import { speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { DomainError } from '../../shared/domain/errors.js';
+import { PARTY_LIMIT } from '../../catalog/domain/tower-cast.js';
 import { DETOURS, levelCap } from './floors.js';
 import { expForLevel } from './growth.js';
 import { FEATHER_EVS, VITAMIN_EVS } from './rewards.js';
@@ -239,10 +240,27 @@ test('a dark deal never takes your last Pokémon', () => {
   win(run);
   run.moveOn(5);
   while (run.party.length > 1) run.release(run.party[0].uid, 5);
-  for (let draw = 0; !run.rooms().includes('deal'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
+  for (let draw = 0; draw < 500 && !run.rooms().includes('deal'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
+  assert.ok(run.rooms().includes('deal'), 'some roll of this floor offers the deal');
   const last = run.party[0].uid;
   assert.throws(() => run.chooseRoom('deal', { at: 6, roster, releaseUid: last }), DomainError);
   assert.deepEqual([run.status, run.room, run.party.map((mon) => mon.uid)], ['climbing', null, [last]]);
+});
+
+test('a full party recruits only by letting one go', () => {
+  const run = climbing();
+  for (let draw = 0; draw < 500 && !run.rooms().includes('den'); draw++) run.rolls = { ...run.rolls, [run.floor]: `draw${draw}` };
+  run.chooseRoom('den', { at: 2, roster });
+  const [first] = run.party;
+  const copies = ['copy1', 'copy2', 'copy3'].map((uid) => ({ ...structuredClone(first), uid, entry: { ...first.entry, id: uid } }));
+  const full = TowerRun.restore({ ...structuredClone({ ...run }), party: [...run.party, ...copies] });
+  const offer = full.offers[0];
+  assert.equal(full.party.length, PARTY_LIMIT);
+  assert.throws(() => full.recruit(offer.id, null, 3), DomainError);
+  assert.deepEqual([full.party.length, full.offers.length], [PARTY_LIMIT, run.offers.length]);
+  full.recruit(offer.id, 'copy1', 3);
+  assert.equal(full.party.length, PARTY_LIMIT);
+  assert.ok(!full.party.some((mon) => mon.uid === 'copy1') && full.party.some((mon) => mon.uid === offer.entry.id));
 });
 
 test('the rewards of a rest can be changed once', () => {

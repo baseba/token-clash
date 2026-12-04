@@ -61,7 +61,7 @@ function assertTournamentInvariants(tournament: Tournament): void {
   assert.equal(tournament.finishedAt !== undefined, status === 'finished', 'only a finished tournament has an end time');
   if (status === 'finished') assert.ok(tournament.champion === final.winner && tournament.finishedAt! >= tournament.startedAt!);
   const current = tournament.current;
-  if (status === 'finished') assert.ok(!current, 'a finished tournament has no match in course');
+  if (status === 'finished') assert.ok(!current && tournament.nextAt === null, 'a finished tournament has no match in course nor scheduled');
   if (status === 'running') assert.equal(typeof tournament.nextAt === 'number', !current, 'a running tournament schedules its next match exactly when none is in course');
   if (current) {
     const match = tournament.bracket![current.round][current.index];

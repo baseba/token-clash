@@ -65,7 +65,7 @@ function start(random: Random, seed: number): Room {
 }
 
 const waiting = (challenge: Challenge, readyCheck: boolean) => challenge.status === 'open' || (challenge.status === 'active' && readyCheck);
-const claimedReadyCheck = ({ challenge, readyCheck }: Room, random: Random) => readyCheck || (!!(challenge.ai || challenge.tournamentId) && random() < 0.5);
+const claimedReadyCheck = ({ readyCheck }: Room, random: Random, unguarded: boolean) => readyCheck || (unguarded && random() < 0.5);
 
 const commands: readonly Command<Room>[] = [
   {
@@ -121,7 +121,7 @@ const commands: readonly Command<Room>[] = [
     weight: 2,
     issue: (room, random) => {
       const by = pick(random, [...TRAINERS.map((trainer) => trainer.id), undefined]);
-      const readyCheck = claimedReadyCheck(room, random);
+      const readyCheck = claimedReadyCheck(room, random, !!room.challenge.tournamentId);
       const { challenge } = room;
       return {
         label: `cancel(${by}, readyCheck ${readyCheck})`,
@@ -139,7 +139,7 @@ const commands: readonly Command<Room>[] = [
     weight: 3,
     issue: (room, random) => {
       const age = pick(random, [0, ROOM_MAX_AGE_MS - 1, ROOM_MAX_AGE_MS, 2 * ROOM_MAX_AGE_MS]);
-      const readyCheck = claimedReadyCheck(room, random);
+      const readyCheck = claimedReadyCheck(room, random, !!(room.challenge.ai || room.challenge.tournamentId));
       const { challenge } = room;
       return {
         label: `expire(+${age}, readyCheck ${readyCheck})`,

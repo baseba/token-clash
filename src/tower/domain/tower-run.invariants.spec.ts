@@ -83,18 +83,21 @@ function climbedCheckpoints(): TowerRunState[] {
 
 const checkpoints = climbedCheckpoints();
 const FRESH_STARTS = 4;
+const START_STATES = checkpoints.length + FRESH_STARTS;
+const PROFILES = ['climbs', 'quits', 'travelsLight'] as const;
 
 const tick = (climb: Climb) => (climb.clock += 1_000);
 const uids = (run: TowerRun) => run.party.map((mon) => mon.uid);
 const editable = (run: TowerRun) => run.status === 'climbing' || run.status === 'resting';
 
 function start(random: Random, seed: number): Climb {
-  const checkpoint = checkpoints[seed % (checkpoints.length + FRESH_STARTS)];
+  const checkpoint = checkpoints[seed % START_STATES];
+  const profile = PROFILES[Math.floor((seed - 1) / START_STATES) % PROFILES.length];
   const run = checkpoint
     ? TowerRun.restore(structuredClone(checkpoint))
     : TowerRun.start({ id: `r${seed}`, trainerId: 't1', difficulty: pick(random, ['easy', 'mid', 'hard'] as const), length: pick(random, [10, 25, null]), roster, at: 0, random });
-  if (seed % 4 === 2 && editable(run)) while (run.party.length > 1) run.release(run.party[0].uid, run.updatedAt);
-  return { run, clock: run.updatedAt, battles: 0, winRate: pick(random, [1, 0.8, 0.4]), quits: seed % 3 === 0 };
+  if (profile === 'travelsLight' && editable(run)) while (run.party.length > 1) run.release(run.party[0].uid, run.updatedAt);
+  return { run, clock: run.updatedAt, battles: 0, winRate: pick(random, [1, 0.8, 0.4]), quits: profile === 'quits' };
 }
 
 const commands: readonly Command<Climb>[] = [
@@ -123,8 +126,8 @@ const commands: readonly Command<Climb>[] = [
     issue: (climb, random) => {
       const { run } = climb;
       const rooms = run.rooms();
-      const room = rooms.length && random() < 0.8 ? pick(random, [...rooms, ...rooms.filter((candidate) => candidate === 'deal')]) : pick(random, ROOM_KINDS);
-      const releaseUid = pick(random, [...uids(run), ...uids(run), null, 'ghost']);
+      const room = rooms.length && random() < 0.8 ? pick(random, rooms) : pick(random, ROOM_KINDS);
+      const releaseUid = pick(random, [...uids(run), null, 'ghost']);
       const at = tick(climb);
       return {
         label: `chooseRoom(${room}, ${releaseUid})`,
@@ -195,15 +198,17 @@ const commands: readonly Command<Climb>[] = [
   },
   {
     name: 'reroll',
-    weight: 1,
+    weight: 3,
     issue: (climb) => {
       const { run } = climb;
       const at = tick(climb);
+      const rerolls = run.rerolls;
       return {
         label: 'reroll',
-        legal: run.status === 'resting' && run.rewards.length > 0 && run.rerolls > 0,
+        legal: run.status === 'resting' && run.rewards.length > 0 && rerolls > 0,
         apply: () => {
           run.reroll(at);
+          assert.equal(run.rerolls, rerolls - 1, 'a reroll spends one of the rest');
           return true;
         },
       };
@@ -211,7 +216,7 @@ const commands: readonly Command<Climb>[] = [
   },
   {
     name: 'recruit',
-    weight: 3,
+    weight: 6,
     issue: (climb, random) => {
       const { run } = climb;
       const offer = run.offers.length && random() < 0.85 ? pick(random, run.offers) : null;
@@ -222,6 +227,7 @@ const commands: readonly Command<Climb>[] = [
         legal: run.status === 'resting' && !!offer && (run.party.length < PARTY_LIMIT || uids(run).includes(releaseUid as string)),
         apply: () => {
           run.recruit(offer?.id ?? 'ghost', releaseUid, at);
+          assert.equal(run.offers.length, 0, 'recruiting takes the offers off the table');
           return true;
         },
       };
@@ -251,9 +257,10 @@ const commands: readonly Command<Climb>[] = [
       const { run } = climb;
       const mon = random() < 0.9 ? pick(random, run.party) : undefined;
       const known = shuffled(mon?.known ?? [], random).slice(0, 1 + Math.floor(random() * MOVES_PER_FIGHTER));
-      const moves = pick(random, [undefined, known, [], [...known, 'not-a-move']]);
+      const moves = pick(random, [undefined, known, [], [...known, 'not-a-move'], (mon?.known ?? []).slice(0, MOVES_PER_FIGHTER + 1), [...known.slice(0, 2), ...known.slice(0, 1)]]);
       const ability = pick(random, [undefined, null, ...(mon?.abilities ?? []), 'not-an-ability']);
-      const movesFit = !moves || (moves.length >= 1 && moves.length <= MOVES_PER_FIGHTER && moves.every((move) => mon?.known.includes(move)));
+      const distinct = new Set(moves).size;
+      const movesFit = !moves || (distinct >= 1 && distinct <= MOVES_PER_FIGHTER && moves.every((move) => mon?.known.includes(move)));
       const abilityFits = !ability || !!mon?.abilities.includes(ability);
       const at = tick(climb);
       return {
@@ -268,7 +275,7 @@ const commands: readonly Command<Climb>[] = [
   },
   {
     name: 'holdEvolution',
-    weight: 5,
+    weight: 7,
     issue: (climb, random) => {
       const { run } = climb;
       const evolved = (run.lastResult?.growth ?? []).filter((growth) => growth.toSpecies !== growth.fromSpecies).map((growth) => growth.uid);
@@ -302,7 +309,7 @@ const commands: readonly Command<Climb>[] = [
   },
   {
     name: 'abandon',
-    weight: 4,
+    weight: 6,
     issue: (climb) => {
       if (!climb.quits) return null;
       const { run } = climb;
@@ -320,7 +327,7 @@ const commands: readonly Command<Climb>[] = [
 ];
 
 const machine: Machine<Climb, RunStatus> = {
-  seeds: 72,
+  seeds: START_STATES * PROFILES.length,
   steps: 40,
   start,
   aggregate: (climb) => climb.run,
