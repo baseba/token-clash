@@ -135,6 +135,7 @@ test('a room frame this client does not know yet is ignored and the room keeps g
   await page.receive(lobbyOf());
   await page.receive({ t: 'somethingNew', you: 0 });
   await page.receive({ t: 'rematch', you: 0, players: lobbyOf().players });
+  await page.receive({ t: 'lobby', you: 0 });
   expect(page.main.querySelector('section.card.match.duel-lobby h1')?.textContent).toBe('¡Sala completa!');
   await page.receive(countdownOf());
   expect(page.main.querySelector('section.card.match.duel-lobby')).toBeNull();
