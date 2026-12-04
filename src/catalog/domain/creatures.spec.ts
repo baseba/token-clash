@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_MOVE_IDS, finalForms, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, REGIONAL_FORM_EVOLUTIONS, speciesData, type MajorStatus, type Weather } from './creatures.js';
+import { ALL_MOVE_IDS, finalForms, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, REGIONAL_FORM_EVOLUTIONS, speciesData, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 
 test('a species carries its whole pre-evolution line', () => {
   assert.deepEqual(lineage(26), [26, 25, 172]);
@@ -52,4 +52,32 @@ test('a line only evolves into what its regular form reaches, the regional-form 
   assert.deepEqual(finalForms(123).sort((a, b) => a - b), [212, 900], 'Scyther reaches Scizor and Kleavor');
   assert.deepEqual(finalForms(624), [983], 'Pawniard reaches Kingambit');
   for (const id of REGIONAL_FORM_EVOLUTIONS) assert.ok(speciesData(id), `#${id} is still a species of its own`);
+});
+
+const FLATTENED_TARGET: Record<MoveReach, 'foe' | 'self' | 'field'> = {
+  normal: 'foe', any: 'foe', adjacentFoe: 'foe', adjacentAlly: 'foe', allAdjacentFoes: 'foe', allAdjacent: 'foe',
+  allyTeam: 'foe', randomNormal: 'foe', scripted: 'foe',
+  self: 'self', allySide: 'self', adjacentAllyOrSelf: 'self', allies: 'self',
+  all: 'field', foeSide: 'field',
+};
+const SPREAD_REACHES = new Set<MoveReach>(['allAdjacent', 'allAdjacentFoes']);
+
+test('every move has a reach that agrees with its flattened target and its spread flag', () => {
+  for (const id of ALL_MOVE_IDS) {
+    const entry = moveEntry(id);
+    const reach = moveReach(id);
+    assert.ok(entry && reach, id);
+    assert.equal(entry.target, FLATTENED_TARGET[reach], id);
+    assert.equal(entry.spread === true, SPREAD_REACHES.has(reach), id);
+  }
+});
+
+test('a move reaches what Showdown says, and Struggle hits a random foe', () => {
+  assert.equal(moveReach('earthquake'), 'allAdjacent');
+  assert.equal(moveReach('surf'), 'allAdjacent');
+  assert.equal(moveReach('rock-slide'), 'allAdjacentFoes');
+  assert.equal(moveReach('thunderbolt'), 'normal');
+  assert.equal(moveReach('helping-hand'), 'adjacentAlly');
+  assert.equal(moveReach('struggle'), 'randomNormal');
+  assert.equal(moveReach('not-a-move'), null);
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { syncSprites } from './sprites.mjs';
 import { syncCries } from './sync-cries.js';
 
@@ -8,6 +8,7 @@ const API = 'https://pokeapi.co/api/v2';
 const OUT = new URL('../src/catalog/data/pokeapi.json', import.meta.url);
 const ABILITIES_OUT = new URL('../src/catalog/data/abilities.json', import.meta.url);
 const MOVEDEX_OUT = new URL('../src/catalog/data/movedex.json', import.meta.url);
+const REACH_OUT = new URL('../src/catalog/data/move-reach.json', import.meta.url);
 const SHOWDOWN_MOVES = 'https://play.pokemonshowdown.com/data/moves.json';
 const LEARNSET_GROUPS = ['black-2-white-2', 'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 'omega-ruby-alpha-sapphire', 'x-y'];
 const CONCURRENCY = 8;
@@ -40,6 +41,19 @@ async function mapLimit(items, fn) {
     }),
   );
   return out;
+}
+
+const showdownId = (moveId) => moveId.replace(/[^a-z0-9]/g, '');
+
+function writeReaches(moveIds, showdown) {
+  const reachLines = [...moveIds].sort().map((moveId) => `  "${moveId}": ${JSON.stringify(showdown[showdownId(moveId)].target)}`);
+  writeFileSync(REACH_OUT, `{\n${reachLines.join(',\n')}\n}\n`);
+  console.error(`Listo: ${reachLines.length} alcances en src/catalog/data/move-reach.json`);
+}
+
+if (process.argv.includes('--reach-only')) {
+  writeReaches(Object.keys(JSON.parse(readFileSync(MOVEDEX_OUT, 'utf8'))), await get(SHOWDOWN_MOVES));
+  process.exit(0);
 }
 
 const TEACH_ORIGIN = { machine: 'machine', tutor: 'tutor', egg: 'egg' };
@@ -239,7 +253,7 @@ console.error(`${learnable.length} movimientos (Showdown + PokeAPI)…`);
 const showdown = await get(SHOWDOWN_MOVES);
 const movedex = {};
 await mapLimit(learnable, async (moveId) => {
-  const sd = showdown[moveId.replace(/[^a-z0-9]/g, '')];
+  const sd = showdown[showdownId(moveId)];
   const api = await get(`${API}/move/${moveId}`);
   if (!sd || !api) return;
   const flavor = spanish(api.flavor_text_entries).map((e) => e.flavor_text).filter((t) => !RETIRED_MOVE_TEXT.test(t)).at(-1);
@@ -254,6 +268,7 @@ const moveLines = Object.keys(movedex)
   .map((k) => `  "${k}": ${JSON.stringify(movedex[k])}`);
 writeFileSync(MOVEDEX_OUT, `{\n${moveLines.join(',\n')}\n}\n`);
 console.error(`Listo: ${moveLines.length} movimientos en src/catalog/data/movedex.json`);
+writeReaches(Object.keys(movedex), showdown);
 
 const lines = Object.keys(species)
   .map(Number)
