@@ -15,12 +15,21 @@ import type { TeamPreviewService } from './team-preview.service.js';
 
 const trainer = (id: string) => ({ id, name: id, teamSnapshot: (): RosterEntry[] => [{} as RosterEntry, {} as RosterEntry] }) as unknown as Trainer;
 
-function duels(startCountdown: (room: Room) => void) {
+const startsCountdown = (room: Room) => {
+  room.phase = { kind: 'countdown', startedAt: 0, endsAt: 0, players: [], tournament: null, waiting: null };
+};
+
+function duels(startCountdown: (room: Room) => void, save: (challenge: Challenge) => void = () => {}) {
   const saved: Challenge[] = [];
   const presence = new Presence();
   const service = new DuelService(
     AppConfig.fromEnv({}),
-    { save: (challenge: Challenge) => saved.push(challenge) } as unknown as ChallengeRepository,
+    {
+      save: (challenge: Challenge) => {
+        save(challenge);
+        saved.push(challenge);
+      },
+    } as unknown as ChallengeRepository,
     {} as unknown as TrainersService,
     {} as unknown as AccountsService,
     presence,
@@ -32,9 +41,7 @@ function duels(startCountdown: (room: Room) => void) {
 }
 
 test('a queued battle is saved once its countdown has started', () => {
-  const { service, saved, presence } = duels((room) => {
-    room.phase = { kind: 'countdown', startedAt: 0, endsAt: 0, players: [], tournament: null, waiting: null };
-  });
+  const { service, saved, presence } = duels(startsCountdown);
   const challenge = service.startQueued({ lineup: { format: 'doubles' }, home: trainer('ana'), away: trainer('beto') });
   assert.deepEqual(saved, [challenge]);
   assert.equal(presence.findRoom(challenge.id)?.phase.kind, 'countdown');
@@ -50,4 +57,17 @@ test('a queued battle whose countdown fails to start leaves no challenge and no 
   assert.deepEqual(saved, []);
   assert.equal(opened.length, 1);
   assert.equal(presence.findRoom(opened[0].challenge.id), undefined);
+});
+
+test('a queued battle that fails to save leaves no room counting down behind', () => {
+  const rooms: Room[] = [];
+  const { service, saved, presence } = duels(startsCountdown, (challenge) => {
+    rooms.push(...[presence.findRoom(challenge.id)].filter((room) => room !== undefined));
+    throw new Error('disk full');
+  });
+  assert.throws(() => service.startQueued({ lineup: { format: 'doubles' }, home: trainer('ana'), away: trainer('beto') }), /disk full/);
+  assert.deepEqual(saved, []);
+  assert.equal(rooms.length, 1);
+  assert.equal(rooms[0].phase.kind, 'waiting');
+  assert.equal(presence.findRoom(rooms[0].challenge.id), undefined);
 });
