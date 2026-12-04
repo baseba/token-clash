@@ -207,6 +207,8 @@ test('a spread move whose user faints to the first foe’s Spiky Shield still la
   assert.equal(damageTo(events, 1).length, 1);
   assert.ok(damageTo(events, 1)[0] > 0);
   assert.deepEqual([fighterAt(battle, LEFT).boosts.atk, fighterAt(battle, RIGHT).boosts.atk], [0, -1]);
+  const firstOnRight = (type: BattleEvent['type']) => events.findIndex((event) => event.type === type && 'slot' in event && event.side === RIGHT.side && event.slot === RIGHT.slot);
+  assert.ok(firstOnRight('damage') >= 0 && firstOnRight('damage') < firstOnRight('boost'), JSON.stringify(events));
 });
 
 function rockSlide(rightFainted: boolean): number {
