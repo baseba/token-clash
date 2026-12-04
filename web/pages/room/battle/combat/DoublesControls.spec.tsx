@@ -192,3 +192,51 @@ test('a rematch after a finished battle against the AI keeps its format', async 
   await settleTimers();
   expect(singles.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/challenges', { mode: 'team', ai: 'easy' }]]);
 });
+
+const nextTurnFrame = (choices: SlotChoice[]) => {
+  const state = doublesState();
+  state.turn = 3;
+  return frameOf({ state, seat: 0, actions: moves, choices });
+};
+
+test('a frame for a later turn with no events drops the picks of the turn it replaced', async () => {
+  const page = await openDoubles();
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  fireEvent.click(controls.querySelectorAll('.moves .move')[1]);
+  await settleTimers();
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('2 de 2 · Blastoise');
+
+  await page.receive(nextTurnFrame(doublesChoices()));
+  await settleTimers();
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('1 de 2 · Pikachu');
+  expect(controls.querySelector('.slot-back')).toBeNull();
+  fireEvent.click(controls.querySelectorAll('.moves .move')[2]);
+  await settleTimers();
+  fireEvent.click(controls.querySelectorAll('.moves .move')[1]);
+  await settleTimers();
+  expect(acts(page)).toEqual([
+    {
+      type: 'act',
+      actions: [
+        { type: 'move', move: 2 },
+        { type: 'move', move: 1 },
+      ],
+    },
+  ]);
+});
+
+test('a frame for a later turn that leaves one slot to choose asks for that slot instead of waiting', async () => {
+  const page = await openDoubles();
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  fireEvent.click(controls.querySelectorAll('.moves .move')[1]);
+  await settleTimers();
+
+  await page.receive(nextTurnFrame([doublesChoices()[1]]));
+  await settleTimers();
+  expect(controls.querySelector('.wait-status')).toBeNull();
+  expect(controls.querySelector('h2')?.textContent).toBe('¿Qué hace Blastoise?');
+  expect(controls.querySelector('.slot-steps')).toBeNull();
+  fireEvent.click(controls.querySelectorAll('.moves .move')[2]);
+  await settleTimers();
+  expect(acts(page)).toEqual([{ type: 'act', actions: [{ type: 'move', move: 2 }] }]);
+});

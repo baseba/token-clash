@@ -59,7 +59,11 @@ type Overlay = { kind: 'none' } | { kind: 'splash'; sides: [BattleSide, BattleSi
 
 const isSwitch = (action: BattleAction): action is SwitchAction => action.type === 'switch';
 
-const CHOOSING: Turn = { kind: 'choosing', slot: 0, picked: [], aiming: null };
+const choiceSpots = (frame: BoardFrame): string => frame.choices.map((choice) => `${choice.at.side}:${choice.at.slot}`).join(' ');
+
+const askedAnew = (before: BoardFrame, after: BoardFrame): boolean => before.state.turn !== after.state.turn || before.state.phase !== after.state.phase || choiceSpots(before) !== choiceSpots(after);
+
+const CHOOSING: Turn ={ kind: 'choosing', slot: 0, picked: [], aiming: null };
 const NO_HP: Record<SpotKey, HpTween | null> = { foe0: null, foe1: null, me0: null, me1: null };
 const PLAYING: Turn = { kind: 'playing', acting: null };
 const NO_OVERLAY: Overlay = { kind: 'none' };
@@ -373,9 +377,11 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     }
 
     async function next(message: BoardFrame): Promise<boolean> {
+      const previous = frame;
       frame = message;
       setBoard((current) => ({ frame: message, snapshot: current?.snapshot ?? structuredClone(view) }));
       if (message.events?.length) return playTurn(message, message.events);
+      if (turn.kind === 'choosing' && askedAnew(previous, message)) setTurn(CHOOSING);
       if (message.type === 'start' || message.type === 'presence') {
         view = structuredClone(message.state);
         paintAll();
