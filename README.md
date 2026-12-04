@@ -190,6 +190,11 @@ inicio. `web/` no empaqueta los módulos de
 `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor (`web/served.ts`), así el navegador
 tiene una sola copia de cada uno, también en el Vite de desarrollo (`vite.config.ts`).
 
+La solocola vive en `arena` y en memoria, como la presencia y las peleas. `Party` (`src/arena/domain/party.ts`) es
+una cola de un jugador, `pairUp` (`queue.ts`) junta a las dos que llevan más rato buscando y `QueueService`
+(`src/arena/application/queue.service.ts`) guarda sus sockets, arma la pelea de dobles con `DuelService` y espera al
+líder que se desconecta antes de cerrar su cola.
+
 ### ¿Por qué no se ve como la guía de Nest?
 
 La guía de Nest arma una carpeta por feature con su `dto/`, `entities/`, controller, service y module. Acá el primer
