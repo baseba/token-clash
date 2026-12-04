@@ -157,7 +157,8 @@ function screenedShare(slots: 1 | 2, screen: string, move: string): number {
       sides: [{ trainerId: 'a', name: 'Ana', entries: [mon(143, [move]), ...party.slice(1)] }, { trainerId: 'b', name: 'Beto', entries: party }],
     });
     if (screened) battle.sides[1].screens[screen] = 5;
-    submit(battle, 0, ...(slots === 2 ? [{ type: 'move', move: 0, aim: LEFT } satisfies Action, FIRST] : [FIRST]));
+    const aimed: Action = choices(battle, 0)[0].aims.length ? { type: 'move', move: 0, aim: LEFT } : FIRST;
+    submit(battle, 0, ...(slots === 2 ? [aimed, FIRST] : [FIRST]));
     const events = submit(battle, 1, ...(slots === 2 ? [FIRST, FIRST] : [FIRST])) ?? [];
     return events.flatMap((event) => (event.type === 'damage' && event.side === 1 ? [event.amount] : []))[0];
   };

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, createBattle, type MoveEvent, needsAction, publicState, submit } from './battle.js';
 import type { BattleEvent, BattleState } from './battle-types.js';
+import { DomainError } from '../../shared/domain/errors.js';
 import { rng } from '../../shared/domain/random.js';
 import { benchFor, fighterAt } from './engine/state.js';
 
@@ -129,6 +130,19 @@ test('an aim outside the options refuses the whole order, and a missing aim take
   submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0, aim: RIGHT });
   assert.deepEqual(battle.sides[0].slots.map((slot) => slot.action), [{ type: 'move', move: 0, aim: LEFT }, { type: 'move', move: 0, aim: RIGHT }]);
   assert.ok(!needsAction(battle, 0));
+});
+
+test('an aim on a move that has nowhere to aim refuses the whole order in a two-slot battle, unless the move is locked in', () => {
+  const battle = aiming();
+  assert.throws(() => submit(battle, 0, { type: 'move', move: 1, aim: LEFT }, { type: 'move', move: 0 }), DomainError);
+  assert.throws(() => submit(battle, 1, { type: 'move', move: 0, aim: { side: 0, slot: 0 } }, { type: 'move', move: 0 }), DomainError);
+  assert.deepEqual([...battle.sides[0].slots, ...battle.sides[1].slots].map((slot) => slot.action), [null, null, null, null]);
+});
+
+test('a one-slot battle still ignores an aim it has no use for', () => {
+  const battle = createBattle({ id: 'single-aim', random: rng(3), sides: [{ trainerId: 'a', name: 'Ana', entries: [mon(25, ['swords-dance'])] }, { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash'])] }] });
+  submit(battle, 0, { type: 'move', move: 0, aim: { side: 1, slot: 0 } });
+  assert.deepEqual(battle.sides[0].slots[0].action, { type: 'move', move: 0 });
 });
 
 test('Lightning Rod draws a Thunderbolt aimed at the other foe, and the events name the slot it went to', () => {

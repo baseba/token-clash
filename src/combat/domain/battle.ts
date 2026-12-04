@@ -236,8 +236,9 @@ function moveAction(battle: BattleState, at: Position, action: MoveAction): Move
 
 function aimedAction(battle: BattleState, at: Position, action: MoveAction, aimable: boolean): MoveAction {
   const options = aimsAt(battle, at, action.move);
-  if (!options.length) return { type: 'move', move: action.move };
   const asked = action.aim;
+  if (!options.length && asked && lockedInMove(fighterAt(battle, at)) == null) throw invalid('Acción inválida');
+  if (!options.length) return { type: 'move', move: action.move };
   const aim = asked ? options.find((option) => samePosition(option, asked)) : options[0];
   if (!aim) throw invalid('Acción inválida');
   return { type: 'move', move: action.move, ...(aimable ? { target: aim.side === at.side ? 'self' : 'foe' } : {}), aim };
