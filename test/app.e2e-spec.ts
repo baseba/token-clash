@@ -489,7 +489,7 @@ function partyMember(partyId: string, token: string, { leads }: { leads: boolean
   return { ws, frames, matched, full };
 }
 
-test('the duo queue: a friend joins by the link, two pairs meet and play to the end, and a pair plays the AI', async () => {
+test('the duo queue: a friend joins by the link, two pairs meet and play to the end, and the pair rematches against the AI', async () => {
   const names = ['DuoAna', 'DuoCaro', 'DuoBeto', 'DuoDani', 'DuoEli'];
   const [ana, caro, beto, dani, eli] = await Promise.all(names.map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.2.${i + 1}` })));
   const openDuo = (token: string) => call('/api/parties', { method: 'POST', token, body: { format: 'duo' } });
@@ -523,7 +523,12 @@ test('the duo queue: a friend joins by the link, two pairs meet and play to the 
     assert.equal(me.data.me.wins + me.data.me.losses, 0, 'duo stays out of the singles ranking');
   }
 
-  const pair = await openDuo(ana.data.token);
+  const rematch = (token: string) => call('/api/parties', { method: 'POST', token, body: { format: 'duo', rematchOf: room } });
+  const pair = await rematch(ana.data.token);
+  const rejoined = await rematch(caro.data.token);
+  assert.deepEqual([rejoined.data.party.id, rejoined.data.party.members.map((member: any) => member.name)], [pair.data.party.id, ['DuoAna', 'DuoCaro']], 'the partner\'s rematch joins the pair');
+  const rival = await rematch(beto.data.token);
+  assert.notEqual(rival.data.party.id, pair.data.party.id, 'a rival from that battle opens their own pair');
   const leader = partyMember(pair.data.party.id, ana.data.token, { leads: false });
   const friend = partyMember(pair.data.party.id, caro.data.token, { leads: false });
   await Promise.all([leader.full, friend.full]);

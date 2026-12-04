@@ -196,7 +196,7 @@ test('a rematch after a finished battle against the AI keeps its format', async 
 test('after a solo queue battle the rematch looks for another rival in the queue', async () => {
   signIn();
   const queued = challengeOf({ format: 'doubles', visibility: 'private', status: 'finished', final: { ...doublesState(), status: 'finished', winner: 1, turn: 9 } });
-  const page = await mountBattle(queued, { 'POST /api/parties': () => ({ party: { id: 'pty12345' } }) });
+  const page = await mountBattle(queued, { 'POST /api/parties': () => ({ party: { id: 'pty12345', leaderId: 'u1', members: [{ id: 'u1', name: 'Ash' }] } }) });
   await settleTimers(100);
   expect(page.main.querySelector('.pb-actions button.btn.primary')?.textContent).toBe(' Buscar otra · Solocola');
   fireEvent.click(button(page.main, 'Buscar otra · Solocola'));

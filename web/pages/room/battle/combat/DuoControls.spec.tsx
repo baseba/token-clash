@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../../../state/audio.ts';
 import { forgetSession } from '../../../../auth/session.ts';
+import { toastState } from '../../../../state/toast.ts';
 import { FakeResizeObserver } from '../../../profile/profile.setup.tsx';
 import { challengeOf, countdownOf, FakeSocket, fighter, frameOf, mountBattle, sideOf, settleTimers, signIn, stateOf, stopFollowingLinks } from '../battle.setup.tsx';
 import type { BattleAction, BattleState, DuoView } from '../battle.ts';
@@ -181,10 +182,22 @@ test('the duo countdown names each pair, and a partner counts as a player instea
 test('after a duo battle the rematch looks for another pair in the duo queue', async () => {
   signIn();
   const finished = challengeOf({ format: 'duo', visibility: 'private', status: 'finished', final: { ...duoState(), status: 'finished', winner: 0, turn: 9 } });
-  const page = await mountBattle(finished, { 'POST /api/parties': () => ({ party: { id: 'pty12345' } }) });
+  const page = await mountBattle(finished, { 'POST /api/parties': () => ({ party: { id: 'pty12345', leaderId: 'u1', members: [{ id: 'u1', name: 'Ash' }] } }) });
   await settleTimers(100);
   fireEvent.click(button(page.main, 'Buscar otra · Duocola'));
   await settleTimers();
-  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'duo' }]]);
+  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'duo', rematchOf: finished.id }]]);
   expect(page.elsewhere()).toBe('/cola/pty12345?formato=duo');
+  expect(toastState().message).not.toContain('Te uniste');
+});
+
+test('a duo rematch that lands in the pair the partner already opened says so', async () => {
+  signIn();
+  const finished = challengeOf({ format: 'duo', visibility: 'private', status: 'finished', final: { ...duoState(), status: 'finished', winner: 0, turn: 9 } });
+  const page = await mountBattle(finished, { 'POST /api/parties': () => ({ party: { id: 'pty67890', leaderId: 'u3', members: [{ id: 'u3', name: 'Brock' }, { id: 'u1', name: 'Ash' }] } }) });
+  await settleTimers(100);
+  fireEvent.click(button(page.main, 'Buscar otra · Duocola'));
+  await settleTimers();
+  expect(toastState().message).toBe('Te uniste a la pareja de Brock');
+  expect(page.elsewhere()).toBe('/cola/pty67890?formato=duo');
 });

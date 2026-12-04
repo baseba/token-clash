@@ -6,6 +6,7 @@ import { type DomainError, notFound } from '../../shared/domain/errors.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
+import { ChallengeRepository } from '../domain/arena.repositories.js';
 import { type Challenge, MATCH_RULES, teamBlocker } from '../domain/challenge.js';
 import { Party, type PartyMember, type PartyState, type QueueFormat } from '../domain/party.js';
 import { pairUp } from '../domain/queue.js';
@@ -67,6 +68,7 @@ export class QueueService implements OnModuleDestroy {
     private readonly trainers: TrainersService,
     private readonly duels: DuelService,
     private readonly skynet: SkynetService,
+    private readonly challenges: ChallengeRepository,
   ) {
     this.timings = config.timings;
   }
@@ -76,10 +78,12 @@ export class QueueService implements OnModuleDestroy {
     this.absences.clear();
   }
 
-  open(trainer: Trainer, { format }: { format: QueueFormat }): PartyView {
-    const party = Party.open({ id: newId(), format, leader: { id: trainer.id, name: trainer.name } });
+  open(trainer: Trainer, { format, rematchOf }: { format: QueueFormat; rematchOf?: string }): PartyView {
     const blocked = teamBlocker(format, trainer.teamSnapshot());
     if (blocked) throw blocked;
+    const partnerParty = format === 'duo' && rematchOf ? this.partnerPartyFrom(rematchOf, trainer.id) : undefined;
+    if (partnerParty) return this.joinRematch(partnerParty, trainer.id);
+    const party = Party.open({ id: newId(), format, leader: { id: trainer.id, name: trainer.name } });
     for (const old of this.parties.values()) if (old.isMember(trainer.id)) this.leave(old, trainer.id);
     this.parties.set(party.id, party);
     this.sockets.set(party.id, new Set());
@@ -219,6 +223,20 @@ export class QueueService implements OnModuleDestroy {
     if (!trainer) return;
     for (const old of this.parties.values()) if (old !== party && old.isMember(trainerId)) this.leave(old, trainerId);
     party.join({ id: trainer.id, name: trainer.name });
+  }
+
+  private partnerPartyFrom(challengeId: string, trainerId: string): Party | undefined {
+    const seats = this.challenges.findById(challengeId)?.seats() ?? [];
+    const side = seats.find((seat) => seat.id === trainerId)?.side;
+    const partners = seats.filter((seat) => seat.side === side && seat.id !== trainerId).map((seat) => seat.id);
+    return [...this.parties.values()].find((party) => party.format === 'duo' && partners.includes(party.leaderId) && party.state.kind === 'gathering' && !party.full);
+  }
+
+  private joinRematch(party: Party, trainerId: string): PartyView {
+    this.join(party, trainerId);
+    this.broadcast(party);
+    this.awaitReturn(party, trainerId);
+    return partyView(party, now(), (memberId) => this.present(party, memberId));
   }
 
   private dismiss(party: Party, reason: DomainError): null {

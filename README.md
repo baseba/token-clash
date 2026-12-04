@@ -195,7 +195,8 @@ La solocola y la duocola viven en `arena` y en memoria, como la presencia y las 
 (`src/arena/domain/party.ts`) es una cola de un jugador o una pareja con su líder y el amigo que entra por el link,
 `pairUp` (`queue.ts`) junta a las dos que llevan más rato buscando y `QueueService`
 (`src/arena/application/queue.service.ts`) guarda los sockets de cada miembro, arma la pelea con `DuelService` y
-espera al miembro que se desconecta antes de cerrar la cola o liberar su asiento. En pareja, cada uno manda solo a su
+espera al miembro que se desconecta antes de cerrar la cola o liberar su asiento. La revancha en pareja nombra la
+pelea que terminó, y quien la pide segundo entra a la pareja que su compañero ya abrió. En pareja, cada uno manda solo a su
 Pokémon: `LiveBattleService` le pasa a la IA (`partners.ts`) el asiento de quien no vuelve a tiempo y cuenta la
 rendición de un lado como un voto que el compañero confirma.
 

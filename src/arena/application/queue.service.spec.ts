@@ -6,6 +6,8 @@ import { AppConfig } from '../../platform/config/app-config.js';
 import type { AccountsService } from '../../trainers/application/accounts.service.js';
 import type { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
+import type { Challenge } from '../domain/challenge.js';
+import type { ChallengeRepository } from '../domain/arena.repositories.js';
 import type { ClientConnection } from './connection.js';
 import type { DuelService, QueuedTeam } from './duel.service.js';
 import { QueueService } from './queue.service.js';
@@ -67,6 +69,7 @@ function queueWorld() {
   const started: string[][] = [];
   const failures: Error[] = [];
   const aiStarts: string[][] = [];
+  const finished = new Map<string, { id: string; side: number }[]>();
   const trainer = (id: string) => ({ id, name: id, teamSnapshot: (): RosterEntry[] => Array.from({ length: teams.get(id) ?? 4 }, () => ({}) as RosterEntry) }) as unknown as Trainer;
   const queue = new QueueService(
     AppConfig.fromEnv({ SEAT_GRACE_MS: String(GRACE_MS) }),
@@ -85,6 +88,7 @@ function queueWorld() {
       },
     } as unknown as DuelService,
     { assertOffered: () => {} } as unknown as SkynetService,
+    { findById: (id: string) => (finished.has(id) ? ({ seats: () => finished.get(id) }) as unknown as Challenge : undefined) } as unknown as ChallengeRepository,
   );
   const connect = (partyId: string, trainerId: string) => {
     const ws = new FakeConnection();
@@ -107,7 +111,7 @@ function queueWorld() {
     const friend = connect(party.id, friendId);
     return { partyId: party.id, leader, friend };
   };
-  return { queue, teams, started, failures, aiStarts, connect, searching, blink, pair };
+  return { queue, teams, started, failures, aiStarts, finished, trainer, connect, searching, blink, pair };
 }
 
 const refusals = (ws: FakeConnection) => ws.frames.filter((frame) => frame.type === 'party-refused').map((frame) => [frame.action, frame.error]);
@@ -443,5 +447,28 @@ test('a friend whose team shrank while waiting is sent off with the reason, and 
   assert.deepEqual(refusals(duo.leader), [['search', 'Para pelear dobles necesitas al menos 2 Pokémon.']]);
   world.connect(duo.partyId, 'caro');
   assert.equal(duo.friend.frames.length, heard);
+  world.queue.onModuleDestroy();
+});
+
+test('a duo rematch joins the pair the partner already opened from that battle, and opens a new one otherwise', () => {
+  const world = queueWorld();
+  world.finished.set('old-room', [
+    { id: 'ana', side: 0 },
+    { id: 'caro', side: 1 },
+    { id: 'beto', side: 0 },
+    { id: 'dani', side: 1 },
+  ]);
+  const opened = world.queue.open(world.trainer('ana'), { format: 'duo', rematchOf: 'old-room' });
+  assert.equal(opened.leaderId, 'ana');
+  const leader = world.connect(opened.id, 'ana');
+  const joined = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
+  assert.deepEqual([joined.id, joined.leaderId, joined.members.map((member) => member.id)], [opened.id, 'ana', ['ana', 'beto']]);
+  assert.deepEqual(membersOf(leader), [['ana', true], ['beto', false]]);
+  const rival = world.queue.open(world.trainer('caro'), { format: 'duo', rematchOf: 'old-room' });
+  assert.deepEqual([rival.leaderId, rival.members.length], ['caro', 1], 'a rival from that battle opens their own pair');
+  const stranger = world.queue.open(world.trainer('eva'), { format: 'duo', rematchOf: 'old-room' });
+  assert.equal(stranger.leaderId, 'eva');
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual(membersOf(leader), [['ana', true]], 'a partner whose page never connects frees the seat after the grace');
   world.queue.onModuleDestroy();
 });

@@ -21,7 +21,9 @@ const QUEUE_REMATCH: Record<QueueFormat, string> = { doubles: ' Buscar otra · S
 async function playAgain(challenge: Challenge): Promise<string> {
   const queue = queueOf(challenge);
   if (queue) {
-    const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: queue } });
+    const { party } = await api<{ party: { id: string; leaderId: string; members: { id: string; name: string }[] } }>('/api/parties', { method: 'POST', body: { format: queue, ...(queue === 'duo' ? { rematchOf: challenge.id } : {}) } });
+    const leader = party.members.find((member) => member.id === party.leaderId);
+    if (leader && leader.id !== me()?.id) toast(`Te uniste a la pareja de ${leader.name}`);
     return `/cola/${party.id}${QUEUE_SEARCH[queue]}`;
   }
   const { challenge: next, joined } = await api<{ challenge: Challenge; joined: boolean }>('/api/challenges', {
