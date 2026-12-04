@@ -47,3 +47,15 @@ test('the chosen team is the picked entries in pick order, and asking before pic
   pick(teamPreview, 0, [4, 0, 2]);
   assert.deepEqual(chosenEntries(teamPreview, 0).map((entry) => entry.finalID), [143, 25, 9]);
 });
+
+test('each side picks the number the preview asks for, three unless told otherwise', () => {
+  const sides = [{ trainerId: 'a', name: 'Ana', entries: party(6) }, { trainerId: 'b', name: 'Beto', entries: party(3) }];
+  assert.deepEqual(previewView(createPreview({ sides })).sides.map((side) => side.needed), [3, 3]);
+  const doubles = createPreview({ sides, picks: 4 });
+  assert.deepEqual(previewView(doubles).sides.map((side) => side.needed), [4, 3]);
+  assert.throws(() => pick(doubles, 0, [0, 1, 2]), DomainError);
+  pick(doubles, 0, [5, 0, 1, 2]);
+  assert.deepEqual(chosenEntries(doubles, 0).map((entry) => entry.id), [5, 0, 1, 2].map((i) => party(6)[i].id));
+  const duo = createPreview({ sides, picks: 2 });
+  assert.deepEqual(previewView(duo).sides.map((side) => side.needed), [2, 2]);
+});
