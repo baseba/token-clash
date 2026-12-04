@@ -83,8 +83,11 @@ function redirector(battle: BattleState, user: BattleFighter, move: BattleMove, 
   const ability = move.type ? REDIRECTING[move.type] : undefined;
   if (!ability || abilityKey(battle, target) === ability || ignoresRedirection(battle, user, move)) return null;
   const drawing = activeFighters(battle).filter((fighter) => fighter !== user && fighter !== target && abilityKey(battle, fighter) === ability);
-  return drawing.reduce<BattleFighter | null>((fastest, fighter) => (fastest && speedOf(battle, fastest) >= speedOf(battle, fighter) ? fastest : fighter), null);
+  return drawing.reduce<BattleFighter | null>((first, fighter) => (first && drawsFirst(battle, first, fighter) ? first : fighter), null);
 }
+
+const drawsFirst = (battle: BattleState, one: BattleFighter, other: BattleFighter): boolean =>
+  battle.field.rooms.trickroom ? speedOf(battle, one) <= speedOf(battle, other) : speedOf(battle, one) >= speedOf(battle, other);
 
 const livingAllies = (battle: BattleState, user: BattleFighter): BattleFighter[] =>
   activeFighters(battle).filter((fighter) => fighter !== user && sameSide(battle, fighter, user));

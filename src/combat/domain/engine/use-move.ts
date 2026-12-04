@@ -440,6 +440,8 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
   let target = aimed;
   battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([aimed]) : null;
   try {
+    const tryHit = (): boolean => !!run(battle, aimed, 'onTryHit', move, me);
+    if (battle.slots === 2 && tryHit()) return false;
     if (move.effectivePriority > move.priority && aimed.types.includes('dark') && sideIndexOf(battle, aimed) !== sideIndexOf(battle, me)) {
       emit(battle, { type: 'immune', ...where(battle, aimed) });
       return false;
@@ -448,7 +450,7 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
       emit(battle, { type: 'immune', ...where(battle, aimed) });
       return false;
     }
-    if (run(battle, aimed, 'onTryHit', move, me)) return false;
+    if (battle.slots === 1 && tryHit()) return false;
     if (flag(battle, aimed, 'blocksStatusMoves')) {
       showAbility(battle, aimed);
       emit(battle, { type: 'immune', ...where(battle, aimed) });

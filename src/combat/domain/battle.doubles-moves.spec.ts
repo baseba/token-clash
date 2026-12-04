@@ -172,3 +172,25 @@ test('a two-turn move whose locked foe fainted turns to the foe still standing',
   play(battle, [FIRST, FIRST], [FIRST]);
   assert.ok(hurtAt(battle, LEFT));
 });
+
+test('under Trick Room the slowest fighter with Lightning Rod draws the move', () => {
+  const drawn = (trickRoom: boolean) => {
+    const battle = duel([mon(143, ['thunderbolt']), mon(143)], [mon(143), mon(135), mon(143), mon(143)]);
+    fighterAt(battle, ALLY).ability = 'lightning-rod';
+    fighterAt(battle, RIGHT).ability = 'lightning-rod';
+    if (trickRoom) battle.field.rooms.trickroom = 5;
+    play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+    return [fighterAt(battle, ALLY).boosts.satk, fighterAt(battle, RIGHT).boosts.satk];
+  };
+  assert.deepEqual(drawn(false), [0, 1]);
+  assert.deepEqual(drawn(true), [1, 0]);
+});
+
+test('a Ground-type Lightning Rod holder that draws Thunder Wave absorbs it instead of being immune', () => {
+  const battle = duel([mon(143, ['thunder-wave']), mon(143)], [mon(143), mon(111), mon(143), mon(143)]);
+  fighterAt(battle, RIGHT).ability = 'lightning-rod';
+  const events = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  assert.equal(fighterAt(battle, RIGHT).boosts.satk, 1);
+  assert.equal(fighterAt(battle, LEFT).status, null);
+  assert.ok(!immuneAt(events, RIGHT), JSON.stringify(events));
+});
