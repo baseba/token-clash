@@ -386,10 +386,10 @@ test('Patinaje Helado borra el campo, Aria Burbuja cura la quemadura y Puño Pla
 });
 
 test('Eco Voz pega con su poder base el primer turno y lo dobla si se repite al siguiente', () => {
-  const b = battle(snorlax(['echoed-voice', 'tackle']), snorlax(['growl', 'tackle']));
-  const first = dmgOn(turn(b, 'echoed-voice', 'growl'), 1);
-  assert.deepEqual(b.memory.echo, { turn: 1, count: 1 });
-  const second = dmgOn(turn(b, 'echoed-voice', 'growl'), 1);
-  assert.deepEqual(b.memory.echo, { turn: 2, count: 2 });
+  const duel = battle(snorlax(['echoed-voice', 'tackle']), snorlax(['growl', 'tackle']));
+  const first = dmgOn(turn(duel, 'echoed-voice', 'growl'), 1);
+  assert.deepEqual(duel.memory.echo, { turn: 1, count: 1 });
+  const second = dmgOn(turn(duel, 'echoed-voice', 'growl'), 1);
+  assert.deepEqual(duel.memory.echo, { turn: 2, count: 2 });
   assert.ok(first > 0 && second / first > 1.6 && second / first < 2.5, `${first} → ${second}`);
 });

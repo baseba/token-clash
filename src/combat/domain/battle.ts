@@ -73,7 +73,7 @@ export function createBattle({ id, sides, random = Math.random }: { id: string; 
     moved: new Set(),
     moldBreaker: null,
     chosen: [],
-    memory: { echo: { turn: 0, count: 0 } },
+    memory: { echo: { turn: -1, count: 0 } },
   };
   const battle = init as BattleState;
   battle.intro = withEvents(battle, () => {
