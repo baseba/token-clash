@@ -4,8 +4,6 @@ import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/rost
 
 export type MoveTarget = 'foe' | 'self';
 
-export type MoveKind = 'attack' | 'status';
-
 interface MoveFacts extends Omit<AttackEntry, 'category'>, Omit<StatusEntry, 'category'> {
   key: string;
   id: string;
