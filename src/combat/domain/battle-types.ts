@@ -173,6 +173,7 @@ export interface MoveAction {
   type: 'move';
   move: number;
   target?: MoveTarget;
+  aim?: Position;
 }
 
 export interface SwitchAction {
@@ -181,6 +182,12 @@ export interface SwitchAction {
 }
 
 export type Action = MoveAction | SwitchAction;
+
+export interface SlotChoice {
+  at: Position;
+  actions: Action[];
+  aims: { move: number; options: Position[] }[];
+}
 
 export type SideAction = Action & { auto?: boolean };
 
@@ -410,12 +417,14 @@ export type MoveEvent = About & {
   flags: string[];
   called?: true;
   why?: OrderReason;
+  targets?: Position[];
 } & ({ kind: 'attack'; multihit?: true; drain?: true } | ({ kind: 'status' } & StatusMoveEffect));
 
 export type BattleEvent =
   | { type: 'turn'; turn: number }
   | MoveEvent
   | (About & { type: 'charging'; move: string; key: string; hidden: boolean })
+  | (About & { type: 'redirected' })
   | (About & { type: 'focus'; move: string; key: string })
   | (About & { type: 'cant'; reason: string; move?: string })
   | (Where & { type: 'nothing'; reason?: string })

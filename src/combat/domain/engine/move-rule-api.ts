@@ -5,7 +5,7 @@ import { ABILITIES, type AbilityEffect } from '../rules/ability-effects.js';
 import type { BattleEvent, BattleFighter, BattleMove, BattleState, FieldSlot, Guard, Hazards, Volatiles } from '../battle-types.js';
 import { dragOut, faint } from './switching.js';
 import { addToxicSpikes, clearHazards, cure, currentWeather, grounded, heal, hurt, setTypes, transform } from './effects.js';
-import { activeFighters, across, emit, freshBoosts, hasBench, nameOf, onField, positionOf, sideIndexOf, slotAt, where } from './state.js';
+import { activeFighters, across, emit, foesOf, freshBoosts, hasBench, nameOf, onField, positionOf, sideIndexOf, slotAt, where } from './state.js';
 import { addVolatile, boost, run, setStatus, speedOf } from './ability-engine.js';
 import { flag, setAbility } from './abilities.js';
 
@@ -37,6 +37,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
     side: (sideIndex: number) => battle.sides[sideIndex],
     slotOf,
     actives: () => activeFighters(battle),
+    foes: (fighter: BattleFighter) => foesOf(battle, fighter),
     name: nameOf,
     hurt: (fighter: BattleFighter, amount: number, cause?: string) => hurt(battle, fighter, amount, cause),
     heal: (fighter: BattleFighter, amount: number) => heal(battle, fighter, amount),

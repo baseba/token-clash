@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, publicState } from './battle.js';
+import { choices, createBattle, type MoveEvent, needsAction, publicState, submit } from './battle.js';
+import type { BattleEvent } from './battle-types.js';
 import { rng } from '../../shared/domain/random.js';
 import { benchFor, fighterAt } from './engine/state.js';
 
@@ -92,4 +93,61 @@ test('the state of a two-slot battle lists its slots and seats, and a one-slot s
   const singles = publicState(createBattle({ id: 'one', random: rng(1), sides: [{ trainerId: 'a', name: 'Ana', entries: party(25) }, { trainerId: 'b', name: 'Beto', entries: party(143) }] }), 0);
   assert.ok(!('slots' in singles) && !('seats' in singles));
   assert.ok(singles.sides.every((side) => !('slots' in side)));
+});
+
+const LEFT = { side: 1, slot: 0 };
+const RIGHT = { side: 1, slot: 1 };
+const ALLY = { side: 0, slot: 1 };
+
+function aiming() {
+  return createBattle({
+    id: 'aim',
+    slots: 2,
+    random: rng(3),
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(25, ['thunderbolt', 'swords-dance']), mon(4, ['tackle']), mon(1), mon(7)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash']), mon(130, ['splash']), mon(10), mon(16)] },
+    ],
+  });
+}
+
+const movesIn = (events: BattleEvent[]): MoveEvent[] => events.filter((event): event is MoveEvent => event.type === 'move');
+
+test('choices list every owed slot with the aims of its single-target moves', () => {
+  const battle = aiming();
+  const [first, second] = choices(battle, 0);
+  assert.deepEqual(first.at, { side: 0, slot: 0 });
+  assert.deepEqual(first.aims, [{ move: 0, options: [LEFT, RIGHT, ALLY] }]);
+  assert.deepEqual(second.aims, [{ move: 0, options: [LEFT, RIGHT, { side: 0, slot: 0 }] }]);
+  assert.deepEqual(choices(battle, 1).map((choice) => choice.aims), [[], []]);
+});
+
+test('an aim outside the options refuses the whole order, and a missing aim takes the first option', () => {
+  const battle = aiming();
+  assert.throws(() => submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0, aim: { side: 0, slot: 1 } }));
+  assert.deepEqual(battle.sides[0].slots.map((slot) => slot.action), [null, null]);
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0, aim: RIGHT });
+  assert.deepEqual(battle.sides[0].slots.map((slot) => slot.action), [{ type: 'move', move: 0, aim: LEFT }, { type: 'move', move: 0, aim: RIGHT }]);
+  assert.ok(!needsAction(battle, 0));
+});
+
+test('Lightning Rod draws a Thunderbolt aimed at the other foe, and the events name the slot it went to', () => {
+  const battle = aiming();
+  fighterAt(battle, RIGHT).ability = 'lightning-rod';
+  submit(battle, 0, { type: 'move', move: 0, aim: LEFT }, { type: 'move', move: 0, aim: LEFT });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  const bolt = movesIn(events).find((event) => event.key === 'thunderbolt');
+  assert.deepEqual(bolt?.targets, [RIGHT]);
+  const after = events.slice(events.indexOf(bolt as BattleEvent));
+  assert.ok(after.some((event) => event.type === 'redirected' && event.side === 1 && event.slot === 1));
+  assert.ok(after.some((event) => event.type === 'boost' && event.side === 1 && event.slot === 1));
+});
+
+test('an attack aimed at the ally hits the ally', () => {
+  const battle = aiming();
+  const pikachu = fighterAt(battle, { side: 0, slot: 0 });
+  submit(battle, 0, { type: 'move', move: 1 }, { type: 'move', move: 0, aim: { side: 0, slot: 0 } });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  assert.deepEqual(movesIn(events).find((event) => event.key === 'tackle')?.targets, [{ side: 0, slot: 0 }]);
+  assert.ok(pikachu.hp < pikachu.stats.hp);
 });

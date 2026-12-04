@@ -107,7 +107,7 @@ function continueTurn(battle: BattleState, events: BattleEvent[], movers: Mover[
   for (let i = from; i < movers.length; i++) {
     const mover = movers[i];
     if (fighterAt(battle, mover.at) !== mover.fighter) continue;
-    useMove(battle, mover.fighter, mover.move, mover.prio, mover.why, mover.target ?? null);
+    useMove(battle, mover.fighter, mover, mover.prio, mover.why);
     settle(battle);
     if (checkEnd(battle)) return done(battle, events);
     const others = positions(battle).filter((at) => !samePosition(at, mover.at));

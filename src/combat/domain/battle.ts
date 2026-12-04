@@ -3,12 +3,13 @@ import { buildFighter } from './fighter.js';
 import { moveAt, type MoveData, STRUGGLE_MOVE } from './moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { invalid } from '../../shared/domain/errors.js';
-import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotCount, SwitchAction } from './battle-types.js';
+import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotChoice, SlotCount, SwitchAction } from './battle-types.js';
 import { resolveReplacements, resolveSwitchOut, resolveTurn } from './engine/turn.js';
 import { failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
 import { entryOrder, prepareEntry, runEntry, settle } from './engine/switching.js';
 import { asleep } from './engine/effects.js';
-import { activeOf, benchFor, fighterAt, foeOf, freshBoosts, onField, positions, slotAt, slotsOf } from './engine/state.js';
+import { activeOf, benchFor, fighterAt, foeOf, freshBoosts, onField, positions, samePosition, slotAt, slotsOf } from './engine/state.js';
+import { targetOptions } from './engine/targeting.js';
 import { run } from './engine/ability-engine.js';
 import { abilityKey } from './engine/abilities.js';
 
@@ -181,6 +182,23 @@ export function validActions(battle: BattleState, seat: number): Action[] {
   return at ? actionsAt(battle, at) : [];
 }
 
+export function choices(battle: BattleState, seat: number): SlotChoice[] {
+  return owed(battle, seat).map((at) => {
+    const actions = actionsAt(battle, at);
+    const aims = actions.flatMap((action) => {
+      if (action.type !== 'move') return [];
+      const options = aimsAt(battle, at, action.move);
+      return options.length > 1 ? [{ move: action.move, options }] : [];
+    });
+    return { at, actions, aims };
+  });
+}
+
+const aimsAt = (battle: BattleState, at: Position, move: number): Position[] => {
+  const fighter = fighterAt(battle, at);
+  return targetOptions(battle, fighter, moveAt(fighter, move));
+};
+
 function actionsAt(battle: BattleState, at: Position): Action[] {
   const switches = benchFor(battle, at).map((to): SwitchAction => ({ type: 'switch', to }));
   if (battle.phase === 'replace' || battle.phase === 'switchout') return switches;
@@ -199,7 +217,17 @@ const sameAction = (a: Action, b: Action): boolean => (a.type === 'move' ? b.typ
 
 function moveAction(battle: BattleState, at: Position, action: MoveAction): MoveAction {
   const aimable = moveAt(fighterAt(battle, at), action.move).aimable;
+  if (battle.slots === 2) return aimedAction(battle, at, action, !!aimable);
   return aimable && (action.target === 'self' || action.target === 'foe') ? { type: 'move', move: action.move, target: action.target } : { type: 'move', move: action.move };
+}
+
+function aimedAction(battle: BattleState, at: Position, action: MoveAction, aimable: boolean): MoveAction {
+  const options = aimsAt(battle, at, action.move);
+  if (!options.length) return { type: 'move', move: action.move };
+  const asked = action.aim;
+  const aim = asked ? options.find((option) => samePosition(option, asked)) : options[0];
+  if (!aim) throw invalid('Acción inválida');
+  return { type: 'move', move: action.move, ...(aimable ? { target: aim.side === at.side ? 'self' : 'foe' } : {}), aim };
 }
 
 export function submit(battle: BattleState, seat: number, ...actions: (Action | null | undefined)[]): BattleEvent[] | null {
@@ -208,9 +236,9 @@ export function submit(battle: BattleState, seat: number, ...actions: (Action | 
   const orders = slots.map((at, i) => {
     const action = actions[i];
     if (!action || !actionsAt(battle, at).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
-    return { at, action };
+    return { at, action: action.type === 'move' ? moveAction(battle, at, action) : ({ type: 'switch', to: action.to } satisfies SwitchAction) };
   });
-  for (const { at, action } of orders) slotAt(battle, at).action = action.type === 'move' ? moveAction(battle, at, action) : { type: 'switch', to: action.to };
+  for (const { at, action } of orders) slotAt(battle, at).action = action;
   if (battle.seats.some((_, i) => needsAction(battle, i))) return null;
   if (battle.pending) return resolveSwitchOut(battle, battle.pending);
   return battle.phase === 'choose' ? resolveTurn(battle) : resolveReplacements(battle);
