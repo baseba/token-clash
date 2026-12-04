@@ -98,7 +98,7 @@ function useOf(handle: ts.Expression, checker: ts.TypeChecker): Use {
   if (ts.isReturnStatement(parent) || (ts.isArrowFunction(parent) && parent.body === outer)) return returnsIntoVoid(parent, checker) ? { kind: 'discarded' } : { kind: 'released' };
   if ((ts.isVariableDeclaration(parent) || ts.isPropertyDeclaration(parent)) && parent.initializer === outer) return storedIn(parent.name, checker);
   if (ts.isBinaryExpression(parent) && parent.right === outer && ASSIGNMENTS.has(parent.operatorToken.kind)) return storedIn(parent.left, checker);
-  if (ts.isPropertyAssignment(parent) || ts.isShorthandPropertyAssignment(parent) || ts.isArrayLiteralExpression(parent) || ts.isSpreadElement(parent)) return { kind: 'released' };
+  if ((ts.isPropertyAssignment(parent) && parent.initializer === outer) || ts.isShorthandPropertyAssignment(parent) || ts.isArrayLiteralExpression(parent) || ts.isSpreadElement(parent)) return { kind: 'released' };
   const argument = (ts.isCallExpression(parent) || ts.isNewExpression(parent)) && (parent.arguments?.includes(outer) ?? false);
   if (!argument) return { kind: 'unknown' };
   const method = ts.isPropertyAccessExpression(parent.expression) ? parent.expression : undefined;
@@ -154,6 +154,7 @@ function isCleared(symbol: ts.Symbol, references: References, checker: ts.TypeCh
 }
 
 function isZeroDelay(call: ts.CallExpression, checker: ts.TypeChecker): boolean {
+  if (call.arguments.some(ts.isSpreadElement)) return false;
   const delay = call.arguments[1];
   if (delay === undefined) return true;
   const type = checker.getTypeAtLocation(delay);

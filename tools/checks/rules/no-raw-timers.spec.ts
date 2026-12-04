@@ -155,6 +155,16 @@ test('a handle placed in an object or an array is handed off', () => {
   assert.deepEqual(keys(code), []);
 });
 
+test('a property declared by an object literal is a place to store a handle, not a hand-off', () => {
+  const code = 'export function arm() { const state = { timer: 0 }; return () => { state.timer = setTimeout(() => undefined, 100); }; }';
+  assert.deepEqual(keys(code), ['src/sample.ts::arm::uncleared(setTimeout)']);
+});
+
+test('a timer called with spread arguments has its delay inside the spread', () => {
+  const code = 'export function run(args: [() => void, number]) { const timer = setTimeout(...args); onCleanup(() => clearTimeout(timer)); }';
+  assert.deepEqual(keys(code, 'web/run.ts'), []);
+});
+
 test('a handle returned into an optional callback that ignores it is still dropped', () => {
   const code = 'declare function listen(handlers: { onClick?: () => void }): void;\nexport function wire(run: () => void) { listen({ onClick: () => setTimeout(run, 100) }); }';
   assert.deepEqual(keys(code), ['src/sample.ts::wire.onClick::discarded(setTimeout)']);

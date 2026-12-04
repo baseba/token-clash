@@ -114,6 +114,26 @@ test('an await in a branch, a loop body or a short circuit does not end the sync
   assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setData)']);
 });
 
+test('an await suspends the writes that follow it in its own branch or loop body', () => {
+  const code = [
+    'declare function fetchItem(id: number): Promise<number>;',
+    'export function Page(props: { id: number; stream?: AsyncIterable<number> }) {',
+    '  const [data, setData] = createSignal(0);',
+    '  const [chunk, setChunk] = createSignal(0);',
+    '  const [failed, setFailed] = createSignal(false);',
+    '  createEffect(() => props.id, async (id) => {',
+    '    if (id > 0) { const found = await fetchItem(id); setData(found); }',
+    '    for (const next of [id]) { await fetchItem(next); setData(next); }',
+    '    switch (id) { case 1: { await fetchItem(id); setData(1); break; } default: break; }',
+    '    if (props.stream) { for await (const next of props.stream) setChunk(next); }',
+    '    if (id > 2) { try { setData(await fetchItem(id)); } catch { setFailed(true); } }',
+    '  });',
+    '  return [data, chunk, failed];',
+    '}',
+  ].join('\n');
+  assert.deepEqual(keys(code), []);
+});
+
 test('a write awaited in the same expression still runs before the suspension', () => {
   const code = 'export function Page() { const [busy, setBusy] = createSignal(false); createEffect(() => busy(), () => { void (async () => { await Promise.resolve(setBusy(true)); })(); }); return busy; }';
   assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setBusy)']);
@@ -151,6 +171,11 @@ test('the effect of an effect bundle is scanned like a plain effect function, in
     '}',
   ].join('\n');
   assert.deepEqual(keys(code), ['web/Page.tsx::Page::writes(setCount)', 'web/Page.tsx::Page::writes(setTotal)', 'web/Page.tsx::Page::writes(setOther)']);
+});
+
+test('the error arm of an effect bundle may record the error in a signal', () => {
+  const code = 'export function Page() { const [count, setCount] = createSignal(0); const [failure, setFailure] = createSignal<unknown>(null); createEffect(() => count(), { effect: () => undefined, error: (cause: unknown) => setFailure(cause) } as { effect: () => void }); return [count, failure, setCount]; }';
+  assert.deepEqual(keys(code), []);
 });
 
 test('a setter handed straight to createEffect as its effect is a write', () => {

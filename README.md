@@ -129,7 +129,7 @@ el de una línea que se va pasa a la siguiente de su regla. Una regla nueva es u
 con su spec al lado, y una entrada en `tools/checks/registry.ts`.
 
 Las reglas de estado todavía no ven los campos heredados con `extends` ni los tipos armados con `&`.
-`restricted-create-effect` no sigue funciones de otros archivos, métodos ni setters que llegan por props. `no-raw-timers` da
+`restricted-create-effect` no sigue funciones de otros archivos, métodos, alias de un setter ni setters que llegan por props. `no-raw-timers` da
 por manejado un handle que se devuelve, que queda en un objeto o un arreglo, o que se pasa a una función o a un método que
 no lo guarda en su receptor (guardar es `add`, `push`, `unshift`, `set` o `splice`), y no sigue uno sacado con destructuring.
 

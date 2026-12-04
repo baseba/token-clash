@@ -2,6 +2,7 @@ import ts from 'typescript';
 import { CREATE_SIGNAL, type Finding, type Rule, type Source, eachNode, isCallTo, unwrapped, valueSymbol } from '../rule.js';
 
 const CREATE_EFFECT: ReadonlySet<string> = new Set(['createEffect']);
+const EFFECT_ARM = 'effect';
 const SYNCHRONOUS_CALLERS: ReadonlySet<string> = new Set(['untrack', 'flush', 'runWithOwner']);
 const SYNCHRONOUS_LIBRARY_METHODS: ReadonlySet<string> = new Set([
   'every',
@@ -24,6 +25,11 @@ const SHORT_CIRCUITS: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.Ampers
 const CONSTANTS: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword]);
 
 type Body = ts.FunctionLikeDeclaration & { body: ts.ConciseBody };
+
+interface Suspension {
+  node: ts.Node;
+  resumesAfter: number;
+}
 
 interface Walk {
   checker: ts.TypeChecker;
@@ -92,22 +98,25 @@ function isConditional(node: ts.Node, parent: ts.Node): boolean {
   return ts.isBinaryExpression(parent) && parent.right === node && SHORT_CIRCUITS.has(parent.operatorToken.kind);
 }
 
-function alwaysReached(node: ts.Node, body: Body): boolean {
-  for (let current = node; current !== body.body; current = current.parent) if (isConditional(current, current.parent)) return false;
-  return true;
-}
-
-function suspensionPoint(body: Body): number {
-  if ((ts.getCombinedModifierFlags(body) & ts.ModifierFlags.Async) === 0) return Infinity;
-  let point = Infinity;
+function suspensionsOf(body: Body): Suspension[] {
+  if ((ts.getCombinedModifierFlags(body) & ts.ModifierFlags.Async) === 0) return [];
+  const suspensions: Suspension[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isFunctionLike(node)) return;
     const operand = ts.isAwaitExpression(node) ? node.expression : ts.isForOfStatement(node) && node.awaitModifier !== undefined ? node.expression : undefined;
-    if (operand !== undefined && alwaysReached(node, body)) point = Math.min(point, operand.getEnd());
+    if (operand !== undefined) suspensions.push({ node, resumesAfter: operand.getEnd() });
     ts.forEachChild(node, visit);
   };
   visit(body.body);
-  return point;
+  return suspensions;
+}
+
+const contains = (outer: ts.Node, inner: ts.Node): boolean => outer.getStart() <= inner.getStart() && inner.getEnd() <= outer.getEnd();
+
+function suspendsBefore(suspension: Suspension, call: ts.Node, body: Body): boolean {
+  if (suspension.resumesAfter >= call.getEnd()) return false;
+  for (let current = suspension.node; current !== body.body; current = current.parent) if (isConditional(current, current.parent) && !contains(current, call)) return false;
+  return true;
 }
 
 function record(setter: string, via: string[], walk: Walk): void {
@@ -130,11 +139,11 @@ function enter(target: ts.Expression, via: string[], walk: Walk): void {
 }
 
 function scan(body: Body, via: string[], walk: Walk): void {
-  const suspended = suspensionPoint(body);
+  const suspensions = suspensionsOf(body);
   const visit = (node: ts.Node): void => {
     if (ts.isFunctionLike(node)) return;
     const invocation = ts.isCallExpression(node) || ts.isNewExpression(node);
-    if (invocation && node.getEnd() <= suspended) {
+    if (invocation && !suspensions.some((suspension) => suspendsBefore(suspension, node, body))) {
       if (ts.isCallExpression(node)) enter(node.expression, via, walk);
       if (invokesCallbacksNow(node, walk.checker)) node.arguments?.forEach((argument) => enter(argument, via, walk));
     }
@@ -146,7 +155,7 @@ function scan(body: Body, via: string[], walk: Walk): void {
 function enterEffectArgument(argument: ts.Expression, walk: Walk): void {
   const inner = unwrapped(argument);
   if (!ts.isObjectLiteralExpression(inner)) return enter(inner, [], walk);
-  for (const property of inner.properties) {
+  for (const property of inner.properties.filter((member) => member.name !== undefined && ts.isIdentifier(member.name) && member.name.text === EFFECT_ARM)) {
     if (hasBody(property)) scanOnce(property, [], walk);
     else if (ts.isShorthandPropertyAssignment(property)) enter(property.name, [], walk);
     else if (ts.isPropertyAssignment(property)) enter(property.initializer, [], walk);
