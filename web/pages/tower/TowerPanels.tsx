@@ -1,10 +1,10 @@
 import { For, Show } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { SayBox } from '../../components/SayBox.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { SayBox } from '../../ui/SayBox.tsx';
 import { lineFor, PARTY_LIMIT, RECRUIT_LINE, recruitSkipKey, sessionFlag, stopLine, STOP_PEOPLE, toPlayer, type Offer, type TowerRun } from './tower.ts';
 import type { Tower } from './tower-store.ts';
-import { rewardDetail, RewardRow } from './RewardDetail.tsx';
-import { PartyCell, prepInfoDialog } from './TowerMonCard.tsx';
+import { rewardDetail, RewardRow } from './team/RewardDetail.tsx';
+import { PartyCell, prepInfoDialog } from './team/TowerMonCard.tsx';
 
 export const recruiting = (run: TowerRun): boolean => run.offers.length > 0 && !sessionFlag.get(recruitSkipKey(run));
 

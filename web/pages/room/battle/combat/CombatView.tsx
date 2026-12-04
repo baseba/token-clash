@@ -1,0 +1,160 @@
+import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import { Glyph } from '../../../../ui/Glyph.tsx';
+import { PlayerPill } from '../../PlayerPill.tsx';
+import { trainerShort } from '../../names.ts';
+import { me } from '../../../../auth/session.ts';
+import { createArena } from './engine/arena.ts';
+import { battleScene, type Challenge, type Position } from '../battle.ts';
+import { BattleControls } from './BattleControls.tsx';
+import { BattleHud } from './BattleHud.tsx';
+import type { Combat } from './engine/combat.ts';
+import { ForfeitDialog, InfoDialog, type InfoTarget } from './CombatDialogs.tsx';
+import { FieldDialog, FieldPill } from './FieldPill.tsx';
+import { ResultOverlay, VsSplash } from './ResultOverlay.tsx';
+import type { CombatStatus, RoomBarState } from '../RoomBar.tsx';
+import { TeamPanel } from './TeamPanel.tsx';
+
+function VsTags(props: { combat: Combat }) {
+  return (
+    <span class="vs-line">
+      <Show when={props.combat.snapshot()}>
+        {(view) => {
+          const tag = (side: number) => <PlayerPill side={view().sides[side]} by={props.combat.pos(side)} you={props.combat.frame()?.you === side} />;
+          return (
+            <>
+              {tag(props.combat.mine())}
+              <span class="muted"> vs </span>
+              {tag(1 - props.combat.mine())}
+            </>
+          );
+        }}
+      </Show>
+    </span>
+  );
+}
+
+function BattleTimer(props: { combat: Combat }) {
+  return (
+    <span class={`timer${props.combat.timer()?.urgent ? ' urgent' : ''}`}>
+      <Show when={props.combat.timer()}>
+        {(timer) => (
+          <>
+            <Glyph name="clock" />
+            {` ${timer().seconds}s`}
+          </>
+        )}
+      </Show>
+    </span>
+  );
+}
+
+export function CombatView(props: { challenge: Challenge; combat: Combat; bar: RoomBarState }) {
+  const challenge = untrack(() => props.challenge);
+  const combat = untrack(() => props.combat);
+  const bar = untrack(() => props.bar);
+  const scene = battleScene(challenge);
+  const windowSkin = untrack(() => me()?.shop?.equipped?.window);
+  const [info, setInfo] = createSignal<InfoTarget | null>(null);
+  const [fieldOpen, setFieldOpen] = createSignal(false);
+  const [forfeitOpen, setForfeitOpen] = createSignal(false);
+  let arena!: HTMLDivElement;
+  let field!: HTMLDivElement;
+  let spotMe!: HTMLDivElement;
+  let spotFoe!: HTMLDivElement;
+  let trainerMe!: HTMLDivElement;
+  let trainerFoe!: HTMLDivElement;
+  let say!: HTMLDivElement;
+  let log!: HTMLDivElement;
+
+  const openInfo = (side: number, index?: number) => {
+    const view = combat.snapshot();
+    if (!view) return;
+    const fighter = view.sides[side].team[index ?? view.sides[side].active];
+    if (!fighter || fighter.hidden) return;
+    setInfo({ fighter, own: combat.frame()?.you === side || view.status === 'finished', owner: trainerShort(view.sides[side].name) });
+  };
+  const openAt = (position: Position) => openInfo(combat.sideAt(position));
+  const forfeitHidden = () => !combat.canSurrender() || combat.frame()?.you == null || combat.frame()?.state.status !== 'active';
+  createEffect(forfeitHidden, (hidden) => {
+    if (hidden) setForfeitOpen(false);
+  });
+
+  const status: CombatStatus = {
+    turn: <span class="room-bar-turn">{combat.turnText()}</span>,
+    vs: <VsTags combat={combat} />,
+    field: <FieldPill field={combat.snapshot()?.field} onOpen={() => setFieldOpen(true)} />,
+    timer: <BattleTimer combat={combat} />,
+    forfeit: (
+      <button class="btn sm ghost danger forfeit-btn" type="button" hidden={forfeitHidden()} disabled={combat.surrendered()} aria-label="Rendirse" data-tip="Abandonar esta pelea" onClick={() => setForfeitOpen(true)}>
+        <Glyph name="flag" />
+        <span class="forfeit-label"> Rendirse</span>
+      </button>
+    ),
+  };
+
+  createEffect(
+    () => undefined,
+    () => {
+      const controller = createArena({ arena, field, spots: { me: spotMe, foe: spotFoe }, trainers: { me: trainerMe, foe: trainerFoe } }, scene);
+      combat.attach(controller, { log, say });
+      bar.setStatus(status);
+      return () => {
+        controller.destroy();
+        bar.setStatus(null);
+      };
+    },
+  );
+
+  const sky = () => {
+    const shown = combat.snapshot()?.field;
+    return `sky${shown?.weather ? ` ${shown.weather}` : ''}${shown?.weatherSuppressed ? ' suppressed' : ''}`;
+  };
+  const terrain = () => {
+    const shown = combat.snapshot()?.field;
+    return `terrain-glow${shown?.terrain ? ` ${shown.terrain}` : ''}`;
+  };
+
+  return (
+    <>
+      <div class="battle-screen">
+        <div class="stage battle-stage">
+          <TeamPanel position="me" combat={combat} onInfo={openInfo} />
+          <div ref={arena} class="arena">
+            <div ref={field} class="battle-field">
+              <img class="arena-bg" src={scene.image} alt="" draggable="false" />
+              <div class="battle-pad foe" aria-hidden="true" />
+              <div class="battle-pad me" aria-hidden="true" />
+              <div class={terrain()} aria-hidden="true" />
+              <div ref={spotFoe} class="spot foe" onClick={() => openAt('foe')} />
+              <div ref={spotMe} class="spot me" onClick={() => openAt('me')} />
+              <div ref={trainerFoe} class="field-trainer foe" aria-hidden="true">
+                <img class="trainer-img" alt="" draggable="false" />
+              </div>
+              <div ref={trainerMe} class="field-trainer me" aria-hidden="true">
+                <img class="trainer-img" alt="" draggable="false" />
+              </div>
+              <div class={sky()} aria-hidden="true" />
+            </div>
+            <BattleHud position="foe" combat={combat} onInfo={() => openAt('foe')} />
+            <BattleHud position="me" combat={combat} onInfo={() => openAt('me')} />
+            <div ref={say} class={`say${windowSkin ? ` win-theme win-${windowSkin}` : ''}`} aria-live="polite" />
+            <Show when={combat.splash()}>{(sides) => <VsSplash sides={sides()} />}</Show>
+            <Show when={combat.result()}>{(result) => <ResultOverlay result={result()} pos={combat.pos} isYou={(side) => combat.frame()?.you === side} onDismiss={combat.dismissResult} />}</Show>
+          </div>
+          <TeamPanel position="foe" combat={combat} onInfo={openInfo} />
+        </div>
+        <div class="battle-layout wide">
+          <BattleControls challenge={challenge} combat={combat} class={`card battle-controls${windowSkin ? ` win-moves win-${windowSkin}` : ''}`} onInfo={() => openAt('me')} />
+          <div class="fixed-slot">
+            <div ref={log} class="card log" />
+          </div>
+        </div>
+      </div>
+      <InfoDialog target={info()} onClose={() => setInfo(null)} />
+      <ForfeitDialog challenge={challenge} open={forfeitOpen()} rival={trainerShort(combat.snapshot()?.sides[1 - combat.mine()]?.name ?? 'Tu rival')} onClose={() => setForfeitOpen(false)} onGiveUp={combat.surrender} />
+      <Show when={fieldOpen()}>
+        <FieldDialog field={combat.snapshot()?.field} onClose={() => setFieldOpen(false)} />
+      </Show>
+    </>
+  );
+}

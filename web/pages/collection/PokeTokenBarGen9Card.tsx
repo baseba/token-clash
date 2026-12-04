@@ -1,4 +1,4 @@
-import { PokeTokenBarInstallRow, XcodeToolsStep } from '../../components/PokeTokenBarInstall.tsx';
+import { PokeTokenBarInstallRow, XcodeToolsStep } from './PokeTokenBarInstall.tsx';
 
 const GEN9_GRADUATES = 'Primeape, Girafarig, Dunsparce, Ursaring, Stantler y Bisharp';
 

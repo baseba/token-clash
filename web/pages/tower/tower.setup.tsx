@@ -1,8 +1,8 @@
 import { fireEvent, render } from '@solidjs/testing-library';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { vi } from 'vitest';
-import type { MoveView, Stats } from '../../lib/mon.ts';
-import { rememberSession, setMe } from '../../state/session.ts';
+import type { MoveView, Stats } from '../../api/mon.ts';
+import { rememberSession, setMe } from '../../auth/session.ts';
 import { answering, KEY, settle, trainer } from '../home/home.setup.tsx';
 import { climb } from '../stats/stats.setup.tsx';
 import type { Floor, Growth, Offer, Reward, Room, TowerData, TowerMon, TowerRun } from './tower.ts';

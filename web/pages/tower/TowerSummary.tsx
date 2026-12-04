@@ -1,7 +1,7 @@
 import { For, Show } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { BallFrame } from '../../components/PartyRow.tsx';
-import { SayBox } from '../../components/SayBox.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { BallFrame } from '../../roster/PartyRow.tsx';
+import { SayBox } from '../../ui/SayBox.tsx';
 import { AI_LABEL } from '../../lib/battle.ts';
 import { reducedMotion } from '../../lib/motion.ts';
 import { lengthLabel, pointsText, type TowerRecord } from '../stats/stats.ts';

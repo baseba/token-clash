@@ -1,5 +1,6 @@
 export type DomainErrorKind =
   | 'invalid'
+  | 'unauthorized'
   | 'not-found'
   | 'forbidden'
   | 'conflict'
@@ -17,6 +18,7 @@ export class DomainError extends Error {
 }
 
 export const invalid = (message: string) => new DomainError('invalid', message);
+export const unauthorized = (message: string) => new DomainError('unauthorized', message);
 export const notFound = (message: string) => new DomainError('not-found', message);
 export const forbidden = (message: string) => new DomainError('forbidden', message);
 export const conflict = (message: string) => new DomainError('conflict', message);

@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
-import { trainerLabel } from '../../lib/trainers.ts';
+import { trainerLabel } from '../../trainer/trainers.ts';
 import { backgrounds, ballFx } from '../../served.ts';
 import { music } from '../../state/audio.ts';
-import { forgetSession, me } from '../../state/session.ts';
+import { forgetSession, me } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { settle } from '../home/home.setup.tsx';
 import { ashWithShop, FakeResizeObserver, fakeDialogs, mountPages, profileServer, signInAs, stopFollowingLinks, stubMotion } from './profile.setup.tsx';

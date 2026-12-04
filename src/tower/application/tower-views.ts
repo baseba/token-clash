@@ -162,7 +162,7 @@ export class TowerViews {
       const after = trainingAfter(reward, target);
       if (after) statsAfter[mon.uid] = statsWith(target, after);
     }
-    return { ...reward, ...(reward.move ? { moveInfo: moveInfo(reward.move) } : {}), ...(reward.item ? { itemInfo: heldItemView(reward.item) } : {}), ...(Object.keys(statsAfter).length ? { statsAfter } : {}) };
+    return { ...reward, ...('move' in reward ? { moveInfo: moveInfo(reward.move) } : {}), ...('item' in reward ? { itemInfo: heldItemView(reward.item) } : {}), ...(Object.keys(statsAfter).length ? { statsAfter } : {}) };
   }
 
   private offer(offer: Offer) {

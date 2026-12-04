@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
 import { compact } from '../../lib/format.ts';
-import { me } from '../../state/session.ts';
+import { me } from '../../auth/session.ts';
 import { ELO_TIP, percent, trainerPath, type RankedTrainer } from './stats.ts';
 
 export const isMe = (trainer: { id: string }): boolean => me()?.id === trainer.id;

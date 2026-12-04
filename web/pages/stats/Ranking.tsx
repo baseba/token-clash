@@ -1,7 +1,7 @@
 import { For, Show } from 'solid-js';
-import { ContributorBadge } from '../../components/ContributorBadge.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import { WinLoss } from '../../components/WinLoss.tsx';
+import { ContributorBadge } from '../../trainer/ContributorBadge.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { WinLoss } from '../../trainer/WinLoss.tsx';
 import { Fold } from './Fold.tsx';
 import { ELO_TIP, type RankedTrainer } from './stats.ts';
 import { EloChip, isMe, RateBar, TrainerLink, trainerMeta, YouNote } from './Trainers.tsx';

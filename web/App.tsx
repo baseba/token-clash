@@ -1,7 +1,7 @@
 import { untrack } from 'solid-js';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { GithubCallbackPage } from './pages/auth/GithubCallbackPage.tsx';
-import { BattlePage } from './pages/battle/BattlePage.tsx';
+import { BattlePage } from './pages/room/battle/BattlePage.tsx';
 import { CollectionPage } from './pages/collection/CollectionPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
 import { PokedexPage } from './pages/pokedex/PokedexPage.tsx';
@@ -10,10 +10,10 @@ import { RecyclingPage } from './pages/recycling/RecyclingPage.tsx';
 import { StatsPage } from './pages/stats/StatsPage.tsx';
 import { TRAINER_ID } from './pages/stats/stats.ts';
 import { TrainerPage } from './pages/stats/TrainerPage.tsx';
-import { ROOM_ID } from './pages/tournament/tournament.ts';
-import { TournamentPage } from './pages/tournament/TournamentPage.tsx';
+import { ROOM_ID } from './pages/room/tournament/tournament.ts';
+import { TournamentPage } from './pages/room/tournament/TournamentPage.tsx';
 import { TowerPage } from './pages/tower/TowerPage.tsx';
-import { GITHUB_CALLBACK_PATH } from './lib/github.ts';
+import { GITHUB_CALLBACK_PATH } from './auth/github.ts';
 import { Shell } from './shell/Shell.tsx';
 
 function Redirect(props: { to: string; keepQuery?: boolean }) {
