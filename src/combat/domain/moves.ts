@@ -67,7 +67,10 @@ function supportedMove(move: MoveData): boolean {
 export function moveData(id: string): MoveData | null {
   const raw = moveEntry(id);
   if (!raw) return null;
-  const move: MoveData = { key: id, id, ...raw, flags: [...(raw.flags ?? [])], kind: raw.category === 'status' ? 'status' : 'attack', supported: false };
+  const move: MoveData =
+    raw.category === 'status'
+      ? { key: id, id, ...raw, flags: [...(raw.flags ?? [])], kind: 'status', supported: false }
+      : { key: id, id, ...raw, flags: [...(raw.flags ?? [])], kind: 'attack', supported: false };
   if (GRASSY_HALVED.has(id)) move.weakenedByGrassyTerrain = true;
   if (IGNORES_ABILITY.has(id)) move.ignoresAbility = true;
   if (CHECKS_EACH_HIT.has(id)) move.checksEachHit = true;

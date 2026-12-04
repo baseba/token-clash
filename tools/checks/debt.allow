@@ -11,14 +11,6 @@ implicit-state-bag src/arena/domain/challenge.ts::Challenge
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
 implicit-state-bag src/arena/domain/tournament.ts::Tournament
 implicit-state-bag src/arena/domain/tournament.ts::TournamentState
-# En los movimientos y los Pokémon, kind y status son la categoría y el estado alterado, no una fase: la regla los ve igual.
-implicit-state-bag src/catalog/domain/creatures.ts::MoveEntry
-implicit-state-bag src/catalog/domain/creatures.ts::MoveSecondary
-implicit-state-bag src/combat/domain/battle-types.ts::BattleFighter
-implicit-state-bag src/combat/domain/battle-types.ts::BattleState
-implicit-state-bag src/combat/domain/battle-types.ts::MoveData
-implicit-state-bag src/combat/domain/battle-types.ts::MoveEvent
-implicit-state-bag src/combat/domain/battle-types.ts::PublicMove
 implicit-state-bag src/tower/domain/floors.ts::Floor
 implicit-state-bag src/tower/domain/rewards.ts::Reward
 implicit-state-bag src/tower/domain/tower-run.ts::TowerRun
@@ -160,23 +152,7 @@ no-type-escape src/arena/domain/tournament.ts::Tournament.matchFinished::non-nul
 no-type-escape src/arena/domain/tournament.ts::Tournament.startNextMatch.a::non-null
 no-type-escape src/arena/domain/tournament.ts::Tournament.startNextMatch.b::non-null
 no-type-escape src/arena/interface/challenges.controller.ts::ChallengesController.close.challenge::non-null
-no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.entries.family.name::non-null
-no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.row::non-null
 no-type-escape src/chat/domain/chat.ts::createChatStore.post::non-null
-no-type-escape src/combat/domain/ai.ts::expectedMoves.probe::as-unknown-as
-no-type-escape src/combat/domain/ai.ts::expectedMoves::non-null
-no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.key::non-null
-no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.move::non-null
-no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.name::non-null
-no-type-escape src/combat/domain/engine/turn.ts::resolveSwitchOut::non-null
-no-type-escape src/combat/domain/engine/use-move.ts::selfStatus::non-null
-no-type-escape src/combat/domain/engine/use-move.ts::selfStatus::non-null#2
-no-type-escape src/combat/domain/engine/use-move.ts::statusMove::non-null
-no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null
-no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#2
-no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#3
-no-type-escape src/combat/domain/rules/move-rules.ts::MOVE_RULES.magnitude.before::non-null
-no-type-escape src/combat/domain/team-preview.ts::chosenEntries::non-null
 no-type-escape src/platform/http/rate-limit.guard.ts::RateLimitGuard.canActivate.who::non-null
 no-type-escape src/stats/application/server-stats.ts::monUsage::non-null
 no-type-escape src/stats/application/server-stats.ts::monUsage::non-null#2
@@ -420,10 +396,6 @@ no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null#2
 # Los JSON.parse anteriores a este chequeo: los de src/ leen archivos del repo con un cast, los de web/ leen sobre todo frames y localStorage; cada uno pasa por un schema o un type guard en su propio PR.
 no-unvalidated-parse src/app/legacy-json-import.ts::importLegacyJson.legacy::JSON.parse
-no-unvalidated-parse src/catalog/domain/abilities.ts::CATALOG::JSON.parse
-no-unvalidated-parse src/catalog/domain/creatures.ts::AIRBORNE::JSON.parse
-no-unvalidated-parse src/catalog/domain/creatures.ts::MOVEDEX::JSON.parse
-no-unvalidated-parse src/catalog/domain/creatures.ts::POKEAPI_FILE::JSON.parse
 no-unvalidated-parse src/radio/domain/radio-tracks.ts::MEASURED::JSON.parse
 no-unvalidated-parse src/trainers/domain/contributors.ts::DOWNLOADED_CONTRIBUTORS::JSON.parse
 no-unvalidated-parse web/components/room/live-socket.ts::connectLive.connect::JSON.parse

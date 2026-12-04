@@ -10,16 +10,17 @@ import { abilityDef, flag } from './abilities.js';
 const SAND_PROOF = ['rock', 'ground', 'steel'];
 
 function statusDamage(battle: BattleState, fighter: BattleFighter): void {
-  if (fighter.status !== 'brn' && !poisoned(fighter.status)) return;
+  const status = fighter.status;
+  if (!status || (status.kind !== 'brn' && !poisoned(status.kind))) return;
   let amount: number;
-  if (fighter.status === 'brn') amount = fighter.stats.hp / (flag(battle, fighter, 'halvesBurn') ? 32 : 16);
-  else if (fighter.status === 'psn') amount = fighter.stats.hp / 8;
+  if (status.kind === 'brn') amount = fighter.stats.hp / (flag(battle, fighter, 'halvesBurn') ? 32 : 16);
+  else if (status.kind === 'psn') amount = fighter.stats.hp / 8;
   else {
-    fighter.statusTurns = Math.min(15, fighter.statusTurns + 1);
-    amount = (fighter.stats.hp * fighter.statusTurns) / 16;
+    status.turns = Math.min(15, status.turns + 1);
+    amount = (fighter.stats.hp * status.turns) / 16;
   }
-  amount = chain(battle, fighter, 'onStatusDamage', Math.max(1, Math.floor(amount)), fighter.status);
-  if (amount > 0) hurt(battle, fighter, amount, fighter.status);
+  amount = chain(battle, fighter, 'onStatusDamage', Math.max(1, Math.floor(amount)), status.kind);
+  if (amount > 0) hurt(battle, fighter, amount, status.kind);
 }
 
 export function residual(battle: BattleState): void {
@@ -57,7 +58,7 @@ export function residual(battle: BattleState): void {
     if (fighter.hp > 0 && fighter.volatiles.ingrain) heal(battle, fighter, fighter.stats.hp / 16);
     if (fighter.hp > 0 && fighter.volatiles.curse) hurt(battle, fighter, fighter.stats.hp / 4, 'curse');
     if (fighter.hp > 0 && fighter.volatiles.nightmare) {
-      if (fighter.status === 'slp') hurt(battle, fighter, fighter.stats.hp / 4, 'nightmare');
+      if (fighter.status?.kind === 'slp') hurt(battle, fighter, fighter.stats.hp / 4, 'nightmare');
       else delete fighter.volatiles.nightmare;
     }
     if (fighter.hp > 0 && fighter.volatiles.octolock) {

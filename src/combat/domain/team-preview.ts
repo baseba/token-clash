@@ -64,8 +64,11 @@ export const canReroll = (preview: PreviewState, sideIndex: number): boolean =>
 
 export const previewReady = (preview: PreviewState): boolean => preview.sides.every((s) => s.picks);
 
-export const chosenEntries = (preview: PreviewState, sideIndex: number): RosterEntry[] =>
-  preview.sides[sideIndex].picks!.map((i) => preview.sides[sideIndex].entries[i]);
+export function chosenEntries(preview: PreviewState, sideIndex: number): RosterEntry[] {
+  const { picks, entries } = preview.sides[sideIndex];
+  if (!picks) throw conflict('Todavía falta elegir el equipo.');
+  return picks.map((i) => entries[i]);
+}
 
 export type SeenCard = Pick<Fighter, 'name' | 'speciesName' | 'sprite' | 'shiny' | 'floats' | 'rarity' | 'types' | 'gender'>;
 

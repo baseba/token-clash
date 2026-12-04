@@ -185,7 +185,7 @@ const blockStatus = (blocked: (status: string, engine: AbilityEngine, me: Battle
     return false;
   },
   onEndTurn(engine, me) {
-    if (me.status && blocked(me.status, engine, me)) engine.cure(me, true);
+    if (me.status && blocked(me.status.kind, engine, me)) engine.cure(me, true);
   },
 });
 
@@ -296,7 +296,7 @@ const miniorCore = (fighter: BattleFighter): string =>
 const EFFECTS: Record<string, AbilityEffect> = {
   stench: {
     onAfterMoveHit(engine, me, move, target) {
-      if (target.hp > 0 && !move.secondary?.some((s) => s.flinch) && engine.rand() < 0.1) engine.addVolatile(target, 'flinch', me);
+      if (target.hp > 0 && !move.secondary?.some((s) => 'flinch' in s) && engine.rand() < 0.1) engine.addVolatile(target, 'flinch', me);
     },
   },
   drizzle: setsWeather('rain'),
@@ -661,8 +661,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'weak-armor': hitBoost(physical, { def: -1, spd: 2 }),
   multiscale: { breakable: true, onDefenderFinal: (_engine, me) => (full(me) ? 0.5 : 1) },
-  'toxic-boost': { onBasePower: (_engine, me, move) => (poisoned(me.status) && physical(move) ? 1.5 : 1) },
-  'flare-boost': { onBasePower: (_engine, me, move) => (me.status === 'brn' && special(move) ? 1.5 : 1) },
+  'toxic-boost': { onBasePower: (_engine, me, move) => (poisoned(me.status?.kind ?? null) && physical(move) ? 1.5 : 1) },
+  'flare-boost': { onBasePower: (_engine, me, move) => (me.status?.kind === 'brn' && special(move) ? 1.5 : 1) },
   moody: {
     onEndTurn(engine, me) {
       const stats: BoostKey[] = ['atk', 'def', 'satk', 'sdef', 'spd'];
@@ -811,7 +811,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'wimp-out': escapesBelowHalf(),
   'emergency-exit': escapesBelowHalf(),
   'water-compaction': hitBoost((m) => m.type === 'water', { def: 2 }),
-  merciless: { onCritStage: (_engine, _me, _move, target, stage) => (poisoned(target.status) ? 3 : stage) },
+  merciless: { onCritStage: (_engine, _me, _move, target, stage) => (poisoned(target.status?.kind ?? null) ? 3 : stage) },
   'shields-down': merge(
     formChanger((engine, me) => {
       if (me.speciesId !== 774 || me.hp <= 0) return;

@@ -24,7 +24,10 @@ export function usableMovepool(entry: EntryLike): string[] {
 export function defaultMoveset(entry: EntryLike): string[] {
   const origins = moveOrigins(entry);
   const usable = usableMovepool(entry);
-  const reached = usable.filter((id) => origins.get(id)!.origin === 'level' && origins.get(id)!.level! <= BATTLE_LEVEL);
+  const reached = usable.filter((id) => {
+    const origin = origins.get(id);
+    return origin?.origin === 'level' && origin.level <= BATTLE_LEVEL;
+  });
   if (reached.length) return reached.slice(-MOVES_PER_FIGHTER);
   if (usable.length) return usable.slice(0, MOVES_PER_FIGHTER);
   return moveEntry('tackle') ? ['tackle'] : [];

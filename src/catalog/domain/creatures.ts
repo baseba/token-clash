@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { catalogFile } from './data-file.js';
+import { z } from 'zod';
+import { readCatalog } from './data-file.js';
 import { effectiveness } from './type-chart.js';
 import { knownAbility, INERT } from './abilities.js';
 import type { Gender, Ivs, RosterEntry } from './roster-entry.js';
@@ -10,76 +10,116 @@ export { effectiveness };
 
 export type StatKey = 'hp' | 'atk' | 'def' | 'satk' | 'sdef' | 'spd';
 export type Stats = Record<StatKey, number>;
-export type BoostKey = 'atk' | 'def' | 'satk' | 'sdef' | 'spd' | 'acc' | 'eva';
+const BOOST_KEYS = ['atk', 'def', 'satk', 'sdef', 'spd', 'acc', 'eva'] as const;
+export type BoostKey = (typeof BOOST_KEYS)[number];
 export type Boosts = Partial<Record<BoostKey, number>>;
 export type MoveCategory = 'physical' | 'special' | 'status';
 export const MAJOR_STATUSES = ['brn', 'par', 'psn', 'tox', 'slp', 'frz'] as const;
 export type MajorStatus = (typeof MAJOR_STATUSES)[number];
-export type Weather = 'sun' | 'rain' | 'sand' | 'hail' | 'snow' | 'harshsun' | 'heavyrain' | 'winds';
+const WEATHERS = ['sun', 'rain', 'sand', 'hail', 'snow', 'harshsun', 'heavyrain', 'winds'] as const;
+export type Weather = (typeof WEATHERS)[number];
 
-export interface MoveSecondary {
-  chance: number;
-  boosts?: Boosts;
-  self?: Boosts;
-  status?: MajorStatus;
-  flinch?: boolean;
-  confuse?: boolean;
-}
+const isNumber = (value: unknown): boolean => typeof value === 'number';
+const isString = (value: unknown): boolean => typeof value === 'string';
+const tupleOf = <T extends unknown[]>(...items: ((value: unknown) => boolean)[]) =>
+  z.custom<T>((value) => Array.isArray(value) && value.length === items.length && items.every((matches, i) => matches(value[i])));
 
-export interface MoveEntry {
-  name: string;
-  desc: string;
-  type: string | null;
-  category: MoveCategory;
-  power: number;
-  accuracy: number | null;
-  pp: number;
-  priority: number;
-  target: string;
-  flags: string[];
-  drain?: number;
-  secondary?: MoveSecondary[];
-  spread?: boolean;
-  boosts?: Boosts;
-  crit?: number;
-  volatile?: string;
-  multihit?: [number, number];
-  self?: Boosts;
-  sideCondition?: string;
-  stalling?: boolean;
-  selfSwitchKind?: string;
-  ignoresImmunity?: boolean;
-  recoil?: number;
-  status?: MajorStatus;
-  fixedDamage?: number | string;
-  terrain?: string;
-  selfDestruct?: boolean;
-  pseudoWeather?: string;
-  breaksProtect?: boolean;
-  ohko?: boolean;
-  weather?: Weather;
-  heal?: number;
-  sleepUsable?: boolean;
-}
+const BOOSTS = z.partialRecord(z.enum(BOOST_KEYS), z.number());
+const HIT_RANGE = tupleOf<[number, number]>(isNumber, isNumber);
+const MAJOR_STATUS = z.enum(MAJOR_STATUSES);
 
-interface RawSpecies {
-  name: string;
-  types: string[];
-  stats: [hp: number, attack: number, defense: number, spAttack: number, spDefense: number, speed: number];
-  abilities: string[];
-  hiddenAbility: string | null;
-  learnset?: [string, number][];
-  teachable?: Partial<Record<string, string[]>>;
-  genderRate?: number;
-  weight?: number;
-  height?: number;
-  genus?: string | null;
-  dexEntry?: string | null;
-  stage?: number;
-  chainLen?: number;
-  evolvesFrom?: number;
-  evolvesAt?: number;
-}
+const MOVE_SECONDARY = z.union([
+  z.strictObject({ chance: z.number(), boosts: BOOSTS }),
+  z.strictObject({ chance: z.number(), self: BOOSTS }),
+  z.strictObject({ chance: z.number(), status: MAJOR_STATUS }),
+  z.strictObject({ chance: z.number(), flinch: z.literal(true) }),
+  z.strictObject({ chance: z.number(), confuse: z.literal(true) }),
+]);
+
+export type MoveSecondary = z.infer<typeof MOVE_SECONDARY>;
+
+const MOVE_BASICS = {
+  name: z.string(),
+  desc: z.string(),
+  type: z.string().nullable(),
+  power: z.number(),
+  accuracy: z.number().nullable(),
+  pp: z.number(),
+  priority: z.number(),
+  target: z.string(),
+  flags: z.array(z.string()),
+  spread: z.boolean().optional(),
+  volatile: z.string().optional(),
+  selfSwitchKind: z.string().optional(),
+  pseudoWeather: z.string().optional(),
+  sleepUsable: z.boolean().optional(),
+};
+
+const ATTACK_ENTRY = z.strictObject({
+  ...MOVE_BASICS,
+  category: z.enum(['physical', 'special']),
+  drain: z.number().optional(),
+  secondary: z.array(MOVE_SECONDARY).optional(),
+  crit: z.number().optional(),
+  multihit: HIT_RANGE.optional(),
+  self: BOOSTS.optional(),
+  ignoresImmunity: z.boolean().optional(),
+  recoil: z.number().optional(),
+  fixedDamage: z.union([z.number(), z.string()]).optional(),
+  selfDestruct: z.boolean().optional(),
+  breaksProtect: z.boolean().optional(),
+  ohko: z.boolean().optional(),
+});
+
+const STATUS_ENTRY = z.strictObject({
+  ...MOVE_BASICS,
+  category: z.literal('status'),
+  boosts: BOOSTS.optional(),
+  status: MAJOR_STATUS.optional(),
+  heal: z.number().optional(),
+  weather: z.enum(WEATHERS).optional(),
+  terrain: z.string().optional(),
+  sideCondition: z.string().optional(),
+  stalling: z.boolean().optional(),
+});
+
+export type AttackEntry = z.infer<typeof ATTACK_ENTRY>;
+export type StatusEntry = z.infer<typeof STATUS_ENTRY>;
+export type MoveEntry = AttackEntry | StatusEntry;
+
+type StatLine = [hp: number, attack: number, defense: number, spAttack: number, spDefense: number, speed: number];
+const STAT_LINE = tupleOf<StatLine>(isNumber, isNumber, isNumber, isNumber, isNumber, isNumber);
+const LEARNED_AT = tupleOf<[string, number]>(isString, isNumber);
+
+const RAW_SPECIES = z.strictObject({
+  name: z.string(),
+  types: z.array(z.string()),
+  stats: STAT_LINE,
+  abilities: z.array(z.string()),
+  hiddenAbility: z.string().nullable(),
+  learnset: z.array(LEARNED_AT).optional(),
+  teachable: z.partialRecord(z.string(), z.array(z.string())).optional(),
+  genderRate: z.number().optional(),
+  weight: z.number().optional(),
+  height: z.number().optional(),
+  genus: z.string().nullable().optional(),
+  dexEntry: z.string().nullable().optional(),
+  stage: z.number().optional(),
+  chainLen: z.number().optional(),
+  evolvesFrom: z.number().optional(),
+  evolvesAt: z.number().optional(),
+});
+
+type RawSpecies = z.infer<typeof RAW_SPECIES>;
+
+const POKEAPI_FILE_SCHEMA = z.object({
+  species: z.record(z.string(), RAW_SPECIES),
+  forms: z.record(z.string(), z.strictObject({ types: z.array(z.string()), stats: STAT_LINE, sprite: z.string() })).optional(),
+});
+
+const AIRBORNE_FILE_SCHEMA = z.object({ coversUpTo: z.number(), airborne: z.array(z.number()) });
+
+const MOVEDEX_SCHEMA = z.record(z.string(), z.discriminatedUnion('category', [ATTACK_ENTRY, STATUS_ENTRY]));
 
 export interface BaseStats {
   hp: number;
@@ -109,20 +149,17 @@ export interface SpeciesView {
   floats: boolean;
 }
 
-export interface MoveOrigin {
-  origin: 'level' | 'machine' | 'tutor' | 'egg' | 'other';
-  level: number | null;
-}
+export type MoveOrigin = { origin: 'level'; level: number } | { origin: 'machine' | 'tutor' | 'egg' | 'other'; level: null };
 
 export interface AbilityOption {
   key: string;
   hidden: boolean;
 }
 
-const POKEAPI_FILE = JSON.parse(readFileSync(catalogFile('pokeapi.json'), 'utf8')) as { species: Record<string, RawSpecies>; forms?: Record<string, { types: string[]; stats: RawSpecies['stats']; sprite: string }> };
+const POKEAPI_FILE = POKEAPI_FILE_SCHEMA.parse(readCatalog('pokeapi.json'));
 const POKEAPI = POKEAPI_FILE.species;
 const FORMS = POKEAPI_FILE.forms ?? {};
-const AIRBORNE = JSON.parse(readFileSync(catalogFile('airborne.json'), 'utf8')) as { coversUpTo: number; airborne: number[] };
+const AIRBORNE = AIRBORNE_FILE_SCHEMA.parse(readCatalog('airborne.json'));
 const AIRBORNE_IDS = new Set(AIRBORNE.airborne);
 const FLOATING_ABILITIES = new Set(['levitate', 'eelevate']);
 
@@ -151,7 +188,7 @@ export function formData(name: string): FormData | null {
 
 const between = (random: Random, lo: number, hi: number) => lo + Math.floor(random() * (hi - lo + 1));
 
-const MOVEDEX = JSON.parse(readFileSync(catalogFile('movedex.json'), 'utf8')) as Record<string, MoveEntry>;
+const MOVEDEX: Record<string, MoveEntry> = MOVEDEX_SCHEMA.parse(readCatalog('movedex.json'));
 
 export const ALL_MOVE_IDS: readonly string[] = Object.keys(MOVEDEX);
 export const moveEntry = (id: string): MoveEntry | null => MOVEDEX[id] ?? null;

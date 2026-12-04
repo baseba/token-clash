@@ -27,7 +27,6 @@ function prepare(entry: RosterEntry): BattleFighter {
     hp: fighter.stats.hp,
     boosts: freshBoosts(),
     status: null,
-    statusTurns: 0,
     volatiles: {},
     activeTurns: 0,
     form: null,
@@ -73,6 +72,8 @@ export function createBattle({ id, sides, random = Math.random }: { id: string; 
     events: [],
     moved: new Set(),
     moldBreaker: null,
+    chosen: [],
+    memory: { echo: { turn: 0, count: 0 } },
   };
   const battle = init as BattleState;
   battle.intro = withEvents(battle, () => {
@@ -178,7 +179,7 @@ export function submit(battle: BattleState, sideIndex: number, action: Action | 
   if (!action || !validActions(battle, sideIndex).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
   battle.sides[sideIndex].action = action.type === 'move' ? moveAction(battle, sideIndex, action) : { type: 'switch', to: action.to };
   if (battle.sides.some((_, i) => needsAction(battle, i))) return null;
-  if (battle.phase === 'switchout') return resolveSwitchOut(battle);
+  if (battle.pending) return resolveSwitchOut(battle, battle.pending);
   return battle.phase === 'choose' ? resolveTurn(battle) : resolveReplacements(battle);
 }
 

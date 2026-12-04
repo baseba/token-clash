@@ -3,13 +3,12 @@ import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import type { BattleFighter, BattleState, FighterView, MoveData, PublicMove, PublicVolatiles } from '../battle-types.js';
 
 function publicMove(move: MoveData): PublicMove {
-  return {
+  const basics = {
     name: move.name,
     type: move.type,
     power: move.power,
     accuracy: move.accuracy,
     priority: move.priority,
-    kind: move.kind || 'attack',
     category: move.category,
     desc: move.desc,
     key: move.key,
@@ -17,15 +16,24 @@ function publicMove(move: MoveData): PublicMove {
     pp: move.pp,
     target: move.target,
     ...(move.aimable ? { aimable: move.aimable } : {}),
-    ...(move.boosts ? { boosts: move.boosts } : {}),
-    ...(move.status ? { status: move.status } : {}),
-    ...(move.heal ? { heal: move.heal } : {}),
-    ...(move.weather ? { weather: move.weather } : {}),
-    ...(move.screen ? { screen: move.screen } : {}),
+    ...(move.flags.includes('charge') ? { charge: true } : {}),
+  };
+  if (move.kind === 'status')
+    return {
+      ...basics,
+      kind: 'status',
+      ...(move.boosts ? { boosts: move.boosts } : {}),
+      ...(move.status ? { status: move.status } : {}),
+      ...(move.heal ? { heal: move.heal } : {}),
+      ...(move.weather ? { weather: move.weather } : {}),
+      ...(move.screen ? { screen: move.screen } : {}),
+    };
+  return {
+    ...basics,
+    kind: 'attack',
     ...(move.breaksScreens ? { breaksScreens: true } : {}),
     ...(move.fixedDamage ? { fixedDamage: move.fixedDamage } : {}),
     ...(move.ohko ? { ohko: true } : {}),
-    ...(move.flags.includes('charge') ? { charge: true } : {}),
     ...(move.flags.includes('recharge') ? { recharge: true } : {}),
     ...(move.secondary ? { secondary: move.secondary } : {}),
     ...(move.self ? { self: move.self } : {}),
@@ -106,7 +114,7 @@ export function fighterView(battle: BattleState, sideIndex: number, slot: number
     gender: fighter.gender,
     sprite: fighter.sprite,
     floats: fighter.floats,
-    status: fighter.status,
+    status: fighter.status?.kind ?? null,
     volatiles: publicVolatiles(fighter),
     abilityInfo: abilityKnown ? abilityInfo(fighter.ability) : null,
     moves: publicMoves(fighter, own ? null : fighter.revealedMoves),

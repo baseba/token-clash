@@ -59,11 +59,9 @@ test('Comesueños needs a sleeping rival and Ronquido a sleeping user', () => {
   const b = battle(mon('g', 94, ['dream-eater', 'snore']), wall());
   assert.ok(failed(turn(b, 'dream-eater', 'growl'), 0, 'notAsleep'));
   assert.ok(!canPick(b, 0, 'snore'));
-  b.sides[1].team[0].status = 'slp';
-  b.sides[1].team[0].statusTurns = 3;
+  b.sides[1].team[0].status = { kind: 'slp', turns: 3 };
   assert.equal(hitOn(turn(b, 'dream-eater', 'growl'), 1).length, 1);
-  b.sides[0].team[0].status = 'slp';
-  b.sides[0].team[0].statusTurns = 3;
+  b.sides[0].team[0].status = { kind: 'slp', turns: 3 };
   assert.equal(hitOn(turn(b, 'snore', 'growl'), 1).length, 1);
 });
 
@@ -89,13 +87,13 @@ test('power that depends on the battle: Erupción, Imagen, Infortunio, Acróbata
   assert.ok(half < full * 0.6 && half > full * 0.35, `${half} vs ${full}`);
 
   const plain = damageWith(attacker(['facade']), wall(), 'facade');
-  const burned = damageWith(attacker(['facade'], { abilityChoice: 'no-guard' }), wall(), 'facade', (b) => (b.sides[0].team[0].status = 'brn'));
+  const burned = damageWith(attacker(['facade'], { abilityChoice: 'no-guard' }), wall(), 'facade', (b) => (b.sides[0].team[0].status = { kind: 'brn', turns: 0 }));
   assert.ok(burned > plain * 1.7, `${burned} vs ${plain}`);
 
   const gengar = mon('g', 94, ['hex']);
   const slowbro = mon('s', 80, ['growl'], { abilityChoice: 'oblivious', level: 60 });
   const calm = damageWith(gengar, slowbro, 'hex');
-  const statused = damageWith(gengar, slowbro, 'hex', (b) => (b.sides[1].team[0].status = 'par'));
+  const statused = damageWith(gengar, slowbro, 'hex', (b) => (b.sides[1].team[0].status = { kind: 'par', turns: 0 }));
   assert.ok(statused > calm * 1.7, `${statused} vs ${calm}`);
 
   assert.ok(damageWith(mon('h', 237, ['acrobatics']), wall(), 'acrobatics') > damageWith(mon('h', 237, ['aerial-ace']), wall(), 'aerial-ace') * 1.5);

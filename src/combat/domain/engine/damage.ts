@@ -65,12 +65,12 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
     case 'dragon-energy':
       return Math.max(1, Math.floor((150 * me.hp) / me.stats.hp));
     case 'facade':
-      return STATUSED.has(me.status) ? power * 2 : power;
+      return STATUSED.has(me.status?.kind ?? null) ? power * 2 : power;
     case 'hex':
       return target.status || flag(battle, target, 'comatose') ? power * 2 : power;
     case 'venoshock':
     case 'barb-barrage':
-      return poisoned(target.status) ? power * 2 : power;
+      return poisoned(target.status?.kind ?? null) ? power * 2 : power;
     case 'lash-out':
       return me.loweredOnTurn === battle.turn ? power * 2 : power;
     case 'brine':
@@ -90,7 +90,7 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
     case 'fury-cutter':
       return Math.min(160, power * 2 ** (me.volatiles.furyCutter ?? 0));
     case 'echoed-voice':
-      return Math.min(200, power * (battle.echo?.turn === battle.turn ? battle.echo.count : 1));
+      return Math.min(200, power * (battle.memory.echo.turn === battle.turn ? battle.memory.echo.count : 1));
     case 'retaliate':
       return side.faintedTurn === battle.turn - 1 ? power * 2 : power;
     case 'last-respects':
@@ -106,7 +106,7 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
     case 'misty-explosion':
       return battle.field.terrain === 'misty' && grounded(battle, me) ? power * 1.5 : power;
     case 'smelling-salts':
-      return target.status === 'par' ? power * 2 : power;
+      return target.status?.kind === 'par' ? power * 2 : power;
     case 'wake-up-slap':
       return asleep(battle, target) ? power * 2 : power;
     case 'bolt-beak':
@@ -125,8 +125,8 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
 function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, total: number): void {
   const sideIndex = sideIndexOf(battle, me);
   if (target.hp > 0) {
-    if (move.id === 'smelling-salts' && target.status === 'par') cure(battle, target);
-    if (move.id === 'wake-up-slap' && target.status === 'slp') cure(battle, target);
+    if (move.id === 'smelling-salts' && target.status?.kind === 'par') cure(battle, target);
+    if (move.id === 'wake-up-slap' && target.status?.kind === 'slp') cure(battle, target);
     if (move.id === 'clear-smog' && Object.values(target.boosts).some(Boolean)) {
       target.boosts = freshBoosts();
       emit(battle, { t: 'boostsReset', side: 1 - sideIndex, name: nameOf(target) });
@@ -171,7 +171,7 @@ function afterHitOnTarget(battle: BattleState, me: BattleFighter, target: Battle
   if (move.id === 'burning-jealousy' && raisedNow) setStatus(battle, target, 'brn', me);
   if (move.id === 'alluring-voice' && raisedNow) addVolatile(battle, target, 'confusion', me);
   if (move.id === 'dire-claw' && battle.random() < DIRE_CLAW_CHANCE) setStatus(battle, target, DIRE_CLAW_STATUSES[Math.floor(battle.random() * DIRE_CLAW_STATUSES.length)], me);
-  if (move.id === 'sparkling-aria' && target.status === 'brn') cure(battle, target);
+  if (move.id === 'sparkling-aria' && target.status?.kind === 'brn') cure(battle, target);
   if (move.id === 'throat-chop' && !target.volatiles.throatChop) {
     target.volatiles.throatChop = { turns: THROAT_CHOP_TURNS };
     mark('throatchop');
@@ -333,7 +333,7 @@ export function computeDamage(
     roll: damageRoll(battle.random()),
     stab: move.type && me.types.includes(move.type) ? abilityDef(battle, me)?.stab ?? 1.5 : 1,
     eff,
-    burned: me.status === 'brn' && physical && !flag(battle, me, 'ignoresBurn') && move.id !== 'facade',
+    burned: me.status?.kind === 'brn' && physical && !flag(battle, me, 'ignoresBurn') && move.id !== 'facade',
     final,
   });
   return { dmg, crit };
@@ -373,15 +373,15 @@ function applySecondaries(battle: BattleState, me: BattleFighter, target: Battle
   const odds = flag(battle, me, 'doublesSecondaries') ? 2 : 1;
   for (const sec of move.secondary) {
     if (battle.random() * 100 >= sec.chance * odds) continue;
-    if (sec.self) {
+    if ('self' in sec) {
       if (me.hp > 0) boost(battle, me, sec.self, me);
       continue;
     }
     if (target.hp <= 0 || flag(battle, target, 'blocksSecondaries')) continue;
-    if (sec.status) setStatus(battle, target, sec.status, me);
-    if (sec.flinch) addVolatile(battle, target, 'flinch', me);
-    if (sec.confuse) addVolatile(battle, target, 'confusion', me);
-    if (sec.boosts) boost(battle, target, sec.boosts, me);
+    if ('status' in sec) setStatus(battle, target, sec.status, me);
+    else if ('flinch' in sec) addVolatile(battle, target, 'flinch', me);
+    else if ('confuse' in sec) addVolatile(battle, target, 'confusion', me);
+    else boost(battle, target, sec.boosts, me);
   }
 }
 
@@ -483,7 +483,7 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
         if (target.volatiles.locked?.kind === 'bide') target.volatiles.locked.damage += dealt;
         if (target.volatiles.rage && target.hp > 0) boost(battle, target, { atk: 1 }, target);
       }
-      if (target.status === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
+      if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
       if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
       run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
     }
