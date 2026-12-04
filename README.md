@@ -106,6 +106,24 @@ Cada diferencia a propósito con el original y cada caso que la regla no ve est�
 tampoco ve: un cast aplicado después del uso, `Reflect` y `.call`, las claves computadas, el estado en closures o en
 variables de módulo, y los generadores.
 
+### Chequeos de tipos y estado (`npm run checks`)
+
+`tools/checks/` revisa con el type checker de TypeScript el código de producción de `src/` (`tsconfig.json`) y de
+`web/` (`tsconfig.web.json`), sin los tests, y corre en `npm test`.
+
+| Regla | Reporta |
+| --- | --- |
+| `exhaustive-union-switch` | Un `switch` sobre una unión finita de literales (o el discriminante de una unión discriminada) que no nombra cada caso, o que los esconde en un `default`. |
+| `no-type-escape` | `any` explícito, un cast doble (`as unknown as`) y la aserción `!`. |
+| `implicit-state-bag` | Un tipo o una clase con un campo `state`, `phase`, `stage`, `status` o `kind` de literales junto a cuatro o más campos opcionales o nulables, en vez de una unión discriminada. |
+| `parallel-state-signals` | Una función o un módulo con tres o más `createSignal` booleanos o nulables, o una clase con tres o más campos privados así: una máquina de estado escondida. |
+
+La deuda que ya existía está en `tools/checks/debt.allow`, una línea por hallazgo (`<regla> <archivo>::<ámbito>`),
+con un `#` encima cuando hay que explicar por qué se queda. Varios hallazgos iguales en un mismo ámbito se numeran
+(`#2`, `#3`), así que uno nuevo nunca entra en una línea vieja. Una línea que ya no calza solo avisa, no falla:
+bórrala con `node dist/tools/checks/main.js --update-allow tools/checks/debt.allow`, que conserva los `#`. Una regla
+nueva es un archivo en `tools/checks/rules/`, con su spec al lado, y una entrada en `tools/checks/registry.ts`.
+
 ## Cómo está armado
 
 Una carpeta de `src/` por dominio (`trainers`, `arena`, `combat`, `catalog`, `tower`, `radio`, `chat`, `stats`),
