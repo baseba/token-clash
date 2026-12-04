@@ -22,16 +22,16 @@ function assertBracket(tournament: Tournament): void {
   assert.ok(bracket, 'a drawn tournament has a bracket');
   assert.equal(bracket.length, Math.log2(tournament.size), 'one round per halving of the seats');
   bracket.forEach((round, roundIndex) => assert.equal(round.length, tournament.size / 2 ** (roundIndex + 1), `round ${roundIndex} has half the matches of the one before`));
-  const drawn = bracket[0].flatMap((match) => [match.a, match.b]);
+  const drawn = bracket[0].flatMap((match) => [match.seatA, match.seatB]);
   assert.deepEqual([...drawn].sort((a, b) => a! - b!), Array.from({ length: tournament.size }, (_, i) => i), 'the first round seats everyone exactly once');
   bracket.forEach((round, roundIndex) =>
     round.forEach((match, index) => {
-      if (match.winner !== null) assert.ok(match.winner === match.a || match.winner === match.b, `match ${roundIndex}.${index} was won by one of its two seats`);
+      if (match.winner !== null) assert.ok(match.winner === match.seatA || match.winner === match.seatB, `match ${roundIndex}.${index} was won by one of its two seats`);
       if (match.winner !== null) assert.ok(match.challengeId, `match ${roundIndex}.${index} was played before it had a winner`);
       if (roundIndex === 0) return;
       const [left, right] = [bracket[roundIndex - 1][2 * index], bracket[roundIndex - 1][2 * index + 1]];
-      assert.equal(match.a, left.winner, `match ${roundIndex}.${index} takes its first seat from the winner before it, never an orphan`);
-      assert.equal(match.b, right.winner, `match ${roundIndex}.${index} takes its second seat from the winner before it, never an orphan`);
+      assert.equal(match.seatA, left.winner, `match ${roundIndex}.${index} takes its first seat from the winner before it, never an orphan`);
+      assert.equal(match.seatB, right.winner, `match ${roundIndex}.${index} takes its second seat from the winner before it, never an orphan`);
     }),
   );
 }
@@ -65,7 +65,7 @@ function assertTournamentInvariants(tournament: Tournament): void {
   if (status === 'running') assert.equal(typeof tournament.nextAt === 'number', !current, 'a running tournament schedules its next match exactly when none is in course');
   if (current) {
     const match = tournament.bracket![current.round][current.index];
-    assert.ok(match.a !== null && match.b !== null && match.winner === null, 'the match in course has two seats and no winner yet');
+    assert.ok(match.seatA !== null && match.seatB !== null && match.winner === null, 'the match in course has two seats and no winner yet');
     assert.equal(match.challengeId, current.challengeId, 'the match in course points at its battle');
   }
 }
@@ -198,8 +198,8 @@ const commands: readonly Command<Venue>[] = [
       const current = tournament.current;
       if (tournament.status !== 'running' || !current) return null;
       const match = tournament.bracket![current.round][current.index];
-      const outsider = tournament.seats.find((_, seatIndex) => seatIndex !== match.a && seatIndex !== match.b)?.id ?? null;
-      const winnerId = pick(random, [tournament.seats[match.a!].id, tournament.seats[match.b!].id, null, 'nobody', outsider]);
+      const outsider = tournament.seats.find((_, seatIndex) => seatIndex !== match.seatA && seatIndex !== match.seatB)?.id ?? null;
+      const winnerId = pick(random, [tournament.seats[match.seatA!].id, tournament.seats[match.seatB!].id, null, 'nobody', outsider]);
       const now = (venue.clock += 1_000);
       return {
         label: `matchFinished(${current.round}.${current.index}, ${winnerId})`,

@@ -26,7 +26,7 @@ export function runEntry(battle: BattleState, sideIndex: number): void {
     const kind = side.healingWish;
     delete side.healingWish;
     if (fighter.hp < fighter.stats.hp || fighter.status) {
-      emit(battle, { t: 'healingWish', side: sideIndex, name: nameOf(fighter), kind });
+      emit(battle, { type: 'healingWish', side: sideIndex, name: nameOf(fighter), kind });
       heal(battle, fighter, fighter.stats.hp);
       cure(battle, fighter);
       if (kind === 'lunardance') fighter.pp = Object.fromEntries(fighter.moves.map((m) => [m.key, m.pp]));
@@ -37,7 +37,7 @@ export function runEntry(battle: BattleState, sideIndex: number): void {
     hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
   if (hz.spikes && grounded(battle, fighter) && fighter.hp > 0) hurt(battle, fighter, fighter.stats.hp / [8, 6, 4][hz.spikes - 1], 'spikes');
   if (hz.stickyweb && grounded(battle, fighter) && fighter.hp > 0) {
-    emit(battle, { t: 'stickyWeb', side: sideIndex, name: nameOf(fighter) });
+    emit(battle, { type: 'stickyWeb', side: sideIndex, name: nameOf(fighter) });
     boost(battle, fighter, { spd: -1 }, null);
   }
   if (fighter.hp <= 0) return;
@@ -85,7 +85,7 @@ export function doSwitch(battle: BattleState, sideIndex: number, to: number): bo
     Object.assign(fighter.volatiles, vols);
   }
   emit(battle, {
-    t: 'switch',
+    type: 'switch',
     side: sideIndex,
     to,
     name: nameOf(fighter),
@@ -111,15 +111,15 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
   fighter.fainted = true;
   battle.sides[sideIndexOf(battle, fighter)].faintedTurn = battle.turn;
   const hadGas = fighter.ability === 'neutralizing-gas';
-  emit(battle, { t: 'faint', side: sideIndexOf(battle, fighter), name: nameOf(fighter) });
+  emit(battle, { type: 'faint', side: sideIndexOf(battle, fighter), name: nameOf(fighter) });
   if (by && by !== fighter && by.hp > 0 && fighter.volatiles.destinyBond) {
-    emit(battle, { t: 'destinyBond', side: sideIndexOf(battle, by), name: nameOf(by), from: nameOf(fighter) });
+    emit(battle, { type: 'destinyBond', side: sideIndexOf(battle, by), name: nameOf(by), from: nameOf(fighter) });
     by.hp = 0;
     faint(battle, by);
   }
   if (by && by !== fighter && move && fighter.volatiles.grudge && by.pp[move.key] > 0) {
     by.pp[move.key] = 0;
-    emit(battle, { t: 'grudge', side: sideIndexOf(battle, by), name: nameOf(by), move: move.name });
+    emit(battle, { type: 'grudge', side: sideIndexOf(battle, by), name: nameOf(by), move: move.name });
   }
   run(battle, fighter, 'onFaint', by, move, lastHit);
   if (by && by.hp > 0 && move) run(battle, by, 'onFoeFaint', fighter);
@@ -140,7 +140,7 @@ export function dragOut(battle: BattleState, target: BattleFighter): boolean {
   const bench = benchSlots(battle.sides[sideIndex]);
   if (!bench.length || flag(battle, target, 'suctionCups') || target.volatiles.ingrain) return false;
   const to = bench[Math.floor(battle.random() * bench.length)];
-  emit(battle, { t: 'dragged', side: sideIndex, name: nameOf(target) });
+  emit(battle, { type: 'dragged', side: sideIndex, name: nameOf(target) });
   if (doSwitch(battle, sideIndex, to)) wakeAbilities(battle, activeOf(battle, sideIndex));
   runEntry(battle, sideIndex);
   return true;

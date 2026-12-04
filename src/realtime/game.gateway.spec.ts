@@ -107,7 +107,7 @@ test('closing a room socket leaves the lobby list, the room and the radio, and f
   const { gateway, limits, calls, connect, ws, stop } = connectedGateway();
   const sockets = Array.from({ length: MAX_SOCKETS_PER_IP }, connect);
   assert.equal(limits.allows(request), false);
-  gateway.onHello(ws(sockets[0]), { t: 'hello', room: 'room-1', token: undefined });
+  gateway.onHello(ws(sockets[0]), { type: 'hello', room: 'room-1', token: undefined });
   calls.length = 0;
   gateway.handleDisconnect(ws(sockets[0]));
   assert.deepEqual(calls, ['lobby.unsubscribe', 'duels.left', 'radio.disconnected']);
@@ -118,7 +118,7 @@ test('closing a room socket leaves the lobby list, the room and the radio, and f
 test('closing a tournament page stops following the tournament', () => {
   const { gateway, calls, connect, ws, stop } = connectedGateway();
   const socket = connect();
-  gateway.onTour(ws(socket), { t: 'tour', id: 'tour-1', token: undefined });
+  gateway.onTour(ws(socket), { type: 'tour', id: 'tour-1', token: undefined });
   calls.length = 0;
   gateway.handleDisconnect(ws(socket));
   assert.deepEqual(calls, ['lobby.unsubscribe', 'tournaments.unfollow', 'radio.disconnected']);
@@ -136,12 +136,12 @@ test('a connection inside a room or a tournament refuses to enter another one, a
   const { gateway, calls, entered, connect, ws, stop } = connectedGateway();
   const inRoom = connect();
   const following = connect();
-  gateway.onHello(ws(inRoom), { t: 'hello', room: 'room-1', token: undefined });
-  gateway.onTour(ws(following), { t: 'tour', id: 'tour-1', token: undefined });
+  gateway.onHello(ws(inRoom), { type: 'hello', room: 'room-1', token: undefined });
+  gateway.onTour(ws(following), { type: 'tour', id: 'tour-1', token: undefined });
   assert.deepEqual(calls, ['duels.enter', 'tournaments.follow']);
   for (const socket of [inRoom, following]) {
-    gateway.onHello(ws(socket), { t: 'hello', room: 'room-2', token: undefined });
-    gateway.onTour(ws(socket), { t: 'tour', id: 'tour-2', token: undefined });
+    gateway.onHello(ws(socket), { type: 'hello', room: 'room-2', token: undefined });
+    gateway.onTour(ws(socket), { type: 'tour', id: 'tour-2', token: undefined });
   }
   assert.deepEqual(calls, ['duels.enter', 'tournaments.follow']);
   for (const connection of entered) assert.deepEqual([connection.enterRoom('room-3'), connection.follow('tour-3')], [false, false]);
@@ -160,9 +160,9 @@ test('the lobby list is joined once, from an idle connection or one following a 
   const idle = connect();
   const inRoom = connect();
   const following = connect();
-  gateway.onHello(ws(inRoom), { t: 'hello', room: 'room-1', token: undefined });
-  gateway.onTour(ws(following), { t: 'tour', id: 'tour-1', token: undefined });
-  for (const socket of [idle, inRoom, following, idle, following]) gateway.onLobby(ws(socket), { t: 'lobby', token: undefined });
+  gateway.onHello(ws(inRoom), { type: 'hello', room: 'room-1', token: undefined });
+  gateway.onTour(ws(following), { type: 'tour', id: 'tour-1', token: undefined });
+  for (const socket of [idle, inRoom, following, idle, following]) gateway.onLobby(ws(socket), { type: 'lobby', token: undefined });
   assert.deepEqual(calls, ['duels.enter', 'tournaments.follow', 'lobby.subscribe', 'lobby.subscribe']);
   assert.deepEqual(
     entered.map((connection) => [connection.roomId, connection.tourId]),
@@ -171,7 +171,7 @@ test('the lobby list is joined once, from an idle connection or one following a 
       [null, 'tour-1'],
     ],
   );
-  gateway.onHello(ws(idle), { t: 'hello', room: 'room-2', token: undefined });
+  gateway.onHello(ws(idle), { type: 'hello', room: 'room-2', token: undefined });
   assert.equal(calls.length, 4, 'a connection in the lobby list no longer enters a room');
   stop();
 });
@@ -180,8 +180,8 @@ test('a connection keeps the first trainer it signs in as, so a later sign-in wi
   const { gateway, entered, connect, ws, stop } = connectedGateway();
   const mistySocket = connect();
   const ashSocket = connect();
-  gateway.onTour(ws(mistySocket), { t: 'tour', id: 'tour-1', token: undefined });
-  gateway.onTour(ws(ashSocket), { t: 'tour', id: 'tour-1', token: undefined });
+  gateway.onTour(ws(mistySocket), { type: 'tour', id: 'tour-1', token: undefined });
+  gateway.onTour(ws(ashSocket), { type: 'tour', id: 'tour-1', token: undefined });
   const [anonymousAtFirst, ash] = entered;
   anonymousAtFirst.signIn(undefined);
   assert.equal(anonymousAtFirst.trainerId, null);

@@ -7,7 +7,7 @@ import { aiColor, capitalize, initialOf, nameSize, trainerShort, trainerTitle } 
 import type { DrawSlot, TournamentBoard } from './board.ts';
 import { advanceTarget, matchAt, matchNumber, playsIn, roundState, runnerUp, seedOf, upcomingMatch, type Tournament, type TournamentMatch, type TournamentSeat } from './tournament.ts';
 
-type Side = 'a' | 'b';
+type Side = 'seatA' | 'seatB';
 
 function DrawingSlot(props: { round: number; side: Side; name: string }) {
   return (
@@ -127,7 +127,7 @@ function MatchStatus(props: { match: TournamentMatch; live: boolean; next: boole
         <Show
           when={props.match.winner !== null}
           fallback={
-            <Show when={props.next} fallback={<span class="bk-status">{props.hidden ? 'Sorteando' : props.match.a !== null && props.match.b !== null ? 'En espera' : '—'}</span>}>
+            <Show when={props.next} fallback={<span class="bk-status">{props.hidden ? 'Sorteando' : props.match.seatA !== null && props.match.seatB !== null ? 'En espera' : '—'}</span>}>
               <span class="bk-status is-next">Próxima</span>
             </Show>
           }
@@ -167,7 +167,7 @@ function BracketMatch(props: { board: TournamentBoard; round: number; index: num
     const target = from && advanceTarget(tournament(), from);
     return Boolean(target && target !== 'trophy' && target.round === props.round && target.index === props.index && target.side === side);
   };
-  const drawSlot = (side: Side): DrawSlot | null => props.board.drawSlots()?.[props.index * 2 + (side === 'b' ? 1 : 0)] ?? null;
+  const drawSlot = (side: Side): DrawSlot | null => props.board.drawSlots()?.[props.index * 2 + (side === 'seatB' ? 1 : 0)] ?? null;
   const slot = (side: Side) => (
     <Show when={hidden() && drawSlot(side)?.phase === 'spinning'} fallback={<BracketSlot tournament={tournament()} match={match()} side={side} round={props.round} landing={hidden() && drawSlot(side)?.phase === 'landing'} advanced={advanced(side)} />}>
       <DrawingSlot round={props.round} side={side} name={drawSlot(side)?.name ?? '…'} />
@@ -180,8 +180,8 @@ function BracketMatch(props: { board: TournamentBoard; round: number; index: num
           <span>{`Pelea ${matchNumber(tournament(), props.round, props.index)}`}</span>
           <MatchStatus match={match()} live={live()} next={next()} mine={mine()} hidden={hidden()} />
         </div>
-        {slot('a')}
-        {slot('b')}
+        {slot('seatA')}
+        {slot('seatB')}
       </div>
     </div>
   );

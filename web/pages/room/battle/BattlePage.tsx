@@ -40,7 +40,7 @@ const isHost = (challenge: Challenge): boolean => me()?.id === challenge.host.id
 
 const firstRoom = (challenge: Challenge): Room => (challenge.status === 'open' ? { stage: 'open' } : { stage: 'waiting' });
 
-const isSeated = (message: RoomFrame): message is SeatedFrame => (message.t === 'lobby' || message.t === 'countdown' ? 'players' in message : 'preview' in message || 'state' in message);
+const isSeated = (message: RoomFrame): message is SeatedFrame => (message.type === 'lobby' || message.type === 'countdown' ? 'players' in message : 'preview' in message || 'state' in message);
 
 const tagsOf = (frame: SeatedFrame): PlayerTag[] => ('players' in frame ? frame.players : 'preview' in frame ? frame.preview.sides : frame.state.sides);
 
@@ -56,7 +56,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   let combat: Combat | null = null;
   let prep: Prep | null = null;
   const send = (message: object): boolean => socket?.send(message) ?? false;
-  const bar = createRoomBar(() => send({ t: 'watch' }));
+  const bar = createRoomBar(() => send({ type: 'watch' }));
   const alerts = createRoomAlerts(challenge);
   const chat = createChatStore(send);
   const windowSkin = untrack(() => me()?.shop?.equipped?.window);
@@ -103,7 +103,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
       prep.receive(frame);
       return;
     }
-    prep = createPrep(challenge, frame, { pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) });
+    prep = createPrep(challenge, frame, { pick: (picks) => send({ type: 'pick', picks }), draft: (picks) => send({ type: 'choosing', picks }), reroll: (index) => send({ type: 'reroll', index }) });
     setRoom({ stage: 'preview', prep });
   };
 
@@ -115,18 +115,18 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   };
 
   const receive = (message: RoomFrame) => {
-    if (message.t === 'error') return toast(message.error);
-    if (message.t === 'chatLog') return chat.load(message.messages);
-    if (message.t === 'chat') return chat.add(message.message);
-    if (message.t === 'watch') return bar.watch.set(Boolean(message.open));
+    if (message.type === 'error') return toast(message.error);
+    if (message.type === 'chatLog') return chat.load(message.messages);
+    if (message.type === 'chat') return chat.add(message.message);
+    if (message.type === 'watch') return bar.watch.set(Boolean(message.open));
     setDocked(true);
     alerts.check(message);
-    if (message.t === 'closed') {
+    if (message.type === 'closed') {
       teardown();
       setRoom(message.reason === 'expired' ? { stage: 'expired' } : { stage: 'closed', mine: isHost(challenge) });
       return;
     }
-    if (message.t === 'reopened') {
+    if (message.type === 'reopened') {
       if (!message.host) return void navigate('/');
       toast('Tu rival salió de la sala. Sigue abierta para que entre otro.');
       return void props.reload();
@@ -135,9 +135,9 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
     bar.update(message.you, tagsOf(message));
     if ('preview' in message) return showPreview(message);
     leavePreview();
-    if (message.t === 'lobby') return setRoom({ stage: 'lobby', frame: message });
-    if (message.t === 'countdown') return setRoom({ stage: 'countdown', frame: message });
-    (combat ?? startCombat({ sendAction: (action) => void send({ t: 'act', action }), sendSeen: (turn) => void send({ t: 'seen', turn }), sendSurrender: () => void send({ t: 'surrender' }), onLeftSide: setLeftSide })).push(message);
+    if (message.type === 'lobby') return setRoom({ stage: 'lobby', frame: message });
+    if (message.type === 'countdown') return setRoom({ stage: 'countdown', frame: message });
+    (combat ?? startCombat({ sendAction: (action) => void send({ type: 'act', action }), sendSeen: (turn) => void send({ type: 'seen', turn }), sendSurrender: () => void send({ type: 'surrender' }), onLeftSide: setLeftSide })).push(message);
   };
 
   if (challenge.tournament) follow = followTournament({ id: challenge.id, tournament: challenge.tournament }, { resultShown: () => combat?.resultShown() ?? null, navigate: (path) => navigate(path) });
@@ -152,7 +152,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
       startCombat({ sendAction: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null });
       return;
     }
-    socket = connectLive(() => ({ t: 'hello', room: challenge.id, token: token() }), (message) => receive(message as RoomFrame));
+    socket = connectLive(() => ({ type: 'hello', room: challenge.id, token: token() }), (message) => receive(message as RoomFrame));
   });
 
   onCleanup(teardown);

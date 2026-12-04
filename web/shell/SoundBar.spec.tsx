@@ -185,7 +185,7 @@ test('the stations tab shows a loading message and repaints live websocket frame
   fireEvent.click(find('.station-row button'));
   await settle();
   expect(sockets.length).toBe(1);
-  sockets[0].onmessage?.({ data: JSON.stringify({ t: 'radio', stationId: 'u2', station: { ownerId: 'u2', ownerName: 'Misty', name: 'Radio Celeste Live', listeners: 5, nowPlaying: null, queue: [] } }) });
+  sockets[0].onmessage?.({ data: JSON.stringify({ type: 'radio', stationId: 'u2', station: { ownerId: 'u2', ownerName: 'Misty', name: 'Radio Celeste Live', listeners: 5, nowPlaying: null, queue: [] } }) });
   await settle();
   expect(find('.station-row .radio-title').textContent?.trim()).toBe('Radio Celeste Live');
   expect(find('.station-row').textContent).toContain('5 oyentes');

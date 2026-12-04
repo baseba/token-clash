@@ -118,7 +118,7 @@ export class ArenaViews {
       }),
       rounds: (tournament.bracket ?? []).map((round, i) => ({
         name: roundName(tournament.size, i),
-        matches: round.map((m) => ({ a: m.a, b: m.b, winner: m.winner, coinFlip: !!m.coinFlip, challengeId: m.challengeId })),
+        matches: round.map((m) => ({ seatA: m.seatA, seatB: m.seatB, winner: m.winner, coinFlip: !!m.coinFlip, challengeId: m.challengeId })),
       })),
       current: tournament.current ?? null,
       drawAt: tournament.drawAt ?? null,

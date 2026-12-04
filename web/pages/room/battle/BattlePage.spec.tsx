@@ -66,7 +66,7 @@ test('the host of a public room sees the invite, the mode, the waiting pulse and
   expect(page.main.querySelector('.mini-team .mon .badge')?.textContent).toBe('1');
   expect(page.main.querySelector('.mini-team .mon .stats')?.textContent).toContain('90VEL');
   page.room().open();
-  expect(page.room().sent).toEqual([{ t: 'hello', room: ROOM, token: KEY }]);
+  expect(page.room().sent).toEqual([{ type: 'hello', room: ROOM, token: KEY }]);
   fireEvent.click(button(page.main, 'Cerrar sala'));
   await settle();
   expect(page.sent.at(-1)).toMatchObject({ path: `/api/challenges/${ROOM}`, method: 'DELETE' });
@@ -121,10 +121,10 @@ test('a full room shows both seats, toggles ready, and the guest leaves through 
   expect([...lobby.querySelectorAll('.seats.seats-2 > .seat')].map((seat) => seat.className)).toEqual(['seat is-ready', 'seat is-you']);
   expect(lobby.querySelector('.match-caption')?.textContent).toBe('Falta que tú aprietes «¡Estoy listo!».');
   fireEvent.click(lobby.querySelector('.ready-btn')!);
-  expect(page.room().sent.at(-1)).toEqual({ t: 'set-ready', ready: true });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'set-ready', ready: true });
   fireEvent.click(button(lobby, 'Salir de la sala'));
   await settle();
-  expect(page.room().sent.at(-1)).toEqual({ t: 'leave' });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'leave' });
   expect(page.elsewhere()).toBe('/');
 });
 
@@ -133,9 +133,9 @@ test('a room frame this client does not know yet is ignored and the room keeps g
   const page = await mountBattle(challengeOf());
   page.room().open();
   await page.receive(lobbyOf());
-  await page.receive({ t: 'somethingNew', you: 0 });
-  await page.receive({ t: 'rematch', you: 0, players: lobbyOf().players });
-  await page.receive({ t: 'lobby', you: 0 });
+  await page.receive({ type: 'somethingNew', you: 0 });
+  await page.receive({ type: 'rematch', you: 0, players: lobbyOf().players });
+  await page.receive({ type: 'lobby', you: 0 });
   expect(page.main.querySelector('section.card.match.duel-lobby h1')?.textContent).toBe('¡Sala completa!');
   await page.receive(countdownOf());
   expect(page.main.querySelector('section.card.match.duel-lobby')).toBeNull();
@@ -204,8 +204,8 @@ test('the room bar sits before main, tags the player, toggles the menu with the 
   await settle();
   expect(document.body.classList.contains('menu-open')).toBe(false);
   fireEvent.click(bar.querySelector('.watch-btn')!);
-  expect(page.room().sent.at(-1)).toEqual({ t: 'watch' });
-  await page.receive({ t: 'watch', open: true });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'watch' });
+  await page.receive({ type: 'watch', open: true });
   expect(bar.querySelector('.watch-on')?.textContent).toBe(' Espectadores habilitados');
   fireEvent.click(menu);
   await settle();
@@ -235,7 +235,7 @@ test('the chat dock appears with the first room frame, not before, and carries t
   signIn();
   const page = await mountBattle(challengeOf());
   page.room().open();
-  await page.receive({ t: 'chatLog', messages: [{ id: 1, trainerId: 'u2', name: 'Misty', side: 1, text: 'hola' }] });
+  await page.receive({ type: 'chatLog', messages: [{ id: 1, trainerId: 'u2', name: 'Misty', side: 1, text: 'hola' }] });
   expect(document.querySelector('body > .chat-dock')).toBeNull();
   await page.receive(lobbyOf());
   const dock = document.querySelector('body > .chat-dock')!;
@@ -243,8 +243,8 @@ test('the chat dock appears with the first room frame, not before, and carries t
   const input = dock.querySelector<HTMLInputElement>('.chat-form input')!;
   input.value = 'vamos';
   fireEvent.submit(dock.querySelector('.chat-form')!);
-  expect(page.room().sent.at(-1)).toEqual({ t: 'chat', text: 'vamos' });
-  await page.receive({ t: 'chat', message: { id: 2, trainerId: 'u2', name: 'Misty', side: 1, text: '¡suerte!' } });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'chat', text: 'vamos' });
+  await page.receive({ type: 'chat', message: { id: 2, trainerId: 'u2', name: 'Misty', side: 1, text: '¡suerte!' } });
   expect(texts(dock, '.chat-list .chat-msg .chat-text')).toEqual(['hola', '¡suerte!']);
   page.navigate('/');
   await settle();
@@ -270,7 +270,7 @@ test('a closed room tears down the room and says who closed it, and an expired o
   let page = await mountBattle(challengeOf());
   page.room().open();
   await page.receive(lobbyOf({ you: 1 }));
-  await page.receive({ t: 'closed' });
+  await page.receive({ type: 'closed' });
   expect(banner(page.main)).toEqual({ title: 'Sala cerrada', text: 'Ash cerró la sala antes de que alguien entrara.', link: 'Buscar otra sala' });
   expect(page.view.container.querySelector('.room-bar')).toBeNull();
   expect(document.querySelector('body > .chat-dock')).toBeNull();
@@ -279,7 +279,7 @@ test('a closed room tears down the room and says who closed it, and an expired o
   cleanup();
   page = await mountBattle(challengeOf());
   page.room().open();
-  await page.receive({ t: 'closed', reason: 'expired' });
+  await page.receive({ type: 'closed', reason: 'expired' });
   expect(banner(page.main).title).toBe('Sala vencida');
 });
 
@@ -290,7 +290,7 @@ test('when the rival leaves, the host is told and the room reloads open, and a g
   page.room().open();
   await page.receive(lobbyOf());
   const first = page.room();
-  await page.receive({ t: 'reopened', host: true });
+  await page.receive({ type: 'reopened', host: true });
   await settle();
   expect(toastState().message).toBe('Tu rival salió de la sala. Sigue abierta para que entre otro.');
   expect(page.main.querySelector(':scope > section.card h1')?.textContent).toBe(' Tu sala está abierta');
@@ -300,7 +300,7 @@ test('when the rival leaves, the host is told and the room reloads open, and a g
   signIn({ ...ASH, id: 'u2', name: 'Misty' });
   const guest = await mountBattle(challengeOf());
   guest.room().open();
-  await guest.receive({ t: 'reopened', host: false });
+  await guest.receive({ type: 'reopened', host: false });
   expect(guest.elsewhere()).toBe('/');
 });
 
@@ -328,7 +328,7 @@ test('the countdown shows both players, ticks the seconds into the title, says g
   await page.receive(countdownOf({ waiting: ['crubio ai - difícil', 'Misty', 'Brock'] }));
   expect(card.querySelector('.match-count svg')).not.toBeNull();
   expect(card.querySelector('.match-caption')?.textContent).toBe('Esperando a crubio ai, Misty y 1 más…');
-  await page.receive({ t: 'preview', you: 0, deadline: Date.now() + 60_000, preview: { mode: 'team', revealed: false, sides: [{ name: 'Ash', party: [], needed: 3, ready: false }, { name: 'Misty', party: [], needed: 3, ready: false }] } });
+  await page.receive({ type: 'preview', you: 0, deadline: Date.now() + 60_000, preview: { mode: 'team', revealed: false, sides: [{ name: 'Ash', party: [], needed: 3, ready: false }, { name: 'Misty', party: [], needed: 3, ready: false }] } });
   expect(page.main.querySelector('section.card.match')).toBeNull();
   expect(document.title).toBe('Ash desafía · Token Clash');
 });

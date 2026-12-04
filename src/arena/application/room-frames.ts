@@ -7,8 +7,8 @@ import type { ClientConnection } from './connection.js';
 import { inRoom, type Room } from './presence.js';
 
 export type FrameCause =
-  | { t: 'lobby' | 'countdown' | 'preview' | 'presence' | 'ready' | 'start' }
-  | { t: 'events'; events: BattleEvent[]; timedOut: boolean };
+  | { type: 'lobby' | 'countdown' | 'preview' | 'presence' | 'ready' | 'start' }
+  | { type: 'events'; events: BattleEvent[]; timedOut: boolean };
 
 export function sideIn(sides: { trainerId: string }[], trainerId: string | null | undefined): number | null {
   if (!trainerId) return null;
@@ -20,11 +20,11 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
   const { phase } = room;
   switch (phase.kind) {
     case 'waiting':
-      return { t: 'waiting', watchers: room.sockets.size };
+      return { type: 'waiting', watchers: room.sockets.size };
     case 'readyCheck': {
       const you = phase.players.findIndex((player) => player.id === ws.trainerId);
       return {
-        t: 'lobby',
+        type: 'lobby',
         players: phase.players.map((player) => ({ ...player, ready: phase.ready.has(player.id), online: inRoom(room, player.id) })),
         you: you === -1 ? null : you,
       };
@@ -33,7 +33,7 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
       const you = phase.players.findIndex((player) => player.id === ws.trainerId);
       return {
         ...cause,
-        t: 'countdown',
+        type: 'countdown',
         ms: Math.max(0, phase.endsAt - now()),
         players: phase.players,
         you: you === -1 ? null : you,
@@ -45,7 +45,7 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
       const you = sideIn(phase.preview.sides, ws.trainerId);
       return {
         ...cause,
-        t: cause.t === 'presence' || cause.t === 'ready' ? 'preview' : cause.t,
+        type: cause.type === 'presence' || cause.type === 'ready' ? 'preview' : cause.type,
         preview: previewView(phase.preview, you),
         you,
         deadline: phase.deadline,
@@ -57,7 +57,7 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
       const you = sideIn(battle.sides, ws.trainerId);
       return {
         ...cause,
-        ...(cause.t === 'events' ? { events: viewEvents(cause.events, you) } : {}),
+        ...(cause.type === 'events' ? { events: viewEvents(cause.events, you) } : {}),
         state: publicState(battle, you),
         you,
         actions: you === null ? [] : validActions(battle, you),
@@ -74,11 +74,11 @@ export function broadcast(room: Room, cause: FrameCause): void {
 }
 
 export function broadcastToViewers(room: Room, preview: PreviewState): void {
-  for (const ws of room.sockets) if (ws.open && sideIn(preview.sides, ws.trainerId) === null) ws.send(frameFor(room, ws, { t: 'preview' }));
+  for (const ws of room.sockets) if (ws.open && sideIn(preview.sides, ws.trainerId) === null) ws.send(frameFor(room, ws, { type: 'preview' }));
 }
 
 export function refuse(ws: ClientConnection, error: unknown, logger: Pick<Logger, 'error'>): void {
-  if (error instanceof DomainError) return ws.send({ t: 'error', error: error.message });
+  if (error instanceof DomainError) return ws.send({ type: 'error', error: error.message });
   logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
-  ws.send({ t: 'error', error: 'Algo falló en el servidor. Intenta de nuevo.' });
+  ws.send({ type: 'error', error: 'Algo falló en el servidor. Intenta de nuevo.' });
 }

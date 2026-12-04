@@ -27,7 +27,7 @@ test('the next match is the first one with both players and no winner, and only 
   expect(upcomingMatch(EIGHT)).toEqual({ round: 0, index: 2 });
   expect(upcomingMatch(running())).toBeNull();
   expect([0, 1, 2].map((round) => roundState(EIGHT, round))).toEqual(['now', 'later', 'later']);
-  const quartersDone = { ...EIGHT, rounds: EIGHT.rounds.map((round, i) => (i === 0 ? { ...round, matches: round.matches.map((played) => ({ ...played, winner: played.a })) } : round)) };
+  const quartersDone = { ...EIGHT, rounds: EIGHT.rounds.map((round, i) => (i === 0 ? { ...round, matches: round.matches.map((played) => ({ ...played, winner: played.seatA })) } : round)) };
   expect([0, 1, 2].map((round) => roundState(quartersDone, round))).toEqual(['done', 'now', 'later']);
 });
 
@@ -41,8 +41,8 @@ test('a played match advances its winner to the matching side of the next round,
   expect(matchAt(EIGHT, 'nope')).toBeNull();
   const withIds = { ...EIGHT, rounds: EIGHT.rounds.map((round, r) => ({ ...round, matches: round.matches.map((played, i) => ({ ...played, challengeId: `m${r}${i}` })) })) };
   expect(matchAt(withIds, 'm03')).toEqual({ round: 0, index: 3 });
-  expect(advanceTarget(withIds, { round: 0, index: 3 })).toEqual({ round: 1, index: 1, side: 'b' });
-  expect(advanceTarget(withIds, { round: 1, index: 0 })).toEqual({ round: 2, index: 0, side: 'a' });
+  expect(advanceTarget(withIds, { round: 0, index: 3 })).toEqual({ round: 1, index: 1, side: 'seatB' });
+  expect(advanceTarget(withIds, { round: 1, index: 0 })).toEqual({ round: 2, index: 0, side: 'seatA' });
   expect(advanceTarget(withIds, { round: 2, index: 0 })).toBe('trophy');
 });
 

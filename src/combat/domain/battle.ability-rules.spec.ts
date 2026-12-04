@@ -14,7 +14,7 @@ const turn = (b, k0, k1) => {
   return submit(b, 1, { type: 'move', move: idx(b, 1, k1) }) ?? [];
 };
 const active = (b, s) => b.sides[s].team[b.sides[s].active];
-const damageOn = (ev, s) => ev.filter((e) => e.t === 'damage' && e.side === s).reduce((sum, e) => sum + e.amount, 0);
+const damageOn = (ev, s) => ev.filter((e) => e.type === 'damage' && e.side === s).reduce((sum, e) => sum + e.amount, 0);
 const shedinja = () => mon(292, 'wonder-guard', ['growl']);
 
 test('Superguarda: Shedinja tiene 1 PS y solo lo dañan los supereficaces o el daño indirecto', () => {
@@ -55,7 +55,7 @@ test('Ventosas impide que lo arrastren fuera del combate', () => {
     const ev = turn(b, 'dragon-tail', 'growl');
     if (!damageOn(ev, 1)) continue;
     assert.equal(b.sides[1].active, 0);
-    assert.ok(!ev.some((e) => e.t === 'dragged'));
+    assert.ok(!ev.some((e) => e.type === 'dragged'));
     return;
   }
   assert.fail('Cola Dragón nunca conectó');

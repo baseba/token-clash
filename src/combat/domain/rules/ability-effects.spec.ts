@@ -98,8 +98,8 @@ test('Levitación: inmune a Tierra, salvo contra Rompemoldes', () => {
   const b = duel(mon(50, 'arena-trap'), mon(436, 'levitate'));
   const before = fighter(b, 1).hp;
   const ev = turn(b, attackOfType(b, 0, 'ground'), idle(b, 1));
-  assert.ok(ev.some((e) => e.t === 'ability' && e.side === 1 && e.ability === 'Levitación'));
-  assert.ok(ev.some((e) => e.t === 'immune' && e.side === 1));
+  assert.ok(ev.some((e) => e.type === 'ability' && e.side === 1 && e.ability === 'Levitación'));
+  assert.ok(ev.some((e) => e.type === 'immune' && e.side === 1));
   assert.equal(fighter(b, 1).hp, before);
 
   const mb = duel(mon(529, 'mold-breaker'), mon(436, 'levitate'));
@@ -110,7 +110,7 @@ test('Levitación: inmune a Tierra, salvo contra Rompemoldes', () => {
 test('Intimidación baja el ataque al entrar; Respondón lo invierte; Gas Reactivo lo anula', () => {
   const b = duel(mon(130, 'intimidate'), mon(25, 'static'));
   assert.equal(fighter(b, 1).boosts.atk, -1);
-  assert.ok(publicState(b).intro.some((e) => e.t === 'ability' && e.ability === 'Intimidación'));
+  assert.ok(publicState(b).intro.some((e) => e.type === 'ability' && e.ability === 'Intimidación'));
 
   const c = duel(mon(130, 'intimidate'), mon(497, 'contrary'));
   assert.equal(fighter(c, 1).boosts.atk, 1);
@@ -123,7 +123,7 @@ test('Llovizna pone lluvia y Nado Rápido duplica la velocidad', () => {
   const b = duel(mon(279, 'drizzle'), mon(230, 'swift-swim'));
   assert.equal(b.field.weather, 'rain');
   const ev = turn(b, attackOfType(b, 0, 'water'), attackOfType(b, 1, 'water'));
-  const movers = ev.filter((e) => e.t === 'move').map((e) => e.side);
+  const movers = ev.filter((e) => e.type === 'move').map((e) => e.side);
   assert.equal(movers[0], 1);
 });
 
@@ -131,8 +131,8 @@ test('Absorbe Agua cura en vez de recibir daño', () => {
   const b = duel(mon(9, 'torrent'), mon(131, 'water-absorb'));
   fighter(b, 1).hp = 10;
   const ev = turn(b, attackOfType(b, 0, 'water'), idle(b, 1));
-  assert.ok(ev.some((e) => e.t === 'heal' && e.side === 1));
-  assert.ok(!ev.some((e) => e.t === 'damage' && e.side === 1));
+  assert.ok(ev.some((e) => e.type === 'heal' && e.side === 1));
+  assert.ok(!ev.some((e) => e.type === 'damage' && e.side === 1));
 });
 
 test('Robustez aguanta con 1 PV un golpe que lo debilitaría', () => {
@@ -208,14 +208,14 @@ test('the rival ability and moves stay hidden until they show up in battle', () 
 test('the rival HP is only seen as a percentage', () => {
   const b = duel(mon(9, 'torrent'), mon(436, 'levitate'));
   const ev = turn(b, attackOfType(b, 0, 'water'), idle(b, 1));
-  const real = ev.filter((e) => e.t === 'damage').find((e) => e.side === 1);
+  const real = ev.filter((e) => e.type === 'damage').find((e) => e.side === 1);
   const foe = fighter(b, 1);
   const pct = Math.round((real.hp / real.max) * 100);
   const now = Math.round((foe.hp / foe.stats.hp) * 100);
 
-  const mine = viewEvents(ev, 1).filter((e) => e.t === 'damage').find((e) => e.side === 1);
+  const mine = viewEvents(ev, 1).filter((e) => e.type === 'damage').find((e) => e.side === 1);
   assert.deepEqual([mine.hp, mine.amount, 'pct' in mine], [real.hp, real.amount, false]);
-  const theirs = viewEvents(ev, 0).filter((e) => e.t === 'damage').find((e) => e.side === 1);
+  const theirs = viewEvents(ev, 0).filter((e) => e.type === 'damage').find((e) => e.side === 1);
   assert.deepEqual([theirs.hp, theirs.max, 'pct' in theirs && theirs.pct], [pct, 100, true]);
   assert.equal(theirs.amount, 100 - pct);
 
@@ -241,7 +241,7 @@ test('physical moves use Attack/Defense and special moves Sp. Atk/Sp. Def', () =
     const b = duel(mon(6, 'blaze'), mon(143, 'thick-fat'));
     tweak(fighter(b, 0), fighter(b, 1));
     const i = moveIndex(b, 0, (m) => m.category === 'special');
-    return turn(b, { type: 'move', move: i }, idle(b, 1)).filter((e) => e.t === 'damage').find((e) => e.side === 1).amount;
+    return turn(b, { type: 'move', move: i }, idle(b, 1)).filter((e) => e.type === 'damage').find((e) => e.side === 1).amount;
   };
   const base = special(() => {});
   assert.equal(special((me) => (me.stats.atk *= 10)), base);
@@ -276,7 +276,7 @@ test('the rival team stays hidden until each Pokémon is sent out', () => {
   assert.equal(publicState(b, 1).sides[1].team[1].name, 'Raichu');
 
   const ev = turn(b, idle(b, 0), { type: 'switch', to: 2 });
-  const sw: any = viewEvents(ev, 0).find((e) => e.t === 'switch');
+  const sw: any = viewEvents(ev, 0).find((e) => e.type === 'switch');
   assert.equal(sw.mon.name, 'Raichu');
   assert.equal(sw.card, undefined);
   assert.equal(foeTeam()[2].name, 'Raichu');
@@ -294,7 +294,7 @@ test('Nevada invoca granizo antiguo: daña 1/16 por turno a quien no es Hielo y 
   const snorlax = fighter(b, 1);
   const abomasnow = fighter(b, 0);
   const ev = turn(b, idle(b, 0), idle(b, 1));
-  const hail = ev.filter((e) => e.t === 'hurt').filter((e) => e.cause === 'hail');
+  const hail = ev.filter((e) => e.type === 'hurt').filter((e) => e.cause === 'hail');
   assert.deepEqual(hail.map((e) => e.side), [1]);
   assert.equal(hail[0].amount, Math.floor(snorlax.stats.hp / 16));
   assert.equal(abomasnow.hp, abomasnow.stats.hp);
@@ -303,8 +303,8 @@ test('Nevada invoca granizo antiguo: daña 1/16 por turno a quien no es Hielo y 
   const blizzard = moveIndex(c, 0, (m) => m.key === 'blizzard');
   assert.ok(blizzard >= 0);
   const ev2 = turn(c, { type: 'move', move: blizzard }, idle(c, 1));
-  assert.ok(ev2.some((e) => e.t === 'damage' && e.side === 1));
-  assert.ok(!ev2.some((e) => e.t === 'miss'));
+  assert.ok(ev2.some((e) => e.type === 'damage' && e.side === 1));
+  assert.ok(!ev2.some((e) => e.type === 'miss'));
 });
 
 test('an ability with no battle effect changes nothing', () => {

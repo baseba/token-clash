@@ -17,13 +17,13 @@ export interface TournamentFeed {
 
 export function connectTournamentFeed<Tournament>(id: string, handlers: TournamentFeedHandlers<Tournament>): TournamentFeed {
   const live = connectLive(
-    () => ({ t: 'tour', id, token: token() }),
+    () => ({ type: 'tour', id, token: token() }),
     (message) => {
-      if (message.t === 'tour') handlers.onTournament(message.tournament as Tournament);
-      else if (message.t === 'watch') handlers.onWatch?.(message.open as boolean);
-      else if (message.t === 'chatLog') handlers.onChatLog?.(message.messages as ChatMessage[]);
-      else if (message.t === 'chat') handlers.onChat?.(message.message as ChatMessage);
-      else if (message.t === 'error') toast(message.error as string);
+      if (message.type === 'tour') handlers.onTournament(message.tournament as Tournament);
+      else if (message.type === 'watch') handlers.onWatch?.(message.open as boolean);
+      else if (message.type === 'chatLog') handlers.onChatLog?.(message.messages as ChatMessage[]);
+      else if (message.type === 'chat') handlers.onChat?.(message.message as ChatMessage);
+      else if (message.type === 'error') toast(message.error as string);
     },
   );
   return { send: live.send, stop: live.stop };

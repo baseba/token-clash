@@ -17,19 +17,19 @@ const turn = (b, x0, x1) => {
   return submit(b, 1, act(b, 1, x1)) ?? [];
 };
 const has = (ev, pred) => ev.some(pred);
-const dmgOn = (ev, s) => ev.filter((e) => e.t === 'damage' && e.side === s).reduce((sum, e) => sum + e.amount, 0);
+const dmgOn = (ev, s) => ev.filter((e) => e.type === 'damage' && e.side === s).reduce((sum, e) => sum + e.amount, 0);
 const snorlax = (moves = ['tackle', 'growl'], extra?) => mon(143, moves, { abilityChoice: 'thick-fat', ...extra });
 
 test('Protección bloquea el ataque y fallar seguido es probable', () => {
   const b = battle(mon(25, ['protect', 'thunder-shock'], { abilityChoice: 'static' }), snorlax());
   const ev = turn(b, 'protect', 'tackle');
-  assert.ok(has(ev, (e) => e.t === 'protected' && e.side === 0));
+  assert.ok(has(ev, (e) => e.type === 'protected' && e.side === 0));
   assert.equal(dmgOn(ev, 0), 0);
   let failures = 0;
   for (let seed = 1; seed <= 30; seed++) {
     const c = battle(mon(25, ['protect'], { abilityChoice: 'static' }), snorlax(), seed);
     turn(c, 'protect', 'growl');
-    if (has(turn(c, 'protect', 'growl'), (e) => e.t === 'nothing' && e.side === 0)) failures++;
+    if (has(turn(c, 'protect', 'growl'), (e) => e.type === 'nothing' && e.side === 0)) failures++;
   }
   assert.ok(failures > 10 && failures < 30, `${failures}`);
 });
@@ -42,7 +42,7 @@ test('Sustituto recibe los golpes y bloquea los movimientos de estado', () => {
   assert.ok(f.volatiles.substitute > 0);
   const hp = f.hp;
   const ev = turn(b, 'tackle', 'thunder-shock');
-  assert.ok(has(ev, (e) => e.t === 'subDamage' && e.side === 0));
+  assert.ok(has(ev, (e) => e.type === 'subDamage' && e.side === 0));
   assert.equal(active(b, 0).hp, hp);
 });
 
@@ -53,8 +53,8 @@ test('Púas y Trampa Rocas dañan al entrar, según el tipo', () => {
   const ev = turn(b, 'spikes', { type: 'switch', to: 1 });
   const charizard = active(b, 1);
   assert.equal(charizard.speciesName, 'Charizard');
-  assert.ok(has(ev, (e) => e.t === 'hurt' && e.cause === 'stealthrock' && e.amount === Math.floor(charizard.stats.hp / 2)));
-  assert.ok(!has(ev, (e) => e.t === 'hurt' && e.cause === 'spikes'));
+  assert.ok(has(ev, (e) => e.type === 'hurt' && e.cause === 'stealthrock' && e.amount === Math.floor(charizard.stats.hp / 2)));
+  assert.ok(!has(ev, (e) => e.type === 'hurt' && e.cause === 'spikes'));
   assert.deepEqual(publicState(b).sides[1].hazards, { spikes: 2, stealthrock: true, stickyweb: false });
 });
 
@@ -70,7 +70,7 @@ test('Espacio Raro hace que el más lento actúe primero', () => {
   const b = battle(snorlax(['trick-room', 'tackle']), mon(101, ['tackle'], { abilityChoice: 'static' }));
   turn(b, 'trick-room', 'tackle');
   const ev = turn(b, 'tackle', 'tackle');
-  const order = ev.filter((e) => e.t === 'move').map((e) => e.side);
+  const order = ev.filter((e) => e.type === 'move').map((e) => e.side);
   assert.deepEqual(order, [0, 1]);
 });
 
@@ -103,11 +103,11 @@ test('Superdiente quita la mitad de los PS actuales', () => {
 test('Premonición golpea dos turnos después y Deseo cura al turno siguiente', () => {
   const b = battle(mon(65, ['future-sight', 'wish'], { abilityChoice: 'synchronize' }), snorlax(['growl']));
   turn(b, 'future-sight', 'growl');
-  assert.ok(!has(turn(b, 'wish', 'growl'), (e) => e.t === 'futureHit'));
+  assert.ok(!has(turn(b, 'wish', 'growl'), (e) => e.type === 'futureHit'));
   active(b, 0).hp = 10;
   const ev = turn(b, 'wish', 'growl');
-  assert.ok(has(ev, (e) => e.t === 'futureHit' && e.side === 1));
-  assert.ok(has(ev, (e) => e.t === 'wish' && e.side === 0));
+  assert.ok(has(ev, (e) => e.type === 'futureHit' && e.side === 1));
+  assert.ok(has(ev, (e) => e.type === 'wish' && e.side === 0));
   assert.ok(active(b, 0).hp > 10);
 });
 
@@ -124,10 +124,10 @@ test('Canto Mortal debilita a los dos en 3 turnos', () => {
 test('Metrónomo y Sonámbulo llaman a otro movimiento', () => {
   const b = battle(mon(35, ['metronome'], { abilityChoice: 'magic-guard' }), snorlax(['growl']));
   const ev = turn(b, 'metronome', 'growl');
-  assert.ok(has(ev, (e) => e.t === 'move' && e.side === 0 && e.called));
+  assert.ok(has(ev, (e) => e.type === 'move' && e.side === 0 && e.called));
   const c = battle(snorlax(['sleep-talk', 'body-slam']), mon(25, ['growl'], { abilityChoice: 'static' }));
   active(c, 0).status = { kind: 'slp', turns: 3 };
-  assert.ok(has(turn(c, 'sleep-talk', 'growl'), (e) => e.t === 'move' && e.side === 0 && e.key === 'body-slam' && e.called));
+  assert.ok(has(turn(c, 'sleep-talk', 'growl'), (e) => e.type === 'move' && e.side === 0 && e.key === 'body-slam' && e.called));
 });
 
 test('Patada Baja depende del peso del rival', () => {
@@ -140,7 +140,7 @@ test('Patada Baja depende del peso del rival', () => {
 
 test('Remolino arrastra al rival, salvo que tenga Arraigo', () => {
   const b = battle(mon(16, ['whirlwind'], { abilityChoice: 'keen-eye' }), [snorlax(['growl', 'ingrain']), mon(25, ['growl'], { abilityChoice: 'static' })]);
-  assert.ok(has(turn(b, 'whirlwind', 'growl'), (e) => e.t === 'dragged' && e.side === 1));
+  assert.ok(has(turn(b, 'whirlwind', 'growl'), (e) => e.type === 'dragged' && e.side === 1));
   assert.equal(b.sides[1].active, 1);
   const c = battle(mon(16, ['whirlwind'], { abilityChoice: 'keen-eye' }), [snorlax(['growl', 'ingrain']), mon(25, ['growl'], { abilityChoice: 'static' })]);
   turn(c, 'whirlwind', 'ingrain');
@@ -167,8 +167,8 @@ test('Campana Cura cura a todo el equipo', () => {
 test('Rayo Solar carga un turno sin atacar y golpea al siguiente', () => {
   const b = battle(mon(3, ['solar-beam', 'tackle'], { abilityChoice: 'overgrow' }), snorlax(['growl']));
   const first = turn(b, 'solar-beam', 'growl');
-  assert.ok(has(first, (e) => e.t === 'charging' && e.side === 0 && e.key === 'solar-beam'));
-  assert.ok(!has(first, (e) => e.t === 'move' && e.side === 0));
+  assert.ok(has(first, (e) => e.type === 'charging' && e.side === 0 && e.key === 'solar-beam'));
+  assert.ok(!has(first, (e) => e.type === 'move' && e.side === 0));
   assert.equal(dmgOn(first, 1), 0);
   assert.deepEqual(validActions(b, 0), [{ type: 'move', move: idx(b, 0, 'solar-beam') }]);
   assert.ok(dmgOn(turn(b, 'solar-beam', 'growl'), 1) > 0);
@@ -177,15 +177,15 @@ test('Rayo Solar carga un turno sin atacar y golpea al siguiente', () => {
 test('Excavar esquiva los golpes mientras carga, salvo Terremoto', () => {
   const b = battle(mon(50, ['dig'], { abilityChoice: 'sand-veil' }), snorlax(['tackle']));
   const ev = turn(b, 'dig', 'tackle');
-  assert.ok(has(ev, (e) => e.t === 'charging' && e.hidden));
-  assert.ok(has(ev, (e) => e.t === 'miss' && e.side === 1));
+  assert.ok(has(ev, (e) => e.type === 'charging' && e.hidden));
+  assert.ok(has(ev, (e) => e.type === 'miss' && e.side === 1));
   assert.equal(dmgOn(ev, 0), 0);
   const c = battle(mon(50, ['dig'], { abilityChoice: 'sand-veil' }), snorlax(['earthquake']));
   assert.ok(dmgOn(turn(c, 'dig', 'earthquake'), 0) > 0);
 });
 
-const dealtTo = (ev, s) => ev.filter((e) => e.t === 'damage' && e.side === s);
-const failedFor = (ev, s, reason) => has(ev, (e) => e.t === 'nothing' && e.side === s && e.reason === reason);
+const dealtTo = (ev, s) => ev.filter((e) => e.type === 'damage' && e.side === s);
+const failedFor = (ev, s, reason) => has(ev, (e) => e.type === 'nothing' && e.side === s && e.reason === reason);
 const moveSlot = (b, s, key) => validActions(b, s).some((a) => a.type === 'move' && active(b, s).moves[a.move].key === key);
 
 test('Mano Rápida solo funciona si el rival iba a usar un ataque con prioridad, y lo hace retroceder', () => {
@@ -271,24 +271,24 @@ test('Meteoimpacto ignora la habilidad del rival', () => {
 test('Fitoimpulso tiene prioridad en el Campo de Hierba', () => {
   const plain = battle(snorlax(['grassy-glide']), snorlax(['tackle']));
   active(plain, 0).stats.spd = 1;
-  assert.deepEqual(turn(plain, 'grassy-glide', 'tackle').filter((e) => e.t === 'move').map((e) => e.side), [1, 0]);
+  assert.deepEqual(turn(plain, 'grassy-glide', 'tackle').filter((e) => e.type === 'move').map((e) => e.side), [1, 0]);
   const grassy = battle(snorlax(['grassy-glide']), snorlax(['tackle']));
   active(grassy, 0).stats.spd = 1;
   grassy.field.terrain = 'grassy';
   grassy.field.terrainTurns = 5;
-  assert.deepEqual(turn(grassy, 'grassy-glide', 'tackle').filter((e) => e.t === 'move').map((e) => e.side), [0, 1]);
+  assert.deepEqual(turn(grassy, 'grassy-glide', 'tackle').filter((e) => e.type === 'move').map((e) => e.side), [0, 1]);
 });
 
 test('Electrorrayo y Rayo Meteórico suben el Ataque Especial al cargar, y Electrorrayo no carga con lluvia', () => {
   const dry = battle(snorlax(['electro-shot']), snorlax(['splash']));
   const charging = turn(dry, 'electro-shot', 'splash');
-  assert.ok(has(charging, (e) => e.t === 'charging' && e.side === 0));
+  assert.ok(has(charging, (e) => e.type === 'charging' && e.side === 0));
   assert.equal(active(dry, 0).boosts.satk, 1);
   const rainy = battle(snorlax(['electro-shot']), snorlax(['splash']));
   rainy.field.weather = 'rain';
   rainy.field.weatherTurns = 5;
   const ev = turn(rainy, 'electro-shot', 'splash');
-  assert.ok(!has(ev, (e) => e.t === 'charging'));
+  assert.ok(!has(ev, (e) => e.type === 'charging'));
   assert.equal(dealtTo(ev, 1).length, 1);
   assert.equal(active(rainy, 0).boosts.satk, 1);
   const meteor = battle(snorlax(['meteor-beam']), snorlax(['splash']));
@@ -380,9 +380,9 @@ test('Patinaje Helado borra el campo, Aria Burbuja cura la quemadura y Puño Pla
   const fists = battle(snorlax(['plasma-fists']), snorlax(['tackle']));
   active(fists, 0).stats.spd = 999;
   const ev = turn(fists, 'plasma-fists', 'tackle');
-  assert.ok(has(ev, (e) => e.t === 'fieldStart' && e.kind === 'iondeluge'));
-  assert.ok(has(ev, (e) => e.t === 'move' && e.side === 1 && e.key === 'tackle' && e.type === 'electric'), 'the foe Tackle turns Electric');
-  assert.ok(has(ev, (e) => e.t === 'fieldEnd' && e.kind === 'iondeluge'));
+  assert.ok(has(ev, (e) => e.type === 'fieldStart' && e.kind === 'iondeluge'));
+  assert.ok(has(ev, (e) => e.type === 'move' && e.side === 1 && e.key === 'tackle' && e.moveType === 'electric'), 'the foe Tackle turns Electric');
+  assert.ok(has(ev, (e) => e.type === 'fieldEnd' && e.kind === 'iondeluge'));
 });
 
 test('Eco Voz pega con su poder base el primer turno y lo dobla si se repite al siguiente', () => {

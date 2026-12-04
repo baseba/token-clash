@@ -12,7 +12,7 @@ export const ASH = trainer();
 
 export const seat = (name: string, extra: Partial<TournamentSeat> = {}): TournamentSeat => ({ name, avatar: null, frame: null, ai: null, ready: false, online: true, wins: 0, losses: 0, rosterSize: 6, ...extra });
 export const aiSeat = (name: string, extra: Partial<TournamentSeat> = {}): TournamentSeat => seat(name, { ai: 'mid', ready: true, ...extra });
-export const match = (a: number | null, b: number | null, extra: Partial<TournamentMatch> = {}): TournamentMatch => ({ a, b, winner: null, coinFlip: false, challengeId: null, ...extra });
+export const match = (seatA: number | null, seatB: number | null, extra: Partial<TournamentMatch> = {}): TournamentMatch => ({ seatA, seatB, winner: null, coinFlip: false, challengeId: null, ...extra });
 
 type Lobby = Extract<Tournament, { status: 'open' | 'cancelled' }>;
 type Running = Extract<Tournament, { status: 'running' | 'abandoned' }>;
@@ -120,7 +120,7 @@ export async function mountTournament(tournament: Tournament | null, routes: Rec
     navigate: (path: string) => navigate(path),
     elsewhere: () => main.querySelector('.elsewhere')?.textContent ?? null,
     frame: async (next: Tournament) => {
-      socket().receive({ t: 'tour', tournament: next });
+      socket().receive({ type: 'tour', tournament: next });
       await settleAny();
     },
   };

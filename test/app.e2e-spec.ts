@@ -83,15 +83,15 @@ function player(room: string, token: string | null): { ws: WebSocket; frames: an
   const frames: any[] = [];
   let resolveEnd: (m: any) => void;
   const ended = new Promise<any>((r) => (resolveEnd = r));
-  ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', room, token })));
+  ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', room, token })));
   ws.on('message', (raw) => {
     const m = JSON.parse(String(raw));
     frames.push(m);
     if (m.state?.status === 'finished') resolveEnd(m);
-    if (m.t === 'lobby' && m.you != null && !m.players[m.you].ready) ws.send(JSON.stringify({ t: 'set-ready', ready: true }));
+    if (m.type === 'lobby' && m.you != null && !m.players[m.you].ready) ws.send(JSON.stringify({ type: 'set-ready', ready: true }));
     const mine = m.preview && m.you != null ? m.preview.sides[m.you] : null;
-    if (mine && !mine.ready) ws.send(JSON.stringify({ t: 'pick', picks: mine.party.slice(0, mine.needed).map((_, i) => i) }));
-    if (m.actions?.length) ws.send(JSON.stringify({ t: 'act', action: m.actions[0] }));
+    if (mine && !mine.ready) ws.send(JSON.stringify({ type: 'pick', picks: mine.party.slice(0, mine.needed).map((_, i) => i) }));
+    if (m.actions?.length) ws.send(JSON.stringify({ type: 'act', action: m.actions[0] }));
   });
   return { ws, frames, ended };
 }
@@ -151,7 +151,7 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   assert.equal(await battles(), '1');
   const guest = player(id, b.data.token);
   const preview = await new Promise<any>((r) => guest.ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.preview) r(m.preview); }));
-  const countdown = host.frames.find((f) => f.t === 'countdown');
+  const countdown = host.frames.find((f) => f.type === 'countdown');
   assert.deepEqual(countdown.players.map((p) => p.name), ['Ana', 'Beto <b>']);
   assert.equal(countdown.you, 0);
   assert.ok(countdown.ms > 0 && countdown.ms <= 300);
@@ -165,7 +165,7 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   assert.equal(endA.you, 0);
   assert.equal(endB.you, 1);
   assert.equal(endS.you, null);
-  assert.ok(host.frames.some((f) => f.events?.some((e) => e.t === 'damage')));
+  assert.ok(host.frames.some((f) => f.events?.some((e) => e.type === 'damage')));
   [host, guest, spectator].forEach((p) => p.ws.close());
 
   await new Promise<any>((r) => setTimeout(r, 300));
@@ -353,19 +353,19 @@ test('a player who surrenders loses at once, and it counts in the ranking', asyn
   const ended = new Promise<any>((r) => quitter.on('message', (raw) => {
     const m = JSON.parse(String(raw));
     if (m.state?.status === 'finished') r(m);
-    if (m.t === 'lobby' && !m.players[m.you].ready) quitter.send(JSON.stringify({ t: 'set-ready', ready: true }));
+    if (m.type === 'lobby' && !m.players[m.you].ready) quitter.send(JSON.stringify({ type: 'set-ready', ready: true }));
     const mine = m.preview && m.you != null ? m.preview.sides[m.you] : null;
-    if (mine && !mine.ready) quitter.send(JSON.stringify({ t: 'pick', picks: mine.party.slice(0, mine.needed).map((_, i) => i) }));
+    if (mine && !mine.ready) quitter.send(JSON.stringify({ type: 'pick', picks: mine.party.slice(0, mine.needed).map((_, i) => i) }));
     if (m.actions?.length && !surrendered) {
       surrendered = true;
-      quitter.send(JSON.stringify({ t: 'surrender' }));
+      quitter.send(JSON.stringify({ type: 'surrender' }));
     }
   }));
-  quitter.on('open', () => quitter.send(JSON.stringify({ t: 'hello', room: id, token: a.data.token })));
+  quitter.on('open', () => quitter.send(JSON.stringify({ type: 'hello', room: id, token: a.data.token })));
   const rival = player(id, b.data.token);
   const end = await ended;
   assert.equal(end.state.winner, 1);
-  assert.deepEqual(end.events.at(-1), { t: 'end', winner: 1, reason: 'forfeit' });
+  assert.deepEqual(end.events.at(-1), { type: 'end', winner: 1, reason: 'forfeit' });
   [quitter, rival.ws].forEach((ws) => ws.close());
   await new Promise<any>((r) => setTimeout(r, 200));
   assert.equal((await call(`/api/challenges/${id}`)).data.challenge.winnerId, b.data.me.id);
@@ -380,12 +380,12 @@ test('timeouts auto-play so a battle always ends', async () => {
   await call(`/api/challenges/${id}/accept`, { method: 'POST', token: b.data.token });
   const presses = [a, b].map((p) => {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
-    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', room: id, token: p.data.token })));
-    ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.t === 'lobby' && !m.players[m.you].ready) ws.send(JSON.stringify({ t: 'set-ready', ready: true })); });
+    ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', room: id, token: p.data.token })));
+    ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.type === 'lobby' && !m.players[m.you].ready) ws.send(JSON.stringify({ type: 'set-ready', ready: true })); });
     return ws;
   });
   const watcher = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
-  watcher.on('open', () => watcher.send(JSON.stringify({ t: 'hello', room: id })));
+  watcher.on('open', () => watcher.send(JSON.stringify({ type: 'hello', room: id })));
   const end = await new Promise<any>((r) => watcher.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.state?.status === 'finished') r(m); }));
   assert.ok(end.state.winner === 0 || end.state.winner === 1);
   watcher.close();
@@ -400,19 +400,19 @@ test('a 1v1 room waits until both press ready, and the guest can leave to reopen
   const host = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   const frames = [];
   host.on('message', (raw) => frames.push(JSON.parse(String(raw))));
-  host.on('open', () => host.send(JSON.stringify({ t: 'hello', room: id, token: a.data.token })));
+  host.on('open', () => host.send(JSON.stringify({ type: 'hello', room: id, token: a.data.token })));
   const guest = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   await new Promise<any>((r) => guest.on('open', r));
-  guest.send(JSON.stringify({ t: 'hello', room: id, token: b.data.token }));
+  guest.send(JSON.stringify({ type: 'hello', room: id, token: b.data.token }));
   await new Promise<any>((r) => setTimeout(r, 150));
-  host.send(JSON.stringify({ t: 'set-ready', ready: true }));
+  host.send(JSON.stringify({ type: 'set-ready', ready: true }));
   await new Promise<any>((r) => setTimeout(r, 150));
-  const last = frames.filter((f) => f.t === 'lobby').at(-1);
+  const last = frames.filter((f) => f.type === 'lobby').at(-1);
   assert.deepEqual(last.players.map((p) => [p.name, p.ready]), [['Dueña', true], ['Visita', false]]);
-  assert.ok(!frames.some((f) => f.t === 'countdown'));
-  guest.send(JSON.stringify({ t: 'leave' }));
+  assert.ok(!frames.some((f) => f.type === 'countdown'));
+  guest.send(JSON.stringify({ type: 'leave' }));
   await new Promise<any>((r) => setTimeout(r, 150));
-  assert.deepEqual(frames.at(-1), { t: 'reopened', host: true });
+  assert.deepEqual(frames.at(-1), { type: 'reopened', host: true });
   assert.equal((await call(`/api/challenges/${id}`)).data.challenge.status, 'open');
   [host, guest].forEach((ws) => ws.close());
 });
@@ -451,7 +451,7 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
   const done = new Promise<any>((resolve) => {
     feed.on('message', async (raw) => {
       const m = JSON.parse(String(raw));
-      if (m.t !== 'tour') return;
+      if (m.type !== 'tour') return;
       seen.push(m.tournament);
       const cur = m.tournament.current?.challengeId;
       if (cur && !playing.has(cur)) {
@@ -463,7 +463,7 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
     });
   });
   await new Promise<any>((r) => feed.on('open', r));
-  feed.send(JSON.stringify({ t: 'tour', id: T.id, token: a.data.token }));
+  feed.send(JSON.stringify({ type: 'tour', id: T.id, token: a.data.token }));
   assert.equal((await call(`/api/tournaments/${T.id}/ready`, { method: 'POST', token: a.data.token, body: { ready: true } })).data.tournament.status, 'running');
   const end = await done;
   feed.close();
@@ -499,7 +499,7 @@ test('public rooms are listed and a matching search joins them; private ones sta
   lobby.on('message', (raw) => frames.push(JSON.parse(String(raw))));
   await new Promise<any>((r) => lobby.on('open', r));
   const firstList = next();
-  lobby.send(JSON.stringify({ t: 'lobby', token: b.data.token }));
+  lobby.send(JSON.stringify({ type: 'lobby', token: b.data.token }));
   assert.ok((await firstList).rooms.some((r) => r.id === pub.id));
   const emptied = next();
   const found = await call('/api/challenges', { method: 'POST', token: b.data.token, body });
@@ -713,10 +713,10 @@ test('malformed socket frames are dropped or answered like a wrong value, and th
     for (let i = 0; i < 50 && !frames.length; i++) await new Promise((r) => setTimeout(r, 20));
     return frames.shift();
   };
-  for (const frame of ['not json', '[]', JSON.stringify({ t: 'nope' }), JSON.stringify({ t: 'act', action: 'x' })]) ws.send(frame);
-  ws.send(JSON.stringify({ t: 'hello', room: 42 }));
-  assert.deepEqual(await next(), { t: 'error', error: 'Ese desafío no existe.' });
-  ws.send(JSON.stringify({ t: 'hello', room, token }));
+  for (const frame of ['not json', '[]', JSON.stringify({ type: 'nope' }), JSON.stringify({ type: 'act', action: 'x' })]) ws.send(frame);
+  ws.send(JSON.stringify({ type: 'hello', room: 42 }));
+  assert.deepEqual(await next(), { type: 'error', error: 'Ese desafío no existe.' });
+  ws.send(JSON.stringify({ type: 'hello', room, token }));
   assert.equal((await next()).you, 0);
   ws.close();
   assert.equal((await fetch(`${base}/healthz`)).status, 200);
@@ -743,9 +743,9 @@ test('a trainer runs a radio station: only they edit its queue, and every listen
     for (let i = 0; i < 100 && !frames.length; i++) await new Promise((r) => setTimeout(r, 20));
     return frames.shift();
   };
-  listener.send(JSON.stringify({ t: 'radio', station: 'nobody' }));
-  assert.deepEqual({ ...(await nextFrame()), now: 0 }, { t: 'radio', stationId: 'nobody', station: null, now: 0 });
-  listener.send(JSON.stringify({ t: 'radio', station: ownerId }));
+  listener.send(JSON.stringify({ type: 'radio', station: 'nobody' }));
+  assert.deepEqual({ ...(await nextFrame()), now: 0 }, { type: 'radio', stationId: 'nobody', station: null, now: 0 });
+  listener.send(JSON.stringify({ type: 'radio', station: ownerId }));
   const tuned = await nextFrame();
   assert.equal(tuned.stationId, ownerId);
   assert.equal(tuned.station.name, 'Radio Kanto');
@@ -778,7 +778,7 @@ test('a trainer runs a radio station: only they edit its queue, and every listen
   assert.equal((await nextFrame()).station.name, 'Radio Johto');
   assert.equal((await call('/api/radio/station', { method: 'DELETE', token: other.token })).status, 200, 'closing a station you never opened changes nothing');
   assert.equal((await call('/api/radio/station', { method: 'DELETE', token: dj.token })).status, 200);
-  assert.deepEqual({ ...(await nextFrame()), now: 0 }, { t: 'radio', stationId: ownerId, station: null, now: 0 }, 'listeners hear which station closed');
+  assert.deepEqual({ ...(await nextFrame()), now: 0 }, { type: 'radio', stationId: ownerId, station: null, now: 0 }, 'listeners hear which station closed');
   assert.equal((await call(`/api/radio/stations/${ownerId}`)).status, 404);
   listener.close();
 });

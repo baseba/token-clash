@@ -34,7 +34,7 @@ function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch; 
   return (
     <section class={`card tour-live${mine() ? ' is-mine' : ''}`}>
       <div>
-        <span class="chip pulse">● EN VIVO</span> <b>{`${seatName(props.match.a)} vs ${seatName(props.match.b)}`}</b>
+        <span class="chip pulse">● EN VIVO</span> <b>{`${seatName(props.match.seatA)} vs ${seatName(props.match.seatB)}`}</b>
         <span class="muted small">{` · ${props.roundName} · Pelea ${props.tournament.played + 1} de ${props.tournament.total}`}</span>
       </div>
       <a class="btn primary" href={`/b/${props.match.challengeId}`} data-link="">

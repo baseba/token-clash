@@ -668,7 +668,7 @@ export function createFx(arena, field = arena) {
     if (reduced()) return Promise.resolve();
     const from = center(fromSpot);
     const to = center(toSpot);
-    const type = ev.type || 'normal';
+    const type = ev.moveType || 'normal';
     const shape = moveShape(ev);
     if (shape === 'weather') return storm({ x: arena.clientWidth / 2, y: arena.clientHeight * 0.4 }, type);
     if (shape === 'heal') return heal(from);
@@ -904,7 +904,7 @@ export function createFx(arena, field = arena) {
   return {
     async move(ev, fromSpot, toSpot) {
       const targetSpot = ev.target === 'self' ? fromSpot : toSpot;
-      const tint = TYPE_SHIFTING_MOVES.has(ev.key) && ev.type && ev.type !== 'normal' ? TYPES[ev.type]?.color ?? null : null;
+      const tint = TYPE_SHIFTING_MOVES.has(ev.key) && ev.moveType && ev.moveType !== 'normal' ? TYPES[ev.moveType]?.color ?? null : null;
       if (await anims.bare(ev.key)) return Promise.all([anims.play(ev.key, { byPlayer: isMe(fromSpot), userSpot: fromSpot, targetSpot, tint }), synthMove(ev, fromSpot, toSpot)]);
       return playOr(ev.key, { userSpot: fromSpot, targetSpot, tint }, () => synthMove(ev, fromSpot, toSpot));
     },
@@ -913,7 +913,7 @@ export function createFx(arena, field = arena) {
     },
     weather(weather, type) {
       const spot = mySpot();
-      return playOr(weatherAnim(weather), { userSpot: spot, targetSpot: spot }, () => synthMove({ kind: 'status', effect: 'weather', type, key: 'weather', flags: [] }, spot, spot));
+      return playOr(weatherAnim(weather), { userSpot: spot, targetSpot: spot }, () => synthMove({ kind: 'status', effect: 'weather', moveType: type, key: 'weather', flags: [] }, spot, spot));
     },
     terrain(terrain) {
       const spot = mySpot();

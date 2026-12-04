@@ -35,7 +35,7 @@ export class ArenaChatService {
 
   sendHistory(ws: ClientConnection): void {
     const channel = this.channelOf(ws);
-    if (channel) ws.send({ t: 'chatLog', messages: this.chat.history(channelName(channel)) });
+    if (channel) ws.send({ type: 'chatLog', messages: this.chat.history(channelName(channel)) });
   }
 
   say(ws: ClientConnection, text: string): void {
@@ -54,7 +54,7 @@ export class ArenaChatService {
     });
     if (!message) return;
     this.lastSaidAt.set(ws, at);
-    const frame = JSON.stringify({ t: 'chat', message });
+    const frame = JSON.stringify({ type: 'chat', message });
     for (const listener of this.audience(speaker.channel)) if (listener.open) listener.send(frame);
   }
 

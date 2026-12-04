@@ -30,10 +30,10 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   if (move.breaksProtect) {
     delete target.volatiles.protect;
     guards.clear();
-    emit(battle, { t: 'protectBroken', side: sideIndex, name: nameOf(target) });
+    emit(battle, { type: 'protectBroken', side: sideIndex, name: nameOf(target) });
     return false;
   }
-  emit(battle, { t: 'protected', side: sideIndex, name: nameOf(target) });
+  emit(battle, { type: 'protected', side: sideIndex, name: nameOf(target) });
   if (shielded && move.flags.includes('contact') && me.hp > 0) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
     if (prot === 'kings-shield') boost(battle, me, { atk: -1 }, target);
@@ -129,26 +129,26 @@ function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter,
     if (move.id === 'wake-up-slap' && target.status?.kind === 'slp') cure(battle, target);
     if (move.id === 'clear-smog' && Object.values(target.boosts).some(Boolean)) {
       target.boosts = freshBoosts();
-      emit(battle, { t: 'boostsReset', side: 1 - sideIndex, name: nameOf(target) });
+      emit(battle, { type: 'boostsReset', side: 1 - sideIndex, name: nameOf(target) });
     }
     if (move.grounds && !target.volatiles.smackedDown && (target.types.includes('flying') || flag(battle, target, 'levitates') || target.volatiles.magnetRise || target.volatiles.telekinesis)) {
       target.volatiles.smackedDown = true;
       delete target.volatiles.magnetRise;
       delete target.volatiles.telekinesis;
-      emit(battle, { t: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'smackdown' });
+      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'smackdown' });
     }
     if (move.binds && !target.volatiles.bound) {
       target.volatiles.bound = { turns: 4 + Math.floor(battle.random() * 2), by: me, move: move.name };
-      emit(battle, { t: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'bound', move: move.name });
+      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'bound', move: move.name });
     }
     if (move.traps && !target.volatiles.trappedBy) {
       target.volatiles.trappedBy = me;
-      emit(battle, { t: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'trapped' });
+      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'trapped' });
       if (move.id === 'jaw-lock' && !me.volatiles.trappedBy) me.volatiles.trappedBy = target;
     }
     if (move.id === 'salt-cure' && !target.volatiles.saltCure) {
       target.volatiles.saltCure = true;
-      emit(battle, { t: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'saltcure' });
+      emit(battle, { type: 'volatile', side: 1 - sideIndex, name: nameOf(target), kind: 'saltcure' });
     }
     afterHitOnTarget(battle, me, target, move);
   }
@@ -167,7 +167,7 @@ const SYRUP_BOMB_TURNS = 3;
 function afterHitOnTarget(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): void {
   const targetSide = sideIndexOf(battle, target);
   const raisedNow = target.raisedOnTurn === battle.turn;
-  const mark = (kind: string) => emit(battle, { t: 'volatile', side: targetSide, name: nameOf(target), kind });
+  const mark = (kind: string) => emit(battle, { type: 'volatile', side: targetSide, name: nameOf(target), kind });
   if (move.id === 'burning-jealousy' && raisedNow) setStatus(battle, target, 'brn', me);
   if (move.id === 'alluring-voice' && raisedNow) addVolatile(battle, target, 'confusion', me);
   if (move.id === 'dire-claw' && battle.random() < DIRE_CLAW_CHANCE) setStatus(battle, target, DIRE_CLAW_STATUSES[Math.floor(battle.random() * DIRE_CLAW_STATUSES.length)], me);
@@ -194,7 +194,7 @@ function setStealthRock(battle: BattleState, sideIndex: number): void {
   const hazards = battle.sides[sideIndex].hazards;
   if (hazards.stealthrock) return;
   hazards.stealthrock = true;
-  emit(battle, { t: 'sideStart', side: sideIndex, kind: 'stealthrock' });
+  emit(battle, { type: 'sideStart', side: sideIndex, kind: 'stealthrock' });
 }
 
 function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): void {
@@ -202,7 +202,7 @@ function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): vo
   if ((move.id === 'steel-roller' || move.id === 'ice-spinner') && battle.field.terrain) clearTerrain(battle);
   if (move.id === 'plasma-fists' && battle.field.ionDeluge !== battle.turn) {
     battle.field.ionDeluge = battle.turn;
-    emit(battle, { t: 'fieldStart', kind: 'iondeluge' });
+    emit(battle, { type: 'fieldStart', kind: 'iondeluge' });
   }
   if (move.id === 'glaive-rush') me.volatiles.glaiveRush = battle.turn;
   if (move.selfSwitch && me.hp > 0 && hasBench(battle, me)) me.volatiles.switchNow = true;
@@ -214,7 +214,7 @@ function stealBoosts(battle: BattleState, me: BattleFighter, target: BattleFight
   const sideIndex = sideIndexOf(battle, target);
   for (const [stat, stages] of Object.entries(stolen) as [BoostKey, number][]) {
     target.boosts[stat] = 0;
-    emit(battle, { t: 'boost', side: sideIndex, name: nameOf(target), stat, by: -stages, stage: 0 });
+    emit(battle, { type: 'boost', side: sideIndex, name: nameOf(target), stat, by: -stages, stage: 0 });
   }
   boost(battle, me, stolen, me);
 }
@@ -394,16 +394,16 @@ function fixedDamage(me: BattleFighter, target: BattleFighter, move: AnyMove): n
 export function attack(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove, api: MoveRuleApi): number | undefined {
   const sideIndex = sideIndexOf(battle, me);
   if (!target) {
-    emit(battle, { t: 'notarget', side: sideIndex });
+    emit(battle, { type: 'notarget', side: sideIndex });
     return 0;
   }
   if (move.ohko && target.level > me.level) {
-    emit(battle, { t: 'nothing', side: sideIndex });
+    emit(battle, { type: 'nothing', side: sideIndex });
     return 0;
   }
   const weather = currentWeather(battle);
   if ((weather === 'heavyrain' && move.type === 'fire') || (weather === 'harshsun' && move.type === 'water')) {
-    emit(battle, { t: 'fizzle', side: sideIndex, weather });
+    emit(battle, { type: 'fizzle', side: sideIndex, weather });
     return undefined;
   }
   if (blockedByProtection(battle, me, target, move)) return 0;
@@ -417,22 +417,22 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
       return undefined;
     }
     if (typeEff === 0 && !move.ignoresImmunity) {
-      emit(battle, { t: 'immune', side: 1 - sideIndex });
+      emit(battle, { type: 'immune', side: 1 - sideIndex });
       crash();
       return undefined;
     }
     if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {
-      emit(battle, { t: 'immune', side: 1 - sideIndex, terrain: 'psychic' });
+      emit(battle, { type: 'immune', side: 1 - sideIndex, terrain: 'psychic' });
       return undefined;
     }
     if (!hits(battle, me, target, move)) {
-      emit(battle, { t: 'miss', side: sideIndex });
+      emit(battle, { type: 'miss', side: sideIndex });
       crash();
       return undefined;
     }
     const fixed = rules?.damage ? rules.damage(api, me, target, move) : undefined;
     if (fixed === null) {
-      emit(battle, { t: 'nothing', side: sideIndex });
+      emit(battle, { type: 'nothing', side: sideIndex });
       return 0;
     }
     if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
@@ -458,10 +458,10 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
         total += absorbed;
         landed += 1;
         toSub = true;
-        emit(battle, { t: 'subDamage', side: 1 - sideIndex, name: nameOf(target), amount: absorbed, eff, crit });
+        emit(battle, { type: 'subDamage', side: 1 - sideIndex, name: nameOf(target), amount: absorbed, eff, crit });
         if (target.volatiles.substitute <= 0) {
           delete target.volatiles.substitute;
-          emit(battle, { t: 'volatileEnd', side: 1 - sideIndex, name: nameOf(target), kind: 'substitute' });
+          emit(battle, { type: 'volatileEnd', side: 1 - sideIndex, name: nameOf(target), kind: 'substitute' });
         }
         continue;
       }
@@ -474,8 +474,8 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
       total += dealt;
       lastHit = dealt;
       landed += 1;
-      emit(battle, { t: 'damage', side: 1 - sideIndex, amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
-      if (endured) emit(battle, { t: 'endured', side: 1 - sideIndex, name: nameOf(target) });
+      emit(battle, { type: 'damage', side: 1 - sideIndex, amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
+      if (endured) emit(battle, { type: 'endured', side: 1 - sideIndex, name: nameOf(target) });
       if (dealt > 0) {
         const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
         target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
@@ -487,7 +487,7 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
       if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
       run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
     }
-    if (landed > 1) emit(battle, { t: 'hits', side: 1 - sideIndex, count: landed });
+    if (landed > 1) emit(battle, { type: 'hits', side: 1 - sideIndex, count: landed });
     if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
 
     if (!toSub) applySecondaries(battle, me, target, move);

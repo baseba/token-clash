@@ -47,7 +47,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     };
     room.phase = phase;
     this.timers.after(this.timings.countdownMs, () => this.openWhenArrived(room, phase));
-    broadcast(room, { t: 'countdown' });
+    broadcast(room, { type: 'countdown' });
   }
 
   open(room: Room): void {
@@ -68,7 +68,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     };
     room.phase = phase;
     this.armTimer(room, phase, challenge.mode === 'random' ? this.timings.diceRollBonusMs : 0);
-    broadcast(room, { t: 'preview' });
+    broadcast(room, { type: 'preview' });
     phase.preview.sides.forEach((side, sideIndex) => {
       const level = aiLevelOf(side.trainerId);
       if (level) this.scheduleAiPick(room, phase, sideIndex, level);
@@ -108,7 +108,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       return refuse(ws, error, this.logger);
     }
     if (previewReady(phase.preview)) this.reveal(room, phase);
-    else broadcast(room, { t: 'preview' });
+    else broadcast(room, { type: 'preview' });
   }
 
   reroll(ws: ClientConnection, index: number): void {
@@ -122,7 +122,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     } catch (error) {
       return refuse(ws, error, this.logger);
     }
-    broadcast(room, { t: 'preview' });
+    broadcast(room, { type: 'preview' });
   }
 
   private tournamentFollowers(tournamentId: string): string[] {
@@ -146,7 +146,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       const changed = JSON.stringify(waiting) !== JSON.stringify(countdown.waiting);
       countdown.waiting = waiting;
       countdown.endsAt = now();
-      if (changed) broadcast(room, { t: 'countdown' });
+      if (changed) broadcast(room, { type: 'countdown' });
       this.timers.after(500, () => this.openWhenArrived(room, countdown));
       return;
     }
@@ -183,7 +183,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       }
       if (canReroll(preview, sideIndex)) {
         reroll(preview, sideIndex, aiRerollIndex({ difficulty: level, own: side.entries }), aiRerollCandidates(side.entries));
-        broadcast(room, { t: 'preview' });
+        broadcast(room, { type: 'preview' });
       }
       choice = aiPicks({ difficulty: level, own: side.entries });
     });
@@ -198,7 +198,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       if (!still()) return;
       pick(preview, sideIndex, choice.length ? choice : aiPicks({ difficulty: level, own: side.entries }));
       if (previewReady(preview)) this.reveal(room, phase);
-      else broadcast(room, { t: 'preview' });
+      else broadcast(room, { type: 'preview' });
     });
   }
 
@@ -208,7 +208,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     clearTimeout(room.timer ?? undefined);
     phase.preview.revealed = true;
     phase.deadline = now() + this.timings.revealMs;
-    broadcast(room, { t: 'preview' });
+    broadcast(room, { type: 'preview' });
     room.timer = setTimeout(() => room.phase === phase && this.battles.start(room, phase.preview), this.timings.revealMs);
     room.timer.unref();
   }

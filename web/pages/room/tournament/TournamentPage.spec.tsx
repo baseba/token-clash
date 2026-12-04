@@ -68,7 +68,7 @@ test('the host sees the lobby with the invite, the AI tools, every seat and the 
   expect(document.body.dataset.watching).toBe('false');
   expect(page.socket().url).toBe(`ws://${location.host}/ws`);
   page.socket().open();
-  expect(page.socket().sent).toEqual([{ t: 'tour', id: TOUR_ID, token: KEY }]);
+  expect(page.socket().sent).toEqual([{ type: 'tour', id: TOUR_ID, token: KEY }]);
 });
 
 test('the host fills seats with AI at the chosen level, keeps that level across frames, and removes a seat', async () => {
@@ -180,7 +180,7 @@ test('signed out, the lobby offers the import card and the chat asks for a save;
   expect(page.main.querySelector(':scope > section > .card #tname')).not.toBeNull();
   expect(document.querySelector('.chat-dock .chat-login')?.textContent).toBe('Importa tu save para escribir en el chat.');
   page.socket().open();
-  expect(page.socket().sent).toEqual([{ t: 'tour', id: TOUR_ID, token: null }]);
+  expect(page.socket().sent).toEqual([{ type: 'tour', id: TOUR_ID, token: null }]);
   const first = page.socket();
   fireEvent.input(page.main.querySelector('#tname')!, { target: { value: 'Ash' } });
   fireEvent.input(page.main.querySelector('#tpass')!, { target: { value: 'pikachu123' } });
@@ -196,7 +196,7 @@ test('signed out, the lobby offers the import card and the chat asks for a save;
   expect(first.closed).toBe(true);
   expect(FakeSocket.opened.length).toBe(2);
   page.socket().open();
-  expect(page.socket().sent).toEqual([{ t: 'tour', id: TOUR_ID, token: KEY }]);
+  expect(page.socket().sent).toEqual([{ type: 'tour', id: TOUR_ID, token: KEY }]);
 });
 
 test('asking for spectators sends the request once and waits for the server to turn the chip on', async () => {
@@ -207,10 +207,10 @@ test('asking for spectators sends the request once and waits for the server to t
   fireEvent.click(ask);
   flush();
   expect(ask.disabled).toBe(true);
-  expect(page.socket().sent.at(-1)).toEqual({ t: 'watch' });
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'watch' });
   await page.frame(lobby({ seats: [seat('Ash', { avatar: 'red', ready: true })] }));
   expect(page.main.querySelector<HTMLButtonElement>('.watch-btn')?.disabled).toBe(true);
-  page.socket().receive({ t: 'watch', open: true });
+  page.socket().receive({ type: 'watch', open: true });
   await settle();
   const chip = page.main.querySelector('.watch-control .chip.watch-on')!;
   expect([chip.getAttribute('aria-label'), chip.textContent]).toEqual(['Espectadores habilitados', ' Espectadores habilitados']);
@@ -321,7 +321,7 @@ test('back from a tournament match, the bracket marks the match just played and 
   expect(page.main.querySelector('.bk-match.just-played .bk-head')?.textContent).toBe('Pelea 1Ver pelea');
   expect(page.main.querySelector('.bk-col:nth-child(1) .bk-cell')?.className).toBe('bk-cell is-top is-decided is-your-path');
   expect(page.main.querySelector('.bk-slot.just-advanced')?.getAttribute('data-round')).toBe('1');
-  expect(page.main.querySelector('.bk-slot.just-advanced')?.getAttribute('data-side')).toBe('a');
+  expect(page.main.querySelector('.bk-slot.just-advanced')?.getAttribute('data-side')).toBe('seatA');
   expect(texts(page.main, '.bk-col:nth-child(1) .bk-slot .bk-mark')).toEqual(['✓', '✕', '', '']);
   await page.frame(decided);
   await settleTimers(BRACKET_HOLD_MS - 1);
@@ -396,13 +396,13 @@ test('the chat dock fills from the tournament socket and posts through it', asyn
   signIn();
   const page = await mountTournament(lobby());
   page.socket().open();
-  page.socket().receive({ t: 'chatLog', messages: [{ id: 1, trainerId: 'u2', name: 'Misty', role: 'player', side: null, text: '¡Suerte!' }] });
+  page.socket().receive({ type: 'chatLog', messages: [{ id: 1, trainerId: 'u2', name: 'Misty', role: 'player', side: null, text: '¡Suerte!' }] });
   await settle();
   expect(texts(document, '.chat-dock .chat-list .chat-msg')).toEqual(['Misty: ¡Suerte!']);
   const input = document.querySelector<HTMLInputElement>('.chat-dock .chat-form input')!;
   input.value = 'Gracias';
   fireEvent.submit(input.form!);
-  expect(page.socket().sent.at(-1)).toEqual({ t: 'chat', text: 'Gracias' });
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'chat', text: 'Gracias' });
 });
 
 test('leaving the page closes the socket, stops reconnecting and cancels the pending follow, and the chat dock goes with it', async () => {

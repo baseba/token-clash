@@ -64,8 +64,8 @@ export const stateOf = (extra: Partial<BattleState> = {}): BattleState => ({
   ...extra,
 });
 
-export const frameOf = (extra: Partial<BattleFrame> = {}): BattleFrame & { t: string } => ({
-  t: 'presence',
+export const frameOf = (extra: Partial<BattleFrame> = {}): BattleFrame & { type: string } => ({
+  type: 'presence',
   state: stateOf(),
   you: 0,
   actions: [
@@ -79,7 +79,7 @@ export const frameOf = (extra: Partial<BattleFrame> = {}): BattleFrame & { t: st
 });
 
 export const lobbyOf = (extra: Partial<LobbyFrame> = {}): LobbyFrame => ({
-  t: 'lobby',
+  type: 'lobby',
   you: 0,
   players: [
     { id: 'u1', name: 'Ash', avatar: 'red', frame: null, ai: null, ready: false, online: true, wins: 3, losses: 1 },
@@ -89,7 +89,7 @@ export const lobbyOf = (extra: Partial<LobbyFrame> = {}): LobbyFrame => ({
 });
 
 export const countdownOf = (extra: Partial<CountdownFrame> = {}): CountdownFrame => ({
-  t: 'countdown',
+  type: 'countdown',
   ms: 3000,
   you: 0,
   tournament: null,
@@ -109,7 +109,7 @@ const ownParty = () => ['Pikachu', 'Charizard', 'Blastoise', 'Venusaur', 'Snorla
 const seenParty = () => ['Starmie', 'Psyduck', 'Golduck', 'Staryu', 'Horsea', 'Goldeen'].map((name) => prepFighter(name, { moves: undefined, abilityInfo: null }));
 
 export const previewOf = (extra: Partial<PreviewFrame> = {}, sides: Partial<PrepSide>[] = [{}, {}]): PreviewFrame => ({
-  t: 'preview',
+  type: 'preview',
   you: 0,
   deadline: Date.now() + 60_000,
   preview: { mode: 'team', revealed: false, sides: [prepSide('Ash', ownParty(), sides[0]), prepSide('Misty', seenParty(), sides[1])] },
@@ -176,7 +176,7 @@ export async function mountBattle(challenge: Challenge | null, routes: Record<st
   await settleAny();
   await settleAny();
   const main = view.container.querySelector<HTMLElement>('main#app')!;
-  const room = () => FakeSocket.opened.find((socket) => socket.sent.some((message) => (message as { t: string }).t === 'hello')) ?? FakeSocket.opened.at(-1)!;
+  const room = () => FakeSocket.opened.find((socket) => socket.sent.some((message) => (message as { type: string }).type === 'hello')) ?? FakeSocket.opened.at(-1)!;
   return {
     view,
     main,

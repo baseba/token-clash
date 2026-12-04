@@ -69,7 +69,7 @@ export type Played = number | Promise<unknown>;
 
 const HIDDEN_HAZARDS = ['spikes', 'stealthrock', 'stickyweb'];
 const ONE_TURN_GUARDS = ['quickguard', 'wideguard', 'craftyshield', 'matblock'];
-const FUTURE_SIGHT = { kind: 'attack', type: 'psychic', key: 'future-sight', flags: [] };
+const FUTURE_SIGHT = { kind: 'attack', moveType: 'psychic', key: 'future-sight', flags: [] };
 
 export const glyphNode = (name: string): Node => glyphs.glyph(name) as Node;
 
@@ -116,7 +116,7 @@ function playMove(scene: CombatScene, event: BattleEventOf<'move'>, lands: boole
   scene.arena.toggle(scene.pos(event.side), 'is-hidden-move', false);
   scene.setActing(event.side);
   scene.currentMove = event.kind === 'attack' ? { event, hits: 0 } : null;
-  scene.tell([...scene.mon(event.side, event.name), ' usa ', element('b', { class: 'mvname' }, event.move), event.type ? ' ' : '', event.type ? typeChipNode(event.type) : '', event.why ? element('small', { class: 'why' }, ` · ${WHY[event.why]}`) : ''], { side: event.side });
+  scene.tell([...scene.mon(event.side, event.name), ' usa ', element('b', { class: 'mvname' }, event.move), event.moveType ? ' ' : '', event.moveType ? typeChipNode(event.moveType) : '', event.why ? element('small', { class: 'why' }, ` · ${WHY[event.why]}`) : ''], { side: event.side });
   if (event.multihit || !lands) return scene.pause(350);
   return Promise.all([
     scene.pause(450),
@@ -217,7 +217,7 @@ function playEnd(scene: CombatScene, event: BattleEventOf<'end'>): Played {
 function playStatusChange(scene: CombatScene, event: BattleEventOf<'status' | 'cure'>): Played {
   const fighter = scene.activeOf(event.side);
   const position = scene.pos(event.side);
-  if (event.t === 'status') {
+  if (event.type === 'status') {
     scene.sound('status', { status: event.status });
     fighter.status = event.status;
     scene.paint(event.side);
@@ -254,7 +254,7 @@ function playCant(scene: CombatScene, event: BattleEventOf<'cant'>): Played {
 function playCondition(scene: CombatScene, event: BattleEventOf<'confused' | 'infatuated' | 'volatile' | 'volatileEnd' | 'perish'>): Played {
   const spot = scene.arena.spot(scene.pos(event.side));
   const fighter = scene.activeOf(event.side);
-  switch (event.t) {
+  switch (event.type) {
     case 'confused':
       scene.tell([...scene.mon(event.side, event.name), ' está confuso…'], { side: event.side, sub: true, cls: 'weak' });
       scene.sound('condition', { kind: 'confusion' });
@@ -284,7 +284,7 @@ function playCondition(scene: CombatScene, event: BattleEventOf<'confused' | 'in
 
 function playField(scene: CombatScene, event: BattleEventOf<'weather' | 'weatherEnd' | 'terrain' | 'terrainEnd' | 'fieldStart' | 'fieldEnd'>): Played {
   const view = scene.view;
-  switch (event.t) {
+  switch (event.type) {
     case 'weather':
       view.field = { ...view.field, weather: event.weather, weatherSuppressed: false };
       scene.paintField();
@@ -326,7 +326,7 @@ function playField(scene: CombatScene, event: BattleEventOf<'weather' | 'weather
 function playSide(scene: CombatScene, event: BattleEventOf<'screen' | 'screenEnd' | 'hazard' | 'hazardEnd' | 'sideStart' | 'sideEnd' | 'teamCured' | 'revive'>): Played {
   const side = scene.view.sides[event.side];
   const team = trainerShort(side.name);
-  switch (event.t) {
+  switch (event.type) {
     case 'screen':
       side.screens = { ...(side.screens || {}), [event.screen]: event.turns };
       scene.paint(event.side);
@@ -377,7 +377,7 @@ function playSide(scene: CombatScene, event: BattleEventOf<'screen' | 'screenEnd
 
 function playFighterChange(scene: CombatScene, event: BattleEventOf<'boost' | 'boostsReset' | 'boosts' | 'stats' | 'ability' | 'abilityChange' | 'types' | 'form' | 'transform' | 'heal'>): Played {
   const fighter = scene.activeOf(event.side);
-  switch (event.t) {
+  switch (event.type) {
     case 'boost': {
       const [, word] = STAT[event.stat] ?? [event.stat, event.stat];
       const up = event.by > 0;
@@ -478,7 +478,7 @@ type NoteEvent = BattleEventOf<
 function playNote(scene: CombatScene, event: NoteEvent): Played {
   const mon = (name: string) => scene.mon(event.side, name);
   const at = { side: event.side };
-  switch (event.t) {
+  switch (event.type) {
     case 'miss': {
       scene.sound('miss');
       const target = 1 - event.side;
@@ -560,13 +560,13 @@ function playNote(scene: CombatScene, event: NoteEvent): Played {
       scene.tell([...mon(event.name), ' está aguantando.'], { ...at, sub: true });
       return 700;
     case 'magnitude':
-      scene.tell([`¡Magnitud ${event.n}!`], { ...at, sub: true });
+      scene.tell([`¡Magnitud ${event.magnitude}!`], { ...at, sub: true });
       return 600;
   }
 }
 
 export function playEvent(scene: CombatScene, event: BattleEvent, lands = true): Played {
-  switch (event.t) {
+  switch (event.type) {
     case 'turn':
       scene.currentMove = null;
       scene.setActing(null);

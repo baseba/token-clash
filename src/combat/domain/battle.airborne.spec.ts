@@ -18,8 +18,8 @@ const turn = (b, k0, k1) => {
   submit(b, 0, { type: 'move', move: idx(b, 0, k0) });
   return submit(b, 1, { type: 'move', move: idx(b, 1, k1) }) ?? [];
 };
-const hit = (ev, side) => ev.some((e) => e.t === 'damage' && e.side === side);
-const failed = (ev, side) => ev.some((e) => e.t === 'nothing' && e.side === side);
+const hit = (ev, side) => ev.some((e) => e.type === 'damage' && e.side === side);
+const failed = (ev, side) => ev.some((e) => e.type === 'nothing' && e.side === side);
 
 test('Levitón makes the user immune to Ground moves for 5 turns, and fails if it is already up', () => {
   const b = battle(mon(81, ['magnet-rise', 'thunder-shock']), mon(51, ['earthquake']));

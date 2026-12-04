@@ -81,11 +81,11 @@ test('picking through the info card numbers the order, broadcasts the draft, cap
     expect(dialog.open).toBe(false);
   };
   await pick(2, 'Elegir · sale 1º');
-  expect(page.room().sent.at(-1)).toEqual({ t: 'choosing', picks: [2] });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'choosing', picks: [2] });
   expect(music.sfx).toHaveBeenLastCalledWith('cry', { sprite: 'blastoise' });
   await pick(0, 'Elegir · sale 2º');
   await pick(4, 'Elegir · sale 3º');
-  expect(page.room().sent.at(-1)).toEqual({ t: 'choosing', picks: [2, 0, 4] });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'choosing', picks: [2, 0, 4] });
   expect(texts(page.main, '.prep-side.mine .prep-card .badge:not([hidden])')).toEqual(['2', '1', '3']);
   expect(ownCards(page.main)[2].classList.contains('chosen')).toBe(true);
   fireEvent.click(ownCards(page.main)[1]);
@@ -94,11 +94,11 @@ test('picking through the info card numbers the order, broadcasts the draft, cap
   fireEvent.click(dialogOf(page.main).querySelector('.info-close')!);
   await settleTimers();
   await pick(0, 'Quitar del equipo (sale 2º)');
-  expect(page.room().sent.at(-1)).toEqual({ t: 'choosing', picks: [2, 4] });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'choosing', picks: [2, 4] });
   await pick(1, 'Elegir · sale 3º');
   fireEvent.click(button(page.main, 'Continuar'));
   await settleTimers();
-  expect(page.room().sent.at(-1)).toEqual({ t: 'pick', picks: [2, 4, 1] });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'pick', picks: [2, 4, 1] });
   const mine = page.main.querySelector('.prep-side.mine')!;
   expect(mine.querySelector('h2')?.textContent).toBe('Tu equipo para esta pelea');
   expect(mine.querySelector('.prep-foot')?.textContent).toBe('Esperando a Misty…');
@@ -169,7 +169,7 @@ test('a random prep rolls the dice before showing the team, offers one re-roll a
   await settleTimers();
   fireEvent.click(button(dialogOf(page.main), 'Usar mi único re-roll en este Pokémon'));
   await settleTimers();
-  expect(page.room().sent.at(-1)).toEqual({ t: 'reroll', index: 3 });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'reroll', index: 3 });
   const swapped = random([{ rerolled: 3, canReroll: false }, { canReroll: true }]);
   swapped.preview.sides[0].party[3] = { ...swapped.preview.sides[0].party[3], name: 'Gengar', sprite: 'gengar' };
   await page.receive(swapped);

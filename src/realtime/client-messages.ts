@@ -8,26 +8,26 @@ const BattleAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('switch'), to: z.int() }),
 ]);
 
-export const ClientMessage = z.discriminatedUnion('t', [
-  z.object({ t: z.literal('lobby'), token }),
-  z.object({ t: z.literal('tour'), id: z.string().catch(''), token }),
-  z.object({ t: z.literal('hello'), room: z.string().catch(''), token }),
-  z.object({ t: z.literal('set-ready'), ready: z.boolean().catch(true) }),
-  z.object({ t: z.literal('leave') }),
-  z.object({ t: z.literal('seen'), turn: z.int().nonnegative().catch(0) }),
-  z.object({ t: z.literal('choosing'), picks }),
-  z.object({ t: z.literal('reroll'), index: z.int().catch(-1) }),
-  z.object({ t: z.literal('pick'), picks }),
-  z.object({ t: z.literal('act'), action: BattleAction.nullable().catch(null) }),
-  z.object({ t: z.literal('surrender') }),
-  z.object({ t: z.literal('watch') }),
-  z.object({ t: z.literal('chat'), text: z.string().catch('') }),
-  z.object({ t: z.literal('radio'), station: z.string().nullable().catch(null) }),
+export const ClientMessage = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('lobby'), token }),
+  z.object({ type: z.literal('tour'), id: z.string().catch(''), token }),
+  z.object({ type: z.literal('hello'), room: z.string().catch(''), token }),
+  z.object({ type: z.literal('set-ready'), ready: z.boolean().catch(true) }),
+  z.object({ type: z.literal('leave') }),
+  z.object({ type: z.literal('seen'), turn: z.int().nonnegative().catch(0) }),
+  z.object({ type: z.literal('choosing'), picks }),
+  z.object({ type: z.literal('reroll'), index: z.int().catch(-1) }),
+  z.object({ type: z.literal('pick'), picks }),
+  z.object({ type: z.literal('act'), action: BattleAction.nullable().catch(null) }),
+  z.object({ type: z.literal('surrender') }),
+  z.object({ type: z.literal('watch') }),
+  z.object({ type: z.literal('chat'), text: z.string().catch('') }),
+  z.object({ type: z.literal('radio'), station: z.string().nullable().catch(null) }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
-export type ClientMessageOf<T extends ClientMessage['t']> = Extract<ClientMessage, { t: T }>;
+export type ClientMessageOf<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
-export function parseClientMessage(frame: string): { event: ClientMessage['t']; data: ClientMessage } | undefined {
+export function parseClientMessage(frame: string): { event: ClientMessage['type']; data: ClientMessage } | undefined {
   let json: unknown;
   try {
     json = JSON.parse(frame);
@@ -35,5 +35,5 @@ export function parseClientMessage(frame: string): { event: ClientMessage['t']; 
     return undefined;
   }
   const parsed = ClientMessage.safeParse(json);
-  return parsed.success ? { event: parsed.data.t, data: parsed.data } : undefined;
+  return parsed.success ? { event: parsed.data.type, data: parsed.data } : undefined;
 }

@@ -81,8 +81,8 @@ function bracketOf(matches: MatchRow[]): Bracket | null {
   const bracket: Bracket = [];
   for (const row of [...matches].sort((x, y) => x.round - y.round || x.position - y.position)) {
     (bracket[row.round] ??= [])[row.position] = {
-      a: row.seatA,
-      b: row.seatB,
+      seatA: row.seatA,
+      seatB: row.seatB,
       winner: row.winner,
       challengeId: row.challengeId,
       ...(row.coinFlip ? { coinFlip: true } : {}),
@@ -149,8 +149,8 @@ export function tournamentToRows(tournament: Tournament): {
         tournamentId: tournament.id,
         round: r,
         position,
-        seatA: m.a,
-        seatB: m.b,
+        seatA: m.seatA,
+        seatB: m.seatB,
         winner: m.winner,
         coinFlip: m.coinFlip ?? null,
         challengeId: m.challengeId ?? null,

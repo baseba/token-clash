@@ -28,9 +28,9 @@ function attract(user, target) {
 
 test('Atracción needs a male and a female, and says why when it fails', () => {
   const works = attract(mon('m', 32), mon('f', 29));
-  assert.ok(works.some((e) => e.t === 'volatile' && e.kind === 'attract' && e.side === 1));
+  assert.ok(works.some((e) => e.type === 'volatile' && e.kind === 'attract' && e.side === 1));
   const same = attract(mon('m1', 32), mon('m2', 32));
-  assert.ok(same.some((e) => e.t === 'nothing' && e.reason === 'sameGender'));
+  assert.ok(same.some((e) => e.type === 'nothing' && e.reason === 'sameGender'));
   const none = attract({ ...mon('g', 81), abilityChoice: 'sturdy' }, mon('f', 29));
-  assert.ok(none.some((e) => e.t === 'nothing' && e.reason === 'genderless'));
+  assert.ok(none.some((e) => e.type === 'nothing' && e.reason === 'genderless'));
 });

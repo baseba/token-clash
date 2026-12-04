@@ -17,8 +17,8 @@ export interface Seat {
 }
 
 export interface BracketMatch {
-  a: number | null;
-  b: number | null;
+  seatA: number | null;
+  seatB: number | null;
   winner: number | null;
   challengeId: string | null;
   coinFlip?: boolean;
@@ -75,14 +75,14 @@ function shuffledOrder(count: number, random = Math.random): number[] {
 export function createBracket(order: number[]): Bracket {
   const rounds: Bracket = [];
   let size = order.length;
-  rounds.push(Array.from({ length: size / 2 }, (_, i) => ({ a: order[2 * i], b: order[2 * i + 1], winner: null, challengeId: null })));
-  for (size /= 2; size > 1; size /= 2) rounds.push(Array.from({ length: size / 2 }, () => ({ a: null, b: null, winner: null, challengeId: null })));
+  rounds.push(Array.from({ length: size / 2 }, (_, i) => ({ seatA: order[2 * i], seatB: order[2 * i + 1], winner: null, challengeId: null })));
+  for (size /= 2; size > 1; size /= 2) rounds.push(Array.from({ length: size / 2 }, () => ({ seatA: null, seatB: null, winner: null, challengeId: null })));
   return rounds;
 }
 
 export function nextMatch(bracket: Bracket): MatchRef | null {
   for (let round = 0; round < bracket.length; round++) {
-    const index = bracket[round].findIndex((m) => m.winner === null && m.a !== null && m.b !== null);
+    const index = bracket[round].findIndex((m) => m.winner === null && m.seatA !== null && m.seatB !== null);
     if (index !== -1) return { round, index };
   }
   return null;
@@ -90,10 +90,10 @@ export function nextMatch(bracket: Bracket): MatchRef | null {
 
 export function recordWinner(bracket: Bracket, { round, index }: MatchRef, winner: number): number | null {
   const match = bracket[round][index];
-  if (winner !== match.a && winner !== match.b) throw conflict('Ese asiento no jugó esta pelea.');
+  if (winner !== match.seatA && winner !== match.seatB) throw conflict('Ese asiento no jugó esta pelea.');
   match.winner = winner;
   const next = bracket[round + 1]?.[Math.floor(index / 2)];
-  if (next) next[index % 2 === 0 ? 'a' : 'b'] = winner;
+  if (next) next[index % 2 === 0 ? 'seatA' : 'seatB'] = winner;
   return next ? null : winner;
 }
 
@@ -359,16 +359,16 @@ export class Tournament {
     return true;
   }
 
-  startNextMatch(challengeId: string): (MatchRef & { a: Seat; b: Seat; challengeId: string }) | null {
+  startNextMatch(challengeId: string): (MatchRef & { seatA: Seat; seatB: Seat; challengeId: string }) | null {
     const state = this.#state;
     if (state.status !== 'running') return null;
     const at = nextMatch(state.bracket);
     if (!at) return null;
     const match = state.bracket[at.round][at.index];
-    if (match.a === null || match.b === null) return null;
+    if (match.seatA === null || match.seatB === null) return null;
     match.challengeId = challengeId;
     this.#state = { ...state, current: { ...at, challengeId }, nextAt: null };
-    return { ...at, a: this.seats[match.a], b: this.seats[match.b], challengeId };
+    return { ...at, seatA: this.seats[match.seatA], seatB: this.seats[match.seatB], challengeId };
   }
 
   matchFinished(at: MatchRef, winnerId: string | null, { now, nextMatchAt, random = Math.random }: { now: number; nextMatchAt: number; random?: () => number }): number | null {
@@ -376,7 +376,7 @@ export class Tournament {
     const match = state.bracket[at.round][at.index];
     let winner = this.seats.findIndex((seat) => seat.id === winnerId);
     if (winnerId === null || winner === -1) {
-      const { a: firstSeat, b: secondSeat } = match;
+      const { seatA: firstSeat, seatB: secondSeat } = match;
       if (firstSeat === null || secondSeat === null) throw conflict('Esa pelea todavía no tiene a sus dos asientos.');
       winner = random() < 0.5 ? firstSeat : secondSeat;
       match.coinFlip = true;
@@ -397,7 +397,7 @@ export class Tournament {
   reachedBy(trainerId: string): string | null {
     const seat = this.seatOf(trainerId);
     let reached = -1;
-    this.bracket?.forEach((round, roundIndex) => round.forEach((match) => (match.a === seat || match.b === seat) && (reached = roundIndex)));
+    this.bracket?.forEach((round, roundIndex) => round.forEach((match) => (match.seatA === seat || match.seatB === seat) && (reached = roundIndex)));
     return reached === -1 ? null : roundName(this.size, reached);
   }
 

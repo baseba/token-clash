@@ -18,7 +18,7 @@ export function DuelLobby(props: { challenge: Challenge; frame: LobbyFrame; send
   const seat = () => (props.frame.you === null ? null : props.frame.players[props.frame.you]);
   const rivalAway = () => props.frame.players.some((player, i) => i !== props.frame.you && player.online === false);
   const leave = () => {
-    props.send({ t: 'leave' });
+    props.send({ type: 'leave' });
     props.navigate('/');
   };
   return (
@@ -32,7 +32,7 @@ export function DuelLobby(props: { challenge: Challenge; frame: LobbyFrame; send
       <Show when={seat()}>
         {(own) => (
           <div class="row center">
-            <ReadyButton ready={own().ready} resetKey={props.frame} onToggle={(ready) => Promise.resolve(props.send({ t: 'set-ready', ready }))} />
+            <ReadyButton ready={own().ready} resetKey={props.frame} onToggle={(ready) => Promise.resolve(props.send({ type: 'set-ready', ready }))} />
             <Show
               when={props.frame.you === 0}
               fallback={

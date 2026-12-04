@@ -75,8 +75,8 @@ test('rejects invalid actions and waits for both sides', () => {
   assert.equal(submit(fresh, 0, { type: 'move', move: 0 }), null);
   assert.deepEqual(validActions(fresh, 0), []);
   const ev = submit(fresh, 1, { type: 'switch', to: 1 });
-  assert.equal(ev[0].t, 'turn');
-  assert.equal(ev[1].t, 'switch');
+  assert.equal(ev[0].type, 'turn');
+  assert.equal(ev[1].type, 'switch');
   assert.ok(b);
 });
 
@@ -84,14 +84,14 @@ test('events say who acts first and why, and whom a switch replaces', () => {
   const b = createBattle({ id: 'o', random: rng(7), sides: [{ trainerId: 'a', name: 'A', entries: roster }, { trainerId: 'b', name: 'B', entries: roster.slice(1) }] });
   submit(b, 0, { type: 'move', move: 0 });
   const ev = submit(b, 1, { type: 'move', move: 0 });
-  const moves = ev.filter((e) => e.t === 'move');
+  const moves = ev.filter((e) => e.type === 'move');
   assert.ok(['priority', 'speed', 'tie'].includes(moves[0].why as string));
   assert.equal(moves[1]?.why, undefined);
-  for (const e of ev.filter((x) => x.t === 'damage')) assert.notEqual(e.side, (ev[ev.indexOf(e) - 1] as { side: number }).side);
+  for (const e of ev.filter((x) => x.type === 'damage')) assert.notEqual(e.side, (ev[ev.indexOf(e) - 1] as { side: number }).side);
 
   const c = createBattle({ id: 's', random: rng(2), sides: [{ trainerId: 'a', name: 'A', entries: roster }, { trainerId: 'b', name: 'B', entries: roster }] });
   submit(c, 0, { type: 'switch', to: 1 });
-  const sw = submit(c, 1, { type: 'switch', to: 2 }).filter((e) => e.t === 'switch');
+  const sw = submit(c, 1, { type: 'switch', to: 2 }).filter((e) => e.type === 'switch');
   assert.equal(sw[0].from, c.sides[0].team[0].name);
   assert.equal(sw[0].forced, false);
   assert.equal(sw[1].name, c.sides[1].team[2].name);
@@ -142,7 +142,7 @@ test('Barrera sube dos niveles la Defensa y su descripción no dice que no se pu
   const b = createBattle({ id: 'x', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [mime] }, { trainerId: 'b', name: 'B', entries: [foe] }] });
   submit(b, 0, { type: 'move', move: 0 });
   const events = submit(b, 1, { type: 'move', move: 0 });
-  assert.ok(events.some((e) => e.t === 'boost' && e.side === 0 && e.stat === 'def' && e.by === 2));
+  assert.ok(events.some((e) => e.type === 'boost' && e.side === 0 && e.stat === 'def' && e.by === 2));
   assert.ok(moveData('barrier').supported);
   const movedex = JSON.parse(readFileSync(catalogFile('movedex.json'), 'utf8'));
   assert.deepEqual(Object.keys(movedex).filter((id) => /no se puede usar/i.test(movedex[id].desc)), []);
@@ -158,7 +158,7 @@ test('a side that forfeits loses at once, and a finished battle cannot be forfei
   const b = createBattle({ id: 'f', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: roster.slice(0, 3) }, { trainerId: 'b', name: 'B', entries: roster.slice(1, 4) }] });
   submit(b, 0, autoAction(b, 0));
   const events = forfeit(b, 0);
-  assert.deepEqual(events, [{ t: 'end', winner: 1, reason: 'forfeit' }]);
+  assert.deepEqual(events, [{ type: 'end', winner: 1, reason: 'forfeit' }]);
   assert.equal(b.status, 'finished');
   assert.equal(b.winner, 1);
   assert.equal(b.sides[0].action, null);

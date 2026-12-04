@@ -3,13 +3,13 @@ import type { ChatMessage } from '../chat.ts';
 import type { BattleFrame, Challenge, CountdownFrame, LobbyFrame, PlayerTag, PreviewFrame } from './battle.ts';
 
 export type RoomFrame =
-  | { t: 'error'; error: string }
-  | { t: 'chatLog'; messages: ChatMessage[] }
-  | { t: 'chat'; message: ChatMessage }
-  | { t: 'watch'; open: boolean }
-  | { t: 'closed'; reason?: 'expired' }
-  | { t: 'reopened'; host: boolean }
-  | { t: 'waiting'; watchers: number }
+  | { type: 'error'; error: string }
+  | { type: 'chatLog'; messages: ChatMessage[] }
+  | { type: 'chat'; message: ChatMessage }
+  | { type: 'watch'; open: boolean }
+  | { type: 'closed'; reason?: 'expired' }
+  | { type: 'reopened'; host: boolean }
+  | { type: 'waiting'; watchers: number }
   | LobbyFrame
   | CountdownFrame
   | PreviewFrame
@@ -23,10 +23,10 @@ export function createRoomAlerts(challenge: Pick<Challenge, 'id' | 'status'>) {
   let times = 0;
   return {
     check(frame: RoomFrame) {
-      if (frame.t !== 'lobby') waitingOnYou = false;
+      if (frame.type !== 'lobby') waitingOnYou = false;
       if (!('you' in frame) || frame.you === null) return;
       const you = frame.you;
-      if (frame.t === 'lobby' && 'players' in frame) {
+      if (frame.type === 'lobby' && 'players' in frame) {
         const rival = rivalOf(frame.players, you);
         if (open && you === 0) notifier.notify(`full:${challenge.id}:${++times}`, '¡Tu sala se llenó!', `${rival} entró a tu sala. Aprieta «¡Estoy listo!» para empezar.`);
         open = false;

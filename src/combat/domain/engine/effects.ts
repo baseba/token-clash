@@ -40,7 +40,7 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
     fighter.boosts[stat] += by;
     if (by > 0) fighter.raisedOnTurn = battle.turn;
     else fighter.loweredOnTurn = battle.turn;
-    emit(battle, { t: 'boost', side: sideIndexOf(battle, fighter), stat, by, stage: fighter.boosts[stat] });
+    emit(battle, { type: 'boost', side: sideIndexOf(battle, fighter), stat, by, stage: fighter.boosts[stat] });
   }
   if (source && source !== fighter && ((Object.values(applied) as number[]).some((v) => v < 0) || opts.effect === 'intimidate'))
     triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
@@ -98,7 +98,7 @@ export function setStatusWithTriggers(
   if (triggers.run(fighter, 'onSetStatus', status, source) === false) return false;
   if (opts.ability) showAbility(battle, opts.ability);
   fighter.status = { kind: status, turns: status === 'slp' ? 1 + Math.floor(battle.random() * 3) : 0 };
-  emit(battle, { t: 'status', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
+  emit(battle, { type: 'status', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
   triggers.run(fighter, 'onAfterSetStatus', status, source);
   if (source && source !== fighter) triggers.run(source, 'onInflictStatus', fighter, status);
   return true;
@@ -108,7 +108,7 @@ export function cure(battle: BattleState, fighter: BattleFighter, announce = tru
   if (!fighter.status) return;
   const status = fighter.status.kind;
   fighter.status = null;
-  if (announce) emit(battle, { t: 'cure', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
+  if (announce) emit(battle, { type: 'cure', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
 }
 
 export function addVolatileWithTriggers(
@@ -138,7 +138,7 @@ export function addVolatileWithTriggers(
   else if (kind === 'leechseed') fighter.volatiles.leechSeed = true;
   else if (kind === 'tarshot') fighter.volatiles.tarShot = true;
   if (kind !== 'flinch')
-    emit(battle, { t: 'volatile', side: sideIndex, name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });
+    emit(battle, { type: 'volatile', side: sideIndex, name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });
   return true;
 }
 
@@ -147,7 +147,7 @@ export function hurt(battle: BattleState, fighter: BattleFighter, amount: number
   if (!DIRECT_DAMAGE.has(cause ?? '') && flag(battle, fighter, 'noIndirectDamage')) return 0;
   const dealt = Math.min(fighter.hp, Math.max(1, Math.floor(amount)));
   fighter.hp -= dealt;
-  emit(battle, { t: 'hurt', side: sideIndexOf(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
+  emit(battle, { type: 'hurt', side: sideIndexOf(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
   return dealt;
 }
 
@@ -156,7 +156,7 @@ export function heal(battle: BattleState, fighter: BattleFighter, amount: number
   const healed = Math.min(fighter.stats.hp - fighter.hp, Math.max(1, Math.floor(amount)));
   fighter.hp += healed;
   emit(battle, {
-    t: 'heal',
+    type: 'heal',
     side: sideIndexOf(battle, fighter),
     amount: healed,
     hp: fighter.hp,
@@ -168,7 +168,7 @@ export function heal(battle: BattleState, fighter: BattleFighter, amount: number
 
 export function setTypes(battle: BattleState, fighter: BattleFighter, types: readonly string[]): void {
   fighter.types = [...types];
-  emit(battle, { t: 'types', side: sideIndexOf(battle, fighter), types: fighter.types });
+  emit(battle, { type: 'types', side: sideIndexOf(battle, fighter), types: fighter.types });
 }
 
 export function setWeatherWithTriggers(triggers: AbilityTriggers, battle: BattleState, weather: Weather, source: BattleFighter | null): boolean {
@@ -179,7 +179,7 @@ export function setWeatherWithTriggers(triggers: AbilityTriggers, battle: Battle
   battle.field.weather = weather;
   battle.field.weatherTurns = PRIMAL.has(weather) ? Infinity : FIELD_TURNS;
   battle.field.weatherSetter = PRIMAL.has(weather) ? source : null;
-  emit(battle, { t: 'weather', weather });
+  emit(battle, { type: 'weather', weather });
   for (const fighter of activeFighters(battle)) triggers.run(fighter, 'onWeatherChange');
   return true;
 }
@@ -190,7 +190,7 @@ export function clearWeatherWithTriggers(triggers: AbilityTriggers, battle: Batt
   battle.field.weather = null;
   battle.field.weatherTurns = 0;
   battle.field.weatherSetter = null;
-  emit(battle, { t: 'weatherEnd', weather });
+  emit(battle, { type: 'weatherEnd', weather });
   for (const fighter of activeFighters(battle)) triggers.run(fighter, 'onWeatherChange');
 }
 
@@ -199,7 +199,7 @@ export function setTerrainWithTriggers(triggers: AbilityTriggers, battle: Battle
   if (source) showAbility(battle, source);
   battle.field.terrain = terrain;
   battle.field.terrainTurns = FIELD_TURNS;
-  emit(battle, { t: 'terrain', terrain });
+  emit(battle, { type: 'terrain', terrain });
   for (const fighter of activeFighters(battle)) triggers.run(fighter, 'onTerrainChange');
   return true;
 }
@@ -209,7 +209,7 @@ export function clearTerrainWithTriggers(triggers: AbilityTriggers, battle: Batt
   if (!terrain) return;
   battle.field.terrain = null;
   battle.field.terrainTurns = 0;
-  emit(battle, { t: 'terrainEnd', terrain });
+  emit(battle, { type: 'terrainEnd', terrain });
   for (const fighter of activeFighters(battle)) triggers.run(fighter, 'onTerrainChange');
 }
 
@@ -218,7 +218,7 @@ export function setScreen(battle: BattleState, sideIndex: number, kind: string):
   if (side.screens[kind]) return false;
   if (kind === 'auroraveil' && !VEIL_WEATHER.has(currentWeather(battle))) return false;
   side.screens[kind] = FIELD_TURNS;
-  emit(battle, { t: 'screen', side: sideIndex, screen: kind, turns: FIELD_TURNS });
+  emit(battle, { type: 'screen', side: sideIndex, screen: kind, turns: FIELD_TURNS });
   return true;
 }
 
@@ -227,7 +227,7 @@ export function clearScreens(battle: BattleState, sideIndex: number, cause: stri
   const kinds = SCREEN_KINDS.filter((k) => side.screens[k]);
   for (const kind of kinds) {
     delete side.screens[kind];
-    emit(battle, { t: 'screenEnd', side: sideIndex, screen: kind, cause });
+    emit(battle, { type: 'screenEnd', side: sideIndex, screen: kind, cause });
   }
   return kinds.length > 0;
 }
@@ -240,7 +240,7 @@ export function clearHazards(battle: BattleState, sideIndex: number): boolean {
     if (!hazards[kind]) continue;
     if (kind === 'spikes') hazards.spikes = 0;
     else hazards[kind] = false;
-    emit(battle, { t: 'sideEnd', side: sideIndex, kind });
+    emit(battle, { type: 'sideEnd', side: sideIndex, kind });
     did = true;
   }
   return did;
@@ -249,7 +249,7 @@ export function clearHazards(battle: BattleState, sideIndex: number): boolean {
 export function clearToxicSpikes(battle: BattleState, sideIndex: number): boolean {
   if (!battle.sides[sideIndex].toxicSpikes) return false;
   battle.sides[sideIndex].toxicSpikes = 0;
-  emit(battle, { t: 'hazardEnd', side: sideIndex });
+  emit(battle, { type: 'hazardEnd', side: sideIndex });
   return true;
 }
 
@@ -257,7 +257,7 @@ export function addToxicSpikes(battle: BattleState, sideIndex: number): boolean 
   const side = battle.sides[sideIndex];
   if (side.toxicSpikes >= MAX_TOXIC_SPIKES) return false;
   side.toxicSpikes += 1;
-  emit(battle, { t: 'hazard', side: sideIndex, layers: side.toxicSpikes });
+  emit(battle, { type: 'hazard', side: sideIndex, layers: side.toxicSpikes });
   return true;
 }
 
@@ -279,7 +279,7 @@ export function transform(battle: BattleState, fighter: BattleFighter, into: Bat
   fighter.boosts = { ...into.boosts };
   fighter.ability = into.ability;
   emit(battle, {
-    t: 'transform',
+    type: 'transform',
     side: sideIndexOf(battle, fighter),
     into: nameOf(into),
     sprite: fighter.sprite,
@@ -312,7 +312,7 @@ export function changeForm(battle: BattleState, fighter: BattleFighter, form: st
     fighter.permanentForm = form;
   }
   emit(battle, {
-    t: 'form',
+    type: 'form',
     side: sideIndexOf(battle, fighter),
     form,
     stats,

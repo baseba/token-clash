@@ -53,8 +53,8 @@ async function openCombat(frame = frameOf(), challenge = challengeOf()) {
   return page;
 }
 
-const attack = (side: number, name: string, move: string, extra: Partial<BattleEventOf<'move'>> = {}): BattleEventOf<'move'> => ({ t: 'move', side, name, move, key: move.toLowerCase(), kind: 'attack', type: 'normal', category: 'physical', target: 'normal', flags: [], ...extra });
-const damage = (side: number, amount: number, hp: number): BattleEventOf<'damage'> => ({ t: 'damage', side, amount, hp, max: 200, eff: 1 });
+const attack = (side: number, name: string, move: string, extra: Partial<BattleEventOf<'move'>> = {}): BattleEventOf<'move'> => ({ type: 'move', side, name, move, key: move.toLowerCase(), kind: 'attack', moveType: 'normal', category: 'physical', target: 'normal', flags: [], ...extra });
+const damage = (side: number, amount: number, hp: number): BattleEventOf<'damage'> => ({ type: 'damage', side, amount, hp, max: 200, eff: 1 });
 
 test('a live turn shows both fighters, the moves with type advantage and PP, the room bar status, and acknowledges the frame', async () => {
   const page = await openCombat();
@@ -81,11 +81,11 @@ test('a live turn shows both fighters, the moves with type advantage and PP, the
   expect(bar.querySelector<HTMLButtonElement>('.forfeit-btn')?.hidden).toBe(false);
   expect(page.main.querySelector('.card.log')?.textContent).toBe('Ash vs Misty. ¡A pelear!');
   expect(page.main.querySelector('.say')?.textContent).toBe('¡A pelear! Elige tu jugada.');
-  expect(page.room().sent).toContainEqual({ t: 'seen', turn: 2 });
+  expect(page.room().sent).toContainEqual({ type: 'seen', turn: 2 });
   expect(music.play).toHaveBeenCalledWith(expect.stringMatching(/^scene:/));
   fireEvent.click(controls.querySelectorAll('.moves .move')[0]);
   await settleTimers();
-  expect(page.room().sent.at(-1)).toEqual({ t: 'act', action: { type: 'move', move: 0 } });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'act', action: { type: 'move', move: 0 } });
   expect(controls.querySelector('.wait-choice')?.textContent).toBe('Tu elecciónPlacajeNormal');
   expect(controls.querySelector('.wait-status')?.textContent).toBe('Esperando a Misty');
 });
@@ -96,7 +96,7 @@ test('a double click on a move sends one action for the turn', async () => {
   fireEvent.click(move);
   fireEvent.click(move);
   await settleTimers();
-  expect(page.room().sent.filter((message) => (message as { t: string }).t === 'act')).toEqual([{ t: 'act', action: { type: 'move', move: 0 } }]);
+  expect(page.room().sent.filter((message) => (message as { type: string }).type === 'act')).toEqual([{ type: 'act', action: { type: 'move', move: 0 } }]);
 });
 
 test('a turn of events plays in order: the log, the say box, HP tweens, the weather pill and its sheet, then the next choice', async () => {
@@ -104,7 +104,7 @@ test('a turn of events plays in order: the log, the say box, HP tweens, the weat
   const after = stateOf({ turn: 3, field: { weather: 'rain' } });
   after.sides[1].team[0].hp = 150;
   after.sides[0].team[0].hp = 170;
-  await page.receive({ ...frameOf({ state: after }), t: 'events', events: [{ t: 'turn', side: 0, turn: 3 }, attack(0, 'Pikachu', 'Placaje'), damage(1, 50, 150), attack(1, 'Starmie', 'Pistola Agua', { type: 'water' }), damage(0, 30, 170), { t: 'weather', side: 0, weather: 'rain' }] });
+  await page.receive({ ...frameOf({ state: after }), type: 'events', events: [{ type: 'turn', side: 0, turn: 3 }, attack(0, 'Pikachu', 'Placaje'), damage(1, 50, 150), attack(1, 'Starmie', 'Pistola Agua', { moveType: 'water' }), damage(0, 30, 170), { type: 'weather', side: 0, weather: 'rain' }] });
   expect(page.main.querySelector('.card.battle-controls')?.textContent).toBe('Mirando el turno…');
   await settleTimers(15_000);
   const log = texts(page.main, '.card.log p');
@@ -122,7 +122,7 @@ test('a turn of events plays in order: the log, the say box, HP tweens, the weat
   expect(page.main.querySelector<HTMLElement>('.hud.foe .hp i')?.style.width).toBe('75%');
   expect(page.main.querySelector('.sky')?.className).toBe('sky rain');
   expect(page.main.querySelector('.say')?.textContent).toBe('¿Qué haces ahora?');
-  expect(page.room().sent).toContainEqual({ t: 'seen', turn: 3 });
+  expect(page.room().sent).toContainEqual({ type: 'seen', turn: 3 });
   expect(sfxKinds()).toEqual(expect.arrayContaining(['move', 'hit', 'weather']));
   const pill = page.bar()!.querySelector<HTMLButtonElement>('.field-pill')!;
   expect(pill.hidden).toBe(false);
@@ -154,7 +154,7 @@ test('the team panel offers switching to a benched fighter and explains why the 
   expect(active.querySelector('.team-choice')).toBeNull();
   fireEvent.click(button(benched, '⇄ Cambiar'));
   await settleTimers();
-  expect(page.room().sent.at(-1)).toEqual({ t: 'act', action: { type: 'switch', to: 1 } });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'act', action: { type: 'switch', to: 1 } });
   expect(page.main.querySelector('.wait-choice.switch b')?.textContent).toBe('Cambiar a Charizard');
 });
 
@@ -171,7 +171,7 @@ test('a move that picks a target asks on whom, and going back returns to the mov
   fireEvent.click(page.main.querySelectorAll('.battle-controls .moves .move')[2]);
   await settleTimers();
   fireEvent.click(button(page.main, 'StarmieRival'));
-  expect(page.room().sent.at(-1)).toEqual({ t: 'act', action: { type: 'move', move: 2, target: 'foe' } });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'act', action: { type: 'move', move: 2, target: 'foe' } });
 });
 
 test('surrendering asks first with the consequence, then tells the server and locks the button', async () => {
@@ -188,7 +188,7 @@ test('surrendering asks first with the consequence, then tells the server and lo
   await settleTimers();
   fireEvent.click(button(dialog, 'Rendirme'));
   await settleTimers();
-  expect(page.room().sent.at(-1)).toEqual({ t: 'surrender' });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'surrender' });
   expect(page.bar()!.querySelector<HTMLButtonElement>('.forfeit-btn')?.disabled).toBe(true);
   expect(dialog.open).toBe(false);
 });
@@ -258,11 +258,11 @@ test('a tournament battle that ends shows the bracket result, waits for it, hold
   const page = await openCombat(frameOf(), challengeOf({ id: 'semi0001', tournament: TOURNAMENT }));
   const feed = FakeSocket.opened[0];
   feed.open();
-  feed.receive({ t: 'tour', tournament: running() });
-  feed.receive({ t: 'tour', tournament: running({ current: null }) });
+  feed.receive({ type: 'tour', tournament: running() });
+  feed.receive({ type: 'tour', tournament: running({ current: null }) });
   const final = stateOf({ status: 'finished', winner: 0, turn: 3 });
   final.sides[1].team = final.sides[1].team.map((member) => ({ ...member, hp: 0 }));
-  await page.receive({ ...frameOf({ state: final, actions: [] }), t: 'events', events: [attack(0, 'Pikachu', 'Placaje'), damage(1, 200, 0), { t: 'faint', side: 1 }, { t: 'end', side: 0, winner: 0 }] });
+  await page.receive({ ...frameOf({ state: final, actions: [] }), type: 'events', events: [attack(0, 'Pikachu', 'Placaje'), damage(1, 200, 0), { type: 'faint', side: 1 }, { type: 'end', side: 0, winner: 0 }] });
   await settleTimers(8000);
   const result = page.main.querySelector('.arena .result.win')!;
   expect(result.querySelector('.result-card > p')?.textContent).toBe('Avanzas a la Final.');
@@ -277,7 +277,7 @@ test('a tournament battle that ends shows the bracket result, waits for it, hold
 test('leaving in the middle of a turn stops the playback, its sounds, timers and observers, and clears the room', async () => {
   const page = await openCombat();
   const long = stateOf({ turn: 3 });
-  await page.receive({ ...frameOf({ state: long }), t: 'events', events: Array.from({ length: 6 }, (_, i) => [attack(i % 2, i % 2 ? 'Starmie' : 'Pikachu', 'Placaje'), damage(1 - (i % 2), 10, 190 - i * 10)]).flat() });
+  await page.receive({ ...frameOf({ state: long }), type: 'events', events: Array.from({ length: 6 }, (_, i) => [attack(i % 2, i % 2 ? 'Starmie' : 'Pikachu', 'Placaje'), damage(1 - (i % 2), 10, 190 - i * 10)]).flat() });
   await settleTimers(1200);
   fireEvent.click(page.main.querySelector('.spot.foe')!);
   await settleTimers();

@@ -58,7 +58,7 @@ test('the bracket plays round by round and the last winner is the champion', () 
   const seq = [0.1, 0.7, 0.3, 0.9, 0.5, 0.2, 0.8];
   const drawn = fullOfAis(8);
   drawn.startIfReady({ at: 5, firstMatchAt: 9, random: () => seq.shift()! });
-  const order = drawn.bracket![0].flatMap((m) => [m.a, m.b]);
+  const order = drawn.bracket![0].flatMap((m) => [m.seatA, m.seatB]);
   assert.deepEqual([...order].sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(order, [3, 5, 7, 2, 6, 1, 4, 0]);
   assert.deepEqual([drawn.startedAt, drawn.drawAt, drawn.nextAt], [5, 5, 9]);
@@ -76,7 +76,7 @@ test('the bracket plays round by round and the last winner is the champion', () 
   });
   assert.equal(champion, 7);
   assert.equal(nextMatch(bracket), null);
-  assert.deepEqual(bracket[1].map((m) => [m.a, m.b]), [[1, 2], [5, 7]]);
+  assert.deepEqual(bracket[1].map((m) => [m.seatA, m.seatB]), [[1, 2], [5, 7]]);
   assert.throws(() => recordWinner(createBracket([0, 1, 2, 3]), { round: 0, index: 0 }, 3), /no jugó/);
 });
 
@@ -124,7 +124,7 @@ test('the match being played is named by its place in the bracket and its room, 
   const started = fullOfAis(4);
   started.startIfReady(startNow());
   const next = started.startNextMatch('room1')!;
-  assert.equal(next.a.id, 'h');
+  assert.equal(next.seatA.id, 'h');
   assert.deepEqual(started.current, { round: 0, index: 0, challengeId: 'room1' });
   assert.equal(started.bracket![0][0].challengeId, 'room1');
   assert.equal(started.nextAt, null);

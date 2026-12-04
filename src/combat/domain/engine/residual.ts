@@ -28,7 +28,7 @@ export function residual(battle: BattleState): void {
   const weather = currentWeather(battle);
   if (battle.field.ionDeluge === battle.turn) {
     delete battle.field.ionDeluge;
-    emit(battle, { t: 'fieldEnd', kind: 'iondeluge' });
+    emit(battle, { type: 'fieldEnd', kind: 'iondeluge' });
   }
   for (const fighter of order()) {
     if (weather === 'sand' && !fighter.types.some((t) => SAND_PROOF.includes(t)) && !abilityDef(battle, fighter)?.weatherImmune?.includes('sand'))
@@ -49,7 +49,7 @@ export function residual(battle: BattleState): void {
       const bound = fighter.volatiles.bound;
       if (!onField(battle, bound.by) || --bound.turns <= 0) {
         delete fighter.volatiles.bound;
-        emit(battle, { t: 'volatileEnd', side: sideIndexOf(battle, fighter), name: nameOf(fighter), kind: 'bound', move: bound.move });
+        emit(battle, { type: 'volatileEnd', side: sideIndexOf(battle, fighter), name: nameOf(fighter), kind: 'bound', move: bound.move });
       } else hurt(battle, fighter, fighter.stats.hp / 8, 'bound');
     }
     if (fighter.hp > 0 && fighter.volatiles.saltCure)
@@ -78,7 +78,7 @@ export function residual(battle: BattleState): void {
       if (!effect) continue;
       if (--effect.turns <= 0 || ('key' in effect && !(fighter.pp[effect.key] > 0))) {
         delete fighter.volatiles[key];
-        emit(battle, { t: 'volatileEnd', side: sideIndexOf(battle, fighter), name: nameOf(fighter), kind });
+        emit(battle, { type: 'volatileEnd', side: sideIndexOf(battle, fighter), name: nameOf(fighter), kind });
       }
     }
   }
@@ -88,7 +88,7 @@ export function residual(battle: BattleState): void {
       const wish = side.wish;
       delete side.wish;
       if (fighter.hp > 0) {
-        emit(battle, { t: 'wish', side: sideIndex, name: wish.name });
+        emit(battle, { type: 'wish', side: sideIndex, name: wish.name });
         heal(battle, fighter, wish.amount);
       }
     }
@@ -96,9 +96,9 @@ export function residual(battle: BattleState): void {
       const future = side.future;
       delete side.future;
       if (fighter.hp > 0) {
-        emit(battle, { t: 'futureHit', side: sideIndex, name: nameOf(fighter), move: future.name });
+        emit(battle, { type: 'futureHit', side: sideIndex, name: nameOf(fighter), move: future.name });
         const eff = typeEffectiveness(battle, future.move, future.user, fighter);
-        if (eff === 0) emit(battle, { t: 'immune', side: sideIndex });
+        if (eff === 0) emit(battle, { type: 'immune', side: sideIndex });
         else {
           const { dmg } = computeDamage(battle, future.user, fighter, future.move, eff, future.move.power);
           hurt(battle, fighter, dmg, 'future');
@@ -110,7 +110,7 @@ export function residual(battle: BattleState): void {
       if (turns > 1) side.conds[kind] = turns - 1;
       else {
         delete side.conds[kind];
-        emit(battle, { t: 'sideEnd', side: sideIndex, kind });
+        emit(battle, { type: 'sideEnd', side: sideIndex, kind });
       }
     }
   });
@@ -118,7 +118,7 @@ export function residual(battle: BattleState): void {
   for (const key of Object.keys(battle.field.rooms)) {
     if (--battle.field.rooms[key] <= 0) {
       delete battle.field.rooms[key];
-      emit(battle, { t: 'fieldEnd', kind: key });
+      emit(battle, { type: 'fieldEnd', kind: key });
     }
   }
   for (const fighter of order()) run(battle, fighter, 'onEndTurn');
@@ -126,7 +126,7 @@ export function residual(battle: BattleState): void {
   for (const fighter of order()) {
     if (fighter.volatiles.perish) {
       fighter.volatiles.perish -= 1;
-      emit(battle, { t: 'perish', side: sideIndexOf(battle, fighter), name: nameOf(fighter), count: fighter.volatiles.perish });
+      emit(battle, { type: 'perish', side: sideIndexOf(battle, fighter), name: nameOf(fighter), count: fighter.volatiles.perish });
       if (!fighter.volatiles.perish) {
         fighter.hp = 0;
         faint(battle, fighter);
@@ -135,7 +135,7 @@ export function residual(battle: BattleState): void {
     }
     if (fighter.volatiles.disabled && --fighter.volatiles.disabled.turns <= 0) {
       emit(battle, {
-        t: 'volatileEnd',
+        type: 'volatileEnd',
         side: sideIndexOf(battle, fighter),
         name: nameOf(fighter),
         kind: 'disable',
@@ -149,7 +149,7 @@ export function residual(battle: BattleState): void {
     for (const kind of SCREEN_KINDS) {
       if (!side.screens[kind] || --side.screens[kind] > 0) continue;
       delete side.screens[kind];
-      emit(battle, { t: 'screenEnd', side: sideIndex, screen: kind, cause: 'time' });
+      emit(battle, { type: 'screenEnd', side: sideIndex, screen: kind, cause: 'time' });
     }
   });
   if (battle.field.weather && --battle.field.weatherTurns <= 0) clearWeather(battle);

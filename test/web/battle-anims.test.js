@@ -122,21 +122,21 @@ test('the HP bar drains like PokeRogue: 5 ms per point, between 250 ms and 5 s',
 
 
 test('a move lands when the foe takes damage, or its substitute does', () => {
-  const move = { t: 'move', side: 0, kind: 'attack', target: 'foe' };
-  assert.equal(moveLands([move, { t: 'damage', side: 1, amount: 10 }], 0), true);
-  assert.equal(moveLands([move, { t: 'subDamage', side: 1, amount: 10 }], 0), true);
-  assert.equal(moveLands([move, { t: 'ability', side: 1, note: 'disguise' }, { t: 'damage', side: 1 }], 0), true);
+  const move = { type: 'move', side: 0, kind: 'attack', target: 'foe' };
+  assert.equal(moveLands([move, { type: 'damage', side: 1, amount: 10 }], 0), true);
+  assert.equal(moveLands([move, { type: 'subDamage', side: 1, amount: 10 }], 0), true);
+  assert.equal(moveLands([move, { type: 'ability', side: 1, note: 'disguise' }, { type: 'damage', side: 1 }], 0), true);
 });
 
 test('a move does not land when it misses, is blocked or gets absorbed', () => {
-  const move = { t: 'move', side: 0, kind: 'attack', target: 'foe' };
-  for (const t of ['miss', 'immune', 'protected', 'nothing', 'notarget', 'fizzle']) assert.equal(moveLands([move, { t, side: 0 }], 0), false, t);
-  assert.equal(moveLands([move, { t: 'ability', side: 1, ability: 'Absorbe Electricidad' }, { t: 'heal', side: 1 }], 0), false);
+  const move = { type: 'move', side: 0, kind: 'attack', target: 'foe' };
+  for (const type of ['miss', 'immune', 'protected', 'nothing', 'notarget', 'fizzle']) assert.equal(moveLands([move, { type, side: 0 }], 0), false, type);
+  assert.equal(moveLands([move, { type: 'ability', side: 1, ability: 'Absorbe Electricidad' }, { type: 'heal', side: 1 }], 0), false);
 });
 
 test('a move aimed at its user always plays, and the outcome stops at the next action', () => {
-  assert.equal(moveLands([{ t: 'move', side: 0, target: 'self' }, { t: 'nothing', side: 0 }], 0), true);
-  assert.equal(moveLands([{ t: 'move', side: 0, target: 'foe' }, { t: 'move', side: 1, target: 'foe' }, { t: 'miss', side: 1 }], 0), true);
+  assert.equal(moveLands([{ type: 'move', side: 0, target: 'self' }, { type: 'nothing', side: 0 }], 0), true);
+  assert.equal(moveLands([{ type: 'move', side: 0, target: 'foe' }, { type: 'move', side: 1, target: 'foe' }, { type: 'miss', side: 1 }], 0), true);
 });
 
 const ANIMS = new URL('../../public/anims/', import.meta.url);
