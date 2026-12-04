@@ -6,11 +6,11 @@ import { rememberSession, setMe, type Me } from '../../auth/session.ts';
 import { answering, KEY, settle, trainer } from '../home/home.setup.tsx';
 import { RecyclingPage } from '../recycling/RecyclingPage.tsx';
 import { ProfilePage } from './ProfilePage.tsx';
-import type { Shop, ShopItem } from './shop.ts';
+import type { Shop, SoldItem } from './shop.ts';
 
 const MINUTE = 60_000;
 
-export const item = (kind: ShopItem['kind'], key: string, name: string, rarity: ShopItem['rarity'], price: number, extra: Partial<ShopItem> = {}): ShopItem => ({
+export const item = (kind: SoldItem['kind'], key: string, name: string, rarity: SoldItem['rarity'], price: number, extra: Partial<SoldItem> = {}): SoldItem => ({
   id: `${kind}:${key}`,
   kind,
   key,

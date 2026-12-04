@@ -42,7 +42,7 @@ export function ShopPreview(props: { item: ShopItem }) {
 export function ShopAction(props: { item: ShopItem }) {
   const profile = useProfileShop();
   const short = () => props.item.price - profile.context().shop.balance;
-  const requires = () => trainerLabel(props.item.requires ?? '');
+  const requires = () => trainerLabel(props.item.free ? '' : (props.item.requires ?? ''));
   return (
     <Switch
       fallback={
@@ -51,12 +51,12 @@ export function ShopAction(props: { item: ShopItem }) {
         </button>
       }
     >
-      <Match when={props.item.locked}>
+      <Match when={props.item.free && props.item.locked}>
         <button class="btn sm ghost" type="button" onClick={() => profile.openFamily(baseOf(props.item.key ?? ''), props.item.key)}>
           <Glyph name="lock" /> ¿Cómo?
         </button>
       </Match>
-      <Match when={!props.item.owned && props.item.available === false}>
+      <Match when={!props.item.free && !props.item.owned && props.item.available === false}>
         <span class="muted small shop-locked" data-tip={`Desbloquea a ${requires()} para poder comprarla`}>
           <Glyph name="lock" />
           {` Primero ${requires()} · `}

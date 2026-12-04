@@ -6,26 +6,35 @@ import type { EquipKind, ShopSummary } from '../../auth/session.ts';
 
 export type ShopKind = EquipKind | 'trainer';
 
-export interface ShopItem {
+interface ShopItemFields {
   id: string;
   kind: ShopKind;
-  key: string | null;
   name: string;
-  rarity: ShopRarity | null;
   price: number;
   desc: string;
   owned: boolean;
-  free?: boolean;
-  locked?: boolean;
-  available?: boolean;
-  requires?: string;
-  tag?: string;
-  group?: string;
 }
+
+export interface SoldItem extends ShopItemFields {
+  key: string;
+  rarity: ShopRarity;
+  free?: false;
+  requires?: string;
+  available?: boolean;
+}
+
+interface FreeItem extends ShopItemFields {
+  key: string | null;
+  rarity: null;
+  free: true;
+  locked?: boolean;
+}
+
+export type ShopItem = SoldItem | FreeItem;
 
 export interface Shop extends ShopSummary {
   avatar: string;
-  items: ShopItem[];
+  items: SoldItem[];
 }
 
 export interface TrainerFamily {
@@ -58,7 +67,7 @@ export interface ShopContext {
 
 export const SHOP_PAGE = 72;
 
-export const FREE_ITEMS: ShopItem[] = [
+export const FREE_ITEMS: FreeItem[] = [
   { id: 'ball:pb', kind: 'ball', key: 'pb', name: 'Poké Ball', rarity: null, price: 0, desc: 'La Poké Ball de siempre.', owned: true, free: true },
   { id: 'window:none', kind: 'window', key: null, name: 'Ventana normal', rarity: null, price: 0, desc: 'El cuadro de texto de siempre.', owned: true, free: true },
   { id: 'frame:none', kind: 'frame', key: null, name: 'Sin marco', rarity: null, price: 0, desc: 'Tu foto, sin aro.', owned: true, free: true },
@@ -164,7 +173,7 @@ function plainVersionName(key: string): string {
 export const versionName = (key: string): string => [plainVersionName(key), genderMark(trainerVariant(key)?.base ?? key)].filter(Boolean).join(' ');
 
 const byVersion = (a: string, b: string): number =>
-  plainVersionName(a).localeCompare(plainVersionName(b), 'es', { numeric: true, sensitivity: 'base' }) || genderMark(trainerVariant(a)!.base).localeCompare(genderMark(trainerVariant(b)!.base));
+  plainVersionName(a).localeCompare(plainVersionName(b), 'es', { numeric: true, sensitivity: 'base' }) || genderMark(trainerVariant(a)?.base ?? a).localeCompare(genderMark(trainerVariant(b)?.base ?? b));
 
 export function familyKeys(family: string): string[] {
   const bases = familyBases(family);
@@ -190,7 +199,7 @@ export function trainerItem(context: ShopContext, key: string): ShopItem {
   if (sold) return sold;
   const progress = context.progress.get(key);
   const open = usable(context, key);
-  return { id: `trainer:${key}`, kind: 'trainer', key, name: trainerLabel(key), rarity: null, price: 0, desc: progress?.title ?? 'Disponible desde el inicio', owned: open, free: true, locked: !open, tag: progress?.title ?? 'Gratis', group: progress?.group ?? 'starter' };
+  return { id: `trainer:${key}`, kind: 'trainer', key, name: trainerLabel(key), rarity: null, price: 0, desc: progress?.title ?? 'Disponible desde el inicio', owned: open, free: true, locked: !open };
 }
 
 export const familyMembers = (context: ShopContext, family: string): ShopItem[] => familyKeys(family).map((key) => trainerItem(context, key));
@@ -200,7 +209,7 @@ export const isEquipped = (context: ShopContext, item: ShopItem): boolean => (it
 export function versionState(context: ShopContext, item: ShopItem): VersionState {
   if (isEquipped(context, item)) return 'equipped';
   if (item.owned) return 'owned';
-  if (item.locked || item.available === false) return 'locked';
+  if (item.free ? item.locked : item.available === false) return 'locked';
   return 'buy';
 }
 
