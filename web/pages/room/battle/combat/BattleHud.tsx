@@ -89,9 +89,17 @@ export function BattleHud(props: { position: Position; combat: Combat; onInfo: (
     const shown = side();
     return shown ? hudChips(shown) : [];
   };
+  const level = () => {
+    const shown = fighter();
+    return shown ? `Nv ${shown.level}` : '';
+  };
+  const bar = () => {
+    const shown = percent();
+    return shown === null ? null : { className: barClass(shown), style: { width: `${shown}%`, 'transition-duration': `${tween()?.ms ?? 0}ms` } };
+  };
   const boosted = () => {
     const shown = fighter();
-    return Boolean(shown) && shown!.hp > 0 && (Object.keys(STAT) as BoostKey[]).some((key) => shown!.boosts?.[key]);
+    return shown && shown.hp > 0 && (Object.keys(STAT) as BoostKey[]).some((key) => shown.boosts?.[key]) ? shown : null;
   };
   createEffect(tween, (shown) => (shown ? countTo(number, shown) : undefined));
   return (
@@ -111,7 +119,7 @@ export function BattleHud(props: { position: Position; combat: Combat; onInfo: (
           </Show>
         </span>
         <span class="nm-end">
-          <span>{fighter() ? `Nv ${fighter()!.level}` : ''}</span>
+          <span>{level()}</span>
           <button class="info-btn" type="button" data-tip="Ver info" aria-label="Ver info del Pokémon" onClick={() => props.onInfo()}>
             i
           </button>
@@ -142,13 +150,11 @@ export function BattleHud(props: { position: Position; combat: Combat; onInfo: (
         </Show>
       </div>
       <div class="hp">
-        <i class={percent() === null ? undefined : barClass(percent()!)} style={percent() === null ? undefined : { width: `${percent()}%`, 'transition-duration': `${tween()?.ms ?? 0}ms` }} />
+        <i class={bar()?.className} style={bar()?.style} />
       </div>
       <div ref={number} class="hpnum" />
       <div class="conds" hidden={Boolean(side()) && !chips().length && !boosted()}>
-        <Show when={boosted()}>
-          <BoostChips boosts={fighter()!.boosts} />
-        </Show>
+        <Show when={boosted()}>{(shown) => <BoostChips boosts={shown().boosts} />}</Show>
         <For each={chips()}>
           {(chip) => (
             <span class={chip.className} tabindex="0" data-tip={chip.tip} data-tip-note={chip.note ?? undefined}>

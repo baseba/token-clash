@@ -60,7 +60,7 @@ function MoveInfo(props: { move: BattleFighter['moves'][number]; foe: BattleFigh
 }
 
 function MoveButton(props: { move: MoveView & { aimable?: boolean }; index: number; fighter: BattleFighter; foe: BattleFighter; usable: boolean; onPick: () => void }) {
-  const pp = () => props.fighter.pp?.[props.move.key!] ?? props.move.pp ?? 0;
+  const pp = () => (props.move.key === undefined ? undefined : props.fighter.pp?.[props.move.key]) ?? props.move.pp ?? 0;
   return (
     <button class={`move${pp() === 0 ? ' no-pp' : ''}`} data-tip={moveDesc(props.move)} data-tip-note={pp() === 0 ? 'Sin PP: no se puede usar.' : (flinchNote(props.move) ?? undefined)} disabled={!props.usable} onClick={() => props.onPick()}>
       <span class="mv">
@@ -119,13 +119,17 @@ function WatchCard(props: { challenge: Challenge; sides: BattleSide[] }) {
   );
 }
 
-function WaitCard(props: { frame: BattleFrame; sent: string | null; foeName: string }) {
-  const you = () => props.frame.you!;
+function WaitCard(props: { frame: BattleFrame; you: number; sent: string | null; foeName: string }) {
+  const you = () => props.you;
   const state = () => props.frame.state;
   const waitingFor = () => (state().phase !== 'choose' && state().sides[1 - you()].mustSwitch ? `Esperando a que ${props.foeName} elija quién entra` : `Esperando a ${props.foeName}`);
   const chosenMove = () => {
     const active = state().sides[you()].team[state().sides[you()].active];
     return props.sent ? active?.moves?.find((move) => move.name === props.sent) : undefined;
+  };
+  const chosenTint = () => {
+    const move = chosenMove();
+    return move ? typeTint(move.type) : undefined;
   };
   return (
     <div class="wait-card">
@@ -143,7 +147,7 @@ function WaitCard(props: { frame: BattleFrame; sent: string | null; foeName: str
         }
       >
         {(sent) => (
-          <div class={`wait-choice${chosenMove() ? '' : ' switch'}`} style={chosenMove() ? typeTint(chosenMove()!.type) : undefined}>
+          <div class={`wait-choice${chosenMove() ? '' : ' switch'}`} style={chosenTint()}>
             <small>Tu elección</small>
             <span class="wait-move">
               <Show when={!chosenMove()}>
@@ -174,21 +178,54 @@ function WaitCard(props: { frame: BattleFrame; sent: string | null; foeName: str
 }
 
 function ChooseMoves(props: { combat: Combat; frame: BattleFrame; fighter: BattleFighter; foe: BattleFighter; onInfo: () => void }) {
-  const moveSet = () => new Set(props.frame.actions.filter((action) => action.type === 'move').map((action) => action.move));
-  const aimed = () => {
+  const moveSet = () => new Set(props.frame.actions.flatMap((action) => (action.type === 'move' ? [action.move] : [])));
+  const aim = () => {
     const slot = props.combat.aiming();
-    return slot !== null && moveSet().has(slot) ? slot : null;
+    return slot !== null && moveSet().has(slot) ? { slot, move: props.fighter.moves[slot] } : null;
   };
   return (
     <Show
-      when={aimed() === null}
+      when={aim()}
       fallback={
         <>
-          <h2>{`¿Sobre quién usa ${props.fighter.name} ${props.fighter.moves[aimed()!].name}?`}</h2>
+          <h2>{`¿Qué hace ${props.fighter.name}?`}</h2>
+          <div class="moves">
+            <For each={props.fighter.moves}>
+              {(move, i) => (
+                <MoveButton
+                  move={move}
+                  index={i()}
+                  fighter={props.fighter}
+                  foe={props.foe}
+                  usable={moveSet().has(i())}
+                  onPick={() => ((move as { aimable?: boolean }).aimable ? props.combat.aim(i()) : props.combat.act({ type: 'move', move: i() }, move.name))}
+                />
+              )}
+            </For>
+            <Show when={moveSet().has(-1)}>
+              <button class="move struggle" onClick={() => props.combat.act({ type: 'move', move: -1 }, 'Forcejeo')}>
+                <span class="mv">Forcejeo</span>
+                <span class="mi">
+                  <span>Sin PP: daña al rival y a ti</span>
+                </span>
+              </button>
+            </Show>
+          </div>
+          <div class="controls-foot">
+            <button type="button" class="btn sm ghost" onClick={() => props.onInfo()}>
+              <Glyph name="info" /> Qué hace cada movimiento
+            </button>
+          </div>
+        </>
+      }
+    >
+      {(target) => (
+        <>
+          <h2>{`¿Sobre quién usa ${props.fighter.name} ${target().move.name}?`}</h2>
           <div class="moves">
             <For each={[{ target: 'self' as const, who: props.fighter, note: 'Tu Pokémon' }, { target: 'foe' as const, who: props.foe, note: 'Rival' }]}>
               {(option) => (
-                <button class="move" onClick={() => props.combat.act({ type: 'move', move: aimed()!, target: option.target }, `${props.fighter.moves[aimed()!].name} sobre ${option.who.name}`)}>
+                <button class="move" onClick={() => props.combat.act({ type: 'move', move: target().slot, target: option.target }, `${target().move.name} sobre ${option.who.name}`)}>
                   <span class="mv">{option.who.name}</span>
                   <span class="mi">{option.note}</span>
                 </button>
@@ -199,43 +236,14 @@ function ChooseMoves(props: { combat: Combat; frame: BattleFrame; fighter: Battl
             Volver
           </button>
         </>
-      }
-    >
-      <h2>{`¿Qué hace ${props.fighter.name}?`}</h2>
-      <div class="moves">
-        <For each={props.fighter.moves}>
-          {(move, i) => (
-            <MoveButton
-              move={move}
-              index={i()}
-              fighter={props.fighter}
-              foe={props.foe}
-              usable={moveSet().has(i())}
-              onPick={() => ((move as { aimable?: boolean }).aimable ? props.combat.aim(i()) : props.combat.act({ type: 'move', move: i() }, move.name))}
-            />
-          )}
-        </For>
-        <Show when={moveSet().has(-1)}>
-          <button class="move struggle" onClick={() => props.combat.act({ type: 'move', move: -1 }, 'Forcejeo')}>
-            <span class="mv">Forcejeo</span>
-            <span class="mi">
-              <span>Sin PP: daña al rival y a ti</span>
-            </span>
-          </button>
-        </Show>
-      </div>
-      <div class="controls-foot">
-        <button type="button" class="btn sm ghost" onClick={() => props.onInfo()}>
-          <Glyph name="info" /> Qué hace cada movimiento
-        </button>
-      </div>
+      )}
     </Show>
   );
 }
 
-function ChooseAction(props: { combat: Combat; frame: BattleFrame; onInfo: () => void }) {
+function ChooseAction(props: { combat: Combat; frame: BattleFrame; you: number; onInfo: () => void }) {
   const state = () => props.frame.state;
-  const you = () => props.frame.you!;
+  const you = () => props.you;
   const fighter = () => state().sides[you()].team[state().sides[you()].active];
   const foe = () => state().sides[1 - you()].team[state().sides[1 - you()].active];
   const canSwitch = () => props.frame.actions.some((action) => action.type === 'switch');
@@ -259,6 +267,8 @@ function ChooseAction(props: { combat: Combat; frame: BattleFrame; onInfo: () =>
   );
 }
 
+const seatOf = (frame: BattleFrame) => (frame.you === null ? null : { you: frame.you });
+
 export function BattleControls(props: { challenge: Challenge; combat: Combat; class: string; onInfo: () => void }) {
   const Watching = () => <p class="pulse">Mirando el turno…</p>;
   return (
@@ -266,15 +276,17 @@ export function BattleControls(props: { challenge: Challenge; combat: Combat; cl
       <Show when={props.combat.frame()}>
         {(frame) => (
           <Show when={frame().state.status !== 'finished'} fallback={<Show when={!props.combat.playing()} fallback={<Watching />}><PostBattle challenge={props.challenge} frame={frame()} /></Show>}>
-            <Show when={frame().you !== null} fallback={<WatchCard challenge={props.challenge} sides={frame().state.sides} />}>
-              <Show when={!props.combat.playing()} fallback={<Watching />}>
-                <Show
-                  when={frame().actions.length && !props.combat.sent()}
-                  fallback={<WaitCard frame={frame()} sent={props.combat.sent()} foeName={trainerShort(frame().state.sides[1 - props.combat.mine()].name)} />}
-                >
-                  <ChooseAction combat={props.combat} frame={frame()} onInfo={props.onInfo} />
+            <Show when={seatOf(frame())} fallback={<WatchCard challenge={props.challenge} sides={frame().state.sides} />}>
+              {(seat) => (
+                <Show when={!props.combat.playing()} fallback={<Watching />}>
+                  <Show
+                    when={frame().actions.length && !props.combat.sent()}
+                    fallback={<WaitCard frame={frame()} you={seat().you} sent={props.combat.sent()} foeName={trainerShort(frame().state.sides[1 - props.combat.mine()].name)} />}
+                  >
+                    <ChooseAction combat={props.combat} frame={frame()} you={seat().you} onInfo={props.onInfo} />
+                  </Show>
                 </Show>
-              </Show>
+              )}
             </Show>
           </Show>
         )}

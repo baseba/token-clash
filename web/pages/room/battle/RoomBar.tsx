@@ -52,16 +52,14 @@ function VsLine(props: { names: PlayerTag[]; you: number | null }) {
 function RoomBarText(props: { challenge: Challenge; seats: RoomSeats; inBattle: boolean }) {
   const tour = () => props.challenge.tournament;
   const label = () => props.challenge.staging?.label;
-  const vs = () => !props.inBattle && props.seats.names?.length === 2;
+  const pair = () => (!props.inBattle && props.seats.names?.length === 2 ? props.seats.names : null);
   return (
     <span class="room-bar-text">
       <Show when={tour()} fallback={<Show when={label()}>{(text) => <><Glyph name="flag" />{` ${text()}`}</>}</Show>}>
         {(shown) => <><Glyph name="trophy" />{` ${shown().round} · Pelea ${shown().number} de ${shown().total}`}</>}
       </Show>
-      <Show when={(tour() || label()) && vs()}>{' · '}</Show>
-      <Show when={vs()}>
-        <VsLine names={props.seats.names!} you={props.seats.you} />
-      </Show>
+      <Show when={(tour() || label()) && pair()}>{' · '}</Show>
+      <Show when={pair()}>{(names) => <VsLine names={names()} you={props.seats.you} />}</Show>
     </span>
   );
 }

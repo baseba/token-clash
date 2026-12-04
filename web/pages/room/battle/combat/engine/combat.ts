@@ -50,6 +50,8 @@ type Turn = { kind: 'choosing'; aiming: number | null } | { kind: 'sent'; label:
 
 type Overlay = { kind: 'none' } | { kind: 'splash'; sides: [BattleSide, BattleSide] } | { kind: 'result'; result: ResultView };
 
+const isSwitch = (action: BattleAction): action is SwitchAction => action.type === 'switch';
+
 const CHOOSING: Turn = { kind: 'choosing', aiming: null };
 const PLAYING: Turn = { kind: 'playing', acting: null };
 const NO_OVERLAY: Overlay = { kind: 'none' };
@@ -369,7 +371,6 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     if (message.you != null && !message.state.sides[message.you].ready && message.t !== 'ready' && message.t !== 'presence') clearSent();
   }
 
-  const isSwitch = (action: BattleAction): action is SwitchAction => action.type === 'switch';
   const switchOptions = (): SwitchAction[] => {
     const shownFrame = board()?.frame;
     if (shownFrame?.you == null || turnShown().kind !== 'choosing' || shownFrame.state?.status !== 'active') return [];
