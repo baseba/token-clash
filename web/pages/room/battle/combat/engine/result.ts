@@ -34,7 +34,8 @@ export function resultView(challenge: Pick<Challenge, 'tournament' | 'staging'>,
         watch: champion ? `${winnerName} es campeón del torneo · ${loser} queda segundo.` : `${winnerName} avanza a ${nextRound(tour.next)} · ${loser} queda fuera.`,
       }[kind]
     : { win: `Venciste a ${rival}.`, lose: `${rival} ganó esta vez.`, draw: 'Nadie quedó en pie.', watch: `${trainerShort(view.sides[0].name)} vs ${trainerShort(view.sides[1].name)}` }[kind];
-  const says = challenge.staging?.guestSays && kind !== 'watch' ? (kind === 'win' ? challenge.staging.guestSays.lose : challenge.staging.guestSays.win) : null;
+  const staging = challenge.staging;
+  const says = staging?.guestSays && kind !== 'watch' ? (kind === 'win' ? staging.guestSays.lose : staging.guestSays.win) : null;
   return {
     kind,
     champion,
@@ -43,7 +44,7 @@ export function resultView(challenge: Pick<Challenge, 'tournament' | 'staging'>,
     icon: { win: 'trophy', lose: 'skull', draw: 'draw', watch: champion ? 'trophy' : 'flag' }[kind],
     winner,
     sides: view.sides,
-    quote: says ? { avatar: challenge.staging!.guestAvatar, text: `«${says}»` } : null,
+    quote: staging && says ? { avatar: staging.guestAvatar, text: `«${says}»` } : null,
     footnote: tour ? 'Siguen las llaves del torneo' : 'Toca para cerrar',
   };
 }

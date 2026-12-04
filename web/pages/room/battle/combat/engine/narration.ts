@@ -1,6 +1,6 @@
 import { STAT } from '../../../../../details/format.ts';
 import type { BoostKey, MajorStatus, MoveView } from '../../../../../api/mon.ts';
-import type { BattleEvent } from '../../battle.ts';
+import type { BattleEventOf } from '../../battle.ts';
 
 export const CHARGE_TEXT: Record<string, string> = {
   'solar-beam': 'absorbe luz solar.',
@@ -130,7 +130,7 @@ export const ROOM_DESC: Record<string, string> = {
   fairylock: 'Nadie puede cambiar de Pokémon durante el próximo turno.',
 };
 
-const CANT: Record<string, string | ((event: BattleEvent) => string)> = {
+const CANT: Record<string, string | ((event: BattleEventOf<'cant'>) => string)> = {
   recharge: 'necesita recargarse.',
   slp: 'está dormido.',
   frz: 'está congelado.',
@@ -146,8 +146,8 @@ const CANT: Record<string, string | ((event: BattleEvent) => string)> = {
   imprison: (event) => `no puede usar ${event.move}: está sellado.`,
 };
 
-export function cantText(event: BattleEvent): string {
-  const text = CANT[event.reason ?? ''];
+export function cantText(event: BattleEventOf<'cant'>): string {
+  const text = CANT[event.reason];
   return typeof text === 'function' ? text(event) : (text ?? 'no puede moverse.');
 }
 
@@ -157,7 +157,7 @@ export function flinchNote(move: MoveView): string | null {
 }
 
 export interface SideCondition extends FieldEffect {
-  start: (team: string, event: BattleEvent) => string;
+  start: (team: string, event: BattleEventOf<'sideStart'>) => string;
   end?: (team: string) => string;
   desc?: string;
 }
@@ -200,7 +200,7 @@ export const HURT: Record<string, string> = {
   ability: '',
 };
 
-export const VOLATILE: Record<string, (event: BattleEvent) => string> = {
+export const VOLATILE: Record<string, (event: BattleEventOf<'volatile'>) => string> = {
   confusion: () => 'queda confuso.',
   attract: () => 'se enamora.',
   disable: (event) => `no puede usar ${event.move}.`,
@@ -245,7 +245,7 @@ export const VOLATILE: Record<string, (event: BattleEvent) => string> = {
   imprison: () => 'sella los movimientos que comparte con el rival.',
 };
 
-export const VOLATILE_END: Record<string, (event: BattleEvent) => string> = {
+export const VOLATILE_END: Record<string, (event: BattleEventOf<'volatileEnd'>) => string> = {
   disable: (event) => `vuelve a poder usar ${event.move}.`,
   bound: (event) => `se libera de ${event.move}.`,
   confusion: () => 'ya no está confuso.',
@@ -266,7 +266,7 @@ export const HIDDEN_HUD_VOLATILES = new Set(['flashFire', 'disabled', 'slowStart
 
 export const FOCUS_TEXT: Record<string, string> = { 'focus-punch': 'se concentra…', 'shell-trap': 'prepara una trampa de caparazón…', 'beak-blast': 'calienta su pico…' };
 
-export const ABILITY_NOTE: Record<string, (event: BattleEvent) => string> = {
+export const ABILITY_NOTE: Record<string, (event: BattleEventOf<'ability'>) => string> = {
   noDrop: () => 'evita que le bajen las características.',
   bounce: () => 'devuelve el movimiento.',
   endure: () => 'aguanta el golpe.',

@@ -4,7 +4,7 @@ import { ballFx, battleAnims, fx as fxModule, trainerSprites } from '../../../..
 import { h, type Child } from '../../../../../shell/hyperscript.ts';
 import { music } from '../../../../../state/audio.ts';
 import type { Arena } from './arena.ts';
-import { clone, sleep, type BattleAction, type BattleEvent, type BattleFrame, type BattleSide, type BattleState, type Challenge, type Position } from '../../battle.ts';
+import type { BattleAction, BattleEvent, BattleEventOf, BattleFrame, BattleSide, BattleState, Challenge, Position } from '../../battle.ts';
 import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions } from './combat-events.ts';
 import { preloadFor } from '../../prep/prep.ts';
 import { resultView, type ResultView } from './result.ts';
@@ -34,37 +34,46 @@ export interface CombatLines {
   say: HTMLElement;
 }
 
+interface Stage {
+  arena: Arena;
+  lines: CombatLines;
+}
+
+interface Board {
+  frame: BattleFrame;
+  snapshot: BattleState;
+}
+
+type Turn = { kind: 'choosing'; aiming: number | null } | { kind: 'sent'; label: string } | { kind: 'playing'; acting: Position | null };
+
+type Overlay = { kind: 'none' } | { kind: 'splash'; sides: [BattleSide, BattleSide] } | { kind: 'result'; result: ResultView };
+
+const CHOOSING: Turn = { kind: 'choosing', aiming: null };
+const PLAYING: Turn = { kind: 'playing', acting: null };
+const NO_OVERLAY: Overlay = { kind: 'none' };
+
 export type Combat = ReturnType<typeof createCombat>;
 
 const preloadBattle = music.preload as (assets: { sprites: string[]; moves: (string | null)[] }) => void;
 
 export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: string | null | undefined) {
-  const [frameShown, setFrameShown] = createSignal<BattleFrame | null>(null);
-  const [snapshot, setSnapshot] = createSignal<BattleState | null>(null);
+  const [board, setBoard] = createSignal<Board | null>(null);
   const [mineShown, setMineShown] = createSignal(0);
-  const [playingShown, setPlayingShown] = createSignal(false);
-  const [sentShown, setSentShown] = createSignal<string | null>(null);
-  const [aimingShown, setAimingShown] = createSignal<number | null>(null);
+  const [turnShown, setTurnShown] = createSignal<Turn>(CHOOSING);
   const [turnText, setTurnText] = createSignal('');
-  const [acting, setActingShown] = createSignal<Position | null>(null);
   const [hp, setHp] = createSignal<Record<Position, HpTween | null>>({ me: null, foe: null });
-  const [splash, setSplash] = createSignal<[BattleSide, BattleSide] | null>(null);
-  const [result, setResult] = createSignal<ResultView | null>(null);
+  const [overlay, setOverlay] = createSignal<Overlay>(NO_OVERLAY);
   const [now, setNow] = createSignal(Date.now());
   const [surrendered, setSurrendered] = createSignal(false);
 
-  let frame: BattleFrame | null = null;
-  let view: BattleState | null = null;
-  let mine = 0;
-  let playing = false;
-  let sent: string | null = null;
+  let turn: Turn = CHOOSING;
+  let playback: Playback | null = null;
   let dead = false;
   let backlog = 0;
-  let arena: Arena | null = null;
-  let lines: CombatLines | null = null;
-  const shownHp: Record<Position, number | undefined> = { me: undefined, foe: undefined };
-  let attached!: () => void;
-  let queue: Promise<unknown> = new Promise<void>((resolve) => (attached = resolve));
+  const pauses = new Set<ReturnType<typeof setTimeout>>();
+  let attach!: (stage: Stage) => void;
+  const attached = new Promise<Stage>((resolve) => (attach = resolve));
+  let queue: Promise<unknown> = attached;
   let resultShown!: () => void;
   const shown = new Promise<void>((resolve) => (resultShown = resolve));
   const clock = setInterval(() => setNow(Date.now()), TIMER_TICK_MS);
@@ -72,297 +81,334 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   const sound = (kind: string, options?: Record<string, unknown>) => {
     if (!dead) music.sfx(kind, options);
   };
-  const pos = (side: number): Position => (side === mine ? 'me' : 'foe');
-  const activeOf = (side: number) => view!.sides[side].team[view!.sides[side].active];
-  const isYou = (side: number) => frame?.you === side;
-  const wait = (ms: number) => (document.hidden ? Promise.resolve() : sleep(backlog > 1 ? ms / Math.min(4, backlog) : ms));
+  const pause = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        pauses.delete(timer);
+        resolve();
+      }, ms);
+      pauses.add(timer);
+    });
+  const wait = (ms: number) => (document.hidden ? Promise.resolve() : pause(backlog > 1 ? ms / Math.min(4, backlog) : ms));
   const settle = (played: Played) => (typeof played === 'number' ? wait(played) : played);
-  const publish = () => setSnapshot(clone(view));
-  const setPlaying = (next: boolean) => {
-    playing = next;
-    setPlayingShown(next);
+  const setTurn = (next: Turn) => {
+    turn = next;
+    setTurnShown(next);
   };
-  const setSent = (next: string | null) => {
-    sent = next;
-    setSentShown(next);
+  const clearSent = () => {
+    if (turn.kind === 'sent') setTurn(CHOOSING);
   };
-  const setAiming = (next: number | null) => setAimingShown(next);
-
   const capFirst = (parts: Child[]): Child[] => {
     const [first, ...rest] = parts.flat(Infinity as 1) as Child[];
     return typeof first === 'string' ? [first.replace(/\p{L}/u, (letter) => letter.toUpperCase()), ...rest] : [first, ...rest];
   };
-  const mon = (side: number, name: string | undefined): Child[] => (isYou(side) ? ['tu ', h('b', null, name)] : [h('b', null, name), ` de ${trainerShort(view!.sides[side].name)}`]);
   const skinClass = windowSkin ? ` win-theme win-${windowSkin}` : '';
 
-  function log(parts: Child, className?: string) {
-    if (!lines) return;
-    lines.log.append(h('p', { class: className || null }, parts));
-    lines.log.scrollTop = lines.log.scrollHeight;
-  }
+  function createPlayback({ arena, lines }: Stage, first: BattleFrame) {
+    let frame = first;
+    let view = structuredClone(first.state);
+    const mine = first.you ?? 0;
+    const shownHp: Record<Position, number | undefined> = { me: undefined, foe: undefined };
 
-  function say(parts: Child, side: number | null = null, sub = false) {
-    if (!lines) return;
-    const cloned = ([parts] as Child[]).flat(Infinity as 1).map((part) => (part instanceof Node ? part.cloneNode(true) : part)) as Child[];
-    const line = h('span', { class: sub ? 'say-detail' : 'say-main' }, cloned);
-    const main = lines.say.querySelector('.say-main');
-    if (sub && main) {
-      lines.say.querySelector('.say-detail')?.remove();
-      lines.say.append(line);
-      return;
+    const pos = (side: number): Position => (side === mine ? 'me' : 'foe');
+    const activeOf = (side: number) => view.sides[side].team[view.sides[side].active];
+    const isYou = (side: number) => frame.you === side;
+    const publish = () => setBoard({ frame, snapshot: structuredClone(view) });
+    const mon = (side: number, name: string | undefined): Child[] => (isYou(side) ? ['tu ', h('b', null, name)] : [h('b', null, name), ` de ${trainerShort(view.sides[side].name)}`]);
+
+    function log(parts: Child, className?: string) {
+      lines.log.append(h('p', { class: className || null }, parts));
+      lines.log.scrollTop = lines.log.scrollHeight;
     }
-    lines.say.className = `say${side == null ? '' : ` by-${pos(side)}`}${skinClass}`;
-    lines.say.replaceChildren(line);
-  }
 
-  function tell(parts: Child[], { side = null, cls = null, sub = false }: TellOptions = {}) {
-    const text = capFirst(parts);
-    say(text, side, sub);
-    log(sub ? ['↳ ', ...text] : text, [side == null ? '' : `by-${pos(side)}`, sub ? 'sub' : '', cls || ''].filter(Boolean).join(' '));
-  }
+    function say(parts: Child, side: number | null = null, sub = false) {
+      const cloned = ([parts] as Child[]).flat(Infinity as 1).map((part) => (part instanceof Node ? part.cloneNode(true) : part)) as Child[];
+      const line = h('span', { class: sub ? 'say-detail' : 'say-main' }, cloned);
+      const main = lines.say.querySelector('.say-main');
+      if (sub && main) {
+        lines.say.querySelector('.say-detail')?.remove();
+        lines.say.append(line);
+        return;
+      }
+      lines.say.className = `say${side == null ? '' : ` by-${pos(side)}`}${skinClass}`;
+      lines.say.replaceChildren(line);
+    }
 
-  function setActing(side: number | null) {
-    const position = side == null ? null : pos(side);
-    setActingShown(position);
-    arena?.setActing(position);
-  }
+    function tell(parts: Child[], { side = null, cls = null, sub = false }: TellOptions = {}) {
+      const text = capFirst(parts);
+      say(text, side, sub);
+      log(sub ? ['↳ ', ...text] : text, [side == null ? '' : `by-${pos(side)}`, sub ? 'sub' : '', cls || ''].filter(Boolean).join(' '));
+    }
 
-  function paint(side: number): number {
-    const position = pos(side);
-    const sideState = view!.sides[side];
-    const fighter = activeOf(side);
-    const fresh = arena!.paintSpot(position, `${side}:${sideState.active}:${fighter.uid}:${fighter.sprite}`, fighter, sideState);
-    const last = shownHp[position];
-    const from = fresh || last === undefined ? fighter.hp : last;
-    const ms = fresh || last === undefined || from === fighter.hp ? 0 : battleAnims.hpTweenMs(from, fighter.hp);
-    shownHp[position] = fighter.hp;
-    setHp((tweens) => ({ ...tweens, [position]: { from, to: fighter.hp, ms, max: fighter.stats.hp, percent: Boolean(fighter.hpPercent) } }));
-    publish();
-    return ms;
-  }
+    function setActing(side: number | null) {
+      const position = side == null ? null : pos(side);
+      if (turn.kind === 'playing') setTurn({ kind: 'playing', acting: position });
+      arena.setActing(position);
+    }
 
-  function paintAll() {
-    paint(0);
-    paint(1);
-    setTurnText(view!.status === 'finished' ? 'Fin de la batalla' : `Turno ${view!.turn}`);
-  }
+    function paint(side: number): number {
+      const position = pos(side);
+      const sideState = view.sides[side];
+      const fighter = activeOf(side);
+      const fresh = arena.paintSpot(position, `${side}:${sideState.active}:${fighter.uid}:${fighter.sprite}`, fighter, sideState);
+      const last = shownHp[position];
+      const from = fresh || last === undefined ? fighter.hp : last;
+      const ms = fresh || last === undefined || from === fighter.hp ? 0 : battleAnims.hpTweenMs(from, fighter.hp);
+      shownHp[position] = fighter.hp;
+      setHp((tweens) => ({ ...tweens, [position]: { from, to: fighter.hp, ms, max: fighter.stats.hp, percent: Boolean(fighter.hpPercent) } }));
+      publish();
+      return ms;
+    }
 
-  const cry = (side: number, faint = false) => {
-    const fighter = activeOf(side);
-    if (fighter) sound('cry', { sprite: fighter.sprite, faint });
-  };
+    function paintAll() {
+      paint(0);
+      paint(1);
+      setTurnText(view.status === 'finished' ? 'Fin de la batalla' : `Turno ${view.turn}`);
+    }
 
-  async function sendOut(side: number) {
-    if (dead) return;
-    const position = pos(side);
-    const spot = arena!.spot(position);
-    arena!.toggle(position, 'incoming', true);
-    if (arena!.trainerShown(position)) arena!.trainerThrow(position);
-    sound('throw');
-    await arena!.fx.sendOut(
-      spot,
-      position === 'me',
-      () => {
-        if (dead) return;
-        sound('switch');
-        music.cues(ballFx.ballSounds(view!.sides[side].ball));
-        arena!.toggle(position, 'incoming', false);
-        cry(side);
+    const cry = (side: number, faint = false) => {
+      const fighter = activeOf(side);
+      if (fighter) sound('cry', { sprite: fighter.sprite, faint });
+    };
+
+    async function sendOut(side: number) {
+      if (dead) return;
+      const position = pos(side);
+      const spot = arena.spot(position);
+      arena.toggle(position, 'incoming', true);
+      if (arena.trainerShown(position)) void arena.trainerThrow(position);
+      sound('throw');
+      await arena.fx.sendOut(
+        spot,
+        position === 'me',
+        () => {
+          if (dead) return;
+          sound('switch');
+          music.cues(ballFx.ballSounds(view.sides[side].ball));
+          arena.toggle(position, 'incoming', false);
+          cry(side);
+        },
+        view.sides[side].ball,
+      );
+      if (dead) return;
+      arena.toggle(position, 'incoming', false);
+    }
+
+    const trainerLook = (side: number) => view.sides[side].avatar ?? trainerSprites.trainerSpriteFor(view.sides[side].name);
+    const paintTrainer = (side: number) => arena.paintTrainer(pos(side), trainerLook(side));
+
+    async function trainersReturn(winner: number | null) {
+      if (dead) return;
+      for (const side of [0, 1]) {
+        paintTrainer(side);
+        arena.markLoser(pos(side), winner !== null && side !== winner);
+      }
+      await Promise.all((['foe', 'me'] as const).map((position) => arena.trainerSlide(position, true)));
+    }
+
+    function showResult(winner: number | null) {
+      if (dead) return;
+      const result = resultView(challenge, view, frame.you, mine, winner);
+      setOverlay({ kind: 'result', result });
+      if (result.kind === 'win') music.victory(result.champion ? 'champion' : 'win');
+      if (result.kind === 'lose') music.stop();
+      resultShown();
+    }
+
+    const moveSound = (event: BattleEventOf<'move'>, byPlayer: boolean) => {
+      const shape = fxModule.moveShape(event);
+      const self = event.kind === 'status' && event.target === 'self' && shape !== 'heal' && shape !== 'weather';
+      sound('move', { key: event.key, byPlayer, shape: self ? (shape === 'boost' ? 'boost' : 'aura') : shape, type: event.type });
+    };
+
+    const scene: CombatScene = {
+      get dead() {
+        return dead;
       },
-      view!.sides[side].ball,
-    );
-    if (dead) return;
-    arena!.toggle(position, 'incoming', false);
-  }
+      get view() {
+        return view;
+      },
+      mine,
+      arena,
+      currentMove: null,
+      draggedSide: null,
+      pos,
+      activeOf,
+      isYou,
+      mon,
+      capFirst,
+      tell,
+      log,
+      paint,
+      paintField: publish,
+      setActing,
+      setTurn: setTurnText,
+      sound,
+      moveSound,
+      cry,
+      sendOut,
+      wait,
+      pause,
+      trainersReturn,
+      showResult,
+    };
 
-  const trainerLook = (side: number) => view!.sides[side].avatar ?? trainerSprites.trainerSpriteFor(view!.sides[side].name);
-  const paintTrainer = (side: number) => arena!.paintTrainer(pos(side), trainerLook(side));
-
-  async function trainersReturn(winner: number | null) {
-    if (dead) return;
-    for (const side of [0, 1]) {
-      paintTrainer(side);
-      arena!.markLoser(pos(side), winner !== null && side !== winner);
-    }
-    await Promise.all((['foe', 'me'] as const).map((position) => arena!.trainerSlide(position, true)));
-  }
-
-  function showResult(winner: number | null) {
-    if (dead) return;
-    const shownResult = resultView(challenge, view!, frame?.you ?? null, mine, winner);
-    setResult(shownResult);
-    if (shownResult.kind === 'win') music.victory(shownResult.champion ? 'champion' : 'win');
-    if (shownResult.kind === 'lose') music.stop();
-    resultShown();
-  }
-
-  const moveSound = (event: BattleEvent, byPlayer: boolean) => {
-    const shape = fxModule.moveShape(event);
-    const self = event.kind === 'status' && event.target === 'self' && shape !== 'heal' && shape !== 'weather';
-    sound('move', { key: event.key, byPlayer, shape: self ? (shape === 'boost' ? 'boost' : 'aura') : shape, type: event.type });
-  };
-
-  const scene: CombatScene = {
-    get dead() {
-      return dead;
-    },
-    get view() {
-      return view!;
-    },
-    get mine() {
-      return mine;
-    },
-    get arena() {
-      return arena!;
-    },
-    currentMove: null,
-    draggedSide: null,
-    pos,
-    activeOf,
-    isYou,
-    mon,
-    capFirst,
-    tell,
-    log,
-    paint,
-    paintField: publish,
-    setActing,
-    setTurn: setTurnText,
-    sound,
-    moveSound,
-    cry,
-    sendOut,
-    wait,
-    trainersReturn,
-    showResult,
-  };
-
-  async function introduce(state: BattleState, you: number | null) {
-    log(`${trainerShort(view!.sides[0].name)} vs ${trainerShort(view!.sides[1].name)}. ¡A pelear!`, 'turn');
-    say(you == null ? `${trainerShort(view!.sides[0].name)} vs ${trainerShort(view!.sides[1].name)}` : '¡A pelear! Elige tu jugada.');
-    if (state.turn === 1) {
-      setPlaying(true);
-      arena!.toggle('foe', 'incoming', true);
-      arena!.toggle('me', 'incoming', true);
-      setSplash([view!.sides[mine], view!.sides[1 - mine]]);
-      await wait(SPLASH_MS);
-      if (dead) return;
-      setSplash(null);
-      paintTrainer(0);
-      paintTrainer(1);
-      await Promise.all([arena!.trainerSlide('foe', true), arena!.trainerSlide('me', true)]);
-      if (dead) return;
-      await sendOut(1 - mine);
-      if (dead) return;
-      arena!.trainerSlide('foe', false);
-      await sendOut(mine);
-      if (dead) return;
-      await arena!.trainerSlide('me', false);
-      if (dead) return;
-      setPlaying(false);
-    }
-    if (state.intro?.length) {
-      setPlaying(true);
-      for (const event of state.intro) {
+    async function introduce(state: BattleState, you: number | null) {
+      const [left, right] = view.sides;
+      log(`${trainerShort(left.name)} vs ${trainerShort(right.name)}. ¡A pelear!`, 'turn');
+      say(you == null ? `${trainerShort(left.name)} vs ${trainerShort(right.name)}` : '¡A pelear! Elige tu jugada.');
+      if (state.turn === 1) {
+        setTurn(PLAYING);
+        arena.toggle('foe', 'incoming', true);
+        arena.toggle('me', 'incoming', true);
+        setOverlay({ kind: 'splash', sides: [view.sides[mine], view.sides[1 - mine]] });
+        await wait(SPLASH_MS);
         if (dead) return;
-        await settle(playEvent(scene, event));
+        setOverlay(NO_OVERLAY);
+        paintTrainer(0);
+        paintTrainer(1);
+        await Promise.all([arena.trainerSlide('foe', true), arena.trainerSlide('me', true)]);
+        if (dead) return;
+        await sendOut(1 - mine);
+        if (dead) return;
+        void arena.trainerSlide('foe', false);
+        await sendOut(mine);
+        if (dead) return;
+        await arena.trainerSlide('me', false);
+        if (dead) return;
+        setTurn(CHOOSING);
       }
-      if (dead) return;
-      setActing(null);
-      setPlaying(false);
-      view = clone(state);
-      paintAll();
-      say(you == null ? 'Eligiendo…' : '¿Qué haces?');
-    }
-  }
-
-  async function playTurn(message: BattleFrame) {
-    setPlaying(true);
-    setSent(null);
-    setAiming(null);
-    if (message.timedOut) log([glyphNode('clock'), ' Se acabó el tiempo: la máquina eligió por quien no alcanzó.'], 'weak');
-    let acted = false;
-    for (const [i, event] of message.events!.entries()) {
-      if (dead) return false;
-      if (event.t === 'move' || event.t === 'switch' || event.t === 'charging') {
-        if (acted) await wait(ACTION_GAP_MS);
-        if (dead) return false;
-        acted = true;
+      if (state.intro?.length) {
+        setTurn(PLAYING);
+        for (const event of state.intro) {
+          if (dead) return;
+          await settle(playEvent(scene, event));
+        }
+        if (dead) return;
+        setActing(null);
+        setTurn(CHOOSING);
+        view = structuredClone(state);
+        paintAll();
+        say(you == null ? 'Eligiendo…' : '¿Qué haces?');
       }
-      await settle(playEvent(scene, event, event.t !== 'move' || battleAnims.moveLands(message.events, i)));
     }
-    if (dead) return false;
-    setActing(null);
-    setPlaying(false);
-    view = clone(message.state);
-    paintAll();
-    if (view.status === 'active') say(frame!.you == null ? 'Eligiendo…' : view.phase !== 'choose' && !view.sides[frame!.you].mustSwitch ? `${trainerShort(view.sides[1 - frame!.you].name)} elige quién entra…` : '¿Qué haces ahora?');
-    return true;
-  }
 
-  async function apply(message: BattleFrame) {
-    if (dead) return;
-    const first = !frame || (message.you != null && message.you !== mine);
-    frame = message;
-    setFrameShown(message);
-    if (first) {
-      mine = message.you ?? 0;
+    async function begin(): Promise<boolean> {
       setMineShown(mine);
       io.onLeftSide?.(mine);
-      view = clone(message.state);
       const fighters = view.sides.flatMap((side) => side.team.filter(Boolean));
       const moveKeys = fighters.flatMap((fighter) => (fighter.moves ?? []).map((move) => move.key)).filter((key): key is string => Boolean(key));
       const animKeys = [...moveKeys, ...moveKeys.map(battleAnims.chargeAnim), ...battleAnims.COMMON_PRELOAD];
       preloadBattle({ sprites: fighters.map((fighter) => fighter.sprite), moves: animKeys });
-      arena!.fx.preload(animKeys);
+      arena.fx.preload(animKeys);
       const balls = view.sides.map((side) => side.ball ?? 'pb');
-      arena!.fx.warmBalls(balls);
+      arena.fx.warmBalls(balls);
       music.preloadCues(balls.flatMap(ballFx.ballSounds));
-      arena!.forgetSprites();
+      arena.forgetSprites();
       paintAll();
-      if (message.state.status === 'active' && !lines!.log.childElementCount) await introduce(message.state, message.you);
-      if (dead) return;
-      if (message.state.status === 'finished') {
-        const winner = message.state.winner;
-        tell([winner === null ? 'Empate.' : isYou(winner) ? '¡Ganaste esta batalla!' : `¡${trainerShort(view!.sides[winner].name)} ganó esta batalla!`], { cls: 'win' });
+      if (first.state.status === 'active' && !lines.log.childElementCount) await introduce(first.state, first.you);
+      if (dead) return false;
+      if (first.state.status === 'finished') {
+        const winner = first.state.winner;
+        tell([winner === null ? 'Empate.' : isYou(winner) ? '¡Ganaste esta batalla!' : `¡${trainerShort(view.sides[winner].name)} ganó esta batalla!`], { cls: 'win' });
         await trainersReturn(winner);
-        if (dead) return;
+        if (dead) return false;
         showResult(winner);
       }
-    } else if (message.events?.length) {
-      if (!(await playTurn(message))) return;
-    } else if (message.t === 'start' || message.t === 'presence') {
-      view = clone(message.state);
-      paintAll();
+      return true;
     }
-    if (message.you != null && !message.state.sides[message.you].ready && message.t !== 'ready' && message.t !== 'presence') setSent(null);
+
+    async function playTurn(message: BattleFrame, events: BattleEvent[]) {
+      setTurn(PLAYING);
+      if (message.timedOut) log([glyphNode('clock'), ' Se acabó el tiempo: la máquina eligió por quien no alcanzó.'], 'weak');
+      let acted = false;
+      for (const [i, event] of events.entries()) {
+        if (dead) return false;
+        if (event.t === 'move' || event.t === 'switch' || event.t === 'charging') {
+          if (acted) await wait(ACTION_GAP_MS);
+          if (dead) return false;
+          acted = true;
+        }
+        await settle(playEvent(scene, event, event.t !== 'move' || battleAnims.moveLands(events, i)));
+      }
+      if (dead) return false;
+      setActing(null);
+      setTurn(CHOOSING);
+      view = structuredClone(message.state);
+      paintAll();
+      const you = frame.you;
+      if (view.status === 'active') say(you == null ? 'Eligiendo…' : view.phase !== 'choose' && !view.sides[you].mustSwitch ? `${trainerShort(view.sides[1 - you].name)} elige quién entra…` : '¿Qué haces ahora?');
+      return true;
+    }
+
+    async function next(message: BattleFrame): Promise<boolean> {
+      frame = message;
+      setBoard((current) => ({ frame: message, snapshot: current?.snapshot ?? structuredClone(view) }));
+      if (message.events?.length) return playTurn(message, message.events);
+      if (message.t === 'start' || message.t === 'presence') {
+        view = structuredClone(message.state);
+        paintAll();
+      }
+      return true;
+    }
+
+    return { mine, frame: () => frame, begin, next };
+  }
+
+  type Playback = ReturnType<typeof createPlayback>;
+
+  async function apply(stage: Stage, message: BattleFrame) {
+    if (dead) return;
+    const reseated = playback !== null && message.you != null && message.you !== playback.mine;
+    if (playback === null || reseated) {
+      playback = createPlayback(stage, message);
+      if (!(await playback.begin())) return;
+    } else if (!(await playback.next(message))) return;
+    if (message.you != null && !message.state.sides[message.you].ready && message.t !== 'ready' && message.t !== 'presence') clearSent();
   }
 
   const switchOptions = (): BattleAction[] => {
-    const shownFrame = frameShown();
-    if (shownFrame?.you == null || playingShown() || sentShown() || shownFrame.state?.status !== 'active') return [];
+    const shownFrame = board()?.frame;
+    if (shownFrame?.you == null || turnShown().kind !== 'choosing' || shownFrame.state?.status !== 'active') return [];
     return (shownFrame.actions ?? []).filter((action) => action.type === 'switch');
   };
 
+  const sentShown = (): string | null => {
+    const current = turnShown();
+    return current.kind === 'sent' ? current.label : null;
+  };
+
   return {
-    frame: frameShown,
-    snapshot,
+    frame: () => board()?.frame ?? null,
+    snapshot: () => board()?.snapshot ?? null,
     mine: mineShown,
-    playing: playingShown,
+    playing: () => turnShown().kind === 'playing',
     sent: sentShown,
-    aiming: aimingShown,
+    aiming: () => {
+      const current = turnShown();
+      return current.kind === 'choosing' ? current.aiming : null;
+    },
     turnText,
-    acting,
+    acting: () => {
+      const current = turnShown();
+      return current.kind === 'playing' ? current.acting : null;
+    },
     hp,
-    splash,
-    result,
+    splash: () => {
+      const shownOverlay = overlay();
+      return shownOverlay.kind === 'splash' ? shownOverlay.sides : null;
+    },
+    result: () => {
+      const shownOverlay = overlay();
+      return shownOverlay.kind === 'result' ? shownOverlay.result : null;
+    },
     now,
     surrendered,
     canSurrender: () => Boolean(io.sendSurrender),
     sideAt: (position: Position) => (position === 'me' ? mineShown() : 1 - mineShown()),
     pos: (side: number): Position => (side === mineShown() ? 'me' : 'foe'),
     timer() {
-      const shownFrame = frameShown();
+      const shownFrame = board()?.frame;
       if (!shownFrame?.deadline || shownFrame.state.status !== 'active') return null;
       const seconds = Math.max(0, Math.ceil((shownFrame.deadline - now()) / 1000));
       return { seconds, urgent: seconds <= URGENT_SECONDS };
@@ -370,34 +416,38 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     switchOptions,
     switchBlockReason(index: number): string | null {
       if (switchOptions().some((action) => action.to === index)) return null;
-      const shownFrame = frameShown();
-      const state = shownFrame?.state;
-      const own = shownFrame?.you == null ? undefined : state?.sides[shownFrame.you];
-      if (!state || !own || shownFrame?.you == null) return 'No puedes cambiar ahora.';
+      const shownFrame = board()?.frame;
+      const you = shownFrame?.you;
+      if (!shownFrame || you == null) return 'No puedes cambiar ahora.';
+      const state = shownFrame.state;
+      const own = state.sides[you];
+      if (!own) return 'No puedes cambiar ahora.';
       const fighter = own.team[index];
+      const shownSent = sentShown();
       if (state.status !== 'active') return 'La batalla terminó.';
-      if (playingShown()) return 'Espera a que termine de verse el turno.';
-      if (sentShown()) return `Ya elegiste: ${sentShown()}.`;
+      if (turnShown().kind === 'playing') return 'Espera a que termine de verse el turno.';
+      if (shownSent) return `Ya elegiste: ${shownSent}.`;
       if (fighter.hp <= 0) return `${fighter.name} está debilitado.`;
       if (index === own.active) return `${fighter.name} ya está en combate.`;
-      if (!shownFrame.actions?.length) return state.sides[1 - shownFrame.you].mustSwitch ? 'Espera a que tu rival elija quién entra.' : 'Espera a que tu rival elija.';
+      if (!shownFrame.actions?.length) return state.sides[1 - you].mustSwitch ? 'Espera a que tu rival elija quién entra.' : 'Espera a que tu rival elija.';
       const active = own.team[own.active];
       if (active?.volatiles?.bound || active?.volatiles?.trapped) return `${active.name} está atrapado y no puede cambiar.`;
       return 'No puedes cambiar ahora.';
     },
     act(action: BattleAction, label: string) {
-      setSent(label);
-      setAiming(null);
+      setTurn({ kind: 'sent', label });
       io.sendAction(action);
     },
     aim(slot: number | null) {
-      setAiming(slot);
+      setTurn({ kind: 'choosing', aiming: slot });
     },
     switchTo(index: number): boolean {
-      if (!frame || frame.you == null || playing || sent || frame.state.status !== 'active') return false;
-      const action = frame.actions.find((option) => option.type === 'switch' && option.to === index);
+      const shownFrame = playback?.frame();
+      const you = shownFrame?.you;
+      if (!shownFrame || you == null || turn.kind !== 'choosing' || shownFrame.state.status !== 'active') return false;
+      const action = shownFrame.actions.find((option) => option.type === 'switch' && option.to === index);
       if (!action) return false;
-      setSent(`cambiar a ${frame.state.sides[frame.you].team[index].name}`);
+      setTurn({ kind: 'sent', label: `cambiar a ${shownFrame.state.sides[you].team[index].name}` });
       io.sendAction(action);
       return true;
     },
@@ -406,18 +456,17 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       io.sendSurrender?.();
     },
     dismissResult() {
-      setResult(null);
+      setOverlay(NO_OVERLAY);
     },
-    attach(shownArena: Arena, shownLines: CombatLines) {
-      arena = shownArena;
-      lines = shownLines;
-      attached();
+    attach(arena: Arena, lines: CombatLines) {
+      attach({ arena, lines });
     },
     push(message: BattleFrame) {
       if (message.state) preloadFor(message.you, message.state.sides.map((side) => side.team.filter((fighter) => !fighter.hidden)));
       backlog += 1;
       queue = queue
-        .then(() => apply(message))
+        .then(() => attached)
+        .then((stage) => apply(stage, message))
         .then(() => {
           if (message.state && !dead) io.sendSeen(message.state.turn);
         })
@@ -428,6 +477,8 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     destroy() {
       dead = true;
       clearInterval(clock);
+      for (const timer of pauses) clearTimeout(timer);
+      pauses.clear();
       music.stopCues();
     },
   };

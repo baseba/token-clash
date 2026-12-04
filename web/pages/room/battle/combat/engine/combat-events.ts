@@ -7,7 +7,7 @@ import type { BoostKey, MajorStatus } from '../../../../../api/mon.ts';
 import { glyphs, types } from '../../../../../served.ts';
 import { h, type Child } from '../../../../../shell/hyperscript.ts';
 import type { Arena } from './arena.ts';
-import { sleep, type BattleEvent, type BattleFighter, type BattleState, type Position } from '../../battle.ts';
+import type { BattleEvent, BattleEventOf, BattleFighter, BattleState, Position } from '../../battle.ts';
 import {
   ABILITY_NOTE,
   CHARGE_TEXT,
@@ -42,7 +42,7 @@ export interface CombatScene {
   readonly view: BattleState;
   readonly mine: number;
   readonly arena: Arena;
-  currentMove: { event: BattleEvent; hits: number } | null;
+  currentMove: { event: BattleEventOf<'move'>; hits: number } | null;
   draggedSide: number | null;
   pos(side: number): Position;
   activeOf(side: number): BattleFighter;
@@ -60,6 +60,7 @@ export interface CombatScene {
   cry(side: number, faint?: boolean): void;
   sendOut(side: number): Promise<void>;
   wait(ms: number): Promise<void>;
+  pause(ms: number): Promise<void>;
   trainersReturn(winner: number | null): Promise<void>;
   showResult(winner: number | null): void;
 }
@@ -81,25 +82,29 @@ export function typeChipNode(type: string | null | undefined): Node | null {
 
 const typeChipsNode = (list: readonly string[] | null | undefined): Node => h('span', { class: 'els' }, ...(list ?? []).map(typeChipNode));
 
-const amountText = (event: BattleEvent): string => (event.pct ? `${event.amount}%` : `${event.amount} PV`);
-const hpText = (event: BattleEvent, value: number | undefined): string => (event.pct ? `${value}%` : `${value}`);
-const amountLabel = (event: BattleEvent, sign: string): string => `${sign}${event.amount}${event.pct ? '%' : ''}`;
+interface Amount {
+  amount: number;
+  pct?: boolean;
+}
 
-async function showDamage(scene: CombatScene, event: BattleEvent, linger: number) {
+const amountText = (event: Amount): string => (event.pct ? `${event.amount}%` : `${event.amount} PV`);
+const hpText = (event: Pick<Amount, 'pct'>, value: number): string => (event.pct ? `${value}%` : `${value}`);
+const amountLabel = (event: Amount, sign: string): string => `${sign}${event.amount}${event.pct ? '%' : ''}`;
+
+async function showDamage(scene: CombatScene, event: BattleEventOf<'damage'>, linger: number) {
   const fighter = scene.activeOf(event.side);
   const before = fighter.hp;
   scene.arena.flash(scene.pos(event.side), 'hit', 700);
-  const notes = [event.crit ? '¡Golpe crítico!' : '', event.eff! > 1 ? '¡Es muy eficaz!' : event.eff! < 1 ? 'No es muy eficaz…' : ''].filter(Boolean).join(' ');
-  scene.tell([...scene.mon(event.side, fighter.name), ` pierde ${amountText(event)} (${hpText(event, before)} → ${hpText(event, event.hp)})`, notes ? h('span', { class: event.eff! < 1 && !event.crit ? 'weak' : 'strong' }, ` ${notes}`) : ''], { side: event.side, sub: true });
+  const notes = [event.crit ? '¡Golpe crítico!' : '', event.eff > 1 ? '¡Es muy eficaz!' : event.eff < 1 ? 'No es muy eficaz…' : ''].filter(Boolean).join(' ');
+  scene.tell([...scene.mon(event.side, fighter.name), ` pierde ${amountText(event)} (${hpText(event, before)} → ${hpText(event, event.hp)})`, notes ? h('span', { class: event.eff < 1 && !event.crit ? 'weak' : 'strong' }, ` ${notes}`) : ''], { side: event.side, sub: true });
   await scene.wait(700);
   if (scene.dead) return;
-  fighter.hp = event.hp!;
-  scene.arena.popNumber(scene.pos(event.side), amountLabel(event, '−'), event.crit ? 'crit' : event.eff! > 1 ? 'strong' : event.eff! < 1 ? 'weak' : '');
+  fighter.hp = event.hp;
+  scene.arena.popNumber(scene.pos(event.side), amountLabel(event, '−'), event.crit ? 'crit' : event.eff > 1 ? 'strong' : event.eff < 1 ? 'weak' : '');
   await scene.wait(scene.paint(event.side) + linger);
 }
 
-async function playHit(scene: CombatScene, event: BattleEvent, hit: number) {
-  const move = scene.currentMove!.event;
+async function playHit(scene: CombatScene, move: BattleEventOf<'move'>, event: BattleEventOf<'damage'>, hit: number) {
   const from = scene.arena.spot(scene.pos(move.side));
   scene.moveSound({ ...move, multihit: false }, move.side === scene.mine);
   await scene.arena.fx.move({ ...move, multihit: false }, from, scene.arena.spot(scene.pos(event.side)));
@@ -107,14 +112,14 @@ async function playHit(scene: CombatScene, event: BattleEvent, hit: number) {
   await showDamage(scene, event, hit > 1 ? 200 : 300);
 }
 
-function playMove(scene: CombatScene, event: BattleEvent, lands: boolean): Played {
+function playMove(scene: CombatScene, event: BattleEventOf<'move'>, lands: boolean): Played {
   scene.arena.toggle(scene.pos(event.side), 'is-hidden-move', false);
   scene.setActing(event.side);
   scene.currentMove = event.kind === 'attack' ? { event, hits: 0 } : null;
   scene.tell([...scene.mon(event.side, event.name), ' usa ', h('b', { class: 'mvname' }, event.move), event.type ? ' ' : '', event.type ? typeChipNode(event.type) : '', event.why ? h('small', { class: 'why' }, ` · ${WHY[event.why]}`) : ''], { side: event.side });
-  if (event.multihit || !lands) return sleep(350);
+  if (event.multihit || !lands) return scene.pause(350);
   return Promise.all([
-    sleep(450),
+    scene.pause(450),
     scene.wait(250).then(() => {
       if (scene.dead) return;
       scene.moveSound(event, event.side === scene.mine);
@@ -123,29 +128,29 @@ function playMove(scene: CombatScene, event: BattleEvent, lands: boolean): Playe
   ]);
 }
 
-function playHurt(scene: CombatScene, event: BattleEvent): Played {
+function playHurt(scene: CombatScene, event: BattleEventOf<'hurt'>): Played {
   scene.sound('cause', { cause: event.cause });
   const fighter = scene.activeOf(event.side);
   const before = fighter.hp;
   const position = scene.pos(event.side);
   const spot = scene.arena.spot(position);
-  const why = event.cause === 'confusion' ? ' se hiere a sí mismo' : ` pierde ${amountText(event)}${HURT[event.cause!] ?? ''}`;
+  const why = event.cause === 'confusion' ? ' se hiere a sí mismo' : ` pierde ${amountText(event)}${HURT[event.cause ?? ''] ?? ''}`;
   scene.tell([...scene.mon(event.side, fighter.name), `${why} (${hpText(event, before)} → ${hpText(event, event.hp)}).`], { side: event.side, sub: true, cls: 'weak' });
   return (async () => {
-    await (event.cause === 'confusion' ? scene.arena.fx.condition('confusion', spot) : scene.arena.fx.hurt(event.cause, spot, scene.arena.spot(scene.pos(1 - event.side))));
+    await (event.cause === 'confusion' ? scene.arena.fx.condition('confusion', spot) : scene.arena.fx.hurt(event.cause ?? undefined, spot, scene.arena.spot(scene.pos(1 - event.side))));
     if (scene.dead) return;
     if (!STATUS_INFO[event.cause as MajorStatus]) {
       scene.arena.flash(position, 'hit', 700);
       await scene.wait(700);
       if (scene.dead) return;
     }
-    fighter.hp = event.hp!;
+    fighter.hp = event.hp;
     scene.arena.popNumber(position, amountLabel(event, '−'), 'weak');
     await scene.wait(scene.paint(event.side) + 300);
   })();
 }
 
-function playSwitch(scene: CombatScene, event: BattleEvent): Played {
+function playSwitch(scene: CombatScene, event: BattleEventOf<'switch'>): Played {
   const side = event.side;
   const sideState = scene.view.sides[side];
   const position = scene.pos(side);
@@ -167,16 +172,15 @@ function playSwitch(scene: CombatScene, event: BattleEvent): Played {
       if (scene.dead) return;
     }
     scene.arena.toggle(position, 'is-hidden-move', false);
-    sideState.active = event.to!;
-    if (event.mon) sideState.team[event.to!] = event.mon;
-    if (event.look) Object.assign(scene.activeOf(side), event.look);
+    sideState.active = event.to;
+    if (event.mon) sideState.team[event.to] = event.mon;
     scene.arena.toggle(position, 'incoming', true);
     scene.paint(side);
-    await Promise.all([scene.sendOut(side), sleep(1000)]);
+    await Promise.all([scene.sendOut(side), scene.pause(1000)]);
   })();
 }
 
-function playFaint(scene: CombatScene, event: BattleEvent): Played {
+function playFaint(scene: CombatScene, event: BattleEventOf<'faint'>): Played {
   scene.arena.toggle(scene.pos(event.side), 'is-hidden-move', false);
   const fighter = scene.activeOf(event.side);
   scene.setActing(null);
@@ -194,8 +198,8 @@ function playFaint(scene: CombatScene, event: BattleEvent): Played {
   })();
 }
 
-function playEnd(scene: CombatScene, event: BattleEvent): Played {
-  const winner = event.winner ?? null;
+function playEnd(scene: CombatScene, event: BattleEventOf<'end'>): Played {
+  const winner = event.winner;
   scene.setActing(null);
   if (event.reason === 'limit') scene.log('Se llegó al límite de turnos: gana quien conserva más vida.', 'weak');
   if (event.reason === 'forfeit' && winner !== null) scene.tell([glyphNode('flag'), ` ${scene.isYou(1 - winner) ? 'Te rendiste' : `${trainerShort(scene.view.sides[1 - winner].name)} se rindió`}.`], { cls: 'weak' });
@@ -210,83 +214,83 @@ function playEnd(scene: CombatScene, event: BattleEvent): Played {
   })();
 }
 
-function playStatusChange(scene: CombatScene, event: BattleEvent): Played {
+function playStatusChange(scene: CombatScene, event: BattleEventOf<'status' | 'cure'>): Played {
   const fighter = scene.activeOf(event.side);
   const position = scene.pos(event.side);
   if (event.t === 'status') {
     scene.sound('status', { status: event.status });
-    fighter.status = event.status!;
+    fighter.status = event.status;
     scene.paint(event.side);
-    scene.tell([...scene.mon(event.side, fighter.name), ` ${STATUS_TEXT[event.status as MajorStatus]}.`], { side: event.side, sub: true, cls: 'weak' });
-    return Promise.all([sleep(700), scene.arena.fx.status(event.status, scene.arena.spot(position))]);
+    scene.tell([...scene.mon(event.side, fighter.name), ` ${STATUS_TEXT[event.status]}.`], { side: event.side, sub: true, cls: 'weak' });
+    return Promise.all([scene.pause(700), scene.arena.fx.status(event.status, scene.arena.spot(position))]);
   }
   fighter.status = null;
   scene.paint(event.side);
-  scene.tell([...scene.mon(event.side, fighter.name), ` ${CURE_TEXT[event.status as MajorStatus] ?? 'se recupera'}.`], { side: event.side, sub: true });
-  return Promise.all([sleep(800), scene.arena.fx.impact('fairy', scene.arena.spot(position))]);
+  scene.tell([...scene.mon(event.side, fighter.name), ` ${CURE_TEXT[event.status] ?? 'se recupera'}.`], { side: event.side, sub: true });
+  return Promise.all([scene.pause(800), scene.arena.fx.impact('fairy', scene.arena.spot(position))]);
 }
 
-function playCant(scene: CombatScene, event: BattleEvent): Played {
+function playCant(scene: CombatScene, event: BattleEventOf<'cant'>): Played {
   if (event.reason === 'truant') return 0;
   const position = scene.pos(event.side);
   const spot = scene.arena.spot(position);
   scene.tell([...scene.mon(event.side, event.name), ` ${cantText(event)}`], { side: event.side, cls: event.reason === 'flinch' ? null : 'weak' });
   if (STATUS_INFO[event.reason as MajorStatus]) {
     scene.sound('status', { status: event.reason });
-    return Promise.all([sleep(900), scene.arena.fx.status(event.reason, spot)]);
+    return Promise.all([scene.pause(900), scene.arena.fx.status(event.reason, spot)]);
   }
   if (event.reason === 'attract') {
     scene.sound('condition', { kind: 'attract' });
-    return Promise.all([sleep(900), scene.arena.fx.condition('attract', spot)]);
+    return Promise.all([scene.pause(900), scene.arena.fx.condition('attract', spot)]);
   }
   if (event.reason === 'flinch') {
     scene.arena.popNumber(position, '¡Retrocede!', 'status');
     scene.arena.flash(position, 'flinch', 500);
-    return Promise.all([sleep(1000), scene.arena.fx.condition('flinch', spot)]);
+    return Promise.all([scene.pause(1000), scene.arena.fx.condition('flinch', spot)]);
   }
   return 900;
 }
 
-function playCondition(scene: CombatScene, event: BattleEvent): Played {
+function playCondition(scene: CombatScene, event: BattleEventOf<'confused' | 'infatuated' | 'volatile' | 'volatileEnd' | 'perish'>): Played {
   const spot = scene.arena.spot(scene.pos(event.side));
   const fighter = scene.activeOf(event.side);
   switch (event.t) {
     case 'confused':
       scene.tell([...scene.mon(event.side, event.name), ' está confuso…'], { side: event.side, sub: true, cls: 'weak' });
       scene.sound('condition', { kind: 'confusion' });
-      return Promise.all([sleep(800), scene.arena.fx.condition('confusion', spot)]);
+      return Promise.all([scene.pause(800), scene.arena.fx.condition('confusion', spot)]);
     case 'infatuated':
       scene.tell([...scene.mon(event.side, event.name), ` está enamorado de ${event.by}.`], { side: event.side, sub: true, cls: 'weak' });
       scene.sound('condition', { kind: 'attract' });
-      return Promise.all([sleep(800), scene.arena.fx.condition('attract', spot)]);
+      return Promise.all([scene.pause(800), scene.arena.fx.condition('attract', spot)]);
     case 'volatile':
-      fighter.volatiles = { ...fighter.volatiles, [event.kind!]: event.kind === 'perish' ? 4 : event.kind === 'bound' ? event.move! : true };
+      fighter.volatiles = { ...fighter.volatiles, [event.kind]: event.kind === 'perish' ? 4 : event.kind === 'bound' ? event.move : true };
       scene.paint(event.side);
-      scene.tell([...scene.mon(event.side, event.name), ` ${VOLATILE[event.kind!]?.(event) ?? ''}`], { side: event.side, sub: true, cls: 'weak' });
+      scene.tell([...scene.mon(event.side, event.name), ` ${VOLATILE[event.kind]?.(event) ?? ''}`], { side: event.side, sub: true, cls: 'weak' });
       scene.sound('condition', { kind: event.kind });
-      return Promise.all([sleep(900), scene.arena.fx.condition(event.kind, spot)]);
+      return Promise.all([scene.pause(900), scene.arena.fx.condition(event.kind, spot)]);
     case 'volatileEnd':
-      if (fighter.volatiles) delete fighter.volatiles[event.kind!];
+      if (fighter.volatiles) delete fighter.volatiles[event.kind];
       scene.paint(event.side);
-      scene.tell([...scene.mon(event.side, event.name), ` ${(VOLATILE_END[event.kind!] ?? VOLATILE_END.confusion)(event)}`], { side: event.side, sub: true });
+      scene.tell([...scene.mon(event.side, event.name), ` ${(VOLATILE_END[event.kind] ?? VOLATILE_END.confusion)(event)}`], { side: event.side, sub: true });
       return 700;
-    default:
-      fighter.volatiles = { ...fighter.volatiles, perish: event.count! + 1 };
+    case 'perish':
+      fighter.volatiles = { ...fighter.volatiles, perish: event.count + 1 };
       scene.paint(event.side);
       scene.tell(['Canto mortal: a ', ...scene.mon(event.side, event.name), ` le quedan ${event.count}.`], { side: event.side, sub: true, cls: 'weak' });
-      return Promise.all([sleep(800), scene.arena.fx.condition('perish', spot)]);
+      return Promise.all([scene.pause(800), scene.arena.fx.condition('perish', spot)]);
   }
 }
 
-function playField(scene: CombatScene, event: BattleEvent): Played {
+function playField(scene: CombatScene, event: BattleEventOf<'weather' | 'weatherEnd' | 'terrain' | 'terrainEnd' | 'fieldStart' | 'fieldEnd'>): Played {
   const view = scene.view;
   switch (event.t) {
     case 'weather':
       view.field = { ...view.field, weather: event.weather, weatherSuppressed: false };
       scene.paintField();
-      scene.tell([WEATHER_START[event.weather!] ?? 'Cambia el clima.']);
-      scene.sound('weather', { weather: event.weather, type: WEATHER_TYPE[event.weather!] });
-      return Promise.all([sleep(900), scene.arena.fx.weather(event.weather, WEATHER_TYPE[event.weather!] ?? 'normal')]);
+      scene.tell([WEATHER_START[event.weather] ?? 'Cambia el clima.']);
+      scene.sound('weather', { weather: event.weather, type: WEATHER_TYPE[event.weather] });
+      return Promise.all([scene.pause(900), scene.arena.fx.weather(event.weather, WEATHER_TYPE[event.weather] ?? 'normal')]);
     case 'weatherEnd':
       view.field = { ...view.field, weather: null };
       scene.paintField();
@@ -295,46 +299,46 @@ function playField(scene: CombatScene, event: BattleEvent): Played {
     case 'terrain':
       view.field = { ...view.field, terrain: event.terrain };
       scene.paintField();
-      scene.tell([`Aparece un ${TERRAIN[event.terrain!]?.name ?? 'campo'}.`]);
+      scene.tell([`Aparece un ${TERRAIN[event.terrain]?.name ?? 'campo'}.`]);
       scene.sound('terrain', { terrain: event.terrain });
-      return Promise.all([sleep(900), scene.arena.fx.terrain(event.terrain)]);
+      return Promise.all([scene.pause(900), scene.arena.fx.terrain(event.terrain)]);
     case 'terrainEnd':
       view.field = { ...view.field, terrain: null };
       scene.paintField();
       scene.tell(['El campo vuelve a la normalidad.'], { cls: 'weak' });
       return 700;
     case 'fieldStart':
-      view.field = { ...view.field, rooms: { ...(view.field.rooms || {}), [event.kind!]: true } };
+      view.field = { ...view.field, rooms: { ...(view.field.rooms || {}), [event.kind]: true } };
       scene.paintField();
-      scene.tell([ROOM[event.kind!]?.start ?? '']);
+      scene.tell([ROOM[event.kind]?.start ?? '']);
       return 900;
-    default: {
+    case 'fieldEnd': {
       const rooms = { ...(view.field.rooms || {}) };
-      delete rooms[event.kind!];
+      delete rooms[event.kind];
       view.field = { ...view.field, rooms };
       scene.paintField();
-      scene.tell([ROOM[event.kind!]?.end ?? ''], { cls: 'weak' });
+      scene.tell([ROOM[event.kind]?.end ?? ''], { cls: 'weak' });
       return 700;
     }
   }
 }
 
-function playSide(scene: CombatScene, event: BattleEvent): Played {
+function playSide(scene: CombatScene, event: BattleEventOf<'screen' | 'screenEnd' | 'hazard' | 'hazardEnd' | 'sideStart' | 'sideEnd' | 'teamCured' | 'revive'>): Played {
   const side = scene.view.sides[event.side];
   const team = trainerShort(side.name);
   switch (event.t) {
     case 'screen':
-      side.screens = { ...(side.screens || {}), [event.screen!]: event.turns! };
+      side.screens = { ...(side.screens || {}), [event.screen]: event.turns };
       scene.paint(event.side);
       scene.tell([`${SCREEN[event.screen as ScreenKind]} protege al equipo de ${team} contra ${SCREEN_GUARDS[event.screen as ScreenKind]}.`], { side: event.side });
       return 900;
     case 'screenEnd': {
       const rest = { ...(side.screens || {}) };
-      delete rest[event.screen!];
+      delete rest[event.screen];
       side.screens = rest;
       scene.paint(event.side);
       if (event.cause === 'broken') scene.arena.flash(scene.pos(event.side), 'hit', 700);
-      scene.tell([(SCREEN_END[event.cause!] ?? SCREEN_END.time)(SCREEN[event.screen as ScreenKind], team)], { side: event.side, cls: event.cause === 'time' ? 'weak' : null });
+      scene.tell([(SCREEN_END[event.cause] ?? SCREEN_END.time)(SCREEN[event.screen as ScreenKind], team)], { side: event.side, cls: event.cause === 'time' ? 'weak' : null });
       return 800;
     }
     case 'hazard':
@@ -344,26 +348,26 @@ function playSide(scene: CombatScene, event: BattleEvent): Played {
       scene.tell([`Desaparecen las púas tóxicas del lado de ${team}.`], { side: event.side });
       return 700;
     case 'sideStart':
-      if (HIDDEN_HAZARDS.includes(event.kind!)) side.hazards = { ...(side.hazards || {}), [event.kind!]: event.kind === 'spikes' ? event.layers! : true };
+      if (HIDDEN_HAZARDS.includes(event.kind)) side.hazards = { ...(side.hazards || {}), [event.kind]: event.layers ?? true };
       else if (event.kind === 'wish') side.wish = true;
-      else if (!ONE_TURN_GUARDS.includes(event.kind!)) side.conds = { ...(side.conds || {}), [event.kind!]: true };
+      else if (!ONE_TURN_GUARDS.includes(event.kind)) side.conds = { ...(side.conds || {}), [event.kind]: true };
       scene.paint(event.side);
-      scene.tell([SIDE_COND[event.kind!]?.start(team, event) ?? ''], { side: event.side });
+      scene.tell([SIDE_COND[event.kind]?.start(team, event) ?? ''], { side: event.side });
       return 900;
     case 'sideEnd':
-      if (side.hazards && event.kind! in side.hazards) side.hazards = { ...side.hazards, [event.kind!]: event.kind === 'spikes' ? 0 : false };
-      if (side.conds) delete side.conds[event.kind!];
+      if (side.hazards && event.kind in side.hazards) side.hazards = { ...side.hazards, [event.kind]: event.kind === 'spikes' ? 0 : false };
+      if (side.conds) delete side.conds[event.kind];
       scene.paint(event.side);
-      scene.tell([SIDE_COND[event.kind!]?.end?.(team) ?? ''], { side: event.side, cls: 'weak' });
+      scene.tell([SIDE_COND[event.kind]?.end?.(team) ?? ''], { side: event.side, cls: 'weak' });
       return 700;
     case 'teamCured':
       for (const member of side.team) if (member.hp > 0) member.status = null;
       scene.paint(event.side);
       scene.tell([`El equipo de ${team} se cura de sus problemas de estado.`], { side: event.side });
       return 900;
-    default: {
-      const member = side.team[event.index!];
-      if (member) Object.assign(member, { hp: member.hpPercent ? Math.round((event.hp! / event.max!) * 100) : event.hp, status: null });
+    case 'revive': {
+      const member = side.team[event.index];
+      if (member) Object.assign(member, { hp: member.hpPercent ? Math.round((event.hp / event.max) * 100) : event.hp, status: null });
       scene.paint(event.side);
       scene.tell(['¡', h('b', null, event.name), ' vuelve a la vida!'], { side: event.side });
       return 1000;
@@ -371,7 +375,7 @@ function playSide(scene: CombatScene, event: BattleEvent): Played {
   }
 }
 
-function playFighterChange(scene: CombatScene, event: BattleEvent): Played {
+function playFighterChange(scene: CombatScene, event: BattleEventOf<'boost' | 'boostsReset' | 'boosts' | 'stats' | 'ability' | 'abilityChange' | 'types' | 'form' | 'transform' | 'heal'>): Played {
   const fighter = scene.activeOf(event.side);
   switch (event.t) {
     case 'boost': {
@@ -380,9 +384,9 @@ function playFighterChange(scene: CombatScene, event: BattleEvent): Played {
       const up = by > 0;
       scene.sound(up ? 'up' : 'down');
       scene.arena.fx.stat(up, scene.arena.spot(scene.pos(event.side)));
-      fighter.boosts = { ...fighter.boosts, [event.stat!]: event.stage };
+      fighter.boosts = { ...fighter.boosts, [event.stat]: event.stage };
       scene.paint(event.side);
-      scene.tell([...scene.mon(event.side, fighter.name), ` ${up ? 'sube' : 'baja'} su ${word}${Math.abs(by) >= 2 ? ' mucho' : ''} `, h('span', { class: `stat-delta ${up ? 'up' : 'down'}` }, `${up ? '▲' : '▼'} ${signed(event.stage!)}`), '.'], { side: event.side, sub: true });
+      scene.tell([...scene.mon(event.side, fighter.name), ` ${up ? 'sube' : 'baja'} su ${word}${Math.abs(by) >= 2 ? ' mucho' : ''} `, h('span', { class: `stat-delta ${up ? 'up' : 'down'}` }, `${up ? '▲' : '▼'} ${signed(event.stage)}`), '.'], { side: event.side, sub: true });
       return 900;
     }
     case 'boostsReset':
@@ -396,7 +400,7 @@ function playFighterChange(scene: CombatScene, event: BattleEvent): Played {
       scene.tell(['Cambian las características de ', ...scene.mon(event.side, event.name), '.'], { side: event.side, sub: true });
       return 800;
     case 'stats':
-      if (!fighter.hpPercent) fighter.stats = { ...event.stats! };
+      if (!fighter.hpPercent) fighter.stats = { ...event.stats };
       scene.paint(event.side);
       scene.tell(['Cambian las stats de ', ...scene.mon(event.side, event.name), '.'], { side: event.side, sub: true });
       return 800;
@@ -412,14 +416,14 @@ function playFighterChange(scene: CombatScene, event: BattleEvent): Played {
       return note ? 1400 : 1200;
     }
     case 'abilityChange': {
-      const ability = event.ability as BattleFighter['abilityInfo'];
+      const ability = event.ability;
       fighter.abilityInfo = ability;
       scene.paint(event.side);
       scene.tell([...scene.mon(event.side, fighter.name), ` ahora tiene la habilidad ${ability?.name ?? '—'}.`], { side: event.side, sub: true });
       return 800;
     }
     case 'types':
-      fighter.types = event.types!;
+      fighter.types = event.types;
       scene.paint(event.side);
       scene.tell([...scene.mon(event.side, fighter.name), ' ahora es de tipo ', typeChipsNode(event.types), '.'], { side: event.side, sub: true });
       return 800;
@@ -432,10 +436,10 @@ function playFighterChange(scene: CombatScene, event: BattleEvent): Played {
       scene.paint(event.side);
       scene.tell([...scene.mon(event.side, fighter.name), ` se transforma en ${event.into}.`], { side: event.side, sub: true });
       return 1000;
-    default: {
+    case 'heal': {
       scene.sound('heal');
       const before = fighter.hp;
-      fighter.hp = event.hp!;
+      fighter.hp = event.hp;
       scene.arena.popNumber(scene.pos(event.side), amountLabel(event, '+'), 'heal');
       const hpMs = scene.paint(event.side);
       scene.tell([...scene.mon(event.side, fighter.name), ` recupera ${amountText(event)} (${hpText(event, before)} → ${hpText(event, event.hp)}).`], { side: event.side, sub: true });
@@ -444,8 +448,36 @@ function playFighterChange(scene: CombatScene, event: BattleEvent): Played {
   }
 }
 
-function playNote(scene: CombatScene, event: BattleEvent): Played {
-  const mon = () => scene.mon(event.side, event.name);
+type NoteEvent = BattleEventOf<
+  | 'miss'
+  | 'nothing'
+  | 'focus'
+  | 'dragged'
+  | 'item'
+  | 'immune'
+  | 'hits'
+  | 'fizzle'
+  | 'notarget'
+  | 'replace'
+  | 'protect'
+  | 'protectBroken'
+  | 'endured'
+  | 'futureStart'
+  | 'wish'
+  | 'healingWish'
+  | 'stickyWeb'
+  | 'destinyBond'
+  | 'grudge'
+  | 'pp'
+  | 'learned'
+  | 'snatched'
+  | 'bounced'
+  | 'bide'
+  | 'magnitude'
+>;
+
+function playNote(scene: CombatScene, event: NoteEvent): Played {
+  const mon = (name: string) => scene.mon(event.side, name);
   const at = { side: event.side };
   switch (event.t) {
     case 'miss': {
@@ -462,14 +494,14 @@ function playNote(scene: CombatScene, event: BattleEvent): Played {
       scene.tell(['¡pero falló!', event.reason ? h('small', { class: 'why' }, ` · ${NOTHING_WHY[event.reason]}`) : ''], { ...at, sub: true, cls: 'weak' });
       return event.reason ? 1100 : 800;
     case 'focus':
-      scene.tell([...mon(), ` ${FOCUS_TEXT[event.key!] ?? 'se prepara…'}`], { ...at, sub: true });
+      scene.tell([...mon(event.name), ` ${FOCUS_TEXT[event.key] ?? 'se prepara…'}`], { ...at, sub: true });
       return 800;
     case 'dragged':
       scene.draggedSide = event.side;
-      scene.tell(['¡', ...mon(), ' es arrastrado fuera del combate!'], { ...at, cls: 'weak' });
+      scene.tell(['¡', ...mon(event.name), ' es arrastrado fuera del combate!'], { ...at, cls: 'weak' });
       return 800;
     case 'item':
-      scene.tell([...mon(), event.usedUp ? ' usó su ' : ': ', h('span', { class: 'ab-tag' }, event.item), event.usedUp ? ' y se le acabó.' : '.'], { ...at, sub: true });
+      scene.tell([...mon(event.name), event.usedUp ? ' usó su ' : ': ', h('span', { class: 'ab-tag' }, event.item), event.usedUp ? ' y se le acabó.' : '.'], { ...at, sub: true });
       return 900;
     case 'immune':
       scene.tell(['no afecta a ', ...scene.mon(event.side, scene.activeOf(event.side).name), '.'], { side: 1 - event.side, sub: true, cls: 'weak' });
@@ -487,59 +519,52 @@ function playNote(scene: CombatScene, event: BattleEvent): Played {
       scene.tell([scene.isYou(event.side) ? 'Elige quién entra.' : `${trainerShort(scene.view.sides[event.side].name)} elige quién entra…`], { ...at, cls: 'weak' });
       return 500;
     case 'protect':
-      scene.tell([...mon(), event.kind === 'endure' ? ' se prepara para aguantar.' : ' se protege.'], { ...at, sub: true });
+      scene.tell([...mon(event.name), event.kind === 'endure' ? ' se prepara para aguantar.' : ' se protege.'], { ...at, sub: true });
       return 700;
     case 'protectBroken':
-      scene.tell(['¡Rompe la protección de ', ...mon(), '!'], { ...at, sub: true });
+      scene.tell(['¡Rompe la protección de ', ...mon(event.name), '!'], { ...at, sub: true });
       return 700;
     case 'endured':
-      scene.tell(['¡', ...mon(), ' aguantó el golpe!'], { ...at, sub: true });
+      scene.tell(['¡', ...mon(event.name), ' aguantó el golpe!'], { ...at, sub: true });
       return 800;
     case 'futureStart':
-      scene.tell([...mon(), ` prevé un ataque: ${event.move}.`], { ...at, sub: true });
+      scene.tell([...mon(event.name), ` prevé un ataque: ${event.move}.`], { ...at, sub: true });
       return 800;
     case 'wish':
       scene.tell([`¡Se cumple el deseo de ${event.name}!`], at);
       return 700;
     case 'healingWish':
-      scene.tell([...mon(), event.kind === 'lunardance' ? ' recibe el baile lunar.' : ' recibe el deseo de cura.'], at);
+      scene.tell([...mon(event.name), event.kind === 'lunardance' ? ' recibe el baile lunar.' : ' recibe el deseo de cura.'], at);
       return 800;
     case 'stickyWeb':
-      scene.tell([...mon(), ' queda atrapado en la red viscosa.'], { ...at, sub: true, cls: 'weak' });
+      scene.tell([...mon(event.name), ' queda atrapado en la red viscosa.'], { ...at, sub: true, cls: 'weak' });
       return 700;
     case 'destinyBond':
-      scene.tell([`${event.from} se lleva consigo a `, ...mon(), '.'], { ...at, cls: 'weak' });
+      scene.tell([`${event.from} se lleva consigo a `, ...mon(event.name), '.'], { ...at, cls: 'weak' });
       return 900;
     case 'grudge':
-      scene.tell(['Por el rencor, ', ...mon(), ` pierde todos los PP de ${event.move}.`], { ...at, cls: 'weak' });
+      scene.tell(['Por el rencor, ', ...mon(event.name), ` pierde todos los PP de ${event.move}.`], { ...at, cls: 'weak' });
       return 800;
     case 'pp':
-      scene.tell([...mon(), ` pierde ${event.lost} PP de ${event.move}.`], { ...at, sub: true, cls: 'weak' });
+      scene.tell([...mon(event.name), ` pierde ${event.lost} PP de ${event.move}.`], { ...at, sub: true, cls: 'weak' });
       return 700;
     case 'learned':
-      scene.tell([...mon(), ` aprende ${event.move}.`], { ...at, sub: true });
+      scene.tell([...mon(event.name), ` aprende ${event.move}.`], { ...at, sub: true });
       return 800;
     case 'snatched':
-      scene.tell(['¡', ...mon(), ` roba ${event.move}!`], at);
+      scene.tell(['¡', ...mon(event.name), ` roba ${event.move}!`], at);
       return 800;
     case 'bounced':
-      scene.tell(['¡', ...mon(), ` devuelve ${event.move}!`], at);
+      scene.tell(['¡', ...mon(event.name), ` devuelve ${event.move}!`], at);
       return 800;
     case 'bide':
-      scene.tell([...mon(), ' está aguantando.'], { ...at, sub: true });
+      scene.tell([...mon(event.name), ' está aguantando.'], { ...at, sub: true });
       return 700;
     case 'magnitude':
       scene.tell([`¡Magnitud ${event.n}!`], { ...at, sub: true });
       return 600;
-    default:
-      return 0;
   }
 }
-
-const FIELD_EVENTS = new Set(['weather', 'weatherEnd', 'terrain', 'terrainEnd', 'fieldStart', 'fieldEnd']);
-const SIDE_EVENTS = new Set(['screen', 'screenEnd', 'hazard', 'hazardEnd', 'sideStart', 'sideEnd', 'teamCured', 'revive']);
-const FIGHTER_EVENTS = new Set(['boost', 'boostsReset', 'boosts', 'stats', 'ability', 'abilityChange', 'types', 'form', 'transform', 'heal']);
-const CONDITION_EVENTS = new Set(['confused', 'infatuated', 'volatile', 'volatileEnd', 'perish']);
 
 export function playEvent(scene: CombatScene, event: BattleEvent, lands = true): Played {
   switch (event.t) {
@@ -555,18 +580,18 @@ export function playEvent(scene: CombatScene, event: BattleEvent, lands = true):
       scene.sound('hit', { eff: event.eff, crit: event.crit });
       const move = scene.currentMove;
       const hit = move && move.event.side === 1 - event.side ? ++move.hits : 0;
-      if (hit > 0 && (move!.event.multihit || hit > 1)) return playHit(scene, event, hit);
+      if (move && hit > 0 && (move.event.multihit || hit > 1)) return playHit(scene, move.event, event, hit);
       return showDamage(scene, event, 600);
     }
     case 'charging': {
       const position = scene.pos(event.side);
       const spot = scene.arena.spot(position);
       if (event.hidden) scene.arena.toggle(position, 'is-hidden-move', true);
-      const text = CHARGE_TEXT[event.key!];
+      const text = CHARGE_TEXT[event.key];
       scene.tell([...scene.capFirst(scene.mon(event.side, event.name)), text ? ` ${text}` : ` se prepara para usar ${event.move}…`], { side: event.side });
       scene.log([...scene.capFirst(scene.mon(event.side, event.name)), ` carga ${event.move}: atacará el próximo turno.`], 'weak');
       scene.sound('charge', { key: event.key, byPlayer: event.side === scene.mine });
-      return Promise.all([sleep(1300), scene.arena.fx.charge(event.key, spot, scene.arena.spot(scene.pos(1 - event.side)))]);
+      return Promise.all([scene.pause(1300), scene.arena.fx.charge(event.key, spot, scene.arena.spot(scene.pos(1 - event.side)))]);
     }
     case 'status':
     case 'cure':
@@ -582,11 +607,11 @@ export function playEvent(scene: CombatScene, event: BattleEvent, lands = true):
     case 'switchOut':
       scene.tell([...scene.mon(event.side, event.name), ' vuelve con su entrenador.'], { side: event.side, sub: true });
       scene.sound('switch');
-      return Promise.all([sleep(700), scene.arena.fx.recall(scene.arena.spot(scene.pos(event.side)))]);
+      return Promise.all([scene.pause(700), scene.arena.fx.recall(scene.arena.spot(scene.pos(event.side)))]);
     case 'protected':
       scene.sound('condition', { kind: 'protect' });
       scene.tell(['¡', ...scene.mon(event.side, event.name), ' se protegió!'], { side: event.side, sub: true, cls: 'weak' });
-      return Promise.all([sleep(800), scene.arena.fx.condition('protect', scene.arena.spot(scene.pos(event.side)))]);
+      return Promise.all([scene.pause(800), scene.arena.fx.condition('protect', scene.arena.spot(scene.pos(event.side)))]);
     case 'subDamage':
       scene.arena.flash(scene.pos(event.side), 'hit', 700);
       scene.tell(['El sustituto de ', ...scene.mon(event.side, event.name), ' recibe el golpe.'], { side: event.side, sub: true });
@@ -594,7 +619,7 @@ export function playEvent(scene: CombatScene, event: BattleEvent, lands = true):
     case 'futureHit':
       scene.arena.flash(scene.pos(event.side), 'hit', 700);
       scene.tell(['¡', h('b', null, event.move), ' golpea a ', ...scene.mon(event.side, event.name), '!'], { side: event.side });
-      return Promise.all([sleep(700), scene.arena.fx.move(FUTURE_SIGHT, scene.arena.spot(scene.pos(1 - event.side)), scene.arena.spot(scene.pos(event.side)))]);
+      return Promise.all([scene.pause(700), scene.arena.fx.move(FUTURE_SIGHT, scene.arena.spot(scene.pos(1 - event.side)), scene.arena.spot(scene.pos(event.side)))]);
     case 'courtChange': {
       const [left, right] = scene.view.sides;
       [left.hazards, right.hazards] = [right.hazards, left.hazards];
@@ -608,10 +633,64 @@ export function playEvent(scene: CombatScene, event: BattleEvent, lands = true):
     }
     case 'end':
       return playEnd(scene, event);
+    case 'weather':
+    case 'weatherEnd':
+    case 'terrain':
+    case 'terrainEnd':
+    case 'fieldStart':
+    case 'fieldEnd':
+      return playField(scene, event);
+    case 'screen':
+    case 'screenEnd':
+    case 'hazard':
+    case 'hazardEnd':
+    case 'sideStart':
+    case 'sideEnd':
+    case 'teamCured':
+    case 'revive':
+      return playSide(scene, event);
+    case 'boost':
+    case 'boostsReset':
+    case 'boosts':
+    case 'stats':
+    case 'ability':
+    case 'abilityChange':
+    case 'types':
+    case 'form':
+    case 'transform':
+    case 'heal':
+      return playFighterChange(scene, event);
+    case 'confused':
+    case 'infatuated':
+    case 'volatile':
+    case 'volatileEnd':
+    case 'perish':
+      return playCondition(scene, event);
+    case 'miss':
+    case 'nothing':
+    case 'focus':
+    case 'dragged':
+    case 'item':
+    case 'immune':
+    case 'hits':
+    case 'fizzle':
+    case 'notarget':
+    case 'replace':
+    case 'protect':
+    case 'protectBroken':
+    case 'endured':
+    case 'futureStart':
+    case 'wish':
+    case 'healingWish':
+    case 'stickyWeb':
+    case 'destinyBond':
+    case 'grudge':
+    case 'pp':
+    case 'learned':
+    case 'snatched':
+    case 'bounced':
+    case 'bide':
+    case 'magnitude':
+      return playNote(scene, event);
   }
-  if (FIELD_EVENTS.has(event.t)) return playField(scene, event);
-  if (SIDE_EVENTS.has(event.t)) return playSide(scene, event);
-  if (FIGHTER_EVENTS.has(event.t)) return playFighterChange(scene, event);
-  if (CONDITION_EVENTS.has(event.t)) return playCondition(scene, event);
-  return playNote(scene, event);
 }
