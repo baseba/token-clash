@@ -21,6 +21,7 @@ import { DuelLobby } from './lobby/DuelLobby.tsx';
 import { followTournament } from './follow.ts';
 import { OpenLobby } from './lobby/OpenLobby.tsx';
 import { PreviewView } from './prep/PreviewView.tsx';
+import { createPrep, type Prep } from './prep/prep-state.ts';
 import { createRoomBar, RoomBar } from './RoomBar.tsx';
 
 type Room =
@@ -28,7 +29,7 @@ type Room =
   | { stage: 'open' }
   | { stage: 'lobby'; frame: LobbyFrame }
   | { stage: 'countdown'; frame: CountdownFrame }
-  | { stage: 'preview'; frame: PreviewFrame }
+  | { stage: 'preview'; prep: Prep }
   | { stage: 'combat'; combat: Combat }
   | { stage: 'closed'; mine: boolean }
   | { stage: 'expired' };
@@ -51,6 +52,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   let socket: LiveSocket | null = null;
   let follow: TournamentFeed | null = null;
   let combat: Combat | null = null;
+  let prep: Prep | null = null;
   const send = (message: object): boolean => socket?.send(message) ?? false;
   const bar = createRoomBar(() => send({ t: 'watch' }));
   const alerts = createRoomAlerts(challenge);
@@ -70,7 +72,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   });
   const preview = createMemo(() => {
     const current = room();
-    return current.stage === 'preview' ? current.frame : null;
+    return current.stage === 'preview' ? current.prep : null;
   });
   const fighting = createMemo(() => {
     const current = room();
@@ -89,9 +91,21 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
     return started;
   };
 
+  const leavePreview = () => {
+    prep?.destroy();
+    prep = null;
+  };
+
+  const showPreview = (frame: PreviewFrame) => {
+    if (prep) prep.receive(frame);
+    else prep = createPrep(challenge, frame, { pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) });
+    setRoom({ stage: 'preview', prep });
+  };
+
   const teardown = () => {
     socket?.stop();
     follow?.stop();
+    leavePreview();
     combat?.destroy();
   };
 
@@ -114,9 +128,10 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
     }
     if (message.t === 'waiting') return;
     bar.update(message.you, tagsOf(message));
+    if ('preview' in message) return showPreview(message);
+    leavePreview();
     if (message.t === 'lobby') return setRoom({ stage: 'lobby', frame: message });
     if (message.t === 'countdown') return setRoom({ stage: 'countdown', frame: message });
-    if ('preview' in message) return setRoom({ stage: 'preview', frame: message });
     (combat ?? startCombat({ sendAction: (action) => void send({ t: 'act', action }), sendSeen: (turn) => void send({ t: 'seen', turn }), sendSurrender: () => void send({ t: 'surrender' }), onLeftSide: setLeftSide })).push(message);
   };
 
@@ -148,9 +163,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
         </Match>
         <Match when={lobby()}>{(shownLobby) => <DuelLobby challenge={challenge} frame={shownLobby()} send={send} navigate={(path) => navigate(path)} />}</Match>
         <Match when={countdown()}>{(shownCountdown) => <CountdownView challenge={challenge} frame={shownCountdown()} />}</Match>
-        <Match when={preview()}>
-          {(shownPreview) => <PreviewView challenge={challenge} frame={shownPreview()} send={{ pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) }} />}
-        </Match>
+        <Match when={preview()}>{(shownPreview) => <PreviewView prep={shownPreview()} />}</Match>
         <Match when={fighting()}>{(shownCombat) => <CombatView challenge={challenge} combat={shownCombat()} bar={bar} />}</Match>
         <Match when={room().stage === 'expired'}>
           <ExpiredBanner />

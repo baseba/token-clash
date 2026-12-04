@@ -1,10 +1,10 @@
-import { createEffect, createMemo, For, Repeat, Show, untrack } from 'solid-js';
+import { createEffect, createMemo, For, onSettled, Repeat, Show, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
-import { DIE_FACES, type Challenge, type PrepSide, type PreviewFrame } from '../battle.ts';
+import { DIE_FACES, type PrepSide, type PreviewFrame } from '../battle.ts';
 import { shownOrder, sideStatus } from './prep.ts';
-import { createPrep, type Prep, type PrepSend } from './prep-state.ts';
+import type { Prep } from './prep-state.ts';
 import { PrepInfoCard } from './PrepInfoCard.tsx';
 import { PrepSlot } from './PrepSlot.tsx';
 
@@ -121,8 +121,8 @@ function MySide(props: { prep: Prep; frame: () => PreviewFrame; you: number }) {
   );
 }
 
-function PrepAction(props: { prep: Prep; frame: () => PreviewFrame; index: number; close: () => void }) {
-  const own = () => props.frame().preview.sides[props.frame().you!];
+function PrepAction(props: { prep: Prep; frame: () => PreviewFrame; you: number; index: number; close: () => void }) {
+  const own = () => props.frame().preview.sides[props.you];
   const order = () => props.prep.picks().indexOf(props.index);
   const pick = () => {
     props.prep.choose(props.index, own().needed);
@@ -138,7 +138,7 @@ function PrepAction(props: { prep: Prep; frame: () => PreviewFrame; index: numbe
       }
     >
       <Show
-        when={!props.prep.rollingOn(props.frame().you)}
+        when={!props.prep.rollingOn(props.you)}
         fallback={
           <button type="button" class="btn" disabled>
             Espera a que terminen los dados
@@ -197,13 +197,18 @@ function PrepInfoDialog(props: { prep: Prep; frame: () => PreviewFrame }) {
       <Show when={props.prep.info()}>
         {(target) => {
           const fighter = () => props.frame().preview.sides[target().side]?.party[target().slot] ?? target().fighter;
+          const action = () => {
+            const index = target().index;
+            const you = props.frame().you;
+            return index !== null && you !== null ? <PrepAction prep={props.prep} frame={props.frame} you={you} index={index} close={close} /> : undefined;
+          };
           return (
             <PrepInfoCard
               fighter={fighter()}
               own={Boolean(fighter().moves)}
               foes={props.frame().preview.sides[1 - target().side].party}
               close={close}
-              action={target().index !== null && props.frame().you != null ? <PrepAction prep={props.prep} frame={props.frame} index={target().index!} close={close} /> : undefined}
+              action={action()}
             />
           );
         }}
@@ -212,21 +217,25 @@ function PrepInfoDialog(props: { prep: Prep; frame: () => PreviewFrame }) {
   );
 }
 
-export function PreviewView(props: { challenge: Challenge; frame: PreviewFrame; send: PrepSend }) {
-  const frame = () => props.frame;
-  const prep = createPrep(
-    untrack(() => props.challenge),
-    frame,
-    untrack(() => props.send),
-  );
-  const you = () => props.frame.you;
-  const watching = () => you() == null;
+export function PreviewView(props: { prep: Prep }) {
+  const prep = untrack(() => props.prep);
+  const frame = prep.frame;
+  const watching = () => frame().you === null;
+  const seat = () => {
+    const you = frame().you;
+    return you === null ? null : { you };
+  };
+  const timerStyle = () => {
+    const timer = prep.timer();
+    return timer ? { width: timer.width } : undefined;
+  };
+  onSettled(() => prep.enter());
   return (
     <>
       <div class="status-line">
         <b>
           <Glyph name={watching() ? 'eye' : 'swords'} />
-          {watching() ? (props.frame.preview.revealed ? ' Elecciones reveladas' : ' Preparación de batalla · eligiendo') : props.frame.preview.revealed ? ' ¡Todo listo!' : ' Preparación de batalla'}
+          {watching() ? (frame().preview.revealed ? ' Elecciones reveladas' : ' Preparación de batalla · eligiendo') : frame().preview.revealed ? ' ¡Todo listo!' : ' Preparación de batalla'}
         </b>
         <span class={`timer${prep.timer()?.urgent ? ' urgent' : ''}`}>
           <Show when={prep.timer()}>
@@ -240,22 +249,26 @@ export function PreviewView(props: { challenge: Challenge; frame: PreviewFrame; 
         </span>
       </div>
       <div class="prep-timer">
-        <i style={prep.timer() ? { width: prep.timer()!.width } : undefined} />
+        <i style={timerStyle()} />
       </div>
-      <div ref={(element) => prep.attachRoot(element)} class={`prep${prep.rolling() ? ' rolling' : ''}${props.frame.preview.revealed ? ' is-revealed' : ''}`}>
+      <div ref={(element) => prep.attachRoot(element)} class={`prep${prep.rolling() ? ' rolling' : ''}${frame().preview.revealed ? ' is-revealed' : ''}`}>
         <Show
-          when={!watching()}
+          when={seat()}
           fallback={
             <>
-              <SeenSide prep={prep} frame={frame} side={0} title={<PlayerPill side={props.frame.preview.sides[0]} by="me" />} />
+              <SeenSide prep={prep} frame={frame} side={0} title={<PlayerPill side={frame().preview.sides[0]} by="me" />} />
               <div class="vs-mark">VS</div>
-              <SeenSide prep={prep} frame={frame} side={1} title={<PlayerPill side={props.frame.preview.sides[1]} by="foe" />} />
+              <SeenSide prep={prep} frame={frame} side={1} title={<PlayerPill side={frame().preview.sides[1]} by="foe" />} />
             </>
           }
         >
-          <MySide prep={prep} frame={frame} you={you()!} />
-          <div class="vs-mark">VS</div>
-          <SeenSide prep={prep} frame={frame} side={1 - you()!} title={<PlayerPill side={props.frame.preview.sides[1 - you()!]} by="foe" />} rival />
+          {(shown) => (
+            <>
+              <MySide prep={prep} frame={frame} you={shown().you} />
+              <div class="vs-mark">VS</div>
+              <SeenSide prep={prep} frame={frame} side={1 - shown().you} title={<PlayerPill side={frame().preview.sides[1 - shown().you]} by="foe" />} rival />
+            </>
+          )}
         </Show>
         <For each={prep.banners()}>
           {(banner) => (

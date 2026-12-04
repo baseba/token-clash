@@ -1,4 +1,4 @@
-import { createEffect, For, Show } from 'solid-js';
+import { For, onSettled, Show } from 'solid-js';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import type { FieldView } from '../battle.ts';
 import { ROOM, ROOM_DESC, TERRAIN, TERRAIN_DESC, WEATHER, WEATHER_DESC } from './engine/narration.ts';
@@ -55,12 +55,9 @@ export function FieldPill(props: { field: FieldView | null | undefined; onOpen: 
 
 export function FieldDialog(props: { field: FieldView | null | undefined; onClose: () => void }) {
   let dialog!: HTMLDialogElement;
-  createEffect(
-    () => undefined,
-    () => {
-      if (!dialog.open) dialog.showModal();
-    },
-  );
+  onSettled(() => {
+    if (!dialog.open) dialog.showModal();
+  });
   return (
     <dialog ref={dialog} class="info-dlg tw-dlg" aria-label="Estado del campo" onClick={(event) => event.target === event.currentTarget && dialog.close()} onClose={() => props.onClose()}>
       <div class="tw-dlg-body">

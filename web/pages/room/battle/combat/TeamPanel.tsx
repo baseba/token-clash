@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { GenderMark } from '../../../../mon/GenderMark.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { Sprite } from '../../../../mon/Sprite.tsx';
@@ -19,20 +19,14 @@ interface TeamView {
 function TeamChoice(props: { combat: Combat; fighter: BattleFighter; index: number; close: () => void; onInfo: () => void }) {
   let menu!: HTMLDivElement;
   const blocked = () => props.combat.switchBlockReason(props.index);
-  createEffect(
-    () => undefined,
-    () => {
-      menu.querySelector('button')?.focus();
-      const outside = (event: PointerEvent) => {
-        if (!(event.target as Element).closest?.('.team-choice')) props.close();
-      };
-      const armed = setTimeout(() => document.addEventListener('pointerdown', outside, true));
-      return () => {
-        clearTimeout(armed);
-        document.removeEventListener('pointerdown', outside, true);
-      };
-    },
-  );
+  onSettled(() => {
+    menu.querySelector('button')?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!(event.target as Element).closest?.('.team-choice')) props.close();
+    };
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  });
   return (
     <div ref={menu} class="team-choice" role="menu" aria-label={`Opciones de ${props.fighter.name}`}>
       <Show
@@ -133,7 +127,6 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
 const fighterSig = (fighter: BattleFighter | null) => (!fighter || fighter.hidden ? 0 : [fighter.uid, fighter.sprite, fighter.shiny, fighter.hp, fighter.stats?.hp, fighter.level, fighter.name]);
 
 export function TeamPanel(props: { position: Position; combat: Combat; onInfo: (side: number, index: number) => void }) {
-  const [choice, setChoice] = createSignal<number | null>(null);
   const team = createMemo<TeamView | null>(
     () => {
       const view = props.combat.snapshot();
@@ -144,7 +137,7 @@ export function TeamPanel(props: { position: Position; combat: Combat; onInfo: (
       const watching = frame?.you == null;
       const isYou = frame?.you === index;
       const showHp = watching || isYou;
-      const switchable = isYou ? props.combat.switchOptions().map((action) => action.to!) : [];
+      const switchable = isYou ? props.combat.switchOptions().map((action) => action.to) : [];
       const sig = JSON.stringify([side.name, side.active, showHp, switchable, side.team.map(fighterSig)]);
       return { sig, side, index, showHp, isYou, watching, switchable: new Set(switchable) };
     },
@@ -156,8 +149,9 @@ export function TeamPanel(props: { position: Position; combat: Combat; onInfo: (
     const state = frame?.state;
     return props.position === 'foe' && frame?.you != null && !props.combat.playing() && state?.status === 'active' && state.phase === 'choose' && Boolean(state.sides[1 - frame.you]?.ready);
   };
-  createEffect(team, () => {
-    setChoice(null);
+  const [choice, setChoice] = createSignal<number | null>(() => {
+    team();
+    return null;
   });
   return (
     <aside class={`team-panel ${props.position}${mustPick() ? ' must-pick' : ''}${foeReady() ? ' foe-ready' : ''}`} aria-label={props.position === 'me' ? 'Equipo de la izquierda' : 'Equipo de la derecha'}>

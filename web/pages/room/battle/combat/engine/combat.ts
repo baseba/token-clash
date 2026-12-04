@@ -44,6 +44,8 @@ interface Board {
   snapshot: BattleState;
 }
 
+type SwitchAction = Extract<BattleAction, { type: 'switch' }>;
+
 type Turn = { kind: 'choosing'; aiming: number | null } | { kind: 'sent'; label: string } | { kind: 'playing'; acting: Position | null };
 
 type Overlay = { kind: 'none' } | { kind: 'splash'; sides: [BattleSide, BattleSide] } | { kind: 'result'; result: ResultView };
@@ -367,10 +369,11 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     if (message.you != null && !message.state.sides[message.you].ready && message.t !== 'ready' && message.t !== 'presence') clearSent();
   }
 
-  const switchOptions = (): BattleAction[] => {
+  const isSwitch = (action: BattleAction): action is SwitchAction => action.type === 'switch';
+  const switchOptions = (): SwitchAction[] => {
     const shownFrame = board()?.frame;
     if (shownFrame?.you == null || turnShown().kind !== 'choosing' || shownFrame.state?.status !== 'active') return [];
-    return (shownFrame.actions ?? []).filter((action) => action.type === 'switch');
+    return (shownFrame.actions ?? []).filter(isSwitch);
   };
 
   const sentShown = (): string | null => {

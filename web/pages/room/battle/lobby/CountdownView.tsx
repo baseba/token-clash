@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { ModeGlyph } from '../../../../ui/ModeGlyph.tsx';
 import { SeatAvatar } from '../../SeatCard.tsx';
@@ -64,43 +64,38 @@ function CountdownHeading(props: { frame: CountdownFrame }) {
 
 export function CountdownView(props: { challenge: Challenge; frame: CountdownFrame }) {
   const previousTitle = document.title;
-  const [count, setCount] = createSignal<string | null>(null);
-  const [started, setStarted] = createSignal(false);
+  const [now, setNow] = createSignal(Date.now());
   let number!: HTMLDivElement;
-  let endsAt = 0;
-  let shown: number | null = null;
-  let waiting = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-
-  const tick = () => {
-    if (waiting) {
-      setCount(null);
-      return;
-    }
-    const seconds = Math.ceil(Math.max(0, endsAt - Date.now()) / 1000);
-    if (seconds === shown) return;
-    shown = seconds;
-    setCount(seconds > 0 ? String(seconds) : '¡Ya!');
-    document.title = seconds > 0 ? `${seconds}… ¡Rival encontrado!` : '¡A pelear!';
-    if (seconds === 0) setStarted(true);
-    playClass(number, 'tick', TICK_ANIMATION_MS);
+  const arrival = createMemo(() => {
+    const at = Date.now();
+    return { at, endsAt: at + props.frame.ms };
+  });
+  const seconds = createMemo(() => {
+    if (waitingNames(props.frame)) return null;
+    const { at, endsAt } = arrival();
+    return Math.ceil(Math.max(0, endsAt - Math.max(at, now())) / 1000);
+  });
+  const count = () => {
+    const left = seconds();
+    if (left === null) return null;
+    return left > 0 ? String(left) : '¡Ya!';
   };
+  const started = () => seconds() === 0;
 
   createEffect(
-    () => props.frame,
-    (frame) => {
-      endsAt = Date.now() + frame.ms;
-      waiting = Boolean(waitingNames(frame));
-      shown = null;
-      setStarted(false);
-      tick();
-      clearInterval(timer);
-      timer = setInterval(tick, COUNTDOWN_TICK_MS);
+    () => ({ frame: props.frame, left: seconds() }),
+    ({ left }) => {
+      if (left === null) return;
+      document.title = left > 0 ? `${left}… ¡Rival encontrado!` : '¡A pelear!';
+      playClass(number, 'tick', TICK_ANIMATION_MS);
     },
   );
-  onCleanup(() => {
-    clearInterval(timer);
-    document.title = previousTitle;
+  onSettled(() => {
+    const timer = setInterval(() => setNow(Date.now()), COUNTDOWN_TICK_MS);
+    return () => {
+      clearInterval(timer);
+      document.title = previousTitle;
+    };
   });
 
   return (

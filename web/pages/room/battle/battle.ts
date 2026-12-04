@@ -102,12 +102,7 @@ export interface BattleState {
   intro?: BattleEvent[];
 }
 
-export interface BattleAction {
-  type: 'move' | 'switch';
-  move?: number;
-  to?: number;
-  target?: 'self' | 'foe';
-}
+export type BattleAction = { type: 'move'; move: number; target?: 'self' | 'foe' } | { type: 'switch'; to: number };
 
 export interface BattleFrame {
   t?: 'presence' | 'ready' | 'start' | 'events';
