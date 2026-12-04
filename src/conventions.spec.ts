@@ -31,10 +31,12 @@ test('a domain/ folder never reads the wall clock: the time comes in as a parame
   assert.deepEqual(bad, []);
 });
 
-test('no catch in src/ swallows an error with an empty block', () => {
+test('no catch in src/ or web/ swallows an error with an empty block', () => {
   const emptyCatch = /\bcatch\s*(\([^)]*\))?\s*\{\s*\}/;
   const emptyCatchCallback = /\.catch\(\s*(\([^)]*\)|\w+)\s*=>\s*\{\s*\}\s*\)/;
-  const bad = sources.filter(({ code }) => emptyCatch.test(code) || emptyCatchCallback.test(code)).map(({ file }) => file);
+  const webSources = projectFiles('web', (name) => /\.tsx?$/.test(name)).map((file) => ({ file, code: readFileSync(join(PROJECT_ROOT, file), 'utf8') }));
+  assert.ok(webSources.some(({ file }) => file === join('web', 'main.tsx')));
+  const bad = [...sources, ...webSources].filter(({ code }) => emptyCatch.test(code) || emptyCatchCallback.test(code)).map(({ file }) => file);
   assert.deepEqual(bad, []);
 });
 
