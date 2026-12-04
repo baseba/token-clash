@@ -238,6 +238,8 @@ export function submit(battle: BattleState, seat: number, ...actions: (Action | 
     if (!action || !actionsAt(battle, at).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
     return { at, action: action.type === 'move' ? moveAction(battle, at, action) : ({ type: 'switch', to: action.to } satisfies SwitchAction) };
   });
+  const incoming = orders.flatMap(({ action }) => (action.type === 'switch' ? [action.to] : []));
+  if (new Set(incoming).size < incoming.length) throw invalid('Acción inválida');
   for (const { at, action } of orders) slotAt(battle, at).action = action;
   if (battle.seats.some((_, i) => needsAction(battle, i))) return null;
   if (battle.pending) return resolveSwitchOut(battle, battle.pending);

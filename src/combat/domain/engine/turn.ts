@@ -186,13 +186,16 @@ function done(battle: BattleState, events: BattleEvent[]): BattleEvent[] {
 
 function afterTurn(battle: BattleState): void {
   let anyReplace = false;
+  const claimed = new Map<number, number>();
   for (const at of positions(battle)) {
     const slot = slotAt(battle, at);
     const fighter = fighterAt(battle, at);
     const escaping = fighter.hp > 0 && !!fighter.volatiles.switchNow && hasBench(battle, fighter);
     delete fighter.volatiles.switchNow;
-    slot.mustSwitch = fighter.hp <= 0 || escaping;
+    const taken = claimed.get(slot.seat) ?? 0;
+    slot.mustSwitch = (fighter.hp <= 0 || escaping) && benchFor(battle, at).length > taken;
     if (slot.mustSwitch) {
+      claimed.set(slot.seat, taken + 1);
       anyReplace = true;
       emit(battle, { type: 'replace', ...whereAt(battle, at) });
     }
