@@ -52,6 +52,8 @@ export function targetRefusal(me: BattleFighter, target: BattleFighter, move: An
   return null;
 }
 
+const SCREEN_SHARE: Record<BattleState['slots'], number> = { 1: 0.5, 2: 2732 / 4096 };
+
 function screened(battle: BattleState, me: BattleFighter, target: BattleFighter, move: AnyMove): boolean {
   if (flag(battle, me, 'infiltrates')) return false;
   const screens = battle.sides[sideIndexOf(battle, target)].screens;
@@ -325,7 +327,7 @@ export function computeDamage(
   const weatherMod = isSun(mw)
     ? move.type === 'fire' || move.id === 'hydro-steam' ? 1.5 : move.type === 'water' ? 0.5 : 1
     : isRain(mw) ? (move.type === 'water' ? 1.5 : move.type === 'fire' ? 0.5 : 1) : 1;
-  let final = !crit && screened(battle, me, target, move) ? 0.5 : 1;
+  let final = !crit && screened(battle, me, target, move) ? SCREEN_SHARE[battle.slots] : 1;
   if ((move.id === 'collision-course' || move.id === 'electro-drift') && eff > 1) final *= 5461 / 4096;
   if (target.volatiles.glaiveRush != null && battle.turn - target.volatiles.glaiveRush <= 1) final *= 2;
   final *= mul(battle, me, 'onAttackerFinal', move, target, { eff, crit }) * mul(battle, target, 'onDefenderFinal', move, me, { eff, crit });

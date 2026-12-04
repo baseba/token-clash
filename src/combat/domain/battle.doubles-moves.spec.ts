@@ -130,3 +130,29 @@ test('Life Dew heals the user and its ally, and Jungle Healing also cures them',
     assert.equal(fighterAt(battle, ALLY).status?.kind ?? null, move === 'jungle-healing' ? null : 'psn', move);
   }
 });
+
+function screenedShare(slots: 1 | 2, screen: string, move: string): number {
+  const dealt = (screened: boolean) => {
+    const party = slots === 2 ? BENCHED() : [mon(143), mon(143)];
+    const battle = createBattle({
+      id: 'screen',
+      slots,
+      random: () => 0.5,
+      sides: [{ trainerId: 'a', name: 'Ana', entries: [mon(143, [move]), ...party.slice(1)] }, { trainerId: 'b', name: 'Beto', entries: party }],
+    });
+    if (screened) battle.sides[1].screens[screen] = 5;
+    submit(battle, 0, ...(slots === 2 ? [{ type: 'move', move: 0, aim: LEFT } satisfies Action, FIRST] : [FIRST]));
+    const events = submit(battle, 1, ...(slots === 2 ? [FIRST, FIRST] : [FIRST])) ?? [];
+    return events.flatMap((event) => (event.type === 'damage' && event.side === 1 ? [event.amount] : []))[0];
+  };
+  return dealt(true) / dealt(false);
+}
+
+test('in two slots Reflect, Light Screen and Aurora Veil cut damage to about two thirds, and singles keeps a half', () => {
+  for (const [screen, move] of [['reflect', 'body-slam'], ['lightscreen', 'hyper-voice'], ['auroraveil', 'body-slam']]) {
+    const doubles = screenedShare(2, screen, move);
+    assert.ok(doubles > 0.64 && doubles < 0.69, `${screen} ${doubles}`);
+    const singles = screenedShare(1, screen, move);
+    assert.ok(singles > 0.47 && singles < 0.53, `${screen} ${singles}`);
+  }
+});
