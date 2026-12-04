@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { now } from '../../shared/domain/clock.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
 import type { Challenge } from '../domain/challenge.js';
@@ -25,11 +26,11 @@ export class LobbyService {
   ) {}
 
   publicRooms(): Challenge[] {
-    return openRooms<Challenge>(this.challenges.all(), { hostWaiting: this.presence.hostWaiting });
+    return openRooms<Challenge>(this.challenges.all(), { now: now(), hostWaiting: this.presence.hostWaiting });
   }
 
-  listedTournaments(now = Date.now()): Tournament[] {
-    return openTournaments(this.tournaments.all(), { now, hostWaiting: (tournament) => this.presence.inTournament(tournament.id, tournament.hostId) });
+  listedTournaments(): Tournament[] {
+    return openTournaments(this.tournaments.all(), { now: now(), hostWaiting: (tournament) => this.presence.inTournament(tournament.id, tournament.hostId) });
   }
 
   list(viewerId: string | null) {

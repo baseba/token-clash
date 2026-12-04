@@ -22,6 +22,15 @@ test('a domain/ folder never calls Math.random(): the randomness comes in as a p
   assert.deepEqual(bad, []);
 });
 
+const CLOCK = 'shared/domain/clock.ts';
+
+test('a domain/ folder never reads the wall clock: the time comes in as a parameter, only the clock reads it', () => {
+  const wallClock = /\bDate\.now\b|\bnew\s+Date\b(?!\s*\(\s*[^\s)])/;
+  const bad = sources.filter(({ file, code }) => isDomain(file) && file !== CLOCK && wallClock.test(code)).map(({ file }) => file);
+  assert.ok(sources.some(({ file, code }) => file === CLOCK && wallClock.test(code)));
+  assert.deepEqual(bad, []);
+});
+
 test('no catch in src/ swallows an error with an empty block', () => {
   const emptyCatch = /\bcatch\s*(\([^)]*\))?\s*\{\s*\}/;
   const emptyCatchCallback = /\.catch\(\s*(\([^)]*\)|\w+)\s*=>\s*\{\s*\}\s*\)/;
