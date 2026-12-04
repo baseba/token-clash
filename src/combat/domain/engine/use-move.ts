@@ -283,6 +283,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   }
   if (!canAct(battle, me, move)) {
     delete me.volatiles.charging;
+    delete me.volatiles.chargeAim;
     delete me.volatiles.rampage;
     delete me.volatiles.furyCutter;
     return;
@@ -302,15 +303,17 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   if (startsCharge) {
     spendPP(battle, me, move, resolveTargets(battle, me, move, action.aim ?? null).targets);
     me.volatiles.charging = moveIdx;
+    if (action.aim) me.volatiles.chargeAim = action.aim;
     emit(battle, { type: 'charging', ...where(battle, me), name: nameOf(me), move: move.name, key: base.key, hidden: !!HIDDEN_BY[base.id] });
     if (CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
     return;
   }
   if (skipsCharge && !charged && CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
-  const aimed = resolveTargets(battle, me, move, action.aim ?? null);
+  const aimed = resolveTargets(battle, me, move, (charged ? me.volatiles.chargeAim : action.aim) ?? null);
   announceMove(battle, me, base, move, aimed, why ? { why } : {});
 
   delete me.volatiles.charging;
+  delete me.volatiles.chargeAim;
   if (!charged && !continuing) spendPP(battle, me, move, aimed.targets);
 
   if (((move.selfDestruct && move.kind !== 'status') || base.id === 'mind-blown') && anyActiveHas(battle, 'damp')) {

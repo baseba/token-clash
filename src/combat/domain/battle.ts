@@ -197,7 +197,7 @@ export function choices(battle: BattleState, seat: number): SlotChoice[] {
 
 const aimsAt = (battle: BattleState, at: Position, move: number): Position[] => {
   const fighter = fighterAt(battle, at);
-  return targetOptions(battle, fighter, moveAt(fighter, move));
+  return fighter.volatiles.charging === move ? [] : targetOptions(battle, fighter, moveAt(fighter, move));
 };
 
 function actionsAt(battle: BattleState, at: Position): Action[] {

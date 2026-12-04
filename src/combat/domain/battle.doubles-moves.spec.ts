@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Action, type BattleEvent, type BattleSideInput, type BattleState, createBattle, submit } from './battle.js';
+import { type Action, type BattleEvent, type BattleSideInput, type BattleState, choices, createBattle, submit } from './battle.js';
 import { fighterAt } from './engine/state.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -155,4 +155,20 @@ test('in two slots Reflect, Light Screen and Aurora Veil cut damage to about two
     const singles = screenedShare(1, screen, move);
     assert.ok(singles > 0.47 && singles < 0.53, `${screen} ${singles}`);
   }
+});
+
+test('a two-turn move lands on the slot it was aimed at when it charged, with no new aim to choose', () => {
+  const battle = duel([mon(143, ['solar-beam']), mon(143)]);
+  play(battle, [{ type: 'move', move: 0, aim: RIGHT }, FIRST]);
+  assert.deepEqual(choices(battle, 0)[0].aims, []);
+  play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
+  assert.deepEqual([hurtAt(battle, LEFT), hurtAt(battle, RIGHT)], [false, true]);
+});
+
+test('a two-turn move whose locked foe fainted turns to the foe still standing', () => {
+  const battle = duel([mon(143, ['solar-beam']), mon(143)], [mon(143), mon(143)]);
+  play(battle, [{ type: 'move', move: 0, aim: RIGHT }, FIRST]);
+  fighterAt(battle, RIGHT).hp = 0;
+  play(battle, [FIRST, FIRST], [FIRST]);
+  assert.ok(hurtAt(battle, LEFT));
 });

@@ -205,6 +205,7 @@ export interface Volatiles {
   bound?: { turns: number; by: BattleFighter; move: string };
   charge?: boolean;
   charging?: number;
+  chargeAim?: Position;
   confusion?: number;
   curse?: boolean;
   defenseCurl?: boolean;
