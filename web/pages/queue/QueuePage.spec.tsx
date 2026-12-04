@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
-import { untrack } from 'solid-js';
+import { flush, untrack } from 'solid-js';
 import { createRouter, useLocation } from '@solidjs/router';
 import { forgetSession, me, rememberSession, setMe } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
@@ -122,14 +122,47 @@ test('a socket that drops after asking for the AI gives the button back once the
   expect(page.button('Jugar contra la IA').disabled).toBe(false);
 });
 
-test('cancel stops the search and goes home', async () => {
+test('cancel stops the search and goes home once the server confirms it, without searching again', async () => {
   const page = await mountQueue();
   page.socket().open();
   await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
   fireEvent.click(page.button('Cancelar'));
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-stop' });
+  expect(page.elsewhere()).toBeNull();
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Saliendo de la cola…');
+  await page.receive(partyFrame({ kind: 'gathering' }));
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-stop' });
   expect(page.elsewhere()).toBe('/');
+});
+
+test('a match that beats the cancel goes to the battle instead of home', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  fireEvent.click(page.button('Cancelar'));
+  await settle();
+  await page.receive(partyFrame({ kind: 'matched', room: 'battle12' }));
+  expect(page.elsewhere()).toBe('/b/battle12');
+});
+
+test('a cancel nobody answers still goes home after a moment, and one sent offline goes at once', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  fireEvent.click(page.button('Cancelar'));
+  flush();
+  expect(page.elsewhere()).toBeNull();
+  await vi.advanceTimersByTimeAsync(3_000);
+  flush();
+  expect(page.elsewhere()).toBe('/');
+  vi.useRealTimers();
+  cleanup();
+  const offline = await mountQueue();
+  fireEvent.click(offline.button('Cancelar'));
+  await settle();
+  expect(offline.elsewhere()).toBe('/');
 });
 
 test('another trainer\'s party says so and stops instead of showing a queue it cannot use', async () => {

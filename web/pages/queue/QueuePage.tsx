@@ -14,9 +14,10 @@ type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number 
 
 type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'foreign' } | { type: 'error'; error: string };
 
-type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'gone' } | { stage: 'foreign' };
+type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'leaving' } | { stage: 'gone' } | { stage: 'foreign' };
 
 const TICK_MS = 1000;
+const LEAVE_FALLBACK_MS = 2_000;
 
 const elapsed = (ms: number): string => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -62,22 +63,33 @@ function QueueRoom(props: { id: string }) {
   const [autoSearch, setAutoSearch] = createSignal(true);
   const ticking = setInterval(() => setClock(Date.now()), TICK_MS);
   let socket: LiveSocket | null = null;
+  let leaveFallback: ReturnType<typeof setTimeout> | undefined;
   const send = (message: object): boolean => socket?.send(message) ?? false;
 
+  const goHome = () => {
+    clearTimeout(leaveFallback);
+    socket?.stop();
+    navigate('/');
+  };
+
   const show = (state: PartyState) => {
+    const leaving = queue().stage === 'leaving';
     switch (state.kind) {
       case 'gathering':
-        if (autoSearch()) send({ type: 'party-search' });
+        if (leaving) goHome();
+        else if (autoSearch()) send({ type: 'party-search' });
         else setQueue({ stage: 'paused' });
         return;
       case 'searching':
-        setQueue({ stage: 'searching', since: Date.now() - state.waitedMs });
+        if (!leaving) setQueue({ stage: 'searching', since: Date.now() - state.waitedMs });
         return;
       case 'matched':
+        clearTimeout(leaveFallback);
         socket?.stop();
         navigate(battlePath(state.room));
         return;
       case 'closed':
+        if (leaving) return goHome();
         socket?.stop();
         setQueue({ stage: 'gone' });
         return;
@@ -114,8 +126,9 @@ function QueueRoom(props: { id: string }) {
   };
 
   const cancel = () => {
-    send({ type: 'party-stop' });
-    navigate('/');
+    if (!send({ type: 'party-stop' })) return goHome();
+    setQueue({ stage: 'leaving' });
+    leaveFallback = setTimeout(goHome, LEAVE_FALLBACK_MS);
   };
 
   const searching = () => {
@@ -129,6 +142,7 @@ function QueueRoom(props: { id: string }) {
 
   onCleanup(() => {
     clearInterval(ticking);
+    clearTimeout(leaveFallback);
     socket?.stop();
   });
 
@@ -154,6 +168,11 @@ function QueueRoom(props: { id: string }) {
                     <Glyph name="hourglass" /> {`Buscando rival… ${elapsed(clock() - shown().since)}`}
                   </span>
                 )}
+              </Match>
+              <Match when={queue().stage === 'leaving'}>
+                <span class="muted pulse" role="status">
+                  Saliendo de la cola…
+                </span>
               </Match>
               <Match when={queue().stage === 'paused'}>
                 <span class="muted" role="status">
