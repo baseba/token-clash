@@ -26,7 +26,7 @@ export function createRoomAlerts(challenge: Pick<Challenge, 'id' | 'status'>) {
       if (frame.t !== 'lobby') waitingOnYou = false;
       if (!('you' in frame) || frame.you === null) return;
       const you = frame.you;
-      if (frame.t === 'lobby') {
+      if (frame.t === 'lobby' && 'players' in frame) {
         const rival = rivalOf(frame.players, you);
         if (open && you === 0) notifier.notify(`full:${challenge.id}:${++times}`, '¡Tu sala se llenó!', `${rival} entró a tu sala. Aprieta «¡Estoy listo!» para empezar.`);
         open = false;
