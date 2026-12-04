@@ -51,10 +51,10 @@ export function RadioDialog() {
   const listening = (): Listening => ({ playing: music.radio, tuned: feed.tuned, station: feed.station, mineOpen: mine.open });
   const [heard, setHeard] = createSignal<Listening>(listening());
   const refresh = () => setHeard(listening());
-  const playing = () => heard().playing;
-  const tuned = () => heard().tuned;
-  const station = () => heard().station;
-  const mineOpen = () => heard().mineOpen;
+  const playing = createMemo(() => heard().playing);
+  const tuned = createMemo(() => heard().tuned);
+  const station = createMemo(() => heard().station);
+  const mineOpen = createMemo(() => heard().mineOpen);
 
   const track = () => (radio.radioTrack(playing()) as RadioTrack | null) ?? null;
   const shown = createMemo(() => {

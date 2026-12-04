@@ -28,8 +28,9 @@ export function connectLive(hello: () => object, onMessage: (message: Record<str
       opened.send(JSON.stringify(hello()));
     };
     opened.onmessage = (event: MessageEvent<string>) => {
+      if (closed) return;
       const message: unknown = JSON.parse(event.data);
-      if (!closed && isMessage(message)) onMessage(message);
+      if (isMessage(message)) onMessage(message);
     };
     opened.onclose = () => {
       if (closed) return;

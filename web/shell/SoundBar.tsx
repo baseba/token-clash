@@ -1,4 +1,4 @@
-import { createSignal, onCleanup } from 'solid-js';
+import { createMemo, createSignal, onCleanup } from 'solid-js';
 import { Glyph } from '../ui/Glyph.tsx';
 import { music, notifier } from '../state/audio.ts';
 import { RadioDialog } from './RadioDialog.tsx';
@@ -28,10 +28,10 @@ export function SoundBar() {
   const [open, setOpen] = createSignal(false);
   const [mix, setMix] = createSignal<Mix>(currentMix());
   const [alerts, setAlerts] = createSignal<Alerts>(currentAlerts());
-  const muted = () => mix().muted;
+  const muted = createMemo(() => mix().muted);
   const volumes = () => mix().volumes;
-  const notifying = () => alerts().enabled;
-  const permission = () => alerts().permission;
+  const notifying = createMemo(() => alerts().enabled);
+  const permission = createMemo(() => alerts().permission);
   const silent = () => muted() || (volumes().music === 0 && volumes().sfx === 0);
   const notifyNote = () => (notifying() ? (NOTIFY_NOTES[permission()] ?? '') : '');
   let toggle!: HTMLButtonElement;
