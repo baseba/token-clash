@@ -2,7 +2,7 @@
 # An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
 # A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
 
-# Challenge, Tournament y TowerRun (con su State y su vista en web/) son las máquinas de estado del dominio: cada una pasa a unión discriminada en su propio PR, con su mapper.
+# Challenge y Tournament (con su State) y la vista de la torre en web/ son las máquinas de estado del dominio: cada una pasa a unión discriminada en su propio PR.
 implicit-state-bag src/arena/domain/challenge.ts::Challenge
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
 implicit-state-bag src/arena/domain/tournament.ts::Tournament

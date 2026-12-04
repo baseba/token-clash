@@ -53,11 +53,11 @@ export const REWARD_TIERS: Record<RewardKind, RewardTier> = {
   epicItem: 'epic',
 };
 
-export const ITEM_REWARDS = { commonItem: 'common', rareItem: 'rare', epicItem: 'epic' } as const satisfies Readonly<Partial<Record<RewardKind, ItemTier>>>;
+const ITEM_REWARDS = { commonItem: 'common', rareItem: 'rare', epicItem: 'epic' } as const satisfies Readonly<Partial<Record<RewardKind, ItemTier>>>;
 
 export const PARTY_REWARDS: readonly RewardKind[] = ['egg', 'goldenEgg', 'feather', 'expShare', 'candyJar'];
-export const MOVE_REWARDS = ['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'] as const satisfies readonly RewardKind[];
-export const LEVEL_REWARDS = ['candy', 'expCandy', 'expShare', 'candyJar'] as const satisfies readonly RewardKind[];
+const MOVE_REWARDS = ['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'] as const satisfies readonly RewardKind[];
+const LEVEL_REWARDS = ['candy', 'expCandy', 'expShare', 'candyJar'] as const satisfies readonly RewardKind[];
 
 type MoveKind = (typeof MOVE_REWARDS)[number];
 type LevelKind = (typeof LEVEL_REWARDS)[number];
