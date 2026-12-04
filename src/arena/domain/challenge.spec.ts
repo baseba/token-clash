@@ -272,4 +272,6 @@ test('a seat that commands both slots of its side gets half again as long to cho
   assert.equal(turnLimitFor('singles', 60_000), 60_000);
   assert.equal(turnLimitFor('doubles', 60_000), 90_000);
   assert.equal(turnLimitFor('duo', 60_000), 60_000);
+  assert.equal(turnLimitFor('doubles', 1_001), 1_502);
+  assert.equal(turnLimitFor('doubles', 333), 500);
 });

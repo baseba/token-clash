@@ -76,7 +76,7 @@ export function lineupFor(format: MatchFormat, { againstAi }: { againstAi: boole
 
 export function turnLimitFor(format: MatchFormat, baseMs: number): number {
   const { slots, partySize } = MATCH_RULES[format];
-  return slots > partySize ? baseMs * TWO_SLOT_TURN_FACTOR : baseMs;
+  return slots > partySize ? Math.round(baseMs * TWO_SLOT_TURN_FACTOR) : baseMs;
 }
 
 export interface Seat extends Guest {
