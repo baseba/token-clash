@@ -98,12 +98,13 @@ test('Howl raises the Attack of the user and its ally', () => {
   assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, 1]);
 });
 
-test('an ally with Soundproof or Good as Gold is immune to Howl unless the user has Mold Breaker', () => {
+test('an ally with Soundproof or Good as Gold is immune to Howl unless the user has Mold Breaker, and a Soundproof user still boosts both', () => {
   const rows = [
     { user: 'thick-fat', ally: 'soundproof', allyBoost: 0 },
     { user: 'mold-breaker', ally: 'soundproof', allyBoost: 1 },
     { user: 'thick-fat', ally: 'good-as-gold', allyBoost: 0 },
     { user: 'mold-breaker', ally: 'good-as-gold', allyBoost: 1 },
+    { user: 'soundproof', ally: 'thick-fat', allyBoost: 1 },
   ];
   for (const { user, ally, allyBoost } of rows) {
     const battle = duel([mon(143, ['howl']), mon(143)]);
