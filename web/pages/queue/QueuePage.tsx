@@ -86,7 +86,7 @@ function QueueRoom(props: { id: string }) {
       case 'matched':
         clearTimeout(leaveFallback);
         socket?.stop();
-        navigate(battlePath(state.room));
+        navigate(battlePath(state.room), { replace: true });
         return;
       case 'closed':
         if (leaving) return goHome();

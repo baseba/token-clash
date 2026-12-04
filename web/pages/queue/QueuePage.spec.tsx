@@ -122,6 +122,15 @@ test('a socket that drops after asking for the AI gives the button back once the
   expect(page.button('Jugar contra la IA').disabled).toBe(false);
 });
 
+test('the battle replaces the queue in the history, so Back does not bounce into it again', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  const entries = window.history.length;
+  await page.receive(partyFrame({ kind: 'matched', room: 'battle12' }));
+  expect(page.elsewhere()).toBe('/b/battle12');
+  expect(window.history.length).toBe(entries);
+});
+
 test('cancel stops the search and goes home once the server confirms it, without searching again', async () => {
   const page = await mountQueue();
   page.socket().open();
