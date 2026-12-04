@@ -12,7 +12,7 @@ import { Banner } from '../room/battle/Banners.tsx';
 
 type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string } | { kind: 'closed' };
 
-type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'foreign' } | { type: 'error'; error: string };
+type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'foreign' } | { type: 'party-refused'; action: 'search' | 'stop' | 'ai'; error: string } | { type: 'error'; error: string };
 
 type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'leaving' } | { stage: 'gone' } | { stage: 'foreign' };
 
@@ -96,6 +96,19 @@ function QueueRoom(props: { id: string }) {
     }
   };
 
+  const refused = (action: 'search' | 'stop' | 'ai') => {
+    switch (action) {
+      case 'ai':
+        setAsking(false);
+        return;
+      case 'search':
+        setAutoSearch(false);
+        return;
+      case 'stop':
+        return;
+    }
+  };
+
   const receive = (frame: QueueFrame) => {
     switch (frame.type) {
       case 'party':
@@ -107,9 +120,11 @@ function QueueRoom(props: { id: string }) {
         socket?.stop();
         setQueue({ stage: frame.type });
         return;
+      case 'party-refused':
+        refused(frame.action);
+        toast(frame.error);
+        return;
       case 'error':
-        if (asking()) setAsking(false);
-        else setAutoSearch(false);
         toast(frame.error);
         return;
     }

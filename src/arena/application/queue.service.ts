@@ -11,7 +11,11 @@ import { Party, type PartyMember, type PartyState, type QueueFormat } from '../d
 import { pairUp } from '../domain/queue.js';
 import type { ClientConnection } from './connection.js';
 import { DuelService } from './duel.service.js';
-import { refuse } from './room-frames.js';
+import { refusalOf } from './room-frames.js';
+
+type PartyAction = 'search' | 'stop' | 'ai';
+
+const refusal = (action: PartyAction, error: string) => ({ type: 'party-refused', action, error });
 
 type PartyStateView = Exclude<PartyState, { kind: 'searching' } | { kind: 'matched' }> | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string };
 
@@ -83,7 +87,7 @@ export class QueueService implements OnModuleDestroy {
   }
 
   search(ws: ClientConnection): void {
-    this.act(ws, (party, trainerId) => {
+    this.act(ws, 'search', (party, trainerId) => {
       party.search(trainerId, now());
       this.broadcast(party);
       this.matchAll(party.format);
@@ -91,14 +95,14 @@ export class QueueService implements OnModuleDestroy {
   }
 
   stop(ws: ClientConnection): void {
-    this.act(ws, (party, trainerId) => {
+    this.act(ws, 'stop', (party, trainerId) => {
       party.stop(trainerId);
       this.broadcast(party);
     });
   }
 
   playAgainstAi(ws: ClientConnection, level: string): void {
-    this.act(ws, (party, trainerId) => {
+    this.act(ws, 'ai', (party, trainerId) => {
       const blocked = party.aiBlocker(trainerId);
       if (blocked) throw blocked;
       this.skynet.assertOffered(level, MATCH_RULES[party.format].slots);
@@ -119,13 +123,13 @@ export class QueueService implements OnModuleDestroy {
     this.awaitReturn(party);
   }
 
-  private act(ws: ClientConnection, run: (party: Party, trainerId: string | null) => void): void {
+  private act(ws: ClientConnection, action: PartyAction, run: (party: Party, trainerId: string | null) => void): void {
     const party = this.partyOf(ws);
     if (!party) return;
     try {
       run(party, ws.trainerId);
     } catch (error) {
-      refuse(ws, error, this.logger);
+      ws.send(refusal(action, refusalOf(error, this.logger)));
     }
   }
 
@@ -141,7 +145,8 @@ export class QueueService implements OnModuleDestroy {
     try {
       challenge = this.duels.startQueued({ lineup: lineupFor(home.format, { opponent: 'queue' }), home: homeLeader, away: awayLeader });
     } catch (error) {
-      for (const party of [home, away]) this.unqueue(party, error);
+      const reason = refusalOf(error, this.logger);
+      for (const party of [home, away]) this.unqueue(party, reason);
       return;
     }
     for (const party of [home, away]) {
@@ -150,9 +155,9 @@ export class QueueService implements OnModuleDestroy {
     }
   }
 
-  private unqueue(party: Party, error: unknown): void {
+  private unqueue(party: Party, reason: string): void {
     party.stop(party.leaderId);
-    for (const ws of this.socketsOf(party)) if (ws.open) refuse(ws, error, this.logger);
+    for (const ws of this.socketsOf(party)) if (ws.open) ws.send(refusal('search', reason));
     this.broadcast(party);
   }
 

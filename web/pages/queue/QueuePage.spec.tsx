@@ -88,7 +88,7 @@ test('the AI is played at the chosen level, a refusal lets the trainer try again
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-ai', level: 'hard' });
   expect(page.button('Jugar contra la IA').disabled).toBe(true);
-  await page.receive({ type: 'error', error: 'Esa dificultad no está disponible.' });
+  await page.receive({ type: 'party-refused', action: 'ai', error: 'Esa dificultad no está disponible.' });
   expect(toastState().message).toBe('Esa dificultad no está disponible.');
   expect(page.button('Jugar contra la IA').disabled).toBe(false);
   await page.receive(partyFrame({ kind: 'matched', room: 'battle12' }));
@@ -100,7 +100,7 @@ test('after a refused search the page waits for the trainer instead of searching
   const page = await mountQueue();
   page.socket().open();
   await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
-  await page.receive({ type: 'error', error: 'Algo falló en el servidor. Intenta de nuevo.' });
+  await page.receive({ type: 'party-refused', action: 'search', error: 'Algo falló en el servidor. Intenta de nuevo.' });
   await page.receive(partyFrame({ kind: 'gathering' }));
   expect(page.socket().sent.filter((message) => (message as { type: string }).type === 'party-search')).toEqual([]);
   expect(page.main.querySelector('[role="status"]')?.textContent?.trim()).toBe('Búsqueda detenida.');
@@ -129,6 +129,20 @@ test('the battle replaces the queue in the history, so Back does not bounce into
   await page.receive(partyFrame({ kind: 'matched', room: 'battle12' }));
   expect(page.elsewhere()).toBe('/b/battle12');
   expect(window.history.length).toBe(entries);
+});
+
+test('an AI refused before the search echo came back never pauses the search on the next reconnect', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'gathering' }));
+  fireEvent.click(page.button('Jugar contra la IA'));
+  await settle();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  await page.receive({ type: 'party-refused', action: 'ai', error: 'Esa dificultad no está disponible.' });
+  expect(toastState().message).toBe('Esa dificultad no está disponible.');
+  await page.receive(partyFrame({ kind: 'gathering' }));
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-search' });
+  expect(page.main.textContent).not.toContain('Búsqueda detenida.');
 });
 
 test('cancel stops the search and goes home once the server confirms it, without searching again', async () => {

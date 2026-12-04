@@ -84,8 +84,12 @@ export function broadcastToViewers(room: Room, preview: PreviewState): void {
   for (const ws of room.sockets) if (ws.open && sideIn(preview.sides, ws.trainerId) === null) ws.send(frameFor(room, ws, { type: 'preview' }));
 }
 
-export function refuse(ws: ClientConnection, error: unknown, logger: Pick<Logger, 'error'>): void {
-  if (error instanceof DomainError) return ws.send({ type: 'error', error: error.message });
+export function refusalOf(error: unknown, logger: Pick<Logger, 'error'>): string {
+  if (error instanceof DomainError) return error.message;
   logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
-  ws.send({ type: 'error', error: 'Algo falló en el servidor. Intenta de nuevo.' });
+  return 'Algo falló en el servidor. Intenta de nuevo.';
+}
+
+export function refuse(ws: ClientConnection, error: unknown, logger: Pick<Logger, 'error'>): void {
+  ws.send({ type: 'error', error: refusalOf(error, logger) });
 }

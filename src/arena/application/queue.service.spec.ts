@@ -14,6 +14,7 @@ const GRACE_MS = 30_000;
 
 interface Frame {
   type: string;
+  action?: string;
   error?: string;
   party?: { state: { kind: string; room?: string } };
 }
@@ -98,6 +99,8 @@ function queueWorld() {
   };
   return { queue, teams, started, failures, connect, searching, blink };
 }
+
+const refusals = (ws: FakeConnection) => ws.frames.filter((frame) => frame.type === 'party-refused').map((frame) => [frame.action, frame.error]);
 
 beforeEach(() => mock.timers.enable({ apis: ['setTimeout', 'Date'] }));
 afterEach(() => mock.timers.reset());
@@ -228,11 +231,27 @@ test('a battle that fails to start takes its pair out of the queue with the reas
   assert.deepEqual(world.started, []);
   for (const ws of [ana.ws, beto.ws]) {
     assert.deepEqual(ws.lastState, { kind: 'gathering' });
-    assert.deepEqual(ws.frames.filter((frame) => frame.type === 'error').map((frame) => frame.error), ['Algo falló en el servidor. Intenta de nuevo.']);
+    assert.deepEqual(refusals(ws), [['search', 'Algo falló en el servidor. Intenta de nuevo.']]);
   }
   const caro = world.searching('caro');
   const dani = world.searching('dani');
   assert.deepEqual(world.started, [['caro', 'dani']]);
   assert.deepEqual([caro.ws.lastState, dani.ws.lastState], [{ kind: 'matched', room: 'room-1' }, { kind: 'matched', room: 'room-1' }]);
+  world.queue.onModuleDestroy();
+});
+
+test('each refusal names the action it refuses, so the page can tell a refused AI from a refused search', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  world.queue.search(ana.ws);
+  world.queue.playAgainstAi(ana.ws, 'easy');
+  world.queue.search(ana.ws);
+  world.queue.playAgainstAi(ana.ws, 'easy');
+  world.queue.stop(ana.ws);
+  assert.deepEqual(refusals(ana.ws), [
+    ['search', 'Esta cola ya no está buscando.'],
+    ['ai', 'Esta cola ya no está buscando.'],
+  ]);
+  assert.equal(ana.ws.frames.filter((frame) => frame.type === 'error').length, 0);
   world.queue.onModuleDestroy();
 });

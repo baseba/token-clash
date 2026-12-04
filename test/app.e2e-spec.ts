@@ -452,11 +452,11 @@ test('the solo queue: two trainers meet in one doubles battle, a lone one plays 
   replacedQueue.ws.close();
   const caroQueue = queuer(caroParty.data.party.id, caro.data.token);
   await caroQueue.searching;
-  const errors = () => caroQueue.frames.filter((frame) => frame.type === 'error').map((frame) => frame.error);
+  const refusals = () => caroQueue.frames.filter((frame) => frame.type === 'party-refused').map((frame) => [frame.action, frame.error]);
   caroQueue.ws.send(JSON.stringify({ type: 'party-ai', level: 'skynet' }));
   caroQueue.ws.send(JSON.stringify({ type: 'party-ai', level: 'easy' }));
   const aiRoom = await caroQueue.matched;
-  assert.deepEqual(errors(), ['Skynet todavía no juega dobles.']);
+  assert.deepEqual(refusals(), [['ai', 'Skynet todavía no juega dobles.']]);
   caroQueue.ws.close();
   const aiBattle = await call(`/api/challenges/${aiRoom}`, { token: caro.data.token });
   assert.deepEqual([aiBattle.data.challenge.status, aiBattle.data.challenge.ai], ['active', 'easy']);
