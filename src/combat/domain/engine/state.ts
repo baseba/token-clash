@@ -6,6 +6,7 @@ export const clamp = (value: number, lo: number, hi: number): number => Math.min
 
 export const emit = (battle: BattleState, event: BattleEvent): number => battle.events.push(event);
 export const sideIndexOf = (battle: BattleState, fighter: BattleFighter): number => battle.sides.findIndex((side) => side.team.includes(fighter));
+export const where = (battle: BattleState, fighter: BattleFighter): Pick<Position, 'side'> => ({ side: sideIndexOf(battle, fighter) });
 
 export const positionsOn = (battle: BattleState, sideIndex: number): Position[] => battle.sides[sideIndex].slots.map((_, slot) => ({ side: sideIndex, slot }));
 export const positions = (battle: BattleState): Position[] => battle.sides.flatMap((_, sideIndex) => positionsOn(battle, sideIndex));
@@ -39,7 +40,7 @@ export function activeFighters(battle: BattleState): BattleFighter[] {
   return living;
 }
 
-const foesOf = (battle: BattleState, fighter: BattleFighter): BattleFighter[] => livingOn(battle, 1 - sideIndexOf(battle, fighter));
+export const foesOf = (battle: BattleState, fighter: BattleFighter): BattleFighter[] => livingOn(battle, 1 - sideIndexOf(battle, fighter));
 export const foeOf = (battle: BattleState, fighter: BattleFighter): BattleFighter | null => foesOf(battle, fighter)[0] ?? null;
 
 export const benchFor = (battle: BattleState, at: Position): number[] => {

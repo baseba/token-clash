@@ -2,7 +2,7 @@ import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import { ABILITIES, type AbilityEffect } from '../rules/ability-effects.js';
 import { ITEMS } from '../rules/item-effects.js';
 import type { AbilityDetails, BattleFighter, BattleState } from '../battle-types.js';
-import { activeFighters, emit, foeOf, nameOf, sideIndexOf } from './state.js';
+import { activeFighters, emit, foesOf, nameOf, sideIndexOf } from './state.js';
 
 export function abilityKey(battle: BattleState, fighter: BattleFighter): string | null {
   const key = fighter.ability;
@@ -31,10 +31,11 @@ export function showAbility(
 ): void {
   const info = abilityInfo(fighter.ability);
   fighter.revealedAbilities.add(fighter.ability);
-  const foe = foeOf(battle, fighter);
-  if (foe && details.copied && foe.ability === details.copied) foe.revealedAbilities.add(details.copied);
-  const known = details.move && foe?.moves.find((m) => m.name === details.move);
-  if (foe && known) foe.revealedMoves.add(known.key);
+  for (const foe of foesOf(battle, fighter)) {
+    if (details.copied && foe.ability === details.copied) foe.revealedAbilities.add(details.copied);
+    const known = details.move && foe.moves.find((m) => m.name === details.move);
+    if (known) foe.revealedMoves.add(known.key);
+  }
   emit(battle, {
     type: 'ability',
     side: sideIndexOf(battle, fighter),
