@@ -60,7 +60,7 @@ export function BallPreview(props: { item: ShopItem }) {
       };
       replay = run;
       scale();
-      let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => run())));
+      let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => void run())));
       return () => {
         closed = true;
         cancelAnimationFrame(frame);

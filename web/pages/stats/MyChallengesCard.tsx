@@ -106,13 +106,13 @@ export function MyChallengesCard() {
   const loadMore = () => {
     if (pending || !hasMore()) return;
     setFetching(true);
-    fetchPage();
+    void fetchPage();
   };
   const watch = (sentinel: HTMLDivElement) => {
     observer ??= new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && loadMore(), { root: list, rootMargin: '0px 0px 120px 0px' });
     observer.observe(sentinel);
   };
-  fetchPage();
+  void fetchPage();
 
   return (
     <Fold title="Tus batallas" icon="swords">

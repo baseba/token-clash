@@ -73,7 +73,7 @@ export function SoundBar() {
           <input type="checkbox" checked={muted()} onChange={(event) => mute(event.currentTarget.checked)} /> Silenciar todo
         </label>
         <label class="mix-mute" data-tip={NOTIFY_TIP}>
-          <input type="checkbox" checked={notifying()} onChange={(event) => notify(event.currentTarget.checked)} /> <Glyph name="bell" /> Avisos
+          <input type="checkbox" checked={notifying()} onChange={(event) => void notify(event.currentTarget.checked)} /> <Glyph name="bell" /> Avisos
         </label>
         <p class="muted small" hidden={!notifyNote()}>
           {notifyNote()}

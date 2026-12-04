@@ -50,14 +50,14 @@ export function feedShredder(parts: ShredderParts, spriteUrl: string): Feeding {
 
 export function dropCoins(parts: ShredderParts, tokens: number): void {
   parts.gain.textContent = `+${tokensM(tokens)}`;
-  animateOnce(parts.gain, [{ transform: 'translate(-50%, 0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -18px) scale(1.15)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%, -40px) scale(1)', opacity: 0 }], { duration: 1500, easing: 'ease-out' });
+  void animateOnce(parts.gain, [{ transform: 'translate(-50%, 0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -18px) scale(1.15)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%, -40px) scale(1)', opacity: 0 }], { duration: 1500, easing: 'ease-out' });
   for (let i = 0; i < coinCount(tokens); i++) {
     const coin = document.createElement('span');
     coin.className = 'shred-coin';
     coin.setAttribute('aria-hidden', 'true');
     parts.tray.append(coin);
     const drift = spread(120);
-    animateOnce(
+    void animateOnce(
       coin,
       [
         { transform: 'translate(0, -70px) scale(.5) rotate(0deg)', opacity: 0 },

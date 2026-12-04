@@ -143,7 +143,7 @@ export function TrainerPage() {
   const [view, setView] = createSignal<TrainerView>({ phase: 'loading' });
   let request = 0;
   onCleanup(() => (request += 1));
-  loadMe();
+  void loadMe();
   createEffect(
     () => params.id,
     (id) => {

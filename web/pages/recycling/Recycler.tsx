@@ -99,13 +99,13 @@ export function Recycler(props: { recycling: Recycling }) {
   const confirmShred = ({ mon, card }: Asked) => {
     dialog.close();
     machine.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    schedule.later(() => shred(mon, card), SCROLL_BEFORE_SHRED_MS);
+    schedule.later(() => void shred(mon, card), SCROLL_BEFORE_SHRED_MS);
   };
 
   const grab = (event: PointerEvent & { currentTarget: HTMLDivElement }, mon: DuplicateMon) => {
     if (busy || event.button !== 0) return;
     const card = event.currentTarget;
-    cancelDrag = startDrag(event, card, { mouth: parts.mouth, machine, schedule, onDrop: () => shred(mon, card), onTap: () => askShred(mon, card) });
+    cancelDrag = startDrag(event, card, { mouth: parts.mouth, machine, schedule, onDrop: () => void shred(mon, card), onTap: () => askShred(mon, card) });
   };
 
   return (
@@ -132,7 +132,7 @@ export function Recycler(props: { recycling: Recycling }) {
           <h2>Tus repetidos</h2>
           <div class="duplicate-grid">
             <For each={recycling().duplicates} fallback={<NoDuplicates />}>
-              {(mon) => <DuplicateCard mon={mon} onGrab={(event) => grab(event, mon)} onShred={(card) => shred(mon, card)} />}
+              {(mon) => <DuplicateCard mon={mon} onGrab={(event) => grab(event, mon)} onShred={(card) => void shred(mon, card)} />}
             </For>
           </div>
         </div>

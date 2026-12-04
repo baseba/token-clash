@@ -26,7 +26,7 @@ export function InstallNudge() {
   const [accepted, setAccepted] = createSignal(false);
   const wanted = untrack(installNudgeWanted);
   const install = async (prompt: InstallPrompt) => {
-    prompt.prompt();
+    void prompt.prompt();
     const { outcome } = await prompt.userChoice;
     setInstallPrompt(null);
     if (outcome === 'accepted') setAccepted(true);
@@ -56,7 +56,7 @@ export function InstallNudge() {
             }
           >
             {(prompt) => (
-              <button class="btn primary sm" type="button" onClick={() => install(prompt())}>
+              <button class="btn primary sm" type="button" onClick={() => void install(prompt())}>
                 <Glyph name="download" /> Instalar
               </button>
             )}

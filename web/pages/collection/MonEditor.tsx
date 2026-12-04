@@ -23,13 +23,13 @@ function SaveBar(props: { editor: MonEditor; party: PartyToggle }) {
     <div class={`save-bar${props.editor.dirty() ? ' dirty' : ''}`}>
       <span class="sb-status">{props.editor.dirty() ? '● Cambios sin guardar' : '✓ Todo guardado'}</span>
       <div class="row">
-        <button type="button" class="btn" onClick={() => props.party.toggle()}>
+        <button type="button" class="btn" onClick={() => void props.party.toggle()}>
           {props.party.inParty() ? '− Quitar del equipo' : '+ Agregar al equipo'}
         </button>
         <button type="button" class="btn" disabled={!props.editor.dirty()} onClick={() => props.editor.discard()}>
           Descartar
         </button>
-        <button type="button" class="btn primary" disabled={!props.editor.dirty() || props.editor.saving()} onClick={() => props.editor.save()}>
+        <button type="button" class="btn primary" disabled={!props.editor.dirty() || props.editor.saving()} onClick={() => void props.editor.save()}>
           Guardar cambios
         </button>
       </div>

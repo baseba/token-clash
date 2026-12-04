@@ -15,7 +15,7 @@ export function PokeTokenBarInstallRow() {
   return (
     <div class="row">
       <code class="install-command">{command}</code>
-      <button class="btn sm" type="button" onClick={() => copy(command, 'Copiado')}>
+      <button class="btn sm" type="button" onClick={() => void copy(command, 'Copiado')}>
         Copiar
       </button>
     </div>

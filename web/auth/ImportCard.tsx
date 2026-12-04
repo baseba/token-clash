@@ -88,7 +88,7 @@ export function ImportCard(props: { onDone?: () => void; compact?: boolean }) {
         onDrop={(event) => {
           event.preventDefault();
           setOver(false);
-          handle(event.dataTransfer?.files[0]);
+          void handle(event.dataTransfer?.files[0]);
         }}
       >
         <strong>
@@ -96,7 +96,7 @@ export function ImportCard(props: { onDone?: () => void; compact?: boolean }) {
         </strong>
         <span class="muted small">{dropText()}</span>
       </div>
-      <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={() => handle(fileInput.files?.[0])} />
+      <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={() => void handle(fileInput.files?.[0])} />
       <p class="error" hidden={!problem()}>
         {problem()}
       </p>

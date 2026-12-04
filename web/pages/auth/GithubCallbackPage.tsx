@@ -70,7 +70,7 @@ function GithubReturnToWeb(props: { search: string }) {
   const [problem, setProblem] = createSignal<string | null>(null);
   let alive = true;
   onCleanup(() => (alive = false));
-  outcome.then((done) => {
+  void outcome.then((done) => {
     if (!alive) return;
     if ('next' in done) navigate(done.next, { replace: true });
     else setProblem(done.problem);

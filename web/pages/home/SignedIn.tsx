@@ -5,7 +5,7 @@ import { loadMe, me, signedOut } from '../../auth/session.ts';
 import { Landing } from './Landing.tsx';
 
 export function SignedIn(props: { loadingText: string; children: JSX.Element }) {
-  loadMe();
+  void loadMe();
   return (
     <Show
       when={me()}

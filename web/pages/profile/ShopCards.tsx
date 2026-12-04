@@ -46,7 +46,7 @@ export function ShopAction(props: { item: ShopItem }) {
   return (
     <Switch
       fallback={
-        <button class="btn sm" type="button" onClick={() => profile.equip(props.item)}>
+        <button class="btn sm" type="button" onClick={() => void profile.equip(props.item)}>
           Equipar
         </button>
       }

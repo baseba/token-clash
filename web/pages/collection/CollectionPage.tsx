@@ -241,7 +241,7 @@ function Collection(props: { user: Me }) {
       </div>
       <PartyBoard party={party()} actions={{ selected, pop, select, move, remove: toggle }} ref={(el) => (partyRow = el)} />
       <div class={`mon-sheet${sheetOpen() ? ' is-open' : ''}`}>
-        <SheetBar user={props.user} selected={selected()} onBack={closeSheet} onSelect={select} onLead={(from) => move(from, 0)} />
+        <SheetBar user={props.user} selected={selected()} onBack={closeSheet} onSelect={select} onLead={(from) => void move(from, 0)} />
         <section class="mon-panel" ref={(el) => (panel = el)}>
           <Show when={opened()} keyed fallback={<p class="muted">Elige un Pokémon para ver sus movimientos.</p>}>
             {(shown) => (
@@ -283,7 +283,7 @@ function GoHome() {
 
 export function CollectionPage(): JSX.Element {
   document.title = TITLE;
-  loadMe();
+  void loadMe();
   return (
     <Show
       when={me()}

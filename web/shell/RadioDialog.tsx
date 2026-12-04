@@ -68,9 +68,9 @@ export function RadioDialog() {
     setTab(next);
     if (next === 'stations') {
       stations.paint();
-      stations.load();
+      void stations.load();
     }
-    if (next === 'mine') mine.load();
+    if (next === 'mine') void mine.load();
   };
   const openDialog = () => {
     if (!dialog.open) dialog.showModal();

@@ -64,7 +64,7 @@ function LobbyActions(props: { tournament: Tournament; act: TournamentAction; on
         when={yourSeat()}
         fallback={
           <Show when={me()}>
-            <button class="btn primary" disabled={!free()} onClick={() => props.act('/join')}>
+            <button class="btn primary" disabled={!free()} onClick={() => void props.act('/join')}>
               <Show when={free()} fallback="Torneo lleno">
                 <Glyph name="swords" /> Entrar al torneo
               </Show>
@@ -78,13 +78,13 @@ function LobbyActions(props: { tournament: Tournament; act: TournamentAction; on
         when={props.tournament.host}
         fallback={
           <Show when={isSeated(props.tournament)}>
-            <button class="btn" onClick={() => props.act('/leave', {}, props.onLeft)}>
+            <button class="btn" onClick={() => void props.act('/leave', {}, props.onLeft)}>
               Salir del torneo
             </button>
           </Show>
         }
       >
-        <button class="btn danger" onClick={() => props.act('', { method: 'DELETE' }, props.onLeft)}>
+        <button class="btn danger" onClick={() => void props.act('', { method: 'DELETE' }, props.onLeft)}>
           Cerrar torneo
         </button>
       </Show>
@@ -112,7 +112,7 @@ export function TournamentLobby(props: { tournament: Tournament; act: Tournament
         <div class={`seats seats-${props.tournament.size}`}>
           <Repeat count={props.tournament.size}>
             {(i) => (
-              <Show when={props.tournament.seats[i]} fallback={<FreeSeat host={props.tournament.host} onAddAi={() => addAi(1)} />}>
+              <Show when={props.tournament.seats[i]} fallback={<FreeSeat host={props.tournament.host} onAddAi={() => void addAi(1)} />}>
                 {(seat) => <SeatCard seat={seat()} you={i === props.tournament.you} host={i === 0} onRemove={props.tournament.host && i > 0 ? () => props.act(`/seats/${i}`, { method: 'DELETE' }) : null} />}
               </Show>
             )}

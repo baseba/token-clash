@@ -76,7 +76,7 @@ function VersionAction(props: { item: ShopItem; state: VersionState; focus: stri
           type="button"
           onClick={(event) => {
             event.stopPropagation();
-            profile.equip(props.item);
+            void profile.equip(props.item);
           }}
         >
           Equipar

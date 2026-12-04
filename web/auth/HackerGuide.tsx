@@ -55,7 +55,7 @@ export function CommandBlock(props: { text: string }) {
       <pre>
         <code>{props.text}</code>
       </pre>
-      <button class="btn sm hk-copy" type="button" onClick={() => copy(props.text, 'Copiado')}>
+      <button class="btn sm hk-copy" type="button" onClick={() => void copy(props.text, 'Copiado')}>
         Copiar
       </button>
     </div>
