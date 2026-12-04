@@ -1,9 +1,10 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { now } from '../../shared/domain/clock.js';
-import { invalid } from '../../shared/domain/errors.js';
+import { invalid, unauthorized } from '../../shared/domain/errors.js';
 import { RARITIES, RETIRED_BALLS } from '../../catalog/domain/shop.js';
 import { RENAMED_TRAINERS, RETIRED_RECOLORS, RETIRED_SHOP_TRAINERS } from '../../catalog/domain/trainer-sprites.js';
-import { AccountsService } from './accounts.service.js';
+import { pokedexOf } from '../../catalog/domain/pokedex.js';
+import { AccountsService, WRONG_CREDENTIALS } from './accounts.service.js';
 import type { Ivs } from '../../catalog/domain/roster-entry.js';
 import { parseSave } from '../domain/save-file.js';
 import { cleanName, type Trainer } from '../domain/trainer.js';
@@ -81,10 +82,14 @@ export class TrainersService implements OnModuleInit {
     return { token, trainer };
   }
 
-  syncSave(authorization: string | undefined, save: string): Trainer | undefined {
+  syncSave(authorization: string | undefined, save: string): Trainer {
     const trainer = this.accounts.authenticatePasswordOrSession(authorization);
-    if (!trainer) return undefined;
+    if (!trainer) throw unauthorized(WRONG_CREDENTIALS);
     return this.importSave(trainer, { save }).trainer;
+  }
+
+  pokedex(trainer: Trainer) {
+    return pokedexOf(trainer.roster);
   }
 
   private rename(trainer: Trainer, name: string): void {

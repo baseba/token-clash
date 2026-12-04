@@ -112,12 +112,6 @@ no-single-letter-names src/combat/domain/battle-types.ts::BattleEvent::n
 no-single-letter-names src/combat/domain/battle-types.ts::BattleEvent::t
 no-single-letter-names src/combat/domain/battle-types.ts::MoveEvent::t
 no-single-letter-names src/realtime/client-messages.ts::ClientMessageOf::t
-# `x` e `y` son las coordenadas del SVG de la tarjeta, que se escriben con esos mismos nombres de atributo.
-no-single-letter-names src/web/preview-card.ts::Box::x
-no-single-letter-names src/web/preview-card.ts::Box::y
-no-single-letter-names src/web/preview-card.ts::headlineBlock::x
-no-single-letter-names src/web/preview-card.ts::text::x
-no-single-letter-names src/web/preview-card.ts::text::y
 # `t` (y el `n` de la magnitud) es el campo de los mensajes del WebSocket y de los eventos de pelea que leen el navegador y las repeticiones fijadas: se renombra en los dos lados a la vez, en su propio PR.
 no-single-letter-names web/pages/room/battle/alerts.ts::RoomFrame::t
 no-single-letter-names web/pages/room/battle/battle.ts::BattleEvent::n
@@ -162,7 +156,6 @@ no-type-escape src/arena/domain/tournament.ts::Tournament.startNextMatch.b::non-
 no-type-escape src/arena/interface/challenges.controller.ts::ChallengesController.close.challenge::non-null
 no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.entries.family.name::non-null
 no-type-escape src/catalog/domain/pokedex.ts::pokedexOf.row::non-null
-no-type-escape src/chat/domain/chat.ts::createChatStore.post::non-null
 no-type-escape src/combat/domain/ai.ts::expectedMoves.probe::as-unknown-as
 no-type-escape src/combat/domain/ai.ts::expectedMoves::non-null
 no-type-escape src/combat/domain/engine/effects.ts::addVolatileWithTriggers.key::non-null
@@ -177,29 +170,6 @@ no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#2
 no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#3
 no-type-escape src/combat/domain/rules/move-rules.ts::MOVE_RULES.magnitude.before::non-null
 no-type-escape src/combat/domain/team-preview.ts::chosenEntries::non-null
-no-type-escape src/platform/http/rate-limit.guard.ts::RateLimitGuard.canActivate.who::non-null
-no-type-escape src/stats/application/server-stats.ts::monUsage::non-null
-no-type-escape src/stats/application/server-stats.ts::monUsage::non-null#2
-no-type-escape src/stats/application/server-stats.ts::playersOf::non-null
-no-type-escape src/stats/application/server-stats.ts::tournamentStats.final::non-null
-no-type-escape src/stats/application/server-stats.ts::tournamentStats.final::non-null#2
-no-type-escape src/stats/application/server-stats.ts::tournamentStats.recent.champ::non-null
-no-type-escape src/stats/application/server-stats.ts::tournamentStats.row::non-null
-no-type-escape src/stats/application/server-stats.ts::tournamentStats.totals.aiTitles::non-null
-no-type-escape src/stats/application/server-stats.ts::tournamentStats::non-null
-no-type-escape src/stats/application/trainer-profile.ts::favoritesOf.side::non-null
-no-type-escape src/stats/application/trainer-profile.ts::favoritesOf::non-null
-no-type-escape src/stats/application/trainer-profile.ts::favoritesOf::non-null#2
-no-type-escape src/stats/application/trainer-profile.ts::trainerProfile.recent.side::non-null
-no-type-escape src/stats/domain/achievements.ts::buildUnlocks.original::non-null
-no-type-escape src/stats/domain/achievements.ts::buildUnlocks.title::non-null
-no-type-escape src/stats/domain/achievements.ts::buildUnlocks.variantOf.original::non-null
-no-type-escape src/stats/domain/achievements.ts::buildUnlocks::non-null
-no-type-escape src/stats/domain/achievements.ts::buildUnlocks::non-null#2
-no-type-escape src/stats/domain/achievements.ts::buildUnlocks::non-null#3
-no-type-escape src/stats/domain/achievements.ts::recordOf.flawlessWins.team::non-null
-no-type-escape src/stats/domain/achievements.ts::recordOf.lowLevelWins.fought::non-null
-no-type-escape src/stats/domain/achievements.ts::spriteProgress.item::non-null
 no-type-escape src/tower/domain/floors.ts::drawFloor::non-null
 no-type-escape src/tower/domain/floors.ts::foeLevel.route::non-null
 no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as
@@ -211,12 +181,6 @@ no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#2
 no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#3
 no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#4
 no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#5
-no-type-escape src/trainers/domain/save-file.ts::entryFrom.abilitySlot::non-null
-no-type-escape src/trainers/domain/save-file.ts::entryFrom.gender::non-null
-no-type-escape src/trainers/domain/save-file.ts::entryFrom.nature::non-null
-no-type-escape src/trainers/domain/trainer.ts::Trainer.chooseTeam.picked::non-null
-no-type-escape src/trainers/domain/trainer.ts::Trainer.importSave::as-unknown-as
-no-type-escape src/trainers/domain/trainer.ts::Trainer.teamEntries::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle.imported.body.password::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle.passwordError::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle::non-null
@@ -419,13 +383,10 @@ no-type-escape web/shell/RadioDialog.tsx::RadioDialog.tip::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null#2
 # Los JSON.parse anteriores a este chequeo: los de src/ leen archivos del repo con un cast, los de web/ leen sobre todo frames y localStorage; cada uno pasa por un schema o un type guard en su propio PR.
-no-unvalidated-parse src/app/legacy-json-import.ts::importLegacyJson.legacy::JSON.parse
 no-unvalidated-parse src/catalog/domain/abilities.ts::CATALOG::JSON.parse
 no-unvalidated-parse src/catalog/domain/creatures.ts::AIRBORNE::JSON.parse
 no-unvalidated-parse src/catalog/domain/creatures.ts::MOVEDEX::JSON.parse
 no-unvalidated-parse src/catalog/domain/creatures.ts::POKEAPI_FILE::JSON.parse
-no-unvalidated-parse src/radio/domain/radio-tracks.ts::MEASURED::JSON.parse
-no-unvalidated-parse src/trainers/domain/contributors.ts::DOWNLOADED_CONTRIBUTORS::JSON.parse
 no-unvalidated-parse web/auth/github.ts::readPending.pending::JSON.parse
 no-unvalidated-parse web/pages/home/OpenRoomsCard.tsx::createRoomsFeed.connect.message::JSON.parse
 no-unvalidated-parse web/pages/pokedex/ShinySwitch.tsx::savedShinies::JSON.parse
@@ -482,21 +443,3 @@ restricted-create-effect web/ui/SayBox.tsx::SayBox::writes(setShown)
 thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.kick::throw
 thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.otherMethods::throw
 thin-controller src/arena/interface/tournaments.controller.ts::TournamentsController.otherMethods::throw#2
-# El notFound que lanzan las estadísticas viene del dominio compartido: se va con su throw.
-thin-controller src/stats/interface/stats.controller.ts::<module>::import(../../shared/domain/errors.js)
-# La versión desplegada viene de platform/http/: se la pide a un caso de uso de stats.
-thin-controller src/stats/interface/stats.controller.ts::StatsController.constructor::inject(DeployVersion)
-# Los 401, 404 y 405 que el controller lanza a mano se mudan a su caso de uso, o a platform/http/ los que son solo HTTP, uno por PR.
-thin-controller src/stats/interface/stats.controller.ts::StatsController.trainer::throw
-# La Pokédex del jugador sale de una función del catálogo: pasa a un caso de uso de trainers.
-thin-controller src/trainers/interface/trainers.controller.ts::<module>::import(../../catalog/domain/pokedex.js)
-# Los 401, 404 y 405 que el controller lanza a mano se mudan a su caso de uso, o a platform/http/ los que son solo HTTP, uno por PR.
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.logIn::throw
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.logInWithGithub::throw
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.monOtherMethods::throw
-thin-controller src/trainers/interface/trainers.controller.ts::TrainersController.sync::throw
-# src/web/ no tiene capas: sirve los archivos y arma las vistas previas de los links él mismo.
-thin-controller src/web/web.controller.ts::WebController.constructor::inject(AppConfig)
-thin-controller src/web/web.controller.ts::WebController.constructor::inject(PreviewImages)
-thin-controller src/web/web.controller.ts::WebController.constructor::inject(WebAssets)
-thin-controller src/web/web.controller.ts::WebController.previewImage::throw

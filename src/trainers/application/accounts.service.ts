@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { newId, now } from '../../shared/domain/clock.js';
-import { conflict, forbidden } from '../../shared/domain/errors.js';
+import { conflict, forbidden, unauthorized } from '../../shared/domain/errors.js';
 import { checkPassword, hashPassword, passwordMatches } from '../domain/credentials.js';
 import { cleanName, nameKey, Trainer } from '../domain/trainer.js';
 import { TrainerRepository } from '../domain/trainer.repository.js';
@@ -9,6 +9,7 @@ import { basicCredentials, bearerToken } from './auth-headers.js';
 import { newToken, sha256 } from './session-tokens.js';
 
 const DECOY_PASSWORD_HASH = hashPassword(newToken());
+export const WRONG_CREDENTIALS = 'Nombre o contraseña incorrectos.';
 
 export interface Credentials {
   name: string;
@@ -60,9 +61,9 @@ export class AccountsService {
     return trainer && matches ? trainer : undefined;
   }
 
-  logIn(credentials: Credentials): { token: string; trainer: Trainer } | undefined {
+  logIn(credentials: Credentials): { token: string; trainer: Trainer } {
     const trainer = this.verify(credentials);
-    if (!trainer) return undefined;
+    if (!trainer) throw unauthorized(WRONG_CREDENTIALS);
     const token = newToken();
     trainer.openSession(sha256(token), now());
     this.trainers.save(trainer);
@@ -73,10 +74,10 @@ export class AccountsService {
     return this.github.clientId;
   }
 
-  async logInWithGithub(grant: GithubGrant): Promise<{ token: string; trainer: Trainer } | undefined> {
+  async logInWithGithub(grant: GithubGrant): Promise<{ token: string; trainer: Trainer }> {
     const identity = await this.github.identify(grant);
     const trainer = this.trainers.findByGithubId(identity.id);
-    if (!trainer) return undefined;
+    if (!trainer) throw unauthorized('Ese GitHub no está vinculado a ningún entrenador.');
     const token = newToken();
     trainer.linkGithub(identity);
     trainer.openSession(sha256(token), now());

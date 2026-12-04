@@ -60,6 +60,14 @@ export function withValidChoices(entry: RosterEntry): RosterEntry {
   return valid;
 }
 
+const KEPT_ON_IMPORT = ['nickname', 'moveset', 'abilityChoice', 'natureChoice', 'evs'] as const;
+
+function withChoicesOf(before: RosterEntry, entry: RosterEntry): RosterEntry {
+  const merged: RosterEntry = { ...entry, nickname: before.nickname, moveset: before.moveset, abilityChoice: before.abilityChoice, natureChoice: before.natureChoice, evs: before.evs };
+  for (const field of KEPT_ON_IMPORT) if (merged[field] === undefined) delete merged[field];
+  return merged;
+}
+
 export function cleanName(raw: string, max = 24): string {
   return raw
     .replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '')
@@ -287,7 +295,7 @@ export class Trainer implements TrainerState {
   teamEntries(): RosterEntry[] {
     const byId = new Map(this.roster.map((e) => [e.id, e]));
     const team = uniqueSpecies(this.team.map((id) => byId.get(id)).filter((e): e is RosterEntry => !!e));
-    return team.length ? team : defaultTeam(this.roster).map((id) => byId.get(id)!);
+    return team.length ? team : defaultTeam(this.roster).flatMap((id) => byId.get(id) ?? []);
   }
 
   teamSnapshot(): RosterEntry[] {
@@ -301,12 +309,11 @@ export class Trainer implements TrainerState {
 
   importSave(parsed: ParsedSave, at: number): void {
     const previous = this.roster;
-    const kept = new Map(previous.map((e) => [e.id, { nickname: e.nickname, moveset: e.moveset, abilityChoice: e.abilityChoice, natureChoice: e.natureChoice, evs: e.evs }]));
+    const kept = new Map(previous.map((e) => [e.id, e]));
     this.duplicates = parsed.duplicates;
     this.roster = parsed.roster.map((entry) => {
-      const keptFields = kept.get(entry.id);
-      if (!keptFields) return entry;
-      return withValidChoices(Object.fromEntries(Object.entries({ ...entry, ...keptFields }).filter(([, v]) => v !== undefined)) as unknown as RosterEntry);
+      const before = kept.get(entry.id);
+      return before ? withValidChoices(withChoicesOf(before, entry)) : entry;
     });
     this.team = carryTeam(this.team, previous, this.roster);
     if (!this.team.length) this.team = defaultTeam(this.roster);
@@ -317,7 +324,7 @@ export class Trainer implements TrainerState {
 
   chooseTeam(ids: string[]): void {
     const byId = new Map(this.roster.map((e) => [e.id, e]));
-    const picked = [...new Set(ids.filter((id) => byId.has(id)))].map((id) => byId.get(id)!);
+    const picked = [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
     const team = uniqueSpecies(picked)
       .map((e) => e.id)
       .slice(0, PARTY_SIZE);

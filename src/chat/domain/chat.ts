@@ -30,7 +30,8 @@ export function createChatStore({ channels = CHAT_CHANNELS, history = CHAT_HISTO
       const entry = store.get(channel) ?? { messages: [], seq: 0 };
       store.delete(channel);
       store.set(channel, entry);
-      if (store.size > channels) store.delete(store.keys().next().value!);
+      const [oldest] = store.keys();
+      if (store.size > channels && oldest !== undefined) store.delete(oldest);
       const full = { ...message, id: ++entry.seq };
       entry.messages = appendChat(entry.messages, full, history);
       return full;
