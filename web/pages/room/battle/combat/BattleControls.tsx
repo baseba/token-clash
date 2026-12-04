@@ -390,6 +390,7 @@ function duoNote(frame: BoardFrame): string | null {
   const partner = partnerOf(frame);
   if (!partner) return null;
   if (partner.autopilot) return `${partner.name} se desconectó: la IA juega su parte hasta que vuelva.`;
+  if (partner.away) return `${partner.name} se desconectó: si no vuelve pronto, la IA juega su parte.`;
   const voted = youSurrendered(frame);
   if (partner.surrendered && !voted) return `${partner.name} quiere rendirse. Si tú también te rindes, pierden la pelea.`;
   if (voted && !partner.surrendered) return `Pediste rendirte: falta que ${partner.name} acepte.`;

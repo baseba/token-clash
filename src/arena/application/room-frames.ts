@@ -4,7 +4,7 @@ import { alliesIn, previewView, type PreviewState } from '../../combat/domain/te
 import { now } from '../../shared/domain/clock.js';
 import { DomainError } from '../../shared/domain/errors.js';
 import type { ClientConnection } from './connection.js';
-import { inRoom, type BattlePhase, type Room } from './presence.js';
+import { inRoom, type BattlePhase, type CountdownPlayer, type Room } from './presence.js';
 
 export type FrameCause =
   | { type: 'lobby' | 'countdown' | 'preview' | 'presence' | 'ready' | 'start' }
@@ -32,6 +32,14 @@ function duoView({ battle, away, autopilot, surrenders }: BattlePhase) {
   };
 }
 
+function withPartners(room: Room, players: CountdownPlayer[]): (CountdownPlayer & { partner?: string })[] {
+  const seats = room.challenge.seats();
+  return players.map((player, side) => {
+    const partner = seats.find((seat) => seat.side === side && seat.id !== player.id);
+    return partner ? { ...player, partner: partner.name } : player;
+  });
+}
+
 export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): Record<string, unknown> {
   const { phase } = room;
   switch (phase.kind) {
@@ -45,18 +53,16 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
         you: you === -1 ? null : you,
       };
     }
-    case 'countdown': {
-      const you = phase.players.findIndex((player) => player.id === ws.trainerId);
+    case 'countdown':
       return {
         ...cause,
         type: 'countdown',
         ms: Math.max(0, phase.endsAt - now()),
-        players: phase.players,
-        you: you === -1 ? null : you,
+        players: withPartners(room, phase.players),
+        you: room.challenge.sideOf(ws.trainerId),
         tournament: phase.tournament,
         waiting: phase.waiting,
       };
-    }
     case 'preview': {
       const you = sideIn(phase.preview.sides, ws.trainerId);
       return {

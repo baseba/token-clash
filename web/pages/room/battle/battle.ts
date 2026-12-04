@@ -138,6 +138,7 @@ export interface DuoView {
   seats: DuoSeat[];
   owners: number[][];
   owing: number[];
+  away: number[];
   autopilot: number[];
   surrenders: number[];
 }
@@ -267,6 +268,7 @@ export interface CountdownPlayer {
   losses: number;
   rosterSize: number;
   shinies: number;
+  partner?: string;
 }
 
 export interface CountdownFrame {

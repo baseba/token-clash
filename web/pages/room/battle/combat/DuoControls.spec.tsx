@@ -3,7 +3,7 @@ import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { music } from '../../../../state/audio.ts';
 import { forgetSession } from '../../../../auth/session.ts';
 import { FakeResizeObserver } from '../../../profile/profile.setup.tsx';
-import { challengeOf, FakeSocket, fighter, frameOf, mountBattle, sideOf, settleTimers, signIn, stateOf, stopFollowingLinks } from '../battle.setup.tsx';
+import { challengeOf, countdownOf, FakeSocket, fighter, frameOf, mountBattle, sideOf, settleTimers, signIn, stateOf, stopFollowingLinks } from '../battle.setup.tsx';
 import type { BattleAction, BattleState, DuoView } from '../battle.ts';
 
 const texts = (root: ParentNode, selector: string) => [...root.querySelectorAll(selector)].map((element) => element.textContent);
@@ -71,7 +71,7 @@ const duoOf = (extra: Partial<DuoView> = {}): DuoView => ({
     { name: 'Brock', side: 0 },
     { name: 'Gary', side: 1 },
   ],
-  owners: [[0, 0, 2, 2], [1, 1, 3, 3]], owing: [0, 1, 2, 3], autopilot: [], surrenders: [], ...extra });
+  owners: [[0, 0, 2, 2], [1, 1, 3, 3]], owing: [0, 1, 2, 3], away: [], autopilot: [], surrenders: [], ...extra });
 
 const duoFrame = (extra: Partial<DuoView> = {}) => frameOf({ state: duoState(), seat: 0, actions: moves, choices: [{ at: { side: 0, slot: 0 }, actions: moves, aims: [] }], duo: duoOf(extra) });
 
@@ -134,6 +134,48 @@ test('a partner on autopilot is announced, and a duo surrender is a vote the par
   cleanup();
   const asked = await openDuo(duoFrame({ surrenders: [2] }));
   expect(asked.main.querySelector('.duo-note')?.textContent).toBe(' Brock quiere rendirse. Si tú también te rindes, pierden la pelea.');
+});
+
+test('a partner without a connection is announced during the grace, before the autopilot takes over', async () => {
+  const page = await openDuo(duoFrame({ away: [2], owing: [2] }));
+  expect(page.main.querySelector('.duo-note')?.textContent).toBe(' Brock se desconectó: si no vuelve pronto, la IA juega su parte.');
+  await page.receive(duoFrame({ away: [2], autopilot: [2] }));
+  await settleTimers();
+  expect(page.main.querySelector('.duo-note')?.textContent).toBe(' Brock se desconectó: la IA juega su parte hasta que vuelva.');
+});
+
+test('after your surrender vote the flag waits for your partner, and it comes back once a resolved turn clears the vote', async () => {
+  const page = await openDuo();
+  const flag = () => page.bar()!.querySelector<HTMLButtonElement>('.forfeit-btn')!;
+  fireEvent.click(flag());
+  await settleTimers();
+  const dialog = [...document.querySelectorAll<HTMLDialogElement>('dialog')].find((shown) => shown.classList.contains('confirm-dlg'))!;
+  fireEvent.click(button(dialog, 'Rendirme'));
+  await page.receive(duoFrame({ surrenders: [0] }));
+  await settleTimers();
+  expect([flag().disabled, flag().getAttribute('data-tip')]).toEqual([true, 'Ya pediste rendirte: falta Brock']);
+  await page.receive(duoFrame());
+  await settleTimers();
+  expect([flag().disabled, flag().getAttribute('data-tip')]).toEqual([false, 'Abandonar esta pelea']);
+});
+
+test('the top bar names each pair, so the partner never sees the leader tagged as themselves', async () => {
+  const page = await openDuo(frameOf({ state: duoState(), seat: 2, you: 0, actions: moves, choices: [{ at: { side: 0, slot: 1 }, actions: moves, aims: [] }], duo: duoOf() }));
+  const pills = [...page.bar()!.querySelectorAll('.vs-line .who-pill')];
+  expect(pills.map((pill) => pill.querySelector('b')?.textContent)).toEqual(['Ash y Brock', 'Misty y Gary']);
+  expect(pills.map((pill) => Boolean(pill.querySelector('.match-you')))).toEqual([true, false]);
+});
+
+test('the duo countdown names each pair, and a partner counts as a player instead of a late watcher', async () => {
+  signIn();
+  const page = await mountBattle(challengeOf({ format: 'duo', visibility: 'private' }));
+  page.room().open();
+  const [ash, misty] = countdownOf().players;
+  await page.receive(countdownOf({ you: 0, players: [{ ...ash, partner: 'Brock' }, { ...misty, partner: 'Gary' }] }));
+  const card = page.main.querySelector('section.card.match')!;
+  expect(card.querySelector('h1')?.textContent).toBe('¡Rival encontrado!');
+  expect(card.querySelector<HTMLElement>('.match-late')?.hidden).toBe(true);
+  expect(texts(card, '.match-partner')).toEqual(['y Brock', 'y Gary']);
 });
 
 test('after a duo battle the rematch looks for another pair in the duo queue', async () => {

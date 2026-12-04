@@ -49,3 +49,21 @@ test('a watcher of a two-slot battle has no seat and nothing to choose', () => {
   assert.equal(frame.seat, null);
   assert.deepEqual(frame.choices, []);
 });
+
+test('in a duo countdown each partner counts as a player of their side, and only an outsider watches', () => {
+  const team = buildAiTeam({ difficulty: 'easy', random: rng('duo-countdown') });
+  const challenge = Challenge.queued({
+    id: 'duo-countdown',
+    home: { id: 'ana', name: 'Ana', team },
+    away: { id: 'beto', name: 'Beto', team },
+    lineup: { format: 'duo', hostPartner: { id: 'caro', name: 'Caro', team }, guestPartner: { id: 'dani', name: 'Dani', team } },
+    at: 1,
+  });
+  const player = (id: string, name: string) => ({ id, name, avatar: 'avatar', frame: null, ai: null, wins: 0, losses: 0, rosterSize: 6, shinies: 0 });
+  const players = [player('ana', 'Ana'), player('beto', 'Beto')];
+  const room: Room = { challenge, sockets: new Set(), phase: { kind: 'countdown', startedAt: 1, endsAt: 1, players, tournament: null, waiting: null }, timer: null };
+  const youOf = (trainerId: string | null) => frameFor(room, connection(trainerId), { type: 'countdown' }).you;
+  assert.deepEqual(['ana', 'beto', 'caro', 'dani', 'eva', null].map(youOf), [0, 1, 0, 1, null, null]);
+  const shown = frameFor(room, connection('caro'), { type: 'countdown' }).players as { name: string; partner?: string }[];
+  assert.deepEqual(shown.map((one) => [one.name, one.partner]), [['Ana', 'Caro'], ['Beto', 'Dani']], 'each side names its pair');
+});

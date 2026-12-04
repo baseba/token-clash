@@ -14,7 +14,7 @@ import { FieldDialog, FieldPill } from './FieldPill.tsx';
 import { ResultOverlay, VsSplash } from './ResultOverlay.tsx';
 import type { CombatStatus, RoomBarState } from '../RoomBar.tsx';
 import { TeamPanel } from './TeamPanel.tsx';
-import { partnerOf } from './duo.ts';
+import { pairName, partnerOf, youSurrendered } from './duo.ts';
 
 type Dialog = { kind: 'none' } | { kind: 'info'; target: InfoTarget } | { kind: 'field' } | { kind: 'forfeit' };
 
@@ -25,7 +25,12 @@ function VsTags(props: { combat: Combat }) {
     <span class="vs-line">
       <Show when={props.combat.snapshot()}>
         {(view) => {
-          const tag = (side: number) => <PlayerPill side={view().sides[side]} by={props.combat.half(side)} you={props.combat.frame()?.you === side} />;
+          const named = (side: number) => {
+            const frame = props.combat.frame();
+            const pair = frame ? pairName(frame, side) : null;
+            return pair ? { ...view().sides[side], name: pair } : view().sides[side];
+          };
+          const tag = (side: number) => <PlayerPill side={named(side)} by={props.combat.half(side)} you={props.combat.frame()?.you === side} />;
           return (
             <>
               {tag(props.combat.mine())}
@@ -99,6 +104,12 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     return partner && !partner.autopilot && !partner.surrendered ? partner.name : null;
   };
   const forfeitHidden = () => !combat.canSurrender() || combat.frame()?.you == null || combat.frame()?.state.status !== 'active';
+  const voteIn = () => {
+    const frame = combat.frame();
+    if (!frame?.duo) return null;
+    return youSurrendered(frame) ? (partnerOf(frame)?.name ?? '') : null;
+  };
+  const flagDisabled = () => (combat.frame()?.duo ? voteIn() !== null : combat.surrendered());
 
   const status: CombatStatus = {
     turn: <span class="room-bar-turn">{combat.turnText()}</span>,
@@ -106,7 +117,7 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     field: <FieldPill field={combat.snapshot()?.field} onOpen={() => setDialog({ kind: 'field' })} />,
     timer: <BattleTimer combat={combat} />,
     forfeit: (
-      <button class="btn sm ghost danger forfeit-btn" type="button" hidden={forfeitHidden()} disabled={combat.surrendered()} aria-label="Rendirse" data-tip="Abandonar esta pelea" onClick={() => setDialog({ kind: 'forfeit' })}>
+      <button class="btn sm ghost danger forfeit-btn" type="button" hidden={forfeitHidden()} disabled={flagDisabled()} aria-label="Rendirse" data-tip={voteIn() === null ? 'Abandonar esta pelea' : `Ya pediste rendirte: falta ${voteIn()}`} onClick={() => setDialog({ kind: 'forfeit' })}>
         <Glyph name="flag" />
         <span class="forfeit-label"> Rendirse</span>
       </button>

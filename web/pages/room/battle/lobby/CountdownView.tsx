@@ -18,6 +18,7 @@ function MatchPlayer(props: { player: CountdownPlayer; side: number; you: boolea
     <div class={`match-player side-${props.side}${props.you ? ' is-you' : ''}`}>
       <SeatAvatar seat={props.player} />
       <TrainerName name={props.player.name} class="match-name" avatar={props.player.avatar} />
+      <Show when={props.player.partner}>{(partner) => <span class="muted match-partner">{`y ${trainerShort(partner())}`}</span>}</Show>
       <Show when={props.you}>
         <span class="chip match-you">Tú</span>
       </Show>
