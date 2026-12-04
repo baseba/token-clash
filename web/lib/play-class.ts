@@ -8,5 +8,11 @@ export function playClass(el: Element | undefined, cls: string, ms = 600): void 
   el.classList.remove(cls);
   void (el as HTMLElement).offsetWidth;
   el.classList.add(cls);
-  pending.set(cls, setTimeout(() => el.classList.remove(cls), ms));
+  pending.set(
+    cls,
+    setTimeout(() => {
+      el.classList.remove(cls);
+      pending.delete(cls);
+    }, ms),
+  );
 }
