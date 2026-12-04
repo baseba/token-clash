@@ -169,15 +169,24 @@ export class LiveBattleService implements OnModuleDestroy {
     const ms = someoneAbsent(room, battle.seats) ? Math.min(this.timings.absentLimitMs, limit) : limit;
     phase.deadline = now() + ms;
     room.timer = setTimeout(() => {
-      let events: BattleEvent[] | null = null;
-      battle.seats.forEach((_, seat) => {
-        if (!needsAction(battle, seat)) return;
-        const order = autoOrder(battle, seat);
-        if (order.length) events = submit(battle, seat, ...order) || events;
-      });
-      this.afterResolve(room, phase, events ?? [], true);
+      try {
+        this.timeUp(room, phase);
+      } catch (error) {
+        this.logger.error(`Turno vencido: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+      }
     }, ms);
     room.timer.unref();
+  }
+
+  private timeUp(room: Room, phase: BattlePhase): void {
+    const { battle } = phase;
+    let events: BattleEvent[] | null = null;
+    battle.seats.forEach((_, seat) => {
+      if (!needsAction(battle, seat)) return;
+      const order = autoOrder(battle, seat);
+      if (order.length) events = submit(battle, seat, ...order) || events;
+    });
+    this.afterResolve(room, phase, events ?? [], true);
   }
 
   private afterResolve(room: Room, phase: BattlePhase, events: BattleEvent[], timedOut = false): void {

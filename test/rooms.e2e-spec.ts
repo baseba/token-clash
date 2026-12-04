@@ -505,3 +505,28 @@ test('an AI-only match waits for the people watching to see each turn before pla
   await viewer.next((f) => f.state && f.state.turn > shown.state.turn, turnMs / 2);
   await Promise.all([page, viewer, ...playing].map((client) => client.close()));
 });
+
+test('in a doubles room against the AI, a player who never acts gets both slots played after half again the turn limit', async () => {
+  const player = await trainer('Quieta');
+  const created = await call('/api/challenges', { method: 'POST', token: player.token, body: { format: 'doubles', ai: 'easy' } });
+  assert.equal(created.status, 200);
+  const client = await Client.room(created.data.challenge.id, player.token, (frame, self) => {
+    const mine = frame.preview && frame.you != null ? frame.preview.sides[frame.you] : null;
+    if (mine && !mine.ready) self.send({ type: 'pick', picks: mine.party.slice(0, mine.needed).map((_: unknown, i: number) => i) });
+  });
+  const turnMs = Number(FAST_TIMINGS.TURN_MS);
+  const started = await client.next((frame) => frame.type === 'start', 15_000);
+  const startedAt = Date.now();
+  assert.equal(started.seat, 0);
+  assert.equal(started.choices.length, 2);
+  assert.ok(started.deadline - startedAt > turnMs * 1.25, `the deadline is half again the turn limit away: ${started.deadline - startedAt} ms`);
+  const timedOut = await client.next((frame) => frame.type === 'events' && frame.timedOut, turnMs * 3);
+  const waited = Date.now() - startedAt;
+  assert.ok(waited > turnMs * 1.25, `the turn waited half again the limit: ${waited} ms`);
+  for (const slot of [0, 1]) {
+    const played = timedOut.events.some((event: any) => event.side === started.you && event.slot === slot && (event.type === 'move' || event.type === 'faint'));
+    assert.ok(played, `slot ${slot} moved or fell`);
+  }
+  assert.equal(timedOut.state.turn, 2);
+  await client.close();
+});
