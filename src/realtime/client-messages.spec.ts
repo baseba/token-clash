@@ -4,7 +4,7 @@ import { parseClientMessage } from './client-messages.js';
 
 const parse = (frame: unknown) => parseClientMessage(typeof frame === 'string' ? frame : JSON.stringify(frame));
 
-test('a well-formed frame is routed by its t, with typed fields', () => {
+test('a well-formed frame is routed by its type, with typed fields', () => {
   assert.deepEqual(parse({ type: 'hello', room: 'abc123', token: 'tok' }), { event: 'hello', data: { type: 'hello', room: 'abc123', token: 'tok' } });
   assert.deepEqual(parse({ type: 'act', action: { type: 'switch', to: 2 } })?.data, { type: 'act', action: { type: 'switch', to: 2 } });
   assert.deepEqual(parse({ type: 'pick', picks: [0, 2, 1] })?.data, { type: 'pick', picks: [0, 2, 1] });
