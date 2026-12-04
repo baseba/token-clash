@@ -98,15 +98,21 @@ test('Howl raises the Attack of the user and its ally', () => {
   assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, 1]);
 });
 
-test('an ally with Soundproof is immune to Howl unless the user has Mold Breaker', () => {
-  for (const userAbility of ['thick-fat', 'mold-breaker']) {
+test('an ally with Soundproof or Good as Gold is immune to Howl unless the user has Mold Breaker', () => {
+  const rows = [
+    { user: 'thick-fat', ally: 'soundproof', allyBoost: 0 },
+    { user: 'mold-breaker', ally: 'soundproof', allyBoost: 1 },
+    { user: 'thick-fat', ally: 'good-as-gold', allyBoost: 0 },
+    { user: 'mold-breaker', ally: 'good-as-gold', allyBoost: 1 },
+  ];
+  for (const { user, ally, allyBoost } of rows) {
     const battle = duel([mon(143, ['howl']), mon(143)]);
-    fighterAt(battle, USER).ability = userAbility;
-    fighterAt(battle, ALLY).ability = 'soundproof';
+    fighterAt(battle, USER).ability = user;
+    fighterAt(battle, ALLY).ability = ally;
     const events = play(battle, [FIRST, FIRST]);
-    const broken = userAbility === 'mold-breaker';
-    assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, broken ? 1 : 0], userAbility);
-    assert.equal(immuneAt(events, ALLY), !broken, userAbility);
+    const label = `${user} user, ${ally} ally`;
+    assert.deepEqual([fighterAt(battle, USER).boosts.atk, fighterAt(battle, ALLY).boosts.atk], [1, allyBoost], label);
+    assert.equal(immuneAt(events, ALLY), allyBoost === 0, label);
   }
 });
 

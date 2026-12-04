@@ -332,7 +332,11 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
 function allyRefuses(battle: BattleState, me: BattleFighter, ally: BattleFighter, move: BattleMove): boolean {
   battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([ally]) : null;
   try {
-    return !!run(battle, ally, 'onTryHit', move, me);
+    if (run(battle, ally, 'onTryHit', move, me)) return true;
+    if (!flag(battle, ally, 'blocksStatusMoves')) return false;
+    showAbility(battle, ally);
+    emit(battle, { type: 'immune', ...where(battle, ally) });
+    return true;
   } finally {
     battle.moldBreaker = null;
   }
