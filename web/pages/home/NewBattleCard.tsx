@@ -148,7 +148,8 @@ export function NewBattleCard(props: { me: Me }) {
 
   const tower = () => rival() === 'tower';
   const tournament = () => rival() === 'tournament';
-  const shownFormat = (): MatchFormat => (rival() === 'ai' ? format() : 'singles');
+  const doublesOffered = () => rival() === 'ai' && aiLevel() !== 'skynet';
+  const shownFormat = (): MatchFormat => (doublesOffered() ? format() : 'singles');
   const doubles = () => shownFormat() === 'doubles';
   const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
   const roomNote = () => {
@@ -207,7 +208,7 @@ export function NewBattleCard(props: { me: Me }) {
           <div class="cards2" role="group" aria-label="Modo de juego">
             <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
           </div>
-          <Show when={rival() === 'ai'}>
+          <Show when={doublesOffered()}>
             <div class="segmented nb-format" role="group" aria-label="Formato de la batalla">
               <ChoiceItems kind="seg" options={FORMATS} current={format()} onPick={setFormat} />
             </div>
