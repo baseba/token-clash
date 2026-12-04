@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, createBattle, type MoveEvent, needsAction, publicState, submit } from './battle.js';
-import type { BattleEvent } from './battle-types.js';
+import type { BattleEvent, BattleState } from './battle-types.js';
 import { rng } from '../../shared/domain/random.js';
 import { benchFor, fighterAt } from './engine/state.js';
 
@@ -172,9 +172,9 @@ test('a spread move works out its power for each target without carrying it over
   assert.equal(hits[0], hits[1]);
 });
 
-test('a spread move stops striking once its user faints', () => {
+function swipeIntoPunisher(punish: (battle: BattleState) => void): { battle: BattleState; events: BattleEvent[] } {
   const battle = createBattle({
-    id: 'rough-skin',
+    id: 'punisher',
     slots: 2,
     random: rng(4),
     sides: [
@@ -182,15 +182,23 @@ test('a spread move stops striking once its user faints', () => {
       { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash']), mon(143, ['splash']), mon(10), mon(16)] },
     ],
   });
-  const user = fighterAt(battle, { side: 0, slot: 0 });
-  user.hp = 1;
-  fighterAt(battle, LEFT).ability = 'rough-skin';
+  fighterAt(battle, { side: 0, slot: 0 }).hp = 1;
+  punish(battle);
   submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
-  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
-  assert.equal(user.hp, 0);
-  assert.equal(damageTo(events, 1).length, 1);
-  assert.equal(fighterAt(battle, LEFT).boosts.atk, -1);
-  assert.equal(fighterAt(battle, RIGHT).boosts.atk, 0);
+  return { battle, events: submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [] };
+}
+
+test('a spread move hits every target before Rough Skin or Rocky Helmet answers, so a user that faints to them still hits the second foe', () => {
+  const punishers = [(battle: BattleState) => (fighterAt(battle, LEFT).ability = 'rough-skin'), (battle: BattleState) => (fighterAt(battle, LEFT).item = 'rocky-helmet')];
+  for (const punish of punishers) {
+    const { battle, events } = swipeIntoPunisher(punish);
+    assert.equal(fighterAt(battle, { side: 0, slot: 0 }).hp, 0);
+    assert.equal(damageTo(events, 1).length, 2);
+    assert.deepEqual([fighterAt(battle, LEFT).boosts.atk, fighterAt(battle, RIGHT).boosts.atk], [-1, -1]);
+    const hits = events.flatMap((event, index) => (event.type === 'damage' && event.side === 1 ? [index] : []));
+    const answer = events.findIndex((event) => event.type === 'hurt' && event.side === 0);
+    assert.ok(hits.every((index) => index < answer), JSON.stringify(events));
+  }
 });
 
 function rockSlide(rightFainted: boolean): number {

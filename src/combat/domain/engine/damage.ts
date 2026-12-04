@@ -416,17 +416,18 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
   }
   try {
     const strikes: Strike[] = [];
-    for (let i = 0; i < targets.length && (i === 0 || me.hp > 0); i++) {
-      const struck = strike(battle, me, targets[i], move, api, targets.length > 1);
+    const answers: (() => void)[] = [];
+    for (const target of targets) {
+      const struck = strike(battle, me, target, move, api, targets.length > 1 ? answers : null);
       if (struck) strikes.push(struck);
     }
-    return strikes.length ? afterStrikes(battle, me, strikes, move, api) : 0;
+    return strikes.length ? afterStrikes(battle, me, strikes, move, api, answers) : 0;
   } finally {
     battle.moldBreaker = null;
   }
 }
 
-function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, spread: boolean): Strike | null {
+function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, answers: (() => void)[] | null): Strike | null {
   if (move.ohko && target.level > me.level) {
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
@@ -480,7 +481,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
       ? { dmg: fixed, crit: false }
       : move.ohko || move.fixedDamage
         ? { dmg: fixedDamage(me, target, move), crit: false }
-        : computeDamage(battle, me, target, powered, eff, hitPower, spread);
+        : computeDamage(battle, me, target, powered, eff, hitPower, answers !== null);
     if (target.volatiles.substitute && !bypassesSub(battle, me, move)) {
       const absorbed = Math.min(target.volatiles.substitute, dmg);
       target.volatiles.substitute -= absorbed;
@@ -514,17 +515,22 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     }
     if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
     if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
-    run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
+    const answer = (): void => {
+      run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
+    };
+    if (answers) answers.push(answer);
+    else answer();
   }
   if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
   return { target, total, lastHit, toSub };
 }
 
-function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi): number {
+function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): number {
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
   if (move.self && me.hp > 0) boost(battle, me, move.self, me);
+  for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of strikes) drain(battle, me, target, move, total);
