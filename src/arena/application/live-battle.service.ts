@@ -123,10 +123,19 @@ export class LiveBattleService implements OnModuleDestroy {
       const order = planned.length ? planned : autoOrder(battle, seatIndex);
       if (!order.length) return;
       acted = true;
-      events = submit(battle, seatIndex, ...order) || events;
+      events = this.submitOrAuto(battle, seatIndex, order) || events;
     });
     if (events) this.afterResolve(room, phase, events);
     else if (acted) broadcast(room, { type: 'ready' });
+  }
+
+  private submitOrAuto(battle: BattleState, seat: number, order: Action[]): BattleEvent[] | null {
+    try {
+      return submit(battle, seat, ...order);
+    } catch (error) {
+      this.logger.warn(`La IA no pudo jugar su orden (${error}): juega una automática.`);
+      return submit(battle, seat, ...autoOrder(battle, seat));
+    }
   }
 
   private async jevTurn(room: Room, phase: BattlePhase, seat: number): Promise<void> {
