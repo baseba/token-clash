@@ -8,7 +8,7 @@ import { setCameFromMatch } from '../tournament-handoff.ts';
 import { FakeSocket, KEY, settle } from '../../home/home.setup.tsx';
 import { DRAW_LAND_MS, DRAW_SPIN_TICK_MS } from './board.ts';
 import { BRACKET_HOLD_MS, DRAW_SPIN_MS, DRAW_STEP_MS, drawDuration } from './tournament.ts';
-import { aiSeat, ASH, FOUR, lobby, match, mountTournament, running, seat, settleTimers, signIn, stopFollowingLinks, TOUR_ID } from './tournament.setup.tsx';
+import { aiSeat, ASH, finished, FOUR, lobby, match, mountTournament, running, seat, settleTimers, signIn, stopFollowingLinks, TOUR_ID } from './tournament.setup.tsx';
 
 const TOUR_API = `/api/tournaments/${TOUR_ID}`;
 const texts = (root: ParentNode, selector: string) => [...root.querySelectorAll(selector)].map((element) => element.textContent);
@@ -348,9 +348,7 @@ test('a finished tournament crowns the champion once with confetti, and marks th
   const animate = vi.fn();
   Element.prototype.animate = animate;
   setCameFromMatch({ tournamentId: TOUR_ID, challengeId: 'final001' });
-  const finished = running({
-    status: 'finished',
-    current: null,
+  const won = finished({
     champion: 2,
     played: 3,
     rounds: [
@@ -358,7 +356,7 @@ test('a finished tournament crowns the champion once with confetti, and marks th
       { name: 'Final', matches: [match(0, 2, { winner: 2, challengeId: 'final001' })] },
     ],
   });
-  const page = await mountTournament(finished);
+  const page = await mountTournament(won);
   const card = page.main.querySelector<HTMLElement>('section.tour-live')!;
   expect(card.className).toBe('card tour-live is-champ has-confetti');
   expect(card.querySelector('h2')?.textContent).toBe(' ¡Misty gana el torneo!');
@@ -369,7 +367,7 @@ test('a finished tournament crowns the champion once with confetti, and marks th
   expect(page.main.querySelector('.bk-trophy')?.className).toBe('bk-trophy has-champ just-advanced');
   expect(page.main.querySelector('.bk-trophy')?.textContent).toBe('MMisty2 Ash');
   expect(page.main.querySelector('.bk-mark [data-tip="Empate: avanzó por sorteo"]')).not.toBeNull();
-  await page.frame({ ...finished, seats: finished.seats.map((taken) => ({ ...taken, online: false })) });
+  await page.frame({ ...won, seats: won.seats.map((taken) => ({ ...taken, online: false })) });
   expect(animate).toHaveBeenCalledTimes(60);
   delete (Element.prototype as Partial<Element>).animate;
 });

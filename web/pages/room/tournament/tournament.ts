@@ -30,9 +30,8 @@ export interface TournamentRound {
   matches: TournamentMatch[];
 }
 
-export interface Tournament {
+interface TournamentBasics {
   id: string;
-  status: TournamentStatus;
   mode: BattleMode;
   size: number;
   visibility: 'public' | 'private';
@@ -42,15 +41,40 @@ export interface Tournament {
   you: number | null;
   seats: TournamentSeat[];
   rounds: TournamentRound[];
-  current: { round: number; index: number; challengeId: string } | null;
-  drawAt: number | null;
-  nextAt: number | null;
-  champion: number | null;
   played: number;
   total: number;
   aiLevels: AiLevel[];
   serverNow: number;
 }
+
+interface Undrawn {
+  current: null;
+  drawAt: null;
+  nextAt: null;
+  champion: null;
+}
+
+interface LobbyTournament extends TournamentBasics, Undrawn {
+  status: 'open' | 'cancelled';
+}
+
+interface RunningTournament extends TournamentBasics {
+  status: 'running' | 'abandoned';
+  current: { round: number; index: number; challengeId: string } | null;
+  drawAt: number;
+  nextAt: number | null;
+  champion: null;
+}
+
+interface FinishedTournament extends TournamentBasics {
+  status: 'finished';
+  current: null;
+  drawAt: number;
+  nextAt: null;
+  champion: number;
+}
+
+export type Tournament = LobbyTournament | RunningTournament | FinishedTournament;
 
 export const STATUS_LABEL: Record<TournamentStatus, string> = { open: 'Esperando jugadores', running: 'En juego', finished: 'Terminado', cancelled: 'Cerrado', abandoned: 'Cortado' };
 
