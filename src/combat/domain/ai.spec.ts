@@ -4,6 +4,7 @@ import { createBattle, submit, validActions, needsAction } from './battle.js';
 import { speciesData } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
+import { activeOf } from './engine/state.js';
 import { AI_LEVELS, AI_POOL_SHARE, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, chooseAction } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
@@ -230,7 +231,7 @@ test('a move that cannot do anything scores under the base, a knock out over it'
   const b = duel([jolteon], [mon('t', 121, ['surf'])]);
   b.sides[1].team[0].status = { kind: 'par', turns: 0 };
   b.sides[1].team[0].hp = 10;
-  const scores = Object.fromEntries(scoreMoves(b, 0, AI_PROFILES.mid, () => 0).map((x) => [moveKey(b, 0, x.action), x.score]));
+  const scores = Object.fromEntries(scoreMoves(b, 0, activeOf(b, 0), activeOf(b, 1), AI_PROFILES.mid, () => 0).map((x) => [moveKey(b, 0, x.action), x.score]));
   assert.ok(scores['thunder-wave'] < 100);
   assert.ok(scores.thunderbolt > 100 + 30);
 });
