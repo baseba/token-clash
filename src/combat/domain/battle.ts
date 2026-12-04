@@ -274,6 +274,16 @@ export function autoOrder(battle: BattleState, seat: number): Action[] {
   });
 }
 
+export function timeOut(battle: BattleState): BattleEvent[] {
+  const late = battle.seats.flatMap((_, seat) => (needsAction(battle, seat) ? [seat] : []));
+  const events: BattleEvent[] = [];
+  for (const seat of late) {
+    const order = autoOrder(battle, seat);
+    if (order.length && needsAction(battle, seat)) events.push(...(submit(battle, seat, ...order) ?? []));
+  }
+  return events;
+}
+
 function autoActionAt(battle: BattleState, at: Position, taken: ReadonlySet<number>): Action | null {
   const opts = actionsAt(battle, at).filter((option) => option.type !== 'switch' || !taken.has(option.to));
   if (!opts.length) return null;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoAction, autoOrder, choices, createBattle, forcedAction, forcedOrder, needsAction, submit } from './battle.js';
+import { autoAction, autoOrder, choices, createBattle, forcedAction, forcedOrder, needsAction, submit, timeOut } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
 
@@ -90,4 +90,33 @@ test('a seat plays itself only when every slot it owes is locked into a move', (
   fighterAt(battle, { side: 0, slot: 1 }).volatiles.mustRecharge = 0;
   assert.deepEqual(forcedOrder(battle, 0), [{ type: 'move', move: 0 }, { type: 'move', move: 0 }]);
   assert.equal(forcedOrder(battle, 1), null);
+});
+
+test('when the turn clock runs out, only the seats that were late play, and every event of the turn is kept', () => {
+  const battle = doubles();
+  fighterAt(battle, { side: 1, slot: 0 }).hp = 1;
+  fighterAt(battle, { side: 1, slot: 1 }).hp = 1;
+  submit(battle, 1, SPLASH, SPLASH);
+  const events = timeOut(battle);
+  assert.ok(events.some((event) => event.type === 'move' && event.side === 0), 'the late seat moved');
+  assert.deepEqual(events.filter((event) => event.type === 'replace').map((event) => [event.side, event.slot]), [[1, 0], [1, 1]]);
+  assert.equal(battle.phase, 'replace');
+  assert.ok(needsAction(battle, 1), 'the seat that was on time still picks its own replacements');
+});
+
+test('with one slot, a late seat that knocks out the foe leaves the foe its own replacement', () => {
+  const battle = createBattle({
+    id: 'late',
+    random: rng('late'),
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(143, ['tackle']), mon(143)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143), mon(10)] },
+    ],
+  });
+  fighterAt(battle, { side: 1, slot: 0 }).hp = 1;
+  submit(battle, 1, SPLASH);
+  const events = timeOut(battle);
+  assert.ok(events.some((event) => event.type === 'move' && event.side === 0));
+  assert.equal(battle.phase, 'replace');
+  assert.ok(needsAction(battle, 1));
 });

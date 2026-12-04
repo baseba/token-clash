@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { aiLevelOf, chooseAction, chooseOrder, JEV_LEVEL } from '../../combat/domain/ai.js';
-import { actionsOf, autoAction, autoOrder, captainOf, createBattle, forcedOrder, forfeit, needsAction, publicState, submit, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
+import { actionsOf, autoAction, autoOrder, captainOf, createBattle, forcedOrder, forfeit, needsAction, publicState, submit, timeOut, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
 import { chosenEntries, type PreviewState } from '../../combat/domain/team-preview.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
@@ -179,14 +179,7 @@ export class LiveBattleService implements OnModuleDestroy {
   }
 
   private timeUp(room: Room, phase: BattlePhase): void {
-    const { battle } = phase;
-    let events: BattleEvent[] | null = null;
-    battle.seats.forEach((_, seat) => {
-      if (!needsAction(battle, seat)) return;
-      const order = autoOrder(battle, seat);
-      if (order.length) events = submit(battle, seat, ...order) || events;
-    });
-    this.afterResolve(room, phase, events ?? [], true);
+    this.afterResolve(room, phase, timeOut(phase.battle), true);
   }
 
   private afterResolve(room: Room, phase: BattlePhase, events: BattleEvent[], timedOut = false): void {
