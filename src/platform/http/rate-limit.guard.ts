@@ -28,8 +28,8 @@ export class RateLimitGuard implements CanActivate {
     const limit = this.reflector.get<Limit>(RATE_LIMIT, context.getHandler());
     if (!limit) return true;
     const req = context.switchToHttp().getRequest<Request & { trainer?: { id: string } }>();
-    if (limit.by === 'trainer' && !req.trainer) throw new Error(`@RateLimit({ by: 'trainer' }) on ${context.getClass().name}.${context.getHandler().name} ran without a session: put @Authenticated() below it.`);
-    const who = limit.by === 'trainer' ? req.trainer!.id : clientIp(req, this.config.trustCfConnectingIp);
+    const who = limit.by === 'trainer' ? req.trainer?.id : clientIp(req, this.config.trustCfConnectingIp);
+    if (who === undefined) throw new Error(`@RateLimit({ by: 'trainer' }) on ${context.getClass().name}.${context.getHandler().name} ran without a session: put @Authenticated() below it.`);
     if (this.limiter.limited(`${limit.bucket}:${who}`, limit.max, limit.windowMs)) throw new HttpError(429, limit.message);
     return true;
   }

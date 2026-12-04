@@ -7,11 +7,11 @@ const PICTURE = { uri: 'data:image/png;base64,AAAA', width: 56, height: 80 };
 const ART: CardArt = { logo: PICTURE, grass: PICTURE, trainer: (avatar) => (avatar === 'missing' ? null : PICTURE) };
 
 test('a pixel sprite grows by whole steps and stands on the bottom of its area', () => {
-  assert.deepEqual(spriteBox(PICTURE, { x: 0, y: 0, width: 260, height: 300 }), { x: 46, y: 60, width: 168, height: 240 });
+  assert.deepEqual(spriteBox(PICTURE, { left: 0, top: 0, width: 260, height: 300 }), { left: 46, top: 60, width: 168, height: 240 });
 });
 
 test('a sprite larger than its area shrinks to fit', () => {
-  const box = spriteBox(PICTURE, { x: 0, y: 0, width: 28, height: 100 });
+  const box = spriteBox(PICTURE, { left: 0, top: 0, width: 28, height: 100 });
   assert.equal(box.width, 28);
   assert.equal(box.height, 40);
 });
@@ -23,14 +23,14 @@ test('the headline size fits the longest line in the width', () => {
 });
 
 test('seats lay out in one row up to 8 and in two rows of 8 for 16, inside the area', () => {
-  const area = { x: 56, y: 400, width: 1088, height: 170 };
+  const area = { left: 56, top: 400, width: 1088, height: 170 };
   for (const size of [4, 8, 16]) {
     const seats = seatGrid(size, area);
     assert.equal(seats.length, size);
-    assert.equal(new Set(seats.map((seat) => seat.y)).size, size > 8 ? 2 : 1);
+    assert.equal(new Set(seats.map((seat) => seat.top)).size, size > 8 ? 2 : 1);
     for (const seat of seats) {
-      assert.ok(seat.x >= area.x && seat.x + seat.width <= area.x + area.width + 1);
-      assert.ok(seat.y >= area.y && seat.y + seat.height <= area.y + area.height + 1);
+      assert.ok(seat.left >= area.left && seat.left + seat.width <= area.left + area.width + 1);
+      assert.ok(seat.top >= area.top && seat.top + seat.height <= area.top + area.height + 1);
     }
   }
 });

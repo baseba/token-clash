@@ -10,6 +10,7 @@ import { isHumanDuel } from '../../arena/domain/challenge.js';
 import type { TournamentState } from '../../arena/domain/tournament.js';
 import { AI_LEVELS, type AiLevel } from '../../combat/domain/ai.js';
 import { SHOP_TRAINER_NOT_BOUGHT } from '../../trainers/domain/trainer.js';
+import { unavailable } from '../../shared/domain/errors.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'] as const;
 type Region = (typeof REGION_ORDER)[number];
@@ -105,11 +106,13 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const aiWins = won.filter((challenge) => challenge.ai);
   const aiWinsAtLeast = Object.fromEntries(AI_LEVELS.map((level, rank) => [level, aiWins.filter((challenge) => AI_LEVELS.indexOf(challenge.ai as AiLevel) >= rank).length])) as Record<AiLevel, number>;
   const flawlessWins = won.filter((challenge) => {
-    const team = challenge.final?.sides[sideOf(challenge, trainer.id)!]?.team ?? [];
+    const side = sideOf(challenge, trainer.id);
+    const team = side === null ? [] : (challenge.final?.sides[side]?.team ?? []);
     return team.length > 0 && team.every((fighter) => (fighter.hp ?? 0) > 0);
   }).length;
   const lowLevelWins = won.filter((challenge) => {
-    const fought = foughtEntries(challenge, sideOf(challenge, trainer.id)!);
+    const side = sideOf(challenge, trainer.id);
+    const fought = side === null ? [] : foughtEntries(challenge, side);
     return fought.length > 0 && fought.every((entry) => entry.level < LOW_LEVEL);
   }).length;
   const championOf = (tournament: TournamentState) => (tournament.status === 'finished' && tournament.champion != null ? tournament.seats[tournament.champion]?.id : undefined);
@@ -222,6 +225,11 @@ export const trainerRarity = (key: string): TrainerRarity => {
 function buildUnlocks(): Map<string, Unlock> {
   const unlocks = new Map<string, Unlock>();
   const add = (keys: readonly string[], unlock: Unlock) => keys.forEach((key) => unlocks.set(key, unlock));
+  const unlockOf = (key: string): Unlock => {
+    const unlock = unlocks.get(key);
+    if (!unlock) throw unavailable(`${key} todavía no tiene cómo desbloquearse.`);
+    return unlock;
+  };
   const gymNeed = new Map<string, number>();
   for (const [type, leaders] of Object.entries(GYM_LEADERS))
     leaders.forEach((key, i) => {
@@ -252,9 +260,9 @@ function buildUnlocks(): Map<string, Unlock> {
   add(VILLAINS.star, { group: 'villain', title: 'Jefe del Team Star', ways: [[(r) => goal('Victorias contra la IA en batalla aleatoria', r.aiRandomWins, 5)]] });
   add(VILLAINS.partner, { group: 'villain', title: 'Compañero de Sinnoh', ways: [[(r) => goal('Victoria contra la IA en batalla aleatoria', r.aiRandomWins, 1)]] });
   const legendaries: GoalRule = (record) => goal('Pokémon legendarios en tu colección', record.legendaries, 3);
-  unlocks.set('cyrus', { ...unlocks.get('cyrus')!, ways: [[beatAi('veryhard', 'Muy difícil')], [legendaries]] });
-  unlocks.set('lusamine', { ...unlocks.get('lusamine')!, ways: [[beatAi('veryhard', 'Muy difícil')], [legendaries]] });
-  unlocks.set('rose', { ...unlocks.get('rose')!, ways: [[beatAi('skynet', 'Skynet')], [tokens(10_000_000_000, '10.000 millones')]] });
+  unlocks.set('cyrus', { ...unlockOf('cyrus'), ways: [[beatAi('veryhard', 'Muy difícil')], [legendaries]] });
+  unlocks.set('lusamine', { ...unlockOf('lusamine'), ways: [[beatAi('veryhard', 'Muy difícil')], [legendaries]] });
+  unlocks.set('rose', { ...unlockOf('rose'), ways: [[beatAi('skynet', 'Skynet')], [tokens(10_000_000_000, '10.000 millones')]] });
   const special = (key: string, ways: GoalRule[][]) => add([key], { group: 'special', title: 'Especial', ways });
   for (const [key, trainer] of Object.entries(CLASS_TRAINERS)) add([key], { group: 'class', title: trainer.title, ways: [[classRule(trainer)]] });
   const typeOfGym = new Map(Object.entries(GYM_LEADERS).flatMap(([type, leaders]) => leaders.map((key) => [key, type] as const)));
@@ -285,7 +293,7 @@ function buildUnlocks(): Map<string, Unlock> {
   };
   const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${displayName(base)}`, unlocks.get(base)?.ways.some((way) => way.every((rule) => reached(rule, r))) ?? true, 1);
   const variantOf = (key: string, base: string, ...extras: GoalRule[]) => {
-    const original = unlocks.get(base)!;
+    const original = unlockOf(base);
     add([key], { group: original.group, title: `${original.title} · variante de colores`, ways: extras.map((extra) => [hasOriginal(base), extra]) });
   };
 
@@ -303,8 +311,8 @@ function buildUnlocks(): Map<string, Unlock> {
     variantOf(variant.key, variant.base, ownsSpecies(variant.pokemon), ...(other ? [other] : []));
   }
   for (const variant of SHINY_VARIANTS) {
-    const original = unlocks.get(variant.original)!;
-    add([variant.key], { group: original.group, title: `${unlocks.get(variant.base)!.title} · variante shiny`, ways: [[hasOriginal(variant.base), ownsShinyOf(variant.pokemon)]] });
+    const original = unlockOf(variant.original);
+    add([variant.key], { group: original.group, title: `${unlockOf(variant.base).title} · variante shiny`, ways: [[hasOriginal(variant.base), ownsShinyOf(variant.pokemon)]] });
   }
   for (const variant of EARNED_VARIANTS) {
     const type = VARIANT_COLOR_TYPES[variant.color];
@@ -335,7 +343,8 @@ const share = (goals: Goal[]) => goals.reduce((sum, g) => sum + g.have / g.need,
 export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
   return TRAINER_SPRITES.map((key) => {
     if (isShopTrainer(key)) {
-      const item = shopItemOf('trainer', key)!;
+      const item = shopItemOf('trainer', key);
+      if (!item) throw unavailable(`${key} se vende en la tienda pero no tiene artículo.`);
       const owned = record.owned.includes(item.id);
       const buy = { text: `Comprarlo en tu perfil por ${(item.price / 1_000_000).toLocaleString('es')} M de tokens`, have: owned ? 1 : 0, need: 1 };
       const first = item.requires ? [{ text: `Desbloquear a ${displayName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];
