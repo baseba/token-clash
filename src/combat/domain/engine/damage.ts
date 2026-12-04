@@ -404,8 +404,8 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
   }
   try {
     const strikes: Strike[] = [];
-    for (const target of targets) {
-      const struck = strike(battle, me, target, move, api);
+    for (let i = 0; i < targets.length && (i === 0 || me.hp > 0); i++) {
+      const struck = strike(battle, me, targets[i], move, api);
       if (struck) strikes.push(struck);
     }
     return strikes.length ? afterStrikes(battle, me, strikes, move, api) : 0;

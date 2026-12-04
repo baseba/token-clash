@@ -171,3 +171,24 @@ test('a spread move works out its power for each target without carrying it over
   assert.equal(hits.length, 2);
   assert.equal(hits[0], hits[1]);
 });
+
+test('a spread move stops striking once its user faints', () => {
+  const battle = createBattle({
+    id: 'rough-skin',
+    slots: 2,
+    random: rng(4),
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(148, ['breaking-swipe']), mon(143, ['splash']), mon(1), mon(7)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash']), mon(143, ['splash']), mon(10), mon(16)] },
+    ],
+  });
+  const user = fighterAt(battle, { side: 0, slot: 0 });
+  user.hp = 1;
+  fighterAt(battle, LEFT).ability = 'rough-skin';
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  assert.equal(user.hp, 0);
+  assert.equal(damageTo(events, 1).length, 1);
+  assert.equal(fighterAt(battle, LEFT).boosts.atk, -1);
+  assert.equal(fighterAt(battle, RIGHT).boosts.atk, 0);
+});
