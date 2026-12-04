@@ -1,25 +1,29 @@
 import ts from 'typescript';
 import { type Finding, type Rule, type Source, eachNode, listed, shown, unwrapped } from '../rule.js';
-import { unitMembers, unitName } from '../typing.js';
+import { isUnit, unitMembers, unitName } from '../typing.js';
 
 function namesOf(checker: ts.TypeChecker, type: ts.Type): string[] | undefined {
   return unitMembers(type)?.map((member) => unitName(checker, member));
 }
 
-function constrained(checker: ts.TypeChecker, type: ts.Type): ts.Type {
-  return (type.flags & ts.TypeFlags.TypeParameter) !== 0 ? (checker.getBaseConstraintOfType(type) ?? type) : type;
+function statesOf(checker: ts.TypeChecker, type: ts.Type): string[] | undefined {
+  const members = (type.isUnion() ? type.types : [type]).flatMap((member) => {
+    const constraint = (member.flags & ts.TypeFlags.TypeParameter) !== 0 ? (checker.getBaseConstraintOfType(member) ?? member) : member;
+    return constraint.isUnion() ? constraint.types : [constraint];
+  });
+  return members.every(isUnit) ? [...new Set(members.map((member) => unitName(checker, member)))] : undefined;
 }
 
 function judge(switchStatement: ts.SwitchStatement, checker: ts.TypeChecker): Finding | undefined {
   const scrutinee = unwrapped(switchStatement.expression);
   if (scrutinee.kind === ts.SyntaxKind.TrueKeyword || ts.isTypeOfExpression(scrutinee)) return undefined;
-  const states = namesOf(checker, constrained(checker, checker.getTypeAtLocation(scrutinee)));
+  const states = statesOf(checker, checker.getTypeAtLocation(scrutinee));
   if (states === undefined || states.length < 2) return undefined;
   const covered = new Set<string>();
   for (const clause of switchStatement.caseBlock.clauses) {
     if (ts.isDefaultClause(clause)) continue;
     const names = namesOf(checker, checker.getTypeAtLocation(clause.expression));
-    if (names === undefined || names.length !== 1) return undefined;
+    if (names === undefined || names.length !== 1 || !states.includes(names[0])) return undefined;
     covered.add(names[0]);
   }
   const missing = states.filter((state) => !covered.has(state));

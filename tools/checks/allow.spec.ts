@@ -28,6 +28,11 @@ test('the note of a fixed entry passes to the next entry of the same rule, and g
   assert.deepEqual(body(allowText([finding('no-type-escape', 'src/b.ts::B::non-null')], previous)), ['# every escape predates the check', 'no-type-escape src/b.ts::B::non-null']);
 });
 
+test('an entry with its own note keeps only that note, so notes of fixed entries never stack', () => {
+  const previous = parseAllow(['# section one', 'implicit-state-bag src/a.ts::A', '# section two', 'implicit-state-bag src/b.ts::B', ''].join('\n'), 'debt.allow');
+  assert.deepEqual(body(allowText([finding('implicit-state-bag', 'src/b.ts::B')], previous)), ['# section two', 'implicit-state-bag src/b.ts::B']);
+});
+
 test('a blank line detaches a comment from the entry below it', () => {
   assert.deepEqual(parseAllow('# about the file\n\nimplicit-state-bag src/a.ts::A\n', 'debt.allow')[0].notes, []);
 });

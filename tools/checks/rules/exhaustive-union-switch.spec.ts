@@ -87,3 +87,12 @@ test('a generic scrutinee is judged by its constraint, and parentheses do not hi
   ].join('\n');
   assert.deepEqual(keys(code), ['src/sample.ts::label::switch(phase)']);
 });
+
+test('a type parameter inside a union is judged by its constraint', () => {
+  const code = `${PHASE}export function label<T extends Phase>(phase?: T) { switch (phase) { case 'idle': return 1; } return 0; }`;
+  assert.match(diagnose(exhaustiveUnionSwitch, code)[0].message, /it misses `undefined`, `"running"`, `"done"`/);
+});
+
+test('a case value that names no state, such as a number against an enum, makes the switch unjudgeable', () => {
+  assert.deepEqual(keys('enum Color { Red, Blue }\nexport function paint(color: Color) { switch (color) { case 0: return 1; case 1: return 2; } return 0; }'), []);
+});

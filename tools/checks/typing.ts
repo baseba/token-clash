@@ -7,9 +7,11 @@ const membersOf = (type: ts.Type): ts.Type[] => (type.isUnion() ? type.types : [
 
 export const isMissing = (type: ts.Type): boolean => (type.flags & MISSING) !== 0;
 
+export const isUnit = (type: ts.Type): boolean => (type.flags & UNIT) !== 0;
+
 export function unitMembers(type: ts.Type): ts.Type[] | undefined {
   const members = membersOf(type);
-  return members.every((member) => (member.flags & UNIT) !== 0) ? members : undefined;
+  return members.every(isUnit) ? members : undefined;
 }
 
 export const unitName = (checker: ts.TypeChecker, type: ts.Type): string => checker.typeToString(type, undefined, ts.TypeFormatFlags.UseFullyQualifiedType);

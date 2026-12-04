@@ -46,7 +46,7 @@ function survivingNotes(previous: Entry[], kept: Set<string>): Map<string, strin
   const notesOf = new Map<string, string[]>();
   const orphaned = new Map<string, string[]>();
   for (const entry of previous) {
-    const pending = [...(orphaned.get(entry.rule) ?? []), ...entry.notes];
+    const pending = entry.notes.length > 0 ? entry.notes : (orphaned.get(entry.rule) ?? []);
     if (kept.has(entry.line)) {
       notesOf.set(entry.line, pending);
       orphaned.delete(entry.rule);
