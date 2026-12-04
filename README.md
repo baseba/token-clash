@@ -163,8 +163,8 @@ en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sa
 los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
-(señales, almacenamiento, toasts y sonido), `lib/` (textos y esperas), `ui/` (íconos, pantalla de carga,
-buscador y globo de diálogo), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y
+(señales, almacenamiento, toasts y sonido), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
+buscador, globo de diálogo y portapapeles), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y
 récord), `mon/` (sprite, tipos, género y habilidad), `details/` (naturaleza, stats y movimientos) y `roster/` (la
 tarjeta y la fila del equipo). Una ruta también le presta piezas suyas a otra, como `SignedIn` de `home/` o
 `PrepInfoCard` de la pelea. `/auth/github/callback`, en
@@ -175,7 +175,7 @@ la página le devuelve la misma query por `tokenclash-poketokenbar://github` sin
 para que se cierren al salir; el mapa de cada piso lo dibuja `tower-map.js` dentro de `tower-map.ts`, que lo reusa
 mientras no cambia el piso, y los letreros de cada camino entran al mapa con un `Portal`. El ranking de la Torre es el
 mismo componente en `/torre` y en `/stats` (`web/pages/stats/TowerStats.tsx`). La pelea separa lo que Solid dibuja
-(marcadores, equipos, controles, resultado, diálogos y la barra de sala) del motor, que no dibuja componentes (`web/pages/room/battle/combat/engine/`): el controlador de la arena (`arena.ts`)
+(marcadores, equipos, controles, resultado, diálogos y la barra de sala) de lo que corre sin componentes de Solid y dibuja a mano con `h` (`web/pages/room/battle/combat/engine/`): el controlador de la arena (`arena.ts`)
 mueve los sprites, los entrenadores y los efectos de `fx.js` dentro de `.battle-field`, y `combat.ts` reproduce los
 eventos de cada turno en orden y con sus tiempos (`combat-events.ts`, con los textos en `narration.ts`), y al salir
 corta la cola, los sonidos y los timers. La barra de sala se dibuja con un `Portal` en el hueco que el shell deja

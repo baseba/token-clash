@@ -93,8 +93,8 @@ no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.
 no-raw-timers src/arena/application/team-preview.service.ts::TeamPreviewService.startCountdown::discarded(setTimeout)
 no-raw-timers src/arena/application/tournaments.service.ts::TournamentsService.afterSeatsChange::discarded(setTimeout)
 no-raw-timers src/arena/application/tournaments.service.ts::TournamentsService.matchFinished::discarded(setTimeout)
-no-raw-timers web/auth/AccountCard.tsx::PasswordForm.focus::zero-delay(setTimeout)
 # En web/, `wait`, `sleep` y `playClass` son esperas de animación que nadie cancela, y TeamPanel y AccountCard esperan un tick para que el clic que abrió el menú no lo cierre y para enfocar el campo: las esperas se juntan en una cancelable en `web/lib/motion.ts`, y los ticks pasan al evento que esperan.
+no-raw-timers web/auth/AccountCard.tsx::PasswordForm.focus::zero-delay(setTimeout)
 no-raw-timers web/lib/motion.ts::wait::discarded(setTimeout)
 no-raw-timers web/lib/play-class.ts::playClass::discarded(setTimeout)
 no-raw-timers web/pages/profile/BallPreview.tsx::wait::discarded(setTimeout)
