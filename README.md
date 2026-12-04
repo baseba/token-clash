@@ -121,6 +121,8 @@ variables de módulo, y los generadores.
 | `parallel-state-signals` | Una función o un módulo con tres o más `createSignal` booleanos o nulables, o una clase con tres o más campos privados así: una máquina de estado escondida. |
 | `restricted-create-effect` | Un `createEffect` que llama en el acto al setter de un `createSignal`: directo, como su efecto, por una función del mismo archivo o en un callback que corre ahí mismo (`forEach`, `untrack`, `runWithOwner`, el ejecutor de una `Promise`, una función invocada al tiro, lo que corre antes de un `await` que lo precede en su mismo camino). Va `createMemo` o el evento que cambia el valor. También uno con un cómputo constante (`() => undefined`) que hace de `onMount`: va `onSettled`. |
 | `no-raw-timers` | Un `setTimeout` o `setInterval` cuyo handle se pierde, o se guarda sin que nada en el archivo lo limpie con `clearTimeout` o `clearInterval`, y uno sin demora o con demora `0`. |
+| `no-single-letter-names` | Un nombre de una letra al declarar una variable, un parámetro, una función, una clase, un tipo, una propiedad (también `#x`), una etiqueta de tupla, un genérico en minúscula o el nombre local de un `import` (`* as p`, `as p`). Pasan `i`, `j` y `_` como variable o parámetro, los parámetros de una flecha de una sola expresión que no se guarda en una variable o un campo, los de una función que recibe exactamente `(a, b)` y devuelve un número o un booleano, un genérico en mayúscula (`<T>`), un parámetro o una variable cuyo tipo es `Random`, aunque sea inferido u opcional, y lo que vive dentro de una función que devuelve `Random`. Las claves de un objeto literal, métodos incluidos, se juzgan en el tipo que las declara. Una propiedad que repiten los miembros de una misma unión cuenta una vez. |
+| `thin-controller` | En un `*.controller.ts` de `src/`: un `import` de valores desde una carpeta `domain/` o `infrastructure/` (con `import type` pasa), cualquier `throw`, y un parámetro del constructor de un `@Controller` cuyo tipo (sin `undefined` ni `null`) no se declara en una carpeta `src/<dominio>/application/`. |
 
 La deuda que ya existía está en `tools/checks/debt.allow`, una línea por hallazgo (`<regla> <archivo>::<ámbito>`),
 con un `#` encima cuando hay que explicar por qué se queda. Varios hallazgos iguales en un mismo ámbito se numeran
@@ -130,10 +132,13 @@ hallazgo, con `node dist/tools/checks/main.js --update-allow tools/checks/debt.a
 el de una línea que se va pasa a la siguiente de su regla. Una regla nueva es un archivo en `tools/checks/rules/`,
 con su spec al lado, y una entrada en `tools/checks/registry.ts`.
 
-Las reglas de estado todavía no ven los campos heredados con `extends` ni los tipos armados con `&`.
+Las reglas de estado todavía no ven los campos heredados con `extends` ni los tipos armados con `&`, y
+`no-single-letter-names` no ve los specs: ahí los nombres completos siguen siendo una regla de `AGENTS.md`.
 `restricted-create-effect` no sigue funciones de otros archivos, métodos, alias de un setter ni setters que llegan por props. `no-raw-timers` da
 por manejado un handle que se devuelve, que queda en un objeto o un arreglo, o que se pasa a una función o a un método que
 no lo guarda en su receptor (guardar es `add`, `push`, `unshift`, `set` o `splice`), y no sigue uno sacado con destructuring.
+`thin-controller` no ve las ramas ni los ciclos de un método, la inyección por propiedad, un `import()` dinámico ni
+un `throw` escondido en otro archivo de `interface/`.
 
 ## Cómo está armado
 

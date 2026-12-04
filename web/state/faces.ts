@@ -1,7 +1,7 @@
 import { served, trainerSprites } from '../served.ts';
 import { createLive } from './live.ts';
 
-type Face = [x: number, y: number, size: number];
+type Face = [faceX: number, faceY: number, size: number];
 
 export interface FaceFrame {
   fx: number;

@@ -33,9 +33,9 @@ export function startDrag(event: PointerEvent, source: HTMLElement, target: Drag
   const blockScroll = (move: TouchEvent) => {
     if (held && move.cancelable) move.preventDefault();
   };
-  const over = (x: number, y: number) => {
+  const over = (pointerX: number, pointerY: number) => {
     const box = mouth.getBoundingClientRect();
-    return x >= box.left - 24 && x <= box.right + 24 && y >= box.top - 40 && y <= box.bottom + 30;
+    return pointerX >= box.left - 24 && pointerX <= box.right + 24 && pointerY >= box.top - 40 && pointerY <= box.bottom + 30;
   };
   const scrollNearEdges = () => {
     const top = EDGE_SCROLL_ZONE - last.y;
