@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseDamage, damageRoll, finishDamage, pokeRound } from './damage.js';
 
-const plain = { weather: 1, crit: false, roll: 100, stab: 1, eff: 1, burned: false, final: 1 };
+const plain = { spread: 1, weather: 1, crit: false, roll: 100, stab: 1, eff: 1, burned: false, final: 1 };
 
 test('the base damage truncates each step like the games', () => {
   assert.equal(baseDamage(75, 65, 123, 163), 33);
@@ -29,4 +29,10 @@ test('halves round down, a critical hit is 1.5 and a burn halves the physical da
   assert.equal(finishDamage(40, { ...plain, burned: true }), 20);
   assert.equal(finishDamage(40, { ...plain, final: 0.5 }), 20);
   assert.equal(finishDamage(1, { ...plain, roll: 85, eff: 0.25 }), 1, 'a hit always does at least 1');
+});
+
+test('a move that hits more than one target does three quarters, rounded before the weather', () => {
+  assert.equal(finishDamage(40, { ...plain, spread: 0.75 }), 30);
+  assert.equal(finishDamage(33, { ...plain, spread: 0.75 }), 25);
+  assert.equal(finishDamage(33, { ...plain, spread: 0.75, weather: 1.5 }), 37);
 });

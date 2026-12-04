@@ -3,7 +3,7 @@ import type { BattleEvent, BattleSide, BattleState, Mover, PausedTurn, Position,
 import { useMove } from './use-move.js';
 import { residual } from './residual.js';
 import { doSwitch, entryOrder, runEntry, settle, wakeAbilities } from './switching.js';
-import { activeFighters, benchFor, emit, fighterAt, hasBench, nameOf, positions, samePosition, slotAt } from './state.js';
+import { activeFighters, benchFor, emit, fighterAt, hasBench, nameOf, positions, samePosition, slotAt, whereAt } from './state.js';
 import { chain, run, speedOf } from './ability-engine.js';
 import { movePriority } from './effects.js';
 import { conflict } from '../../../shared/domain/errors.js';
@@ -96,7 +96,7 @@ export function resolveTurn(battle: BattleState): BattleEvent[] {
     const move = moveAt(mover.fighter, mover.move);
     if (FOCUS_MOVES.has(move.id) && mover.fighter.hp > 0) {
       mover.fighter.volatiles.focusing = move.id;
-      emit(battle, { type: 'focus', side: mover.at.side, name: nameOf(mover.fighter), move: move.name, key: move.id });
+      emit(battle, { type: 'focus', ...whereAt(battle, mover.at), name: nameOf(mover.fighter), move: move.name, key: move.id });
     }
   }
 
@@ -107,7 +107,7 @@ function continueTurn(battle: BattleState, events: BattleEvent[], movers: Mover[
   for (let i = from; i < movers.length; i++) {
     const mover = movers[i];
     if (fighterAt(battle, mover.at) !== mover.fighter) continue;
-    useMove(battle, mover.fighter, mover.move, mover.prio, mover.why, mover.target ?? null);
+    useMove(battle, mover.fighter, mover, mover.prio, mover.why);
     settle(battle);
     if (checkEnd(battle)) return done(battle, events);
     const others = positions(battle).filter((at) => !samePosition(at, mover.at));
@@ -147,7 +147,7 @@ function switchNow(battle: BattleState, at: Position): boolean {
     delete slot.pass;
     return false;
   }
-  emit(battle, { type: 'switchOut', side: at.side, name: nameOf(fighter) });
+  emit(battle, { type: 'switchOut', ...whereAt(battle, at), name: nameOf(fighter) });
   if (options.length === 1) {
     selfSwitch(battle, at, options[0]);
     return false;
@@ -186,15 +186,18 @@ function done(battle: BattleState, events: BattleEvent[]): BattleEvent[] {
 
 function afterTurn(battle: BattleState): void {
   let anyReplace = false;
+  const claimed = new Map<number, number>();
   for (const at of positions(battle)) {
     const slot = slotAt(battle, at);
     const fighter = fighterAt(battle, at);
     const escaping = fighter.hp > 0 && !!fighter.volatiles.switchNow && hasBench(battle, fighter);
     delete fighter.volatiles.switchNow;
-    slot.mustSwitch = fighter.hp <= 0 || escaping;
+    const taken = claimed.get(slot.seat) ?? 0;
+    slot.mustSwitch = (fighter.hp <= 0 || escaping) && benchFor(battle, at).length > taken;
     if (slot.mustSwitch) {
+      claimed.set(slot.seat, taken + 1);
       anyReplace = true;
-      emit(battle, { type: 'replace', side: at.side });
+      emit(battle, { type: 'replace', ...whereAt(battle, at) });
     }
   }
   battle.phase = anyReplace ? 'replace' : 'choose';

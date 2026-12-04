@@ -14,9 +14,10 @@ export interface AbilityEngine {
   battle: BattleState;
   rand(): number;
   foes(fighter: BattleFighter): BattleFighter[];
+  ally(fighter: BattleFighter): BattleFighter | null;
   has(fighter: BattleFighter, key: string): boolean;
   anyActiveHas(key: string): boolean;
-  show(fighter: BattleFighter, note?: string | null, details?: AbilityDetails): void;
+  show(fighter: BattleFighter, note?: string | null, details?: AbilityDetails, source?: BattleFighter): void;
   immune(fighter: BattleFighter): number;
   boost(fighter: BattleFighter, changes: Boosts, source?: BattleFighter | null, opts?: BoostOptions): Boosts;
   damage(fighter: BattleFighter, amount: number, cause?: string): number;
@@ -121,7 +122,7 @@ export interface AbilityEffect {
   onFlinch?(engine: AbilityEngine, me: BattleFighter): void;
   onFoeBoost?(engine: AbilityEngine, me: BattleFighter, foe: BattleFighter, ups: Boosts, effect?: string): void;
   onFoeFaint?(engine: AbilityEngine, me: BattleFighter, fainted: BattleFighter): void;
-  onFoeMove?(engine: AbilityEngine, me: BattleFighter, user: BattleFighter, move: BattleMove): void;
+  onDance?(engine: AbilityEngine, me: BattleFighter, user: BattleFighter, move: BattleMove): void;
   onFractionalPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData): number;
   onIncoming?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter): number;
   onInflictStatus?(engine: AbilityEngine, me: BattleFighter, target: BattleFighter, status: MajorStatus): void;
@@ -401,9 +402,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   trace: {
     noTrace: true,
     onStart(engine, me) {
-      const key = engine.foes(me).map((foe) => foe.ability).find((ability) => ability && EFFECTS[ability] && !EFFECTS[ability].noTrace);
-      if (!key) return;
-      engine.show(me, 'trace', { copied: key });
+      const source = engine.foes(me).find((foe) => foe.ability && EFFECTS[foe.ability] && !EFFECTS[foe.ability].noTrace);
+      const key = source?.ability;
+      if (!source || !key) return;
+      engine.show(me, 'trace', { copied: key }, source);
       engine.setAbility(me, key);
       EFFECTS[key].onStart?.(engine, me);
     },
@@ -593,10 +595,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   forewarn: {
     onStart(engine, me) {
-      const moves = engine.foes(me).flatMap((foe) => foe.moves);
-      if (!moves.length) return;
-      const best = moves.reduce((a, m) => ((m.power || 0) > (a.power || 0) ? m : a), moves[0]);
-      engine.show(me, 'forewarn', { move: best.name });
+      const known = engine.foes(me).flatMap((foe) => foe.moves.map((move) => ({ foe, move })));
+      if (!known.length) return;
+      const best = known.reduce((a, b) => ((b.move.power || 0) > (a.move.power || 0) ? b : a), known[0]);
+      engine.show(me, 'forewarn', { move: best.move.name }, best.foe);
     },
   },
   unaware: { breakable: true, unaware: true },
@@ -913,7 +915,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   dancer: {
-    onFoeMove(engine, me, _foe, move) {
+    onDance(engine, me, _user, move) {
       if (!has(move, 'dance') || me.hp <= 0 || move.kind !== 'status' || move.target !== 'self' || !move.boosts) return;
       engine.show(me);
       engine.boost(me, move.boosts, me);
@@ -1060,7 +1062,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'neutralizing-gas': { unsuppressable: true, noTrace: true, onStart: (engine, me) => engine.show(me, 'neutralizingGas') },
-  'pastel-veil': blockStatus(poisoned),
+  'pastel-veil': merge(blockStatus(poisoned), {
+    onStart(engine, me) {
+      const ally = engine.ally(me);
+      if (!ally || !poisoned(ally.status?.kind ?? null)) return;
+      engine.show(me);
+      engine.cure(ally);
+    },
+  }),
   'quick-draw': {
     onFractionalPriority(engine, me, move) {
       if (!isAttack(move) || engine.rand() >= 0.3) return 0;

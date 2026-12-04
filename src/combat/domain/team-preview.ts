@@ -18,18 +18,28 @@ export interface PreviewSide {
 
 export interface PreviewState {
   mode: string;
+  picksPerSide: number;
   sides: PreviewSide[];
   revealed?: boolean;
 }
 
-export function createPreview({ sides, mode = 'team' }: { sides: { trainerId: string; name: string; avatar?: string; frame?: string | null; entries: RosterEntry[] }[]; mode?: string }): PreviewState {
+export function createPreview({
+  sides,
+  mode = 'team',
+  picks = BATTLE_SIZE,
+}: {
+  sides: { trainerId: string; name: string; avatar?: string; frame?: string | null; entries: RosterEntry[] }[];
+  mode?: string;
+  picks?: number;
+}): PreviewState {
   return {
     mode,
+    picksPerSide: picks,
     sides: sides.map((s) => ({ trainerId: s.trainerId, name: s.name, ...(s.avatar ? { avatar: s.avatar } : {}), ...(s.frame ? { frame: s.frame } : {}), entries: s.entries.slice(0, PARTY_SIZE), picks: null })),
   };
 }
 
-export const picksNeeded = (preview: PreviewState, sideIndex: number): number => Math.min(BATTLE_SIZE, preview.sides[sideIndex].entries.length);
+export const picksNeeded = (preview: PreviewState, sideIndex: number): number => Math.min(preview.picksPerSide, preview.sides[sideIndex].entries.length);
 
 function validPicks(preview: PreviewState, sideIndex: number, picks: number[]): boolean {
   const needed = picksNeeded(preview, sideIndex);

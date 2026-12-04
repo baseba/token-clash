@@ -3,7 +3,7 @@ import type { BattleFighter, BattleState, Position, SideCondition } from '../bat
 import { computeDamage } from './damage.js';
 import { faint, settle } from './switching.js';
 import { currentWeather, grounded, heal, hurt, SCREEN_KINDS, typeEffectiveness } from './effects.js';
-import { activeFighters, emit, fighterAt, foeOf, nameOf, onField, positionsOn, sideIndexOf, slotAt } from './state.js';
+import { activeFighters, emit, fighterAt, nameOf, onField, positionsOn, slotAt, where, whereAt } from './state.js';
 import { boost, chain, clearTerrain, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { abilityDef, flag } from './abilities.js';
 
@@ -30,7 +30,7 @@ function landDelayed(battle: BattleState, at: Position): void {
     const wish = slot.wish;
     delete slot.wish;
     if (fighter.hp > 0) {
-      emit(battle, { type: 'wish', side: at.side, name: wish.name });
+      emit(battle, { type: 'wish', ...whereAt(battle, at), name: wish.name });
       heal(battle, fighter, wish.amount);
     }
   }
@@ -38,9 +38,9 @@ function landDelayed(battle: BattleState, at: Position): void {
     const future = slot.future;
     delete slot.future;
     if (fighter.hp > 0) {
-      emit(battle, { type: 'futureHit', side: at.side, name: nameOf(fighter), move: future.name });
+      emit(battle, { type: 'futureHit', ...whereAt(battle, at), name: nameOf(fighter), move: future.name });
       const eff = typeEffectiveness(battle, future.move, future.user, fighter);
-      if (eff === 0) emit(battle, { type: 'immune', side: at.side });
+      if (eff === 0) emit(battle, { type: 'immune', ...whereAt(battle, at) });
       else {
         const { dmg } = computeDamage(battle, future.user, fighter, future.move, eff, future.move.power);
         hurt(battle, fighter, dmg, 'future');
@@ -64,7 +64,8 @@ export function residual(battle: BattleState): void {
     if (fighter.hp > 0 && battle.field.terrain === 'grassy' && grounded(battle, fighter)) heal(battle, fighter, fighter.stats.hp / 16);
     if (fighter.hp > 0) statusDamage(battle, fighter);
     if (fighter.hp > 0 && fighter.volatiles.leechSeed) {
-      const seeder = foeOf(battle, fighter);
+      const planted = fighterAt(battle, fighter.volatiles.leechSeed);
+      const seeder = planted.hp > 0 ? planted : null;
       const drained = hurt(battle, fighter, fighter.stats.hp / 8, 'leechseed');
       if (seeder && drained) {
         if (flag(battle, fighter, 'oozes')) hurt(battle, seeder, drained, 'ooze');
@@ -75,7 +76,7 @@ export function residual(battle: BattleState): void {
       const bound = fighter.volatiles.bound;
       if (!onField(battle, bound.by) || --bound.turns <= 0) {
         delete fighter.volatiles.bound;
-        emit(battle, { type: 'volatileEnd', side: sideIndexOf(battle, fighter), name: nameOf(fighter), kind: 'bound', move: bound.move });
+        emit(battle, { type: 'volatileEnd', ...where(battle, fighter), name: nameOf(fighter), kind: 'bound', move: bound.move });
       } else hurt(battle, fighter, fighter.stats.hp / 8, 'bound');
     }
     if (fighter.hp > 0 && fighter.volatiles.saltCure)
@@ -104,7 +105,7 @@ export function residual(battle: BattleState): void {
       if (!effect) continue;
       if (--effect.turns <= 0 || ('key' in effect && !(fighter.pp[effect.key] > 0))) {
         delete fighter.volatiles[key];
-        emit(battle, { type: 'volatileEnd', side: sideIndexOf(battle, fighter), name: nameOf(fighter), kind });
+        emit(battle, { type: 'volatileEnd', ...where(battle, fighter), name: nameOf(fighter), kind });
       }
     }
   }
@@ -131,7 +132,7 @@ export function residual(battle: BattleState): void {
   for (const fighter of order()) {
     if (fighter.volatiles.perish) {
       fighter.volatiles.perish -= 1;
-      emit(battle, { type: 'perish', side: sideIndexOf(battle, fighter), name: nameOf(fighter), count: fighter.volatiles.perish });
+      emit(battle, { type: 'perish', ...where(battle, fighter), name: nameOf(fighter), count: fighter.volatiles.perish });
       if (!fighter.volatiles.perish) {
         fighter.hp = 0;
         faint(battle, fighter);
@@ -141,7 +142,7 @@ export function residual(battle: BattleState): void {
     if (fighter.volatiles.disabled && --fighter.volatiles.disabled.turns <= 0) {
       emit(battle, {
         type: 'volatileEnd',
-        side: sideIndexOf(battle, fighter),
+        ...where(battle, fighter),
         name: nameOf(fighter),
         kind: 'disable',
         move: fighter.volatiles.disabled.name,

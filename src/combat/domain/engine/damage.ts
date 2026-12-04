@@ -16,8 +16,7 @@ export function bypassesSub(battle: BattleState, me: BattleFighter, move: AnyMov
 
 export function blockedByProtection(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean {
   if (!target || target === me) return false;
-  const sideIndex = sideIndexOf(battle, target);
-  const guards = battle.sides[sideIndex].guards;
+  const guards = battle.sides[sideIndexOf(battle, target)].guards;
   const prot = target.volatiles.protect?.turn === battle.turn ? target.volatiles.protect.kind : null;
   const status = move.kind === 'status';
   const shielded = prot && move.flags.includes('protect') && !(status && ['kings-shield', 'obstruct', 'silk-trap'].includes(prot));
@@ -30,10 +29,10 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   if (move.breaksProtect) {
     delete target.volatiles.protect;
     guards.clear();
-    emit(battle, { type: 'protectBroken', side: sideIndex, name: nameOf(target) });
+    emit(battle, { type: 'protectBroken', ...where(battle, target), name: nameOf(target) });
     return false;
   }
-  emit(battle, { type: 'protected', side: sideIndex, name: nameOf(target) });
+  emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
   if (shielded && move.flags.includes('contact') && me.hp > 0) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
     if (prot === 'kings-shield') boost(battle, me, { atk: -1 }, target);
@@ -45,6 +44,14 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   if (move.crashes && me.hp > 0) hurt(battle, me, me.stats.hp / 2, 'crash');
   return true;
 }
+
+export function targetRefusal(me: BattleFighter, target: BattleFighter, move: AnyMove): string | null {
+  if (move.id === 'synchronoise' && !target.types.some((t) => me.types.includes(t))) return 'noSharedType';
+  if (move.id === 'captivate' && (!target.gender || !me.gender || target.gender === me.gender)) return !target.gender || !me.gender ? 'genderless' : 'sameGender';
+  return null;
+}
+
+const SCREEN_SHARE: Record<BattleState['slots'], number> = { 1: 0.5, 2: 2732 / 4096 };
 
 function screened(battle: BattleState, me: BattleFighter, target: BattleFighter, move: AnyMove): boolean {
   if (flag(battle, me, 'infiltrates')) return false;
@@ -162,9 +169,8 @@ const PSYCHIC_NOISE_TURNS = 2;
 const SYRUP_BOMB_TURNS = 3;
 
 function afterHitOnTarget(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): void {
-  const targetSide = sideIndexOf(battle, target);
   const raisedNow = target.raisedOnTurn === battle.turn;
-  const mark = (kind: string) => emit(battle, { type: 'volatile', side: targetSide, name: nameOf(target), kind });
+  const mark = (kind: string) => emit(battle, { type: 'volatile', ...where(battle, target), name: nameOf(target), kind });
   if (move.id === 'burning-jealousy' && raisedNow) setStatus(battle, target, 'brn', me);
   if (move.id === 'alluring-voice' && raisedNow) addVolatile(battle, target, 'confusion', me);
   if (move.id === 'dire-claw' && battle.random() < DIRE_CLAW_CHANCE) setStatus(battle, target, DIRE_CLAW_STATUSES[Math.floor(battle.random() * DIRE_CLAW_STATUSES.length)], me);
@@ -208,10 +214,9 @@ function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): vo
 function stealBoosts(battle: BattleState, me: BattleFighter, target: BattleFighter): void {
   const stolen: Boosts = Object.fromEntries((Object.entries(target.boosts) as [BoostKey, number][]).filter(([, v]) => v > 0));
   if (!Object.keys(stolen).length) return;
-  const sideIndex = sideIndexOf(battle, target);
   for (const [stat, stages] of Object.entries(stolen) as [BoostKey, number][]) {
     target.boosts[stat] = 0;
-    emit(battle, { type: 'boost', side: sideIndex, name: nameOf(target), stat, by: -stages, stage: 0 });
+    emit(battle, { type: 'boost', ...where(battle, target), name: nameOf(target), stat, by: -stages, stage: 0 });
   }
   boost(battle, me, stolen, me);
 }
@@ -294,6 +299,7 @@ export function computeDamage(
   move: BattleMove,
   eff: number,
   hitPower: number,
+  spread = false,
 ): { dmg: number; crit: boolean } {
   const crit = rollCrit(battle, me, target, move);
   const physical = move.category === 'physical';
@@ -320,11 +326,12 @@ export function computeDamage(
   const weatherMod = isSun(mw)
     ? move.type === 'fire' || move.id === 'hydro-steam' ? 1.5 : move.type === 'water' ? 0.5 : 1
     : isRain(mw) ? (move.type === 'water' ? 1.5 : move.type === 'fire' ? 0.5 : 1) : 1;
-  let final = !crit && screened(battle, me, target, move) ? 0.5 : 1;
+  let final = !crit && screened(battle, me, target, move) ? SCREEN_SHARE[battle.slots] : 1;
   if ((move.id === 'collision-course' || move.id === 'electro-drift') && eff > 1) final *= 5461 / 4096;
   if (target.volatiles.glaiveRush != null && battle.turn - target.volatiles.glaiveRush <= 1) final *= 2;
   final *= mul(battle, me, 'onAttackerFinal', move, target, { eff, crit }) * mul(battle, target, 'onDefenderFinal', move, me, { eff, crit });
   const dmg = finishDamage(baseDamage(me.level, power, attack, defense), {
+    spread: spread ? 0.75 : 1,
     weather: weatherMod,
     crit,
     roll: damageRoll(battle.random()),
@@ -345,6 +352,7 @@ export function baseDamage(level: number, power: number, attack: number, defense
 }
 
 export interface DamageModifiers {
+  spread: number;
   weather: number;
   crit: boolean;
   roll: number;
@@ -355,7 +363,7 @@ export interface DamageModifiers {
 }
 
 export function finishDamage(base: number, mods: DamageModifiers): number {
-  let dmg = pokeRound(base * mods.weather);
+  let dmg = pokeRound(pokeRound(base * mods.spread) * mods.weather);
   if (mods.crit) dmg = Math.floor(dmg * 1.5);
   dmg = Math.floor((dmg * mods.roll) / 100);
   dmg = pokeRound(dmg * mods.stab);
@@ -396,39 +404,38 @@ interface Strike {
 }
 
 export function attack(battle: BattleState, me: BattleFighter, targets: BattleFighter[], move: BattleMove, api: MoveRuleApi): number {
-  const sideIndex = sideIndexOf(battle, me);
   if (!targets.length) {
-    emit(battle, { type: 'notarget', side: sideIndex });
+    emit(battle, { type: 'notarget', ...where(battle, me) });
     return 0;
   }
   const weather = currentWeather(battle);
   if ((weather === 'heavyrain' && move.type === 'fire') || (weather === 'harshsun' && move.type === 'water')) {
-    emit(battle, { type: 'fizzle', side: sideIndex, weather });
+    emit(battle, { type: 'fizzle', ...where(battle, me), weather });
     return 0;
   }
   try {
     const strikes: Strike[] = [];
+    const answers: (() => void)[] = [];
     for (const target of targets) {
-      const struck = strike(battle, me, target, move, api);
+      const struck = strike(battle, me, target, move, api, targets.length > 1 ? answers : null);
       if (struck) strikes.push(struck);
     }
-    return strikes.length ? afterStrikes(battle, me, strikes, move, api) : 0;
+    return strikes.length ? afterStrikes(battle, me, strikes, move, api, answers) : 0;
   } finally {
     battle.moldBreaker = null;
   }
 }
 
-function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi): Strike | null {
-  const sideIndex = sideIndexOf(battle, me);
+function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, answers: (() => void)[] | null): Strike | null {
   if (move.ohko && target.level > me.level) {
-    emit(battle, { type: 'nothing', side: sideIndex });
+    emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
   if (blockedByProtection(battle, me, target, move)) return null;
   const rules = MOVE_RULES[move.id];
   const typeEff = typeEffectiveness(battle, move, me, target);
   const crash = () => move.crashes && me.hp > 0 && hurt(battle, me, me.stats.hp / 2, 'crash');
-  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? { target } : null;
+  if (flag(battle, me, 'moldBreaker') || move.ignoresAbility) (battle.moldBreaker ??= new Set()).add(target);
   if (run(battle, target, 'onTryHit', move, me)) {
     crash();
     return null;
@@ -438,22 +445,27 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     crash();
     return null;
   }
+  if (battle.slots === 2 && targetRefusal(me, target, move)) {
+    emit(battle, { type: 'immune', ...where(battle, target) });
+    return null;
+  }
   if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {
     emit(battle, { type: 'immune', ...where(battle, target), terrain: 'psychic' });
     return null;
   }
   if (!hits(battle, me, target, move)) {
-    emit(battle, { type: 'miss', side: sideIndex });
+    emit(battle, { type: 'miss', ...where(battle, me) });
     crash();
     return null;
   }
   const fixed = rules?.damage ? rules.damage(api, me, target, move) : undefined;
   if (fixed === null) {
-    emit(battle, { type: 'nothing', side: sideIndex });
+    emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
   if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
-  move.power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
+  const power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
+  const powered = { ...move, power };
   if (move.id === 'spectral-thief') stealBoosts(battle, me, target);
   const eff = chain(battle, target, 'onEffectiveness', typeEff || 1, move, me);
   const count = rules?.hits ? rules.hits(api, me) : rollHits(battle, me, move);
@@ -463,12 +475,12 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   let toSub = false;
   for (let i = 0; i < count && target.hp > 0 && me.hp > 0; i++) {
     if (i > 0 && move.checksEachHit && !flag(battle, me, 'maxHits') && !hits(battle, me, target, move)) break;
-    const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? move.power * 0.25 : move.power;
+    const hitPower = rules?.hitPower ? rules.hitPower(api, me, i) : i > 0 && !move.multihit ? power * 0.25 : power;
     const { dmg, crit } = fixed !== undefined
       ? { dmg: fixed, crit: false }
       : move.ohko || move.fixedDamage
         ? { dmg: fixedDamage(me, target, move), crit: false }
-        : computeDamage(battle, me, target, move, eff, hitPower);
+        : computeDamage(battle, me, target, powered, eff, hitPower, answers !== null);
     if (target.volatiles.substitute && !bypassesSub(battle, me, move)) {
       const absorbed = Math.min(target.volatiles.substitute, dmg);
       target.volatiles.substitute -= absorbed;
@@ -502,17 +514,22 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     }
     if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
     if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
-    run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
+    const answer = (): void => {
+      run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
+    };
+    if (answers) answers.push(answer);
+    else answer();
   }
   if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
   return { target, total, lastHit, toSub };
 }
 
-function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi): number {
+function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): number {
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
   if (move.self && me.hp > 0) boost(battle, me, move.self, me);
+  for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of strikes) drain(battle, me, target, move, total);

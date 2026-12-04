@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleState } from './battle-types.js';
+import type { BattleEvent, BattleSide, BattleState } from './battle-types.js';
 import { needsAction } from './battle.js';
 import { currentWeather } from './engine/effects.js';
 import { fighterView, percentOf } from './engine/fighter-view.js';
@@ -61,7 +61,13 @@ export function publicState(battle: BattleState, viewer: number | null = null) {
         ...(lead.wish ? { wish: true } : {}),
         ...(lead.future ? { future: lead.future.name } : {}),
         team: side.team.map((_, i) => fighterView(battle, sideIndex, i, viewer === sideIndex || battle.status === 'finished', viewer === null)),
+        ...(battle.slots === 2 ? { slots: slotsView(side) } : {}),
       };
     }),
+    ...(battle.slots === 2 ? { slots: battle.slots, seats: battle.seats.map((seat) => ({ ...seat })) } : {}),
   };
+}
+
+function slotsView(side: BattleSide) {
+  return side.slots.map((slot) => ({ fighter: slot.fighter, seat: slot.seat, mustSwitch: slot.mustSwitch, wish: !!slot.wish, future: slot.future?.name ?? null }));
 }

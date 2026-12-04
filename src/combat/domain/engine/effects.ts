@@ -2,7 +2,7 @@ import { type BoostKey, type Boosts, effectiveness, formData, type MajorStatus, 
 import type { AbilityHook, BoostChanges, BoostOptions, ChainArgs, ChainHook, Hook, HookArgs } from '../rules/ability-effects.js';
 import { isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleState } from '../battle-types.js';
-import { activeFighters, clamp, emit, foeOf, nameOf, sideIndexOf } from './state.js';
+import { across, activeFighters, clamp, emit, foesOf, nameOf, positionOf, sideIndexOf, where } from './state.js';
 import { anyActiveHas, flag, showAbility } from './abilities.js';
 import { publicMoves } from './fighter-view.js';
 
@@ -40,13 +40,12 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
     fighter.boosts[stat] += by;
     if (by > 0) fighter.raisedOnTurn = battle.turn;
     else fighter.loweredOnTurn = battle.turn;
-    emit(battle, { type: 'boost', side: sideIndexOf(battle, fighter), stat, by, stage: fighter.boosts[stat] });
+    emit(battle, { type: 'boost', ...where(battle, fighter), stat, by, stage: fighter.boosts[stat] });
   }
   if (source && source !== fighter && ((Object.values(applied) as number[]).some((v) => v < 0) || opts.effect === 'intimidate'))
     triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
   const ups: Boosts = Object.fromEntries((Object.entries(applied) as [BoostKey, number][]).filter(([, v]) => v > 0));
-  const foe = foeOf(battle, fighter);
-  if (foe && Object.keys(ups).length) triggers.run(foe, 'onFoeBoost', fighter, ups, opts.effect);
+  if (Object.keys(ups).length) for (const foe of foesOf(battle, fighter)) triggers.run(foe, 'onFoeBoost', fighter, ups, opts.effect);
   return applied;
 }
 
@@ -98,7 +97,7 @@ export function setStatusWithTriggers(
   if (triggers.run(fighter, 'onSetStatus', status, source) === false) return false;
   if (opts.ability) showAbility(battle, opts.ability);
   fighter.status = { kind: status, turns: status === 'slp' ? 1 + Math.floor(battle.random() * 3) : 0 };
-  emit(battle, { type: 'status', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
+  emit(battle, { type: 'status', ...where(battle, fighter), name: nameOf(fighter), status });
   triggers.run(fighter, 'onAfterSetStatus', status, source);
   if (source && source !== fighter) triggers.run(source, 'onInflictStatus', fighter, status);
   return true;
@@ -108,7 +107,7 @@ export function cure(battle: BattleState, fighter: BattleFighter, announce = tru
   if (!fighter.status) return;
   const status = fighter.status.kind;
   fighter.status = null;
-  if (announce) emit(battle, { type: 'cure', side: sideIndexOf(battle, fighter), name: nameOf(fighter), status });
+  if (announce) emit(battle, { type: 'cure', ...where(battle, fighter), name: nameOf(fighter), status });
 }
 
 export function addVolatileWithTriggers(
@@ -128,17 +127,16 @@ export function addVolatileWithTriggers(
   if (kind === 'tarshot' && fighter.volatiles.tarShot) return false;
   if (triggers.run(fighter, 'onSetStatus', kind, source) === false) return false;
   if (opts.ability) showAbility(battle, opts.ability);
-  const sideIndex = sideIndexOf(battle, fighter);
   if (kind === 'flinch') fighter.volatiles.flinch = true;
   else if (kind === 'confusion') fighter.volatiles.confusion = 2 + Math.floor(battle.random() * 4);
   else if (kind === 'attract' && source) fighter.volatiles.attract = source;
   else if (kind === 'disable' && opts.move) fighter.volatiles.disabled = { key: opts.move.key, name: opts.move.name, turns: 4 };
   else if (kind === 'perish') fighter.volatiles.perish = 4;
   else if (kind === 'charge') fighter.volatiles.charge = true;
-  else if (kind === 'leechseed') fighter.volatiles.leechSeed = true;
+  else if (kind === 'leechseed') fighter.volatiles.leechSeed = (source && positionOf(battle, source)) ?? across(positionOf(battle, fighter) ?? { side: sideIndexOf(battle, fighter), slot: 0 });
   else if (kind === 'tarshot') fighter.volatiles.tarShot = true;
   if (kind !== 'flinch')
-    emit(battle, { type: 'volatile', side: sideIndex, name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });
+    emit(battle, { type: 'volatile', ...where(battle, fighter), name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });
   return true;
 }
 
@@ -147,7 +145,7 @@ export function hurt(battle: BattleState, fighter: BattleFighter, amount: number
   if (!DIRECT_DAMAGE.has(cause ?? '') && flag(battle, fighter, 'noIndirectDamage')) return 0;
   const dealt = Math.min(fighter.hp, Math.max(1, Math.floor(amount)));
   fighter.hp -= dealt;
-  emit(battle, { type: 'hurt', side: sideIndexOf(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
+  emit(battle, { type: 'hurt', ...where(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
   return dealt;
 }
 
@@ -157,7 +155,7 @@ export function heal(battle: BattleState, fighter: BattleFighter, amount: number
   fighter.hp += healed;
   emit(battle, {
     type: 'heal',
-    side: sideIndexOf(battle, fighter),
+    ...where(battle, fighter),
     amount: healed,
     hp: fighter.hp,
     max: fighter.stats.hp,
@@ -168,7 +166,7 @@ export function heal(battle: BattleState, fighter: BattleFighter, amount: number
 
 export function setTypes(battle: BattleState, fighter: BattleFighter, types: readonly string[]): void {
   fighter.types = [...types];
-  emit(battle, { type: 'types', side: sideIndexOf(battle, fighter), types: fighter.types });
+  emit(battle, { type: 'types', ...where(battle, fighter), types: fighter.types });
 }
 
 export function setWeatherWithTriggers(triggers: AbilityTriggers, battle: BattleState, weather: Weather, source: BattleFighter | null): boolean {
@@ -280,7 +278,7 @@ export function transform(battle: BattleState, fighter: BattleFighter, into: Bat
   fighter.ability = into.ability;
   emit(battle, {
     type: 'transform',
-    side: sideIndexOf(battle, fighter),
+    ...where(battle, fighter),
     into: nameOf(into),
     sprite: fighter.sprite,
     floats: fighter.floats,
@@ -313,7 +311,7 @@ export function changeForm(battle: BattleState, fighter: BattleFighter, form: st
   }
   emit(battle, {
     type: 'form',
-    side: sideIndexOf(battle, fighter),
+    ...where(battle, fighter),
     form,
     stats,
     types: fighter.types,

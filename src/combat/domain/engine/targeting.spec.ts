@@ -3,18 +3,24 @@ import assert from 'node:assert/strict';
 import { createBattle } from '../battle.js';
 import { aimedTarget, moveData } from '../moves.js';
 import { rng } from '../../../shared/domain/random.js';
-import { resolveTargets } from './targeting.js';
+import { fighterAt } from './state.js';
+import { resolveTargets, ruleTarget, targetOptions } from './targeting.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const entry = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
 
-function singles() {
+function counted() {
   const seeded = rng(1);
   const draws = { count: 0 };
   const random = () => {
     draws.count += 1;
     return seeded();
   };
+  return { draws, random };
+}
+
+function singles() {
+  const { draws, random } = counted();
   const battle = createBattle({
     id: 'targeting',
     random,
@@ -27,42 +33,179 @@ function singles() {
   return { battle, draws, user: fighterOn(0), rival: fighterOn(1) };
 }
 
+function doubles() {
+  const { draws, random } = counted();
+  const battle = createBattle({
+    id: 'targeting-doubles',
+    slots: 2,
+    random,
+    sides: [
+      { trainerId: 'a', name: 'A', entries: [entry('user', 36, ['tackle']), entry('ally', 25, ['tackle']), entry('bench-a', 1, ['tackle']), entry('bench-b', 4, ['tackle'])] },
+      { trainerId: 'b', name: 'B', entries: [entry('left', 143, ['splash']), entry('right', 130, ['splash']), entry('bench-c', 7, ['tackle']), entry('bench-d', 10, ['tackle'])] },
+    ],
+  });
+  return {
+    battle,
+    draws,
+    user: fighterAt(battle, { side: 0, slot: 0 }),
+    ally: fighterAt(battle, { side: 0, slot: 1 }),
+    left: fighterAt(battle, { side: 1, slot: 0 }),
+    right: fighterAt(battle, { side: 1, slot: 1 }),
+  };
+}
+
 const inUse = (id: string, aim: 'self' | 'foe' | null = null): any => {
   const base = moveData(id);
   return { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0, target: aimedTarget(base, aim) };
 };
 
+const LEFT = { side: 1, slot: 0 };
+const RIGHT = { side: 1, slot: 1 };
+const ALLY = { side: 0, slot: 1 };
+const SELF = { side: 0, slot: 0 };
+
 test('an attack resolves to the one rival on the field', () => {
   const { battle, user, rival } = singles();
-  assert.deepEqual(resolveTargets(battle, user, inUse('tackle')), [rival]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), null), { targets: [rival], drawnBy: null });
 });
 
 test('a support move aimed at its user resolves to the user, and aimed at the rival to the rival', () => {
   const { battle, user, rival } = singles();
-  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse', 'self')), [user]);
-  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse', 'foe')), [rival]);
-  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse')), [user]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse', 'self'), null).targets, [user]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse', 'foe'), null).targets, [rival]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse'), null).targets, [user]);
 });
 
-test('a move aimed at nobody still hands its rules the rival', () => {
+test('a move that hits nobody resolves to no target, and in singles its rules still get the rival', () => {
   const { battle, user, rival } = singles();
-  assert.deepEqual(resolveTargets(battle, user, inUse('swords-dance')), [rival]);
+  const { targets } = resolveTargets(battle, user, inUse('swords-dance'), null);
+  assert.deepEqual(targets, []);
+  assert.equal(ruleTarget(battle, user, targets), rival);
+});
+
+test('in doubles the rules of a move that hits nobody get no target', () => {
+  const { battle, user } = doubles();
+  const { targets } = resolveTargets(battle, user, inUse('swords-dance'), null);
+  assert.deepEqual(targets, []);
+  assert.equal(ruleTarget(battle, user, targets), null);
 });
 
 test('with the rival fainted, a move resolves to nobody', () => {
   const { battle, user, rival } = singles();
   rival.hp = 0;
-  assert.deepEqual(resolveTargets(battle, user, inUse('tackle')), []);
-  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse', 'self')), [user]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), null).targets, []);
+  assert.deepEqual(resolveTargets(battle, user, inUse('heal-pulse', 'self'), null).targets, [user]);
+});
+
+test('a singles battle offers no aim for any move', () => {
+  const { battle, user } = singles();
+  for (const id of ['tackle', 'heal-pulse', 'swords-dance']) assert.deepEqual(targetOptions(battle, user, moveData(id)), []);
+});
+
+test('in doubles a single-target move offers both foes and the ally, and a spread or self move offers nothing', () => {
+  const { battle, user } = doubles();
+  assert.deepEqual(targetOptions(battle, user, moveData('tackle')), [LEFT, RIGHT, ALLY]);
+  assert.deepEqual(targetOptions(battle, user, moveData('acupressure')), [ALLY, SELF]);
+  assert.deepEqual(targetOptions(battle, user, moveData('earthquake')), []);
+  assert.deepEqual(targetOptions(battle, user, moveData('rock-slide')), []);
+  assert.deepEqual(targetOptions(battle, user, moveData('swords-dance')), []);
+});
+
+test('a fainted fighter is not an aim option', () => {
+  const { battle, user, right, ally } = doubles();
+  right.hp = 0;
+  ally.hp = 0;
+  assert.deepEqual(targetOptions(battle, user, moveData('tackle')), [LEFT]);
+});
+
+test('an aimed move hits the aimed fighter, on either side', () => {
+  const { battle, user, ally, right } = doubles();
+  assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), RIGHT).targets, [right]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), ALLY).targets, [ally]);
+});
+
+test('a spread move hits every adjacent foe, and Earthquake the ally too', () => {
+  const { battle, user, ally, left, right } = doubles();
+  assert.deepEqual(resolveTargets(battle, user, inUse('rock-slide'), null).targets, [left, right]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('earthquake'), null).targets, [left, right, ally]);
+  right.hp = 0;
+  assert.deepEqual(resolveTargets(battle, user, inUse('rock-slide'), null).targets, [left]);
+});
+
+test('a move aimed at a foe that fainted retargets the other foe', () => {
+  const { battle, user, left, right } = doubles();
+  right.hp = 0;
+  assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), RIGHT).targets, [left]);
+});
+
+test('a move aimed at an ally that fainted resolves to nobody', () => {
+  const { battle, user, ally } = doubles();
+  ally.hp = 0;
+  assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), ALLY).targets, []);
+});
+
+test('a move with no aim and two foes picks one of them at random', () => {
+  const { battle, draws, user, left, right } = doubles();
+  const before = draws.count;
+  const [target] = resolveTargets(battle, user, inUse('outrage'), null).targets;
+  assert.ok(target === left || target === right);
+  assert.equal(draws.count, before + 1);
+});
+
+test('Lightning Rod draws a single-target Electric move away from the aimed foe', () => {
+  const { battle, user, right } = doubles();
+  right.ability = 'lightning-rod';
+  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), LEFT), { targets: [right], drawnBy: right });
+  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), RIGHT), { targets: [right], drawnBy: null });
+});
+
+test('an ally with Storm Drain draws a Water move aimed at a foe', () => {
+  const { battle, user, ally } = doubles();
+  ally.ability = 'storm-drain';
+  assert.ok(resolveTargets(battle, user, inUse('surf'), null).targets.includes(ally));
+  assert.deepEqual(resolveTargets(battle, user, inUse('water-gun'), LEFT), { targets: [ally], drawnBy: ally });
+});
+
+test('spread moves, Snipe Shot and Mold Breaker ignore redirection', () => {
+  const { battle, user, left, right } = doubles();
+  right.ability = 'lightning-rod';
+  assert.deepEqual(resolveTargets(battle, user, inUse('discharge'), null).drawnBy, null);
+  left.ability = 'storm-drain';
+  assert.deepEqual(resolveTargets(battle, user, inUse('snipe-shot'), RIGHT), { targets: [right], drawnBy: null });
+  user.ability = 'mold-breaker';
+  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), LEFT), { targets: [left], drawnBy: null });
+});
+
+test('Counter answers the foe that last hit the user, and nobody when the ally did', () => {
+  const { battle, user, ally, right } = doubles();
+  user.turnHit = { by: right, amount: 30, physical: true, special: false };
+  assert.deepEqual(resolveTargets(battle, user, inUse('counter'), null).targets, [right]);
+  user.turnHit = { by: ally, amount: 30, physical: true, special: false };
+  assert.deepEqual(resolveTargets(battle, user, inUse('counter'), null).targets, []);
 });
 
 test('resolving targets with one candidate never draws a random number', () => {
   const { battle, draws, user, rival } = singles();
   const before = draws.count;
-  for (const move of [inUse('tackle'), inUse('heal-pulse', 'self'), inUse('heal-pulse', 'foe'), inUse('swords-dance')]) resolveTargets(battle, user, move);
+  for (const move of [inUse('tackle'), inUse('heal-pulse', 'self'), inUse('heal-pulse', 'foe'), inUse('swords-dance')]) resolveTargets(battle, user, move, null);
   rival.hp = 0;
-  resolveTargets(battle, user, inUse('tackle'));
+  resolveTargets(battle, user, inUse('tackle'), null);
   assert.equal(draws.count, before);
   battle.random();
   assert.equal(draws.count, before + 1);
+});
+
+test('in doubles, aiming, spreading or facing one foe never draws a random number', () => {
+  const { battle, draws, user, right } = doubles();
+  const before = draws.count;
+  resolveTargets(battle, user, inUse('tackle'), LEFT);
+  resolveTargets(battle, user, inUse('tackle'), ALLY);
+  resolveTargets(battle, user, inUse('rock-slide'), null);
+  resolveTargets(battle, user, inUse('earthquake'), null);
+  resolveTargets(battle, user, inUse('swords-dance'), null);
+  right.hp = 0;
+  resolveTargets(battle, user, inUse('tackle'), RIGHT);
+  resolveTargets(battle, user, inUse('tackle'), null);
+  resolveTargets(battle, user, inUse('outrage'), null);
+  assert.equal(draws.count, before);
 });

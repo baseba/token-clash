@@ -5,7 +5,7 @@ import { ABILITIES, type AbilityEffect } from '../rules/ability-effects.js';
 import type { BattleEvent, BattleFighter, BattleMove, BattleState, FieldSlot, Guard, Hazards, Volatiles } from '../battle-types.js';
 import { dragOut, faint } from './switching.js';
 import { addToxicSpikes, clearHazards, cure, currentWeather, grounded, heal, hurt, setTypes, transform } from './effects.js';
-import { activeFighters, across, emit, freshBoosts, hasBench, nameOf, onField, positionOf, sideIndexOf, slotAt } from './state.js';
+import { activeFighters, across, emit, foesOf, freshBoosts, hasBench, nameOf, onField, positionOf, sideIndexOf, slotAt, where } from './state.js';
 import { addVolatile, boost, run, setStatus, speedOf } from './ability-engine.js';
 import { flag, setAbility } from './abilities.js';
 
@@ -33,9 +33,11 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
     turn: () => battle.turn,
     emit: (event: BattleEvent) => emit(battle, event),
     sideOf,
+    where: (fighter: BattleFighter) => where(battle, fighter),
     side: (sideIndex: number) => battle.sides[sideIndex],
     slotOf,
     actives: () => activeFighters(battle),
+    foes: (fighter: BattleFighter) => foesOf(battle, fighter),
     name: nameOf,
     hurt: (fighter: BattleFighter, amount: number, cause?: string) => hurt(battle, fighter, amount, cause),
     heal: (fighter: BattleFighter, amount: number) => heal(battle, fighter, amount),
@@ -72,24 +74,24 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
     chosen: (fighter: BattleFighter): MoveData | null => battle.chosen.get(fighter) ?? null,
     lastMove: (): string | null => battle.memory.last ?? null,
     nothing: (fighter: BattleFighter, reason: string | null = null): false => {
-      emit(battle, { type: 'nothing', side: sideOf(fighter), ...(reason ? { reason } : {}) });
+      emit(battle, { type: 'nothing', ...where(battle, fighter), ...(reason ? { reason } : {}) });
       return false;
     },
     volatile: (fighter: BattleFighter, kind: string, extra: { move?: string; count?: number } = {}) =>
-      emit(battle, { type: 'volatile', side: sideOf(fighter), name: nameOf(fighter), kind, ...extra }),
+      emit(battle, { type: 'volatile', ...where(battle, fighter), name: nameOf(fighter), kind, ...extra }),
     volatileEnd: (fighter: BattleFighter, kind: string, extra: { move?: string } = {}) =>
-      emit(battle, { type: 'volatileEnd', side: sideOf(fighter), name: nameOf(fighter), kind, ...extra }),
+      emit(battle, { type: 'volatileEnd', ...where(battle, fighter), name: nameOf(fighter), kind, ...extra }),
     sideStart: (sideIndex: number, kind: string, extra: { name?: string } = {}) =>
       emit(battle, { type: 'sideStart', side: sideIndex, kind, ...extra }),
     fieldStart: (kind: string) => emit(battle, { type: 'fieldStart', kind }),
     fieldEnd: (kind: string) => emit(battle, { type: 'fieldEnd', kind }),
     setBoosts: (fighter: BattleFighter, boosts: Boosts): void => {
       fighter.boosts = { ...freshBoosts(), ...boosts };
-      emit(battle, { type: 'boosts', side: sideOf(fighter), name: nameOf(fighter), boosts: { ...fighter.boosts } });
+      emit(battle, { type: 'boosts', ...where(battle, fighter), name: nameOf(fighter), boosts: { ...fighter.boosts } });
     },
     setStats: (fighter: BattleFighter, stats: Partial<Stats>): void => {
       fighter.stats = { ...fighter.stats, ...stats };
-      emit(battle, { type: 'stats', side: sideOf(fighter), name: nameOf(fighter), stats: { ...fighter.stats } });
+      emit(battle, { type: 'stats', ...where(battle, fighter), name: nameOf(fighter), stats: { ...fighter.stats } });
     },
     swapBoosts: (user: BattleFighter, target: BattleFighter, keys: BoostKey[]): boolean => {
       const next = (from: BattleFighter, to: BattleFighter) => ({ ...to.boosts, ...Object.fromEntries(keys.map((k) => [k, from.boosts[k]])) });
@@ -109,7 +111,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       if (stallFails(fighter)) return api.nothing(fighter);
       if (kind === 'endure') fighter.volatiles.endure = battle.turn;
       else fighter.volatiles.protect = { turn: battle.turn, kind };
-      emit(battle, { type: 'protect', side: sideOf(fighter), name: nameOf(fighter), kind });
+      emit(battle, { type: 'protect', ...where(battle, fighter), name: nameOf(fighter), kind });
       return true;
     },
     guard: (fighter: BattleFighter, kind: Guard): boolean => {
@@ -155,6 +157,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       if (did) emit(battle, { type: 'teamCured', side: sideOf(fighter) });
       return did || api.nothing(fighter);
     },
+    hasBench: (fighter: BattleFighter): boolean => hasBench(battle, fighter),
     switchOut: (fighter: BattleFighter, pass: { boosts?: boolean; volatiles?: boolean; substitute?: number } | null = null): void => {
       fighter.volatiles.switchNow = true;
       if (pass) {
@@ -186,12 +189,13 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       emit(battle, { type: 'revive', side: sideOf(fighter), index: slot, name: revived.name, hp: revived.hp, max: revived.stats.hp });
       return true;
     },
-    future: (fighter: BattleFighter, move: BattleMove): boolean => {
+    future: (fighter: BattleFighter, move: BattleMove, aimed: BattleFighter | null): boolean => {
       const at = positionOf(battle, fighter);
-      const target = at && slotAt(battle, across(at));
+      const landing = (aimed && positionOf(battle, aimed)) ?? (at && across(at));
+      const target = landing && slotAt(battle, landing);
       if (!target || target.future) return api.nothing(fighter);
       target.future = { at: battle.turn + 2, user: fighter, move: { ...move, flags: [...move.flags] }, name: move.name };
-      emit(battle, { type: 'futureStart', side: sideOf(fighter), name: nameOf(fighter), move: move.name });
+      emit(battle, { type: 'futureStart', ...where(battle, fighter), name: nameOf(fighter), move: move.name });
       return true;
     },
     dropStockpile: (fighter: BattleFighter): void => {
@@ -199,7 +203,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       if (!pile) return;
       delete fighter.volatiles.stockpile;
       boost(battle, fighter, { def: -pile.def, sdef: -pile.sdef }, fighter);
-      emit(battle, { type: 'volatileEnd', side: sideOf(fighter), name: nameOf(fighter), kind: 'stockpile' });
+      emit(battle, { type: 'volatileEnd', ...where(battle, fighter), name: nameOf(fighter), kind: 'stockpile' });
     },
     copyMove: (me: BattleFighter, foe: BattleFighter, move: BattleMove, { permanent }: { permanent?: boolean }): boolean => {
       const last = foe.volatiles.lastMove && moveData(foe.volatiles.lastMove);
@@ -212,7 +216,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       if (!permanent) me.volatiles.mimic = { slot: move.slot, original: me.moves[move.slot] };
       me.moves = me.moves.map((m, i) => (i === move.slot ? last : m));
       me.pp[last.key] = permanent ? last.pp : Math.min(5, last.pp);
-      emit(battle, { type: 'learned', side: sideOf(me), name: nameOf(me), move: last.name });
+      emit(battle, { type: 'learned', ...where(battle, me), name: nameOf(me), move: last.name });
       return true;
     },
     moveData,

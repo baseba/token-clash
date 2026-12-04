@@ -1,7 +1,7 @@
 import { effectiveness } from '../../../catalog/domain/creatures.js';
 import type { BattleFighter, BattleMove, BattleState, Position } from '../battle-types.js';
 import { clearToxicSpikes, cure, grounded, heal, hurt } from './effects.js';
-import { activeFighters, benchFor, clamp, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt } from './state.js';
+import { activeFighters, benchFor, clamp, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt, where, whereAt } from './state.js';
 import { boost, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { flag } from './abilities.js';
 import { fighterView } from './fighter-view.js';
@@ -27,7 +27,7 @@ export function runEntry(battle: BattleState, at: Position): void {
     const kind = slot.healingWish;
     delete slot.healingWish;
     if (fighter.hp < fighter.stats.hp || fighter.status) {
-      emit(battle, { type: 'healingWish', side: at.side, name: nameOf(fighter), kind });
+      emit(battle, { type: 'healingWish', ...whereAt(battle, at), name: nameOf(fighter), kind });
       heal(battle, fighter, fighter.stats.hp);
       cure(battle, fighter);
       if (kind === 'lunardance') fighter.pp = Object.fromEntries(fighter.moves.map((m) => [m.key, m.pp]));
@@ -38,7 +38,7 @@ export function runEntry(battle: BattleState, at: Position): void {
     hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
   if (hz.spikes && grounded(battle, fighter) && fighter.hp > 0) hurt(battle, fighter, fighter.stats.hp / [8, 6, 4][hz.spikes - 1], 'spikes');
   if (hz.stickyweb && grounded(battle, fighter) && fighter.hp > 0) {
-    emit(battle, { type: 'stickyWeb', side: at.side, name: nameOf(fighter) });
+    emit(battle, { type: 'stickyWeb', ...whereAt(battle, at), name: nameOf(fighter) });
     boost(battle, fighter, { spd: -1 }, null);
   }
   if (fighter.hp <= 0) return;
@@ -77,6 +77,7 @@ export function doSwitch(battle: BattleState, at: Position, to: number): boolean
   const pass = old.hp > 0 ? slot.pass : null;
   delete slot.pass;
   const hadGas = leave(battle, old);
+  battle.chosen.delete(old);
   slot.fighter = to;
   prepareEntry(battle, at);
   const fighter = fighterAt(battle, at);
@@ -87,7 +88,7 @@ export function doSwitch(battle: BattleState, at: Position, to: number): boolean
   }
   emit(battle, {
     type: 'switch',
-    side: at.side,
+    ...whereAt(battle, at),
     to,
     name: nameOf(fighter),
     from: old.seenAs?.name ?? old.name,
@@ -112,15 +113,15 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
   fighter.fainted = true;
   battle.sides[sideIndexOf(battle, fighter)].faintedTurn = battle.turn;
   const hadGas = fighter.ability === 'neutralizing-gas';
-  emit(battle, { type: 'faint', side: sideIndexOf(battle, fighter), name: nameOf(fighter) });
+  emit(battle, { type: 'faint', ...where(battle, fighter), name: nameOf(fighter) });
   if (by && by !== fighter && by.hp > 0 && fighter.volatiles.destinyBond) {
-    emit(battle, { type: 'destinyBond', side: sideIndexOf(battle, by), name: nameOf(by), from: nameOf(fighter) });
+    emit(battle, { type: 'destinyBond', ...where(battle, by), name: nameOf(by), from: nameOf(fighter) });
     by.hp = 0;
     faint(battle, by);
   }
   if (by && by !== fighter && move && fighter.volatiles.grudge && by.pp[move.key] > 0) {
     by.pp[move.key] = 0;
-    emit(battle, { type: 'grudge', side: sideIndexOf(battle, by), name: nameOf(by), move: move.name });
+    emit(battle, { type: 'grudge', ...where(battle, by), name: nameOf(by), move: move.name });
   }
   run(battle, fighter, 'onFaint', by, move, lastHit);
   if (by && by.hp > 0 && move) run(battle, by, 'onFoeFaint', fighter);
@@ -142,7 +143,7 @@ export function dragOut(battle: BattleState, target: BattleFighter): boolean {
   const bench = benchFor(battle, at);
   if (!bench.length || flag(battle, target, 'suctionCups') || target.volatiles.ingrain) return false;
   const to = bench[Math.floor(battle.random() * bench.length)];
-  emit(battle, { type: 'dragged', side: at.side, name: nameOf(target) });
+  emit(battle, { type: 'dragged', ...whereAt(battle, at), name: nameOf(target) });
   if (doSwitch(battle, at, to)) wakeAbilities(battle, fighterAt(battle, at));
   runEntry(battle, at);
   return true;
