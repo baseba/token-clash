@@ -1,6 +1,6 @@
 import { backgrounds } from '../../../served.ts';
 import type { AiLevel, BattleMode } from '../../../lib/battle.ts';
-import type { AbilityInfo, Boosts, FighterView, MajorStatus, MonView } from '../../../api/mon.ts';
+import type { AbilityInfo, BoostKey, Boosts, FighterView, MajorStatus, MonView } from '../../../api/mon.ts';
 import type { Seat } from '../SeatCard.tsx';
 
 export const RESULT_HOLD_MS = 4500;
@@ -129,7 +129,7 @@ interface HpChange {
 
 export type BattleEvent =
   | { t: 'turn'; turn: number }
-  | (Acting & { t: 'move'; move: string; key: string; kind: string; type: string | null; category?: string; target?: string; flags?: string[]; effect?: string; stat?: string; multihit?: boolean; why?: string })
+  | (Acting & { t: 'move'; move: string; key: string; kind: string; type: string | null; category: string; target: string; flags: string[]; effect?: string; stat?: string; multihit?: boolean; drain?: boolean; called?: boolean; why?: string })
   | (Acting & { t: 'charging'; move: string; key: string; hidden?: boolean })
   | (Acting & { t: 'focus'; move: string; key: string })
   | (Acting & { t: 'cant'; reason: string; move?: string })
@@ -160,7 +160,7 @@ export type BattleEvent =
   | (HpChange & { t: 'hurt'; amount: number; cause?: string | null })
   | (HpChange & { t: 'heal'; amount: number; quiet?: boolean })
   | (HpChange & { t: 'revive'; index: number; name: string })
-  | (HpChange & { t: 'form'; stats: BattleFighter['stats']; types: string[]; sprite?: string })
+  | (HpChange & { t: 'form'; form: string | null; stats: BattleFighter['stats']; types: string[]; sprite: string })
   | { t: 'hits'; side: number; count: number }
   | (Acting & { t: 'destinyBond'; from: string })
   | (Acting & { t: 'infatuated'; by: string })
@@ -168,7 +168,7 @@ export type BattleEvent =
   | (Acting & { t: 'pp'; move?: string; lost: number })
   | (Acting & { t: 'status'; status: MajorStatus })
   | (Acting & { t: 'cure'; status: MajorStatus })
-  | { t: 'boost'; side: number; name?: string; stat: string; by?: number | string; stage: number }
+  | { t: 'boost'; side: number; name?: string; stat: BoostKey; by: number; stage: number }
   | (Acting & { t: 'boosts'; boosts: Boosts })
   | (Acting & { t: 'stats'; stats: BattleFighter['stats'] })
   | (Acting & { t: 'volatile'; kind: string; move?: string; count?: number })
@@ -177,7 +177,7 @@ export type BattleEvent =
   | (Acting & { t: 'healingWish'; kind: string })
   | { t: 'sideStart'; side: number; kind: string; layers?: number; name?: string }
   | { t: 'sideEnd'; side: number; kind: string }
-  | { t: 'hazard'; side: number; layers?: number }
+  | { t: 'hazard'; side: number; layers: number }
   | { t: 'hazardEnd'; side: number }
   | { t: 'teamCured'; side: number }
   | { t: 'replace'; side: number }
@@ -196,7 +196,7 @@ export type BattleEvent =
   | { t: 'abilityChange'; side: number; ability: AbilityInfo | null }
   | { t: 'types'; side: number; types: string[] }
   | { t: 'transform'; side: number; into: string; sprite: string; floats: boolean; types: string[]; stats: BattleFighter['stats']; moves: BattleFighter['moves']; boosts: Boosts }
-  | (Acting & { t: 'switch'; to: number; from?: string; forced?: boolean; mon?: BattleFighter })
+  | (Acting & { t: 'switch'; to: number; from: string; forced: boolean; mon: BattleFighter })
   | { t: 'end'; winner: number | null; reason?: 'limit' | 'forfeit' };
 
 type EventsTagged<Event extends BattleEvent, Kind> = Event extends BattleEvent ? (Event['t'] extends Kind ? Event : never) : never;

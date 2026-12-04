@@ -3,7 +3,7 @@ import { signed } from './stages.ts';
 import { STATUS_INFO } from './conditions.ts';
 import { STAT } from '../../../../../details/format.ts';
 import { trainerShort } from '../../../names.ts';
-import type { BoostKey, MajorStatus } from '../../../../../api/mon.ts';
+import type { MajorStatus } from '../../../../../api/mon.ts';
 import { glyphs, types } from '../../../../../served.ts';
 import { h, type Child } from '../../../../../shell/hyperscript.ts';
 import type { Arena } from './arena.ts';
@@ -56,7 +56,7 @@ export interface CombatScene {
   setActing(side: number | null): void;
   setTurn(text: string): void;
   sound(kind: string, options?: Record<string, unknown>): void;
-  moveSound(event: BattleEvent, byPlayer: boolean): void;
+  moveSound(event: BattleEventOf<'move'>, byPlayer: boolean): void;
   cry(side: number, faint?: boolean): void;
   sendOut(side: number): Promise<void>;
   wait(ms: number): Promise<void>;
@@ -173,7 +173,7 @@ function playSwitch(scene: CombatScene, event: BattleEventOf<'switch'>): Played 
     }
     scene.arena.toggle(position, 'is-hidden-move', false);
     sideState.active = event.to;
-    if (event.mon) sideState.team[event.to] = event.mon;
+    sideState.team[event.to] = event.mon;
     scene.arena.toggle(position, 'incoming', true);
     scene.paint(side);
     await Promise.all([scene.sendOut(side), scene.pause(1000)]);
@@ -348,7 +348,7 @@ function playSide(scene: CombatScene, event: BattleEventOf<'screen' | 'screenEnd
       scene.tell([`Desaparecen las púas tóxicas del lado de ${team}.`], { side: event.side });
       return 700;
     case 'sideStart':
-      if (HIDDEN_HAZARDS.includes(event.kind)) side.hazards = { ...(side.hazards || {}), [event.kind]: event.layers ?? true };
+      if (HIDDEN_HAZARDS.includes(event.kind)) side.hazards = { ...(side.hazards || {}), [event.kind]: event.kind === 'spikes' ? (event.layers ?? true) : true };
       else if (event.kind === 'wish') side.wish = true;
       else if (!ONE_TURN_GUARDS.includes(event.kind)) side.conds = { ...(side.conds || {}), [event.kind]: true };
       scene.paint(event.side);
@@ -379,14 +379,13 @@ function playFighterChange(scene: CombatScene, event: BattleEventOf<'boost' | 'b
   const fighter = scene.activeOf(event.side);
   switch (event.t) {
     case 'boost': {
-      const [, word] = STAT[event.stat as BoostKey] ?? [event.stat, event.stat];
-      const by = Number(event.by ?? 1);
-      const up = by > 0;
+      const [, word] = STAT[event.stat] ?? [event.stat, event.stat];
+      const up = event.by > 0;
       scene.sound(up ? 'up' : 'down');
       scene.arena.fx.stat(up, scene.arena.spot(scene.pos(event.side)));
       fighter.boosts = { ...fighter.boosts, [event.stat]: event.stage };
       scene.paint(event.side);
-      scene.tell([...scene.mon(event.side, fighter.name), ` ${up ? 'sube' : 'baja'} su ${word}${Math.abs(by) >= 2 ? ' mucho' : ''} `, h('span', { class: `stat-delta ${up ? 'up' : 'down'}` }, `${up ? '▲' : '▼'} ${signed(event.stage)}`), '.'], { side: event.side, sub: true });
+      scene.tell([...scene.mon(event.side, fighter.name), ` ${up ? 'sube' : 'baja'} su ${word}${Math.abs(event.by) >= 2 ? ' mucho' : ''} `, h('span', { class: `stat-delta ${up ? 'up' : 'down'}` }, `${up ? '▲' : '▼'} ${signed(event.stage)}`), '.'], { side: event.side, sub: true });
       return 900;
     }
     case 'boostsReset':

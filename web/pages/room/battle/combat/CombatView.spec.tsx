@@ -53,7 +53,7 @@ async function openCombat(frame = frameOf(), challenge = challengeOf()) {
   return page;
 }
 
-const attack = (side: number, name: string, move: string, extra: Partial<BattleEventOf<'move'>> = {}): BattleEventOf<'move'> => ({ t: 'move', side, name, move, key: move.toLowerCase(), kind: 'attack', type: 'normal', ...extra });
+const attack = (side: number, name: string, move: string, extra: Partial<BattleEventOf<'move'>> = {}): BattleEventOf<'move'> => ({ t: 'move', side, name, move, key: move.toLowerCase(), kind: 'attack', type: 'normal', category: 'physical', target: 'normal', flags: [], ...extra });
 const damage = (side: number, amount: number, hp: number): BattleEventOf<'damage'> => ({ t: 'damage', side, amount, hp, max: 200, eff: 1 });
 
 test('a live turn shows both fighters, the moves with type advantage and PP, the room bar status, and acknowledges the frame', async () => {
