@@ -76,7 +76,6 @@ no-floating-promises web/shell/RadioDialog.tsx::RadioDialog.show::floating(stati
 no-floating-promises web/shell/Shell.tsx::Shell::floating(loadSprites)
 no-floating-promises web/shell/SoundBar.tsx::SoundBar::floating(notify)
 no-floating-promises web/state/audio.ts::listenForAudio.click::floating(music.ui)
-# Los servicios de duelo, pelea en vivo, lobby, vista previa y torneos sueltan sus temporizadores sin handle o nunca los limpian (`.unref()` solo deja que el proceso termine): cada uno los guarda y los limpia en `onModuleDestroy`, en su propio PR.
 # En web/, `wait`, `sleep` y `playClass` son esperas de animación que nadie cancela, y TeamPanel y AccountCard esperan un tick para que el clic que abrió el menú no lo cierre y para enfocar el campo: las esperas se juntan en una cancelable en `web/lib/motion.ts`, y los ticks pasan al evento que esperan.
 no-raw-timers web/auth/AccountCard.tsx::PasswordForm.focus::zero-delay(setTimeout)
 no-raw-timers web/lib/motion.ts::wait::discarded(setTimeout)
