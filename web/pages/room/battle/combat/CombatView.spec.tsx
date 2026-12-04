@@ -158,7 +158,7 @@ test('the team panel offers switching to a benched fighter and explains why the 
   expect(page.main.querySelector('.wait-choice.switch b')?.textContent).toBe('Cambiar a Charizard');
 });
 
-test('a move that picks a target asks on whom, and going back returns to the moves', async () => {
+test('a move that picks a target asks on whom, going back returns to the moves, and the wait shows the move and its type', async () => {
   const state = stateOf();
   Object.assign(state.sides[0].team[0].moves[2], { aimable: true });
   const page = await openCombat(frameOf({ state }));
@@ -172,6 +172,10 @@ test('a move that picks a target asks on whom, and going back returns to the mov
   await settleTimers();
   fireEvent.click(button(page.main, 'StarmieRival'));
   expect(page.room().sent.at(-1)).toEqual({ type: 'act', action: { type: 'move', move: 2, target: 'foe' } });
+  await settleTimers();
+  const waiting = page.main.querySelector('.wait-choice');
+  expect(waiting?.classList.contains('switch')).toBe(false);
+  expect(waiting?.textContent).toBe('Tu elecciónDanza Espada sobre StarmieNormal');
 });
 
 test('surrendering asks first with the consequence, then tells the server and locks the button', async () => {
