@@ -320,6 +320,42 @@ test('a timed-out turn arriving mid-choice plays out and starts the next choice 
   expect(acts(page)).toEqual([]);
 });
 
+test('a replacement turn that becomes a choosing turn with the same slots drops the switch already picked', async () => {
+  const page = await openDoubles(replacementState([0, 1]), [replacing(0, [1, 3]), replacing(1, [1, 3])]);
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  await sendIn(page, 1);
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('2 de 2 · Blastoise');
+
+  await page.receive(frameOf({ state: doublesState(), seat: 0, actions: moves, choices: doublesChoices() }));
+  await settleTimers();
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('1 de 2 · Pikachu');
+  fireEvent.click(controls.querySelectorAll('.moves .move')[2]);
+  await settleTimers();
+  fireEvent.click(controls.querySelectorAll('.moves .move')[1]);
+  await settleTimers();
+  expect(acts(page)).toEqual([
+    {
+      type: 'act',
+      actions: [
+        { type: 'move', move: 2 },
+        { type: 'move', move: 1 },
+      ],
+    },
+  ]);
+});
+
+test('a frame that offers the same slots with a smaller bench drops the switch already picked', async () => {
+  const page = await openDoubles(replacementState([0, 1]), [replacing(0, [1, 3]), replacing(1, [1, 3])]);
+  const controls = page.main.querySelector('.card.battle-controls')!;
+  await sendIn(page, 1);
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('2 de 2 · Blastoise');
+
+  await page.receive(frameOf({ state: replacementState([0, 1]), seat: 0, actions: moves, choices: [replacing(0, [3]), replacing(1, [3])] }));
+  await settleTimers();
+  expect(controls.querySelector('.slot-step')?.textContent).toBe('1 de 2 · Pikachu');
+  expect(acts(page)).toEqual([]);
+});
+
 test('a single doubles pick waits with its move tint and type, and a single switch with the switch look', async () => {
   const page = await openDoubles(doublesState(), [doublesChoices()[1]]);
   const controls = page.main.querySelector('.card.battle-controls')!;
