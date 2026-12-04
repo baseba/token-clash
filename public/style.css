@@ -2898,9 +2898,18 @@ button.tw-reward:hover, button.tw-reward:focus-visible { border-color: var(--acc
 .hud-stack.me { right: 2%; bottom: 17.5%; }
 .hud-stack .hud { position: static; width: auto; }
 .hud-stack .hud .sub .els { display: none; }
+.slot-steps { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .6rem; margin-bottom: .5rem; }
+.slot-step { font-size: .72rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.slot-back { color: var(--muted); }
+.aim-options .move.aim-option.foe { border-color: var(--side-foe); }
+.aim-options .move.aim-option.ally { border-color: var(--side-me); }
+.aim-hint { margin: .5rem 0; }
+.wait-choice .wait-move + .wait-move { margin-top: -.1rem; }
 @media (max-width: 640px) {
   .hud-stack { width: 40%; gap: 3px; }
   .hud-stack.me { bottom: calc(max(15%, 38px) + 2%); }
   .hud-stack .hud .sub .dots { display: none; }
   .hud-stack .hud .conds { display: none; }
+  .battle-controls > .slot-steps { margin: 0; }
+  .aim-hint { display: none; }
 }
