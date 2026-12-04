@@ -4,7 +4,7 @@ import { moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/
 import { rng } from '../../shared/domain/random.js';
 import { moveData } from '../../combat/domain/moves.js';
 import { levelMovesUpTo } from './growth.js';
-import { BRACE_EVS, cordEvolution, statShift, trainingAfter, evsAfter, idealNature, ivsAfter, MAX_IV, MOVE_REWARDS, MUSHROOM_REACH, REWARD_KINDS, REWARD_TIERS, WEIGHTS_IVS, REWARDS_PER_REST, restRewards, stoneEvolution, TIER_ORDER, TWIST_REWARDS, VITAMIN_EVS, vitaminRoom, type RestContext, type Reward } from './rewards.js';
+import { BRACE_EVS, cordEvolution, statShift, train, trainingAfter, idealNature, MAX_IV, MUSHROOM_REACH, REWARD_KINDS, REWARD_TIERS, WEIGHTS_IVS, REWARDS_PER_REST, restRewards, stoneEvolution, TIER_ORDER, TWIST_REWARDS, VITAMIN_EVS, vitaminRoom, type RestContext, type Reward } from './rewards.js';
 
 const NO_EVS = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 const target = (uid: string, name: string, known: string[] = [], level = 10, final = name) => ({
@@ -20,6 +20,11 @@ const target = (uid: string, name: string, known: string[] = [], level = 10, fin
   shiny: false,
 });
 const plain: RestContext = { floor: 3, boss: false, cap: 20, minTier: 'common', recruitable: true };
+const levelsOf = (reward: Reward | undefined): number => (reward && 'levels' in reward ? reward.levels : 0);
+function moveOf(reward: Reward): string {
+  assert.ok('move' in reward, `${reward.kind} teaches no move`);
+  return reward.move;
+}
 
 test('a rest offers three different rewards, each saying why it fits every party member', () => {
   for (let seed = 0; seed < 20; seed++) {
@@ -46,12 +51,12 @@ test('a machine or a tutor only fits the Pokémon that can learn its move, and n
   for (let seed = 0; seed < 30; seed++) {
     const party = [target('a', 'Charmander', ['flamethrower']), target('b', 'Squirtle')];
     for (const reward of restRewards(party, plain, rng(seed))) {
-      if (!MOVE_REWARDS.includes(reward.kind) || reward.kind === 'mushroom') continue;
+      if (!('move' in reward) || reward.kind === 'mushroom') continue;
       assert.ok(reward.fits.length, `${seed}`);
       for (const uid of reward.fits) {
         const mon = party.find((member) => member.uid === uid)!;
-        assert.ok(moveOrigins({ finalID: mon.speciesId }).has(reward.move as string));
-        assert.ok(!mon.known.includes(reward.move as string));
+        assert.ok(moveOrigins({ finalID: mon.speciesId }).has(reward.move));
+        assert.ok(!mon.known.includes(reward.move));
       }
     }
   }
@@ -61,7 +66,7 @@ test('Rare Candies give more levels after a boss', () => {
   const candy = (boss: boolean) => {
     for (let seed = 0; seed < 80; seed++) {
       const found = restRewards([target('a', 'Pikachu')], { ...plain, boss, floor: 5 }, rng(seed)).find((reward) => reward.kind === 'candy');
-      if (found) return found.levels ?? 0;
+      if (found) return levelsOf(found);
     }
     return 0;
   };
@@ -114,7 +119,7 @@ test('rumours change the rewards: more of the favoured kinds, one more offer, sw
     assert.ok(count({ ...base, ...TWIST_REWARDS[twist] }, [...kinds]) > count(base, [...kinds]), twist);
   assert.equal(restRewards(party, { ...plain, ...TWIST_REWARDS.market }, rng(1)).length, REWARDS_PER_REST + 1);
   const candy = Array.from({ length: 40 }, (_, seed) => restRewards(party, { ...plain, ...TWIST_REWARDS.sweet }, rng(seed))).flat().find((reward) => reward.kind === 'candy');
-  assert.equal(candy?.levels, 3);
+  assert.equal(levelsOf(candy), 3);
 });
 
 const offered = (party: ReturnType<typeof target>[], context: RestContext, seeds = 120): Reward[] => Array.from({ length: seeds }, (_, seed) => restRewards(party, context, rng(seed))).flat();
@@ -124,15 +129,15 @@ test('a powerful machine is epic and 90 power or more; a plain one is under 90 o
   const rewards = offered(party, { ...plain, floor: 30, minTier: 'rare' });
   const powerTms = rewards.filter((reward) => reward.kind === 'powerTm');
   assert.ok(powerTms.length);
-  assert.ok(powerTms.every((reward) => reward.tier === 'epic' && (moveData(reward.move as string)?.power ?? 0) >= 90));
-  assert.ok(rewards.filter((reward) => reward.kind === 'tm').every((reward) => (moveData(reward.move as string)?.power ?? 0) < 90));
+  assert.ok(powerTms.every((reward) => reward.tier === 'epic' && (moveData(moveOf(reward))?.power ?? 0) >= 90));
+  assert.ok(rewards.filter((reward) => reward.kind === 'tm').every((reward) => (moveData(moveOf(reward))?.power ?? 0) < 90));
 });
 
 test('a Mushroom teaches a level move it would learn within the next 10 levels', () => {
   const party = [target('a', 'Bulbasaur', [], 12)];
   const mushrooms = offered(party, plain).filter((reward) => reward.kind === 'mushroom');
   assert.ok(mushrooms.length);
-  for (const reward of mushrooms) assert.ok(levelMovesUpTo(party[0].speciesId, 12 + MUSHROOM_REACH).includes(reward.move as string), reward.move);
+  for (const reward of mushrooms) assert.ok(levelMovesUpTo(party[0].speciesId, 12 + MUSHROOM_REACH).includes(moveOf(reward)), moveOf(reward));
 });
 
 test('a Wing is for the whole party: it fits everyone with room for its EVs', () => {
@@ -161,7 +166,7 @@ test('the move families teach what their name says', () => {
   const rewards = offered(party, { ...plain, floor: 30, cap: 40 }, 300);
   const typesOf = (uid: string) => speciesData(party.find((member) => member.uid === uid)!.speciesId)?.types ?? [];
   for (const reward of rewards) {
-    const move = moveData(reward.move as string);
+    const move = 'move' in reward ? moveData(reward.move) : undefined;
     if (reward.kind === 'memory' || reward.kind === 'gem') assert.ok(reward.fits.every((uid) => !typesOf(uid).includes(move?.type as string)), `${reward.kind} ${reward.move}`);
     if (reward.kind === 'gem') assert.ok((move?.power ?? 0) <= 75, reward.move);
     if (reward.kind === 'teraShard') assert.ok(reward.fits.every((uid) => typesOf(uid).includes(move?.type as string)) && (move?.power ?? 0) >= 80, reward.move);
@@ -171,11 +176,11 @@ test('the move families teach what their name says', () => {
 });
 
 test('EV and IV rewards stay inside the limits', () => {
-  const brace = evsAfter('machoBrace', { ...NO_EVS, atk: 250 }, speciesIdByName('Machop') as number, undefined);
+  const brace = train({ kind: 'machoBrace' }, { ...target('a', 'Machop'), evs: { ...NO_EVS, atk: 250 } }).evs;
   assert.deepEqual(brace, { hp: BRACE_EVS, atk: 252, def: BRACE_EVS, satk: BRACE_EVS, sdef: BRACE_EVS, spd: BRACE_EVS });
-  assert.deepEqual(evsAfter('vitaminBag', { ...NO_EVS }, speciesIdByName('Abra') as number, undefined), { ...NO_EVS, satk: VITAMIN_EVS, spd: VITAMIN_EVS });
-  assert.equal(Object.values(evsAfter('machoBrace', { ...NO_EVS, hp: 252, atk: 252 }, 1, undefined)).reduce((sum, value) => sum + value, 0), 510);
-  assert.deepEqual(ivsAfter('weights', { hp: 29, atk: 0, def: 31, satk: 10, sdef: 31, spd: 31 }, undefined), { hp: 31, atk: WEIGHTS_IVS, def: 31, satk: 10 + WEIGHTS_IVS, sdef: 31, spd: 31 });
+  assert.deepEqual(train({ kind: 'vitaminBag' }, target('a', 'Abra')).evs, { ...NO_EVS, satk: VITAMIN_EVS, spd: VITAMIN_EVS });
+  assert.equal(Object.values(train({ kind: 'machoBrace' }, { ...target('a', 'Bulbasaur'), evs: { ...NO_EVS, hp: 252, atk: 252 } }).evs).reduce((sum, value) => sum + value, 0), 510);
+  assert.deepEqual(train({ kind: 'weights' }, { ...target('a', 'Machop'), ivs: { hp: 29, atk: 0, def: 31, satk: 10, sdef: 31, spd: 31 } }).ivs, { hp: 31, atk: WEIGHTS_IVS, def: 31, satk: 10 + WEIGHTS_IVS, sdef: 31, spd: 31 });
 });
 
 test('an ideal Mint gives each one the nature its stats want, and fits only who does not have it', () => {
@@ -184,7 +189,7 @@ test('an ideal Mint gives each one the nature its stats want, and fits only who 
   const party = [{ ...target('a', 'Machop'), nature: 'adamant' }, { ...target('b', 'Abra'), nature: 'brave' }];
   for (const reward of offered(party, plain).filter((offer) => offer.kind === 'idealMint')) {
     assert.deepEqual(reward.fits, ['b']);
-    assert.equal(reward.natures?.b, 'timid');
+    assert.equal('natures' in reward ? reward.natures.b : null, 'timid');
   }
 });
 
@@ -203,20 +208,21 @@ test('a Shiny Charm only fits who is not shiny yet', () => {
 
 test('a stat reward says how the stats end up in battle, and a candy says when it brings an evolution', () => {
   const machop = target('a', 'Machop');
-  const after = trainingAfter({ kind: 'vitamin', stat: 'atk' }, machop)!;
+  const after = train({ kind: 'vitamin', stat: 'atk' }, machop);
   assert.equal(after.evs.atk, VITAMIN_EVS);
   assert.match(statShift(machop, after) ?? '', /^Ataque \d+ → \d+$/);
-  assert.equal(trainingAfter({ kind: 'candy' }, machop), null);
+  assert.equal(trainingAfter({ kind: 'candy', levels: 2 }, machop), null);
+  assert.deepEqual(trainingAfter({ kind: 'vitamin', stat: 'atk' }, machop), after);
   const candy = offered([target('b', 'Bulbasaur', [], 15, 'Venusaur')], { ...plain, cap: 20 }).find((offer) => offer.kind === 'candy');
   assert.match(candy?.reasons.b ?? '', /^Nv 15 → 1\d · ¡evoluciona en Ivysaur!$/);
 });
 
 test('a held item reward suits the party: a type booster only for who attacks with that type, and it says what it replaces', () => {
   const party = [{ ...target('a', 'Charmander', ['ember']), item: 'leftovers' }, target('b', 'Squirtle', ['tackle'])];
-  const items = offered(party, { ...plain, floor: 30 }, 300).filter((offer) => offer.item);
+  const items = offered(party, { ...plain, floor: 30 }, 300).flatMap((offer) => ('item' in offer ? [offer] : []));
   assert.ok(items.length > 0);
   for (const offer of items.filter((reward) => reward.item === 'charcoal')) assert.deepEqual(offer.fits, ['a']);
   const sash = items.find((reward) => reward.item === 'focus-sash');
   if (sash) assert.match(sash.reasons.a, /deja Restos/);
-  assert.ok(items.every((reward) => !['mystic-water', 'magnet'].includes(reward.item!)));
+  assert.ok(items.every((reward) => !['mystic-water', 'magnet'].includes(reward.item)));
 });

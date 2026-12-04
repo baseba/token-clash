@@ -2,11 +2,7 @@
 # An entry with no finding only warns, and still covers a new finding with its key until `--update-allow` drops it.
 # A `#` line just above an entry says why it stays, and passes to the next entry of the same rule when that one goes.
 
-# Estos switch sobre el tipo de recompensa de la torre se cierran cuando Reward pase a ser una unión discriminada.
-exhaustive-union-switch src/tower/domain/rewards.ts::teachableBy::switch(kind)
-exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)
-exhaustive-union-switch src/tower/domain/tower-run.ts::TowerRun.applyReward::switch(reward.kind)#2
-# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro. TowerRun y las vistas de web/ pasan a unión discriminada en su propio PR, con su mapper.
+# ChallengeState es el registro plano que leen stats y la importación legacy: Challenge ya guarda una unión por dentro. La vista de la torre en web/ pasa a unión discriminada en su propio PR.
 implicit-state-bag src/arena/domain/challenge.ts::ChallengeState
 # En los movimientos y los Pokémon, kind y status son la categoría y el estado alterado, no una fase: la regla los ve igual.
 implicit-state-bag src/catalog/domain/creatures.ts::MoveEntry
@@ -16,10 +12,6 @@ implicit-state-bag src/combat/domain/battle-types.ts::BattleState
 implicit-state-bag src/combat/domain/battle-types.ts::MoveData
 implicit-state-bag src/combat/domain/battle-types.ts::MoveEvent
 implicit-state-bag src/combat/domain/battle-types.ts::PublicMove
-implicit-state-bag src/tower/domain/floors.ts::Floor
-implicit-state-bag src/tower/domain/rewards.ts::Reward
-implicit-state-bag src/tower/domain/tower-run.ts::TowerRun
-implicit-state-bag src/tower/domain/tower-run.ts::TowerRunState
 implicit-state-bag web/api/mon.ts::MoveSecondary
 implicit-state-bag web/api/mon.ts::MoveView
 implicit-state-bag web/pages/profile/shop.ts::ShopItem
@@ -126,17 +118,6 @@ no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#2
 no-type-escape src/combat/domain/fighter.ts::defaultMoveset.reached::non-null#3
 no-type-escape src/combat/domain/rules/move-rules.ts::MOVE_RULES.magnitude.before::non-null
 no-type-escape src/combat/domain/team-preview.ts::chosenEntries::non-null
-no-type-escape src/tower/domain/floors.ts::drawFloor::non-null
-no-type-escape src/tower/domain/floors.ts::foeLevel.route::non-null
-no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as
-no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as#2
-no-type-escape src/tower/domain/rewards.ts::makeReward.item::non-null
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement.after::non-null
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#2
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#3
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#4
-no-type-escape src/tower/domain/rewards.ts::makeReward.judgement::non-null#5
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle.imported.body.password::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle.passwordError::non-null
 no-type-escape web/auth/ImportCard.tsx::ImportCard.handle::non-null

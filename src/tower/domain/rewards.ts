@@ -53,24 +53,30 @@ export const REWARD_TIERS: Record<RewardKind, RewardTier> = {
   epicItem: 'epic',
 };
 
-export const ITEM_REWARDS: Readonly<Partial<Record<RewardKind, ItemTier>>> = { commonItem: 'common', rareItem: 'rare', epicItem: 'epic' };
+const ITEM_REWARDS = { commonItem: 'common', rareItem: 'rare', epicItem: 'epic' } as const satisfies Readonly<Partial<Record<RewardKind, ItemTier>>>;
 
 export const PARTY_REWARDS: readonly RewardKind[] = ['egg', 'goldenEgg', 'feather', 'expShare', 'candyJar'];
-export const MOVE_REWARDS: readonly RewardKind[] = ['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'];
-export const LEVEL_REWARDS: readonly RewardKind[] = ['candy', 'expCandy', 'expShare', 'candyJar'];
+const MOVE_REWARDS = ['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'] as const satisfies readonly RewardKind[];
+const LEVEL_REWARDS = ['candy', 'expCandy', 'expShare', 'candyJar'] as const satisfies readonly RewardKind[];
 
-export interface Reward {
-  id: string;
-  kind: RewardKind;
-  tier: RewardTier;
-  move?: string;
-  levels?: number;
-  stat?: StatKey;
-  natures?: Record<string, string>;
-  item?: string;
-  fits: string[];
-  reasons: Record<string, string>;
-}
+type MoveKind = (typeof MOVE_REWARDS)[number];
+type LevelKind = (typeof LEVEL_REWARDS)[number];
+type ItemKind = keyof typeof ITEM_REWARDS;
+
+export type TrainingChange =
+  | { kind: 'vitamin' | 'feather' | 'bottleCap'; stat: StatKey }
+  | { kind: 'machoBrace' | 'vitaminBag' | 'weights' | 'goldCap' }
+  | { kind: 'idealMint'; natures: Readonly<Record<string, string>> };
+type TrainingKind = TrainingChange['kind'];
+
+type RewardEffect =
+  | TrainingChange
+  | { kind: LevelKind; levels: number }
+  | { kind: MoveKind; move: string }
+  | { kind: ItemKind; item: string }
+  | { kind: Exclude<RewardKind, TrainingKind | LevelKind | MoveKind | ItemKind> };
+
+export type Reward = RewardEffect & { id: string; tier: RewardTier; fits: string[]; reasons: Record<string, string> };
 
 export interface RewardTarget {
   uid: string;
@@ -153,9 +159,9 @@ const useful = (id: string): boolean => {
 
 const power = (id: string): number => moveData(id)?.power ?? 0;
 const ANY_ORIGIN = ['level', 'machine', 'tutor', 'egg'];
-const MOVE_ORIGINS: Partial<Record<RewardKind, readonly string[]>> = { tm: ['machine'], powerTm: ['machine'], tutor: ['tutor'], eggMove: ['egg'], supportTm: ['machine', 'tutor'] };
+const MOVE_ORIGINS: Partial<Record<MoveKind, readonly string[]>> = { tm: ['machine'], powerTm: ['machine'], tutor: ['tutor'], eggMove: ['egg'], supportTm: ['machine', 'tutor'] };
 
-function teachableBy(kind: RewardKind, target: RewardTarget): string[] {
+function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
   if (kind === 'mushroom') return levelMovesUpTo(target.speciesId, target.level + MUSHROOM_REACH).filter((id) => !target.known.includes(id));
   const moves = teachable(target, MOVE_ORIGINS[kind] ?? ANY_ORIGIN);
   const ownTypes = speciesData(target.speciesId)?.types ?? [];
@@ -176,7 +182,8 @@ function teachableBy(kind: RewardKind, target: RewardTarget): string[] {
       return attacks.filter((id) => (moveData(id)?.priority ?? 0) > 0);
     case 'teraShard':
       return attacks.filter((id) => ofOwnType(id) && power(id) >= TERA_MOVE);
-    default:
+    case 'tutor':
+    case 'eggMove':
       return moves;
   }
 }
@@ -195,37 +202,48 @@ export const attackStat = (speciesId: number): StatKey => {
   return attack >= specialAttack ? 'atk' : 'satk';
 };
 
-export function evsAfter(kind: RewardKind, evs: Ivs, speciesId: number, stat: StatKey | undefined): Ivs {
-  const plan: [StatKey, number][] =
-    kind === 'machoBrace' ? STATS.map((key) => [key, BRACE_EVS]) : kind === 'vitaminBag' ? [[attackStat(speciesId), VITAMIN_EVS], ['spd', VITAMIN_EVS]] : [[stat as StatKey, kind === 'feather' ? FEATHER_EVS : VITAMIN_EVS]];
-  const next = { ...evs };
-  for (const [key, amount] of plan) next[key] = (next[key] ?? 0) + Math.min(amount, vitaminRoom(next, key));
-  return next;
-}
-
-export function ivsAfter(kind: RewardKind, ivs: Ivs, stat: StatKey | undefined): Ivs {
-  if (kind === 'goldCap') return Object.fromEntries(STATS.map((key) => [key, MAX_IV])) as unknown as Ivs;
-  if (kind === 'bottleCap') return { ...ivs, [stat as StatKey]: MAX_IV };
-  return Object.fromEntries(STATS.map((key) => [key, Math.min(MAX_IV, (ivs[key] ?? 0) + WEIGHTS_IVS)])) as unknown as Ivs;
-}
-
 export interface Training {
   ivs: Ivs;
   evs: Ivs;
   nature: string | null;
 }
 
-const EV_KINDS: readonly RewardKind[] = ['vitamin', 'feather', 'machoBrace', 'vitaminBag'];
-const IV_KINDS: readonly RewardKind[] = ['weights', 'bottleCap', 'goldCap'];
-export const STAT_REWARDS: readonly RewardKind[] = [...EV_KINDS, ...IV_KINDS, 'idealMint'];
+type TrainingTarget = Pick<RewardTarget, 'uid' | 'speciesId' | 'ivs' | 'evs' | 'nature'>;
 
-export function trainingAfter(reward: Pick<Reward, 'kind' | 'stat' | 'natures'>, target: Pick<RewardTarget, 'uid' | 'speciesId' | 'ivs' | 'evs' | 'nature'>): Training | null {
-  const now = { ivs: target.ivs, evs: target.evs, nature: target.nature };
-  if (EV_KINDS.includes(reward.kind)) return { ...now, evs: evsAfter(reward.kind, target.evs, target.speciesId, reward.stat) };
-  if (IV_KINDS.includes(reward.kind)) return { ...now, ivs: ivsAfter(reward.kind, target.ivs, reward.stat) };
-  if (reward.kind === 'idealMint') return { ...now, nature: reward.natures?.[target.uid] ?? target.nature };
-  return null;
+const eachStat = (value: (stat: StatKey) => number): Ivs => ({ hp: value('hp'), atk: value('atk'), def: value('def'), satk: value('satk'), sdef: value('sdef'), spd: value('spd') });
+
+function evsWith(evs: Ivs, plan: readonly (readonly [StatKey, number])[]): Ivs {
+  const next = { ...evs };
+  for (const [key, amount] of plan) next[key] = (next[key] ?? 0) + Math.min(amount, vitaminRoom(next, key));
+  return next;
 }
+
+export function train(change: TrainingChange, target: TrainingTarget): Training {
+  const now = { ivs: target.ivs, evs: target.evs, nature: target.nature };
+  switch (change.kind) {
+    case 'vitamin':
+      return { ...now, evs: evsWith(target.evs, [[change.stat, VITAMIN_EVS]]) };
+    case 'feather':
+      return { ...now, evs: evsWith(target.evs, [[change.stat, FEATHER_EVS]]) };
+    case 'machoBrace':
+      return { ...now, evs: evsWith(target.evs, STATS.map((key) => [key, BRACE_EVS] as const)) };
+    case 'vitaminBag':
+      return { ...now, evs: evsWith(target.evs, [[attackStat(target.speciesId), VITAMIN_EVS], ['spd', VITAMIN_EVS]]) };
+    case 'weights':
+      return { ...now, ivs: eachStat((key) => Math.min(MAX_IV, (target.ivs[key] ?? 0) + WEIGHTS_IVS)) };
+    case 'bottleCap':
+      return { ...now, ivs: { ...target.ivs, [change.stat]: MAX_IV } };
+    case 'goldCap':
+      return { ...now, ivs: eachStat(() => MAX_IV) };
+    case 'idealMint':
+      return { ...now, nature: change.natures[target.uid] ?? target.nature };
+  }
+}
+
+const TRAINING_KINDS: Readonly<Record<TrainingKind, true>> = { vitamin: true, feather: true, machoBrace: true, vitaminBag: true, weights: true, bottleCap: true, goldCap: true, idealMint: true };
+const isTraining = (effect: RewardEffect): effect is TrainingChange => Object.hasOwn(TRAINING_KINDS, effect.kind);
+
+export const trainingAfter = (effect: RewardEffect, target: TrainingTarget): Training | null => (isTraining(effect) ? train(effect, target) : null);
 
 export const statsWith = (target: Pick<RewardTarget, 'speciesId' | 'level'>, training: Training) =>
   statsFor(speciesData(target.speciesId)?.stats ?? [0, 0, 0, 0, 0, 0], training.ivs, target.level, training.nature, training.evs);
@@ -324,32 +342,32 @@ function judged(party: readonly RewardTarget[], fitsWhy: (target: RewardTarget) 
 
 function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: RestContext, random: Random): Reward | null {
   const { floor, boss, cap, recruitable } = context;
-  const base = { id: `${floor}:${kind}`, kind, tier: REWARD_TIERS[kind] };
+  const base = <K extends RewardKind>(of: K, detail = '') => ({ id: `${floor}:${of}${detail}`, kind: of, tier: REWARD_TIERS[of] });
   const atCap = () => `Ya está en el tope (Nv ${cap})`;
   switch (kind) {
     case 'candy': {
       const levels = (boss ? BOSS_CANDY_LEVELS : CANDY_LEVELS) + (context.candyBonus ?? 0);
       const judgement = judged(party, (target) => levelsUp(target, levels, cap), atCap);
-      return judgement.fits.length ? { ...base, levels, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), levels, ...judgement } : null;
     }
     case 'expCandy': {
       const levels = 1 + (context.candyBonus ?? 0);
       const judgement = judged(party, (target) => levelsUp(target, levels, cap), atCap);
-      return judgement.fits.length >= 2 ? { ...base, levels, ...judgement } : null;
+      return judgement.fits.length >= 2 ? { ...base(kind), levels, ...judgement } : null;
     }
     case 'expShare':
     case 'candyJar': {
       const levels = (kind === 'candyJar' ? JAR_LEVELS : SHARE_LEVELS) + (context.candyBonus ?? 0);
       const judgement = judged(party, (target) => levelsUp(target, levels, cap), atCap);
-      return judgement.fits.length ? { ...base, levels, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), levels, ...judgement } : null;
     }
     case 'weights': {
       const judgement = judged(
         party,
-        (target) => (STATS.some((stat) => target.ivs[stat] < MAX_IV) ? statShift(target, trainingAfter({ kind }, target)!) ?? `Sus IVs suben hasta ${WEIGHTS_IVS}` : null),
+        (target) => (STATS.some((stat) => target.ivs[stat] < MAX_IV) ? statShift(target, train({ kind }, target)) ?? `Sus IVs suben hasta ${WEIGHTS_IVS}` : null),
         () => `Todos sus IVs ya son ${MAX_IV}`,
       );
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'idealMint': {
       const natures = Object.fromEntries(party.map((target) => [target.uid, idealNature(target.speciesId)]));
@@ -358,23 +376,23 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
         (target) => (target.nature !== natures[target.uid] ? `${natureInfo(natures[target.uid]).name}: ${statShift(target, { ivs: target.ivs, evs: target.evs, nature: natures[target.uid] }) ?? 'mismos stats'}` : null),
         (target) => `Ya es ${natureInfo(natures[target.uid]).name}`,
       );
-      return judgement.fits.length ? { ...base, natures, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), natures, ...judgement } : null;
     }
     case 'machoBrace':
     case 'vitaminBag': {
       const judgement = judged(
         party,
         (target) => {
-          const after = trainingAfter({ kind }, target)!;
+          const after = train({ kind }, target);
           return gained(target.evs, after.evs) ? statShift(target, after) ?? `+${gained(target.evs, after.evs)} EVs` : null;
         },
         () => 'No le queda espacio para esos EVs',
       );
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'shinyCharm': {
       const judgement = judged(party, (target) => (target.shiny ? null : 'Se vuelve shiny'), () => 'Ya es shiny');
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'linkingCord': {
       const judgement = judged(
@@ -385,32 +403,32 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
         },
         () => 'No evoluciona por nivel pronto',
       );
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'bottleCap': {
       const stat = usefulStat(party, random);
-      const judgement = judged(party, (target) => (target.ivs[stat] < MAX_IV ? statShift(target, trainingAfter({ kind, stat }, target)!) ?? `IV de ${STAT_NAMES[stat]}: ${target.ivs[stat]} → ${MAX_IV}` : null), () => `Su IV de ${STAT_NAMES[stat]} ya es ${MAX_IV}`);
-      return judgement.fits.length ? { ...base, id: `${base.id}:${stat}`, stat, ...judgement } : null;
+      const judgement = judged(party, (target) => (target.ivs[stat] < MAX_IV ? statShift(target, train({ kind, stat }, target)) ?? `IV de ${STAT_NAMES[stat]}: ${target.ivs[stat]} → ${MAX_IV}` : null), () => `Su IV de ${STAT_NAMES[stat]} ya es ${MAX_IV}`);
+      return judgement.fits.length ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'goldCap': {
       const below = (target: RewardTarget) => STATS.filter((stat) => target.ivs[stat] < MAX_IV).length;
-      const judgement = judged(party, (target) => (below(target) ? statShift(target, trainingAfter({ kind }, target)!) ?? `${below(target)} IVs suben a ${MAX_IV}` : null), () => `Todos sus IVs ya son ${MAX_IV}`);
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      const judgement = judged(party, (target) => (below(target) ? statShift(target, train({ kind }, target)) ?? `${below(target)} IVs suben a ${MAX_IV}` : null), () => `Todos sus IVs ya son ${MAX_IV}`);
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'vitamin': {
       const stat = usefulStat(party, random);
       const judgement = judged(
         party,
-        (target) => (vitaminRoom(target.evs, stat) ? statShift(target, trainingAfter({ kind, stat }, target)!) ?? `+${vitaminRoom(target.evs, stat)} EVs de ${STAT_NAMES[stat]}` : null),
+        (target) => (vitaminRoom(target.evs, stat) ? statShift(target, train({ kind, stat }, target)) ?? `+${vitaminRoom(target.evs, stat)} EVs de ${STAT_NAMES[stat]}` : null),
         (target) => (totalEvs(target.evs) >= MAX_TOTAL_EVS ? `Ya tiene ${MAX_TOTAL_EVS} EVs` : `${STAT_NAMES[stat]} ya tiene ${MAX_STAT_EVS} EVs`),
       );
-      return judgement.fits.length ? { ...base, id: `${base.id}:${stat}`, stat, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'feather': {
       const stat = usefulStat(party, random);
       const room = (target: RewardTarget) => Math.min(FEATHER_EVS, vitaminRoom(target.evs, stat));
-      const judgement = judged(party, (target) => (room(target) ? statShift(target, trainingAfter({ kind, stat }, target)!) ?? `${STAT_NAMES[stat]}: +${room(target)} EVs` : null), () => `${STAT_NAMES[stat]} ya no tiene espacio para EVs`);
-      return judgement.fits.length >= 2 ? { ...base, id: `${base.id}:${stat}`, stat, ...judgement } : null;
+      const judgement = judged(party, (target) => (room(target) ? statShift(target, train({ kind, stat }, target)) ?? `${STAT_NAMES[stat]}: +${room(target)} EVs` : null), () => `${STAT_NAMES[stat]} ya no tiene espacio para EVs`);
+      return judgement.fits.length >= 2 ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'tm':
     case 'tutor':
@@ -429,10 +447,10 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
         (target) => (teachableBy(kind, target).includes(move) ? `${kind === 'mushroom' ? 'Lo aprendería pronto · ' : ''}${moveGain(target, move)}` : null),
         (target) => (target.known.includes(move) ? 'Ya lo conoce' : 'No lo aprende'),
       );
-      return { ...base, id: `${base.id}:${move}`, move, ...judgement };
+      return { ...base(kind, `:${move}`), move, ...judgement };
     }
     case 'mint':
-      return { ...base, ...judged(party, () => 'Cambia su naturaleza', () => '') };
+      return { ...base(kind), ...judged(party, () => 'Cambia su naturaleza', () => '') };
     case 'capsule':
     case 'patch': {
       const hidden = kind === 'patch';
@@ -444,7 +462,7 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
         },
         () => (hidden ? 'No tiene habilidad oculta por abrir' : 'Ya tiene sus habilidades'),
       );
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'stone': {
       const judgement = judged(
@@ -455,18 +473,18 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
         },
         () => 'No evoluciona así o aún le falta',
       );
-      return judgement.fits.length ? { ...base, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
     case 'egg':
     case 'goldenEgg':
-      return recruitable ? { ...base, fits: party.map((target) => target.uid), reasons: {} } : null;
+      return recruitable ? { ...base(kind), fits: party.map((target) => target.uid), reasons: {} } : null;
     case 'commonItem':
     case 'rareItem':
     case 'epicItem': {
-      const item = heldItemFor(ITEM_REWARDS[kind]!, party, random);
+      const item = heldItemFor(ITEM_REWARDS[kind], party, random);
       if (!item) return null;
       const judgement = judged(party, (target) => itemFit(item, target), (target) => (target.item === item ? 'Ya lo lleva' : HELD_ITEMS[item].unevolved ? 'Ya no evoluciona' : 'No tiene ataques de ese tipo'));
-      return judgement.fits.length ? { ...base, id: `${base.id}:${item}`, item, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind, `:${item}`), item, ...judgement } : null;
     }
   }
 }
