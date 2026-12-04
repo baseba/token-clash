@@ -132,7 +132,9 @@ export class QueueService implements OnModuleDestroy {
   quit(ws: ClientConnection): void {
     const party = this.partyOf(ws);
     const trainerId = ws.trainerId;
-    if (party && trainerId && party.isMember(trainerId)) this.leave(party, trainerId);
+    if (!party || !trainerId || !party.isMember(trainerId)) return;
+    this.leave(party, trainerId);
+    if (!party.isMember(trainerId)) this.unsubscribe(party, trainerId);
   }
 
   left(ws: ClientConnection): void {
@@ -140,8 +142,8 @@ export class QueueService implements OnModuleDestroy {
     const trainerId = ws.trainerId;
     if (!party || !trainerId) return;
     this.socketsOf(party).delete(ws);
-    if (this.present(party, trainerId)) return;
-    if (trainerId === party.leaderId && party.state.kind === 'searching') party.stop(party.leaderId);
+    if (!party.isMember(trainerId) || this.present(party, trainerId)) return;
+    if (party.state.kind === 'searching') party.stop(party.leaderId);
     this.broadcast(party);
     this.awaitReturn(party, trainerId);
   }
@@ -196,7 +198,10 @@ export class QueueService implements OnModuleDestroy {
 
   private dropPartner(party: Party, reason: DomainError): null {
     const partner = party.members.find((member) => member.id !== party.leaderId);
-    if (partner) party.leave(partner.id);
+    if (partner) {
+      party.leave(partner.id);
+      this.unsubscribe(party, partner.id, { type: 'gone', reason: reason.message });
+    }
     for (const ws of this.socketsOf(party)) if (ws.open) ws.send(refusal('search', reason.message));
     this.broadcast(party);
     return null;
@@ -229,7 +234,8 @@ export class QueueService implements OnModuleDestroy {
     const timer = setTimeout(() => {
       this.absences.delete(key);
       if (this.parties.get(party.id) !== party || this.present(party, memberId)) return;
-      this.leave(party, memberId);
+      if (party.state.kind === 'matched') this.forgetOnceEmpty(party);
+      else this.leave(party, memberId);
     }, this.timings.seatGraceMs);
     timer.unref();
     this.absences.set(key, timer);
@@ -244,7 +250,21 @@ export class QueueService implements OnModuleDestroy {
   private leave(party: Party, trainerId: string): void {
     party.leave(trainerId);
     this.broadcast(party);
-    if (!party.waiting) this.drop(party);
+    if (party.state.kind === 'closed') this.drop(party);
+  }
+
+  private forgetOnceEmpty(party: Party): void {
+    if (party.members.every((member) => !this.present(party, member.id) && !this.absences.has(absenceKey(party, member.id)))) this.drop(party);
+  }
+
+  private unsubscribe(party: Party, trainerId: string, farewell: object | null = null): void {
+    this.cancelAbsence(party, trainerId);
+    const sockets = this.socketsOf(party);
+    for (const ws of sockets) {
+      if (ws.trainerId !== trainerId) continue;
+      if (farewell && ws.open) ws.send(farewell);
+      sockets.delete(ws);
+    }
   }
 
   private drop(party: Party): void {
