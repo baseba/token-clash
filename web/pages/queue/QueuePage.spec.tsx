@@ -157,17 +157,17 @@ test('searching again while offline says so instead of looking like it worked', 
   expect(page.main.querySelector('[role="status"]')?.textContent?.trim()).toBe('Búsqueda detenida.');
 });
 
-test('cancel stops the search and goes home once the server confirms it, without searching again', async () => {
+test('cancel leaves the queue and goes home once the server confirms it, without searching again', async () => {
   const page = await mountQueue();
   page.socket().open();
   await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
   fireEvent.click(page.button('Cancelar'));
   await settle();
-  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-stop' });
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-leave' });
   expect(page.elsewhere()).toBeNull();
   expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Saliendo de la cola…');
-  await page.receive(partyFrame({ kind: 'gathering' }));
-  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-stop' });
+  await page.receive(partyFrame({ kind: 'closed' }));
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-leave' });
   expect(page.elsewhere()).toBe('/');
 });
 
@@ -191,7 +191,7 @@ test('a second cancel click or an AI click while leaving does nothing, so a matc
   fireEvent.click(page.button('Cancelar'));
   fireEvent.click(page.button('Jugar contra la IA'));
   flush();
-  expect(page.socket().sent.filter((message) => (message as { type: string }).type === 'party-stop')).toHaveLength(1);
+  expect(page.socket().sent.filter((message) => (message as { type: string }).type === 'party-leave')).toHaveLength(1);
   expect(page.socket().sent.some((message) => (message as { type: string }).type === 'party-ai')).toBe(false);
   expect(page.button('Cancelar').disabled).toBe(true);
   expect(page.button('Jugar contra la IA').disabled).toBe(true);
@@ -312,11 +312,11 @@ test('the leader sees a friend who dropped, and cannot search until they are bac
   expect(page.button('Buscar rival').disabled).toBe(true);
 });
 
-test('the friend waits for the leader, never sees the invite or the AI, and leaving frees the seat at once', async () => {
+test('the friend waits for the leader, never sees the invite or the AI, and leaving frees the seat', async () => {
   const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
   page.socket().open();
   await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
-  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Esperando a que Ash busque rival…');
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Esperando a que Ash busque rival o elija jugar contra la IA…');
   expect(page.main.querySelector('.invite')).toBeNull();
   expect(page.main.querySelector('[role="group"][aria-label="Dificultad de la IA"]')).toBeNull();
   await page.receive(duoFrame({ kind: 'searching', waitedMs: 1_000 }, [ASH, MISTY]));
@@ -325,6 +325,7 @@ test('the friend waits for the leader, never sees the invite or the AI, and leav
   fireEvent.click(page.button('Salir de la pareja'));
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-leave' });
+  await page.receive(duoFrame({ kind: 'gathering' }, [ASH]));
   expect(page.elsewhere()).toBe('/');
 });
 
@@ -342,4 +343,58 @@ test('a pair matched by the leader takes the friend to the battle too', async ()
   page.socket().open();
   await page.receive(duoFrame({ kind: 'matched', room: 'battle12' }, [ASH, MISTY]));
   expect(page.elsewhere()).toBe('/b/battle12');
+});
+
+test('a duo leader who cancels breaks up the pair at once instead of leaving the friend in a dead party', async () => {
+  const page = await mountQueue(trainer(), '?formato=duo');
+  page.socket().open();
+  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
+  fireEvent.click(page.button('Cancelar'));
+  await settle();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-leave' });
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Saliendo de la cola…');
+  await page.receive(duoFrame({ kind: 'closed' }, [ASH, MISTY]));
+  expect(page.elsewhere()).toBe('/');
+});
+
+test('a friend whose leader broke up the pair is told who did it', async () => {
+  const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+  page.socket().open();
+  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
+  await page.receive(duoFrame({ kind: 'closed' }, [ASH, MISTY]));
+  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Se deshizo la pareja');
+  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Ash canceló la pareja. Pídele otra invitación o abre tu propia cola desde Nueva batalla.');
+  expect(page.socket().closed).toBe(true);
+});
+
+test('a friend who leaves as the match lands goes to the battle, and one nobody answers goes home after a moment', async () => {
+  const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+  page.socket().open();
+  await page.receive(duoFrame({ kind: 'searching', waitedMs: 0 }, [ASH, MISTY]));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  fireEvent.click(page.button('Salir de la pareja'));
+  flush();
+  expect([page.elsewhere(), page.main.querySelector('[role="status"]')?.textContent]).toEqual([null, 'Saliendo de la cola…']);
+  page.socket().receive(duoFrame({ kind: 'matched', room: 'battle12' }, [ASH, MISTY]));
+  flush();
+  await vi.advanceTimersByTimeAsync(3_000);
+  flush();
+  expect(page.elsewhere()).toBe('/b/battle12');
+  vi.useRealTimers();
+  cleanup();
+  const unanswered = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+  unanswered.socket().open();
+  await unanswered.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  fireEvent.click(unanswered.button('Salir de la pareja'));
+  flush();
+  await vi.advanceTimersByTimeAsync(3_000);
+  flush();
+  expect(unanswered.elsewhere()).toBe('/');
+});
+
+test('before the party shows up a duo page offers a plain way out, never the leader\'s cancel', async () => {
+  const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+  const exit = page.main.querySelector('button.btn.danger');
+  expect(exit?.textContent).toBe('Salir');
 });

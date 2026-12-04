@@ -75,9 +75,9 @@ export function PartySeats(props: { party: QueueParty; you: string | null }) {
   const seats = () => [0, 1].map((index) => props.party.members[index] ?? null);
   return (
     <div class="seats seats-2" aria-label="Tu pareja">
-      <For each={seats()}>
+      <For each={seats()} keyed={false}>
         {(member) => (
-          <Show when={member} fallback={<FreeSeat />}>
+          <Show when={member()} fallback={<FreeSeat />}>
             {(shown) => <MemberSeat member={shown()} leader={shown().id === props.party.leaderId} you={shown().id === props.you} />}
           </Show>
         )}

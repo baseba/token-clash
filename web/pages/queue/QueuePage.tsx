@@ -29,6 +29,7 @@ type Queue =
   | { stage: 'paused'; party: QueueParty }
   | { stage: 'leaving'; party: QueueParty | null }
   | { stage: 'gone'; reason: string | null }
+  | { stage: 'disbanded'; leader: string }
   | { stage: 'foreign' }
   | { stage: 'refused'; error: string };
 
@@ -92,7 +93,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
   };
   const format = () => party()?.format ?? props.format;
   const you = () => me()?.id ?? null;
-  const leads = () => party()?.leaderId === undefined || party()?.leaderId === you();
+  const leads = () => party()?.leaderId === you();
   const full = () => (party()?.members.length ?? 0) >= 2;
   createEffect(format, (shown) => {
     document.title = `${shown === 'duo' ? 'Duocola' : 'Solocola'} · Token Clash`;
@@ -135,7 +136,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
       case 'closed':
         if (leaving) return goHome();
         stopListening();
-        setQueue({ stage: 'gone', reason: null });
+        setQueue(shown.format === 'duo' && shown.leaderId !== you() ? { stage: 'disbanded', leader: leaderName(shown) } : { stage: 'gone', reason: null });
         return;
     }
   };
@@ -198,11 +199,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
 
   const cancel = () => {
     if (isLeaving()) return;
-    if (!leads()) {
-      send({ type: 'party-leave' });
-      return goHome();
-    }
-    if (!send({ type: 'party-stop' })) return goHome();
+    if (!send({ type: 'party-leave' })) return goHome();
     setQueue({ stage: 'leaving', party: party() });
     leaveFallback = setTimeout(goHome, LEAVE_FALLBACK_MS);
   };
@@ -215,6 +212,16 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
   const searching = () => {
     const current = queue();
     return current.stage === 'searching' ? current : null;
+  };
+
+  const disbanded = () => {
+    const current = queue();
+    return current.stage === 'disbanded' ? current : null;
+  };
+
+  const exitLabel = () => {
+    if (format() !== 'duo' || leads()) return 'Cancelar';
+    return party() ? 'Salir de la pareja' : 'Salir';
   };
 
   const refusedWith = () => {
@@ -246,6 +253,9 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
             {(reason) => <Banner title="Saliste de la cola" text={reason()} action="Ir al inicio" />}
           </Show>
         )}
+      </Match>
+      <Match when={disbanded()}>
+        {(shown) => <Banner title="Se deshizo la pareja" text={`${shown().leader} canceló la pareja. Pídele otra invitación o abre tu propia cola desde Nueva batalla.`} action="Ir al inicio" />}
       </Match>
       <Match when={queue().stage === 'foreign'}>
         <Banner title="Esta cola es de otro jugador" text="Cada uno busca rival desde su propia cola. Abre la tuya desde Nueva batalla." action="Ir al inicio" />
@@ -306,7 +316,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
         </Show>
         <section>
           <button type="button" class="btn danger" disabled={isLeaving()} onClick={cancel}>
-            {leads() ? 'Cancelar' : 'Salir de la pareja'}
+            {exitLabel()}
           </button>
         </section>
       </Match>
@@ -321,7 +331,7 @@ function DuoGathering(props: { party: QueueParty; leads: boolean; search: () => 
       when={props.leads}
       fallback={
         <span class="muted pulse" role="status">
-          {`Esperando a que ${leaderName(props.party)} busque rival…`}
+          {`Esperando a que ${leaderName(props.party)} busque rival o elija jugar contra la IA…`}
         </span>
       }
     >
