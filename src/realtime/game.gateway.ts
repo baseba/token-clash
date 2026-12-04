@@ -197,7 +197,7 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
   @SubscribeMessage('act')
   onAct(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'act'>): void {
     const connection = this.conn(socket);
-    if (connection?.roomId) this.battles.act(connection, msg.action);
+    if (connection?.roomId) this.battles.act(connection, msg.actions ?? [msg.action]);
   }
 
   @SubscribeMessage('surrender')

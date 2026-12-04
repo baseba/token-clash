@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import { actionsOf, publicState, validActions, viewEvents, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
+import { actionsOf, choices, publicState, validActions, viewEvents, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
 import { previewView, type PreviewState } from '../../combat/domain/team-preview.js';
 import { now } from '../../shared/domain/clock.js';
 import { DomainError } from '../../shared/domain/errors.js';
@@ -70,6 +70,7 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
         forced: seat !== null && actionsOf(battle, seat).some((action) => action.auto),
         deadline: phase.deadline,
         watchers: room.sockets.size,
+        ...(battle.slots === 2 ? { seat, choices: seat === null ? [] : choices(battle, seat) } : {}),
       };
     }
   }

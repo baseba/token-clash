@@ -3,8 +3,10 @@ import { z } from 'zod';
 const token = z.string().optional().catch(undefined);
 const picks = z.array(z.int()).catch([]);
 
+const Aim = z.object({ side: z.int(), slot: z.int() });
+
 const BattleAction = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('move'), move: z.int(), target: z.enum(['foe', 'self']).optional().catch(undefined) }),
+  z.object({ type: z.literal('move'), move: z.int(), target: z.enum(['foe', 'self']).optional().catch(undefined), aim: Aim.optional().catch(undefined) }),
   z.object({ type: z.literal('switch'), to: z.int() }),
 ]);
 
@@ -18,7 +20,7 @@ export const ClientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('choosing'), picks }),
   z.object({ type: z.literal('reroll'), index: z.int().catch(-1) }),
   z.object({ type: z.literal('pick'), picks }),
-  z.object({ type: z.literal('act'), action: BattleAction.nullable().catch(null) }),
+  z.object({ type: z.literal('act'), action: BattleAction.nullable().catch(null), actions: z.array(BattleAction.nullable().catch(null)).max(2).optional().catch(undefined) }),
   z.object({ type: z.literal('surrender') }),
   z.object({ type: z.literal('watch') }),
   z.object({ type: z.literal('chat'), text: z.string().catch('') }),
