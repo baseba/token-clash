@@ -13,7 +13,7 @@ export interface BoostOptions {
 export interface AbilityEngine {
   battle: BattleState;
   rand(): number;
-  foe(fighter: BattleFighter): BattleFighter | null;
+  foes(fighter: BattleFighter): BattleFighter[];
   has(fighter: BattleFighter, key: string): boolean;
   anyActiveHas(key: string): boolean;
   show(fighter: BattleFighter, note?: string | null, details?: AbilityDetails): void;
@@ -346,10 +346,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'own-tempo': merge(blockStatus((s) => s === 'confusion'), ignoresIntimidate),
   intimidate: {
     onStart(engine, me) {
-      const foe = engine.foe(me);
-      if (!foe) return;
+      const foes = engine.foes(me);
+      if (!foes.length) return;
       engine.show(me);
-      engine.boost(foe, { atk: -1 }, me, { effect: 'intimidate' });
+      for (const foe of foes) engine.boost(foe, { atk: -1 }, me, { effect: 'intimidate' });
     },
   },
   'shadow-tag': { onTrapFoe: (engine, _me, foe) => !engine.has(foe, 'shadow-tag') && !foe.types.includes('ghost') },
@@ -401,9 +401,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   trace: {
     noTrace: true,
     onStart(engine, me) {
-      const foe = engine.foe(me);
-      const key = foe?.ability;
-      if (!key || !EFFECTS[key] || EFFECTS[key].noTrace) return;
+      const key = engine.foes(me).map((foe) => foe.ability).find((ability) => ability && EFFECTS[ability] && !EFFECTS[ability].noTrace);
+      if (!key) return;
       engine.show(me, 'trace', { copied: key });
       engine.setAbility(me, key);
       EFFECTS[key].onStart?.(engine, me);
@@ -521,10 +520,12 @@ const EFFECTS: Record<string, AbilityEffect> = {
   }),
   download: {
     onStart(engine, me) {
-      const foe = engine.foe(me);
-      if (!foe) return;
+      const foes = engine.foes(me);
+      if (!foes.length) return;
+      const defense = foes.reduce((sum, foe) => sum + foe.stats.def * stageMult(foe.boosts.def), 0);
+      const specialDefense = foes.reduce((sum, foe) => sum + foe.stats.sdef * stageMult(foe.boosts.sdef), 0);
       engine.show(me);
-      engine.boost(me, foe.stats.def * stageMult(foe.boosts.def) < foe.stats.sdef * stageMult(foe.boosts.sdef) ? { atk: 1 } : { satk: 1 }, me);
+      engine.boost(me, defense < specialDefense ? { atk: 1 } : { satk: 1 }, me);
     },
   },
   'iron-fist': flagPower('punch', 1.2),
@@ -587,15 +588,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   anticipation: {
     onStart(engine, me) {
-      const foe = engine.foe(me);
-      if (foe && foe.moves.some((m) => m.power && engine.effectiveness(m, foe, me) > 1)) engine.show(me, 'shudder');
+      if (engine.foes(me).some((foe) => foe.moves.some((m) => m.power && engine.effectiveness(m, foe, me) > 1))) engine.show(me, 'shudder');
     },
   },
   forewarn: {
     onStart(engine, me) {
-      const foe = engine.foe(me);
-      if (!foe) return;
-      const best = foe.moves.reduce((a, m) => ((m.power || 0) > (a.power || 0) ? m : a), foe.moves[0]);
+      const moves = engine.foes(me).flatMap((foe) => foe.moves);
+      if (!moves.length) return;
+      const best = moves.reduce((a, m) => ((m.power || 0) > (a.power || 0) ? m : a), moves[0]);
       engine.show(me, 'forewarn', { move: best.name });
     },
   },
@@ -633,11 +633,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'bad-dreams': {
     onEndTurn(engine, me) {
-      const foe = engine.foe(me);
-      if (foe && engine.asleep(foe)) {
-        engine.show(me);
-        engine.damage(foe, fraction(foe, 1 / 8), 'ability');
-      }
+      const sleepers = engine.foes(me).filter((foe) => engine.asleep(foe));
+      if (!sleepers.length) return;
+      engine.show(me);
+      for (const foe of sleepers) engine.damage(foe, fraction(foe, 1 / 8), 'ability');
     },
   },
   'sheer-force': { sheerForce: true, onBasePower: (_engine, _me, move) => (move.secondary?.length ? 1.3 : 1) },
@@ -696,7 +695,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   imposter: {
     noTrace: true,
     onStart(engine, me) {
-      const foe = engine.foe(me);
+      const [foe] = engine.foes(me);
       if (foe && !foe.volatiles.transformed && !foe.volatiles.illusion) {
         engine.show(me);
         engine.transform(me, foe);
@@ -1182,11 +1181,11 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'minds-eye': merge(blockDrops(['acc']), { hitsGhost: true, ignoresEvasion: true }),
   'supersweet-syrup': {
     onStart(engine, me) {
-      const foe = engine.foe(me);
-      if (!foe || me.syrupUsed) return;
+      const foes = engine.foes(me);
+      if (!foes.length || me.syrupUsed) return;
       me.syrupUsed = true;
       engine.show(me);
-      engine.boost(foe, { eva: -1 }, me);
+      for (const foe of foes) engine.boost(foe, { eva: -1 }, me);
     },
   },
   'toxic-chain': {

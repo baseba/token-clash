@@ -39,7 +39,7 @@ export function activeFighters(battle: BattleState): BattleFighter[] {
   return living;
 }
 
-const foesOf = (battle: BattleState, fighter: BattleFighter): BattleFighter[] => livingOn(battle, 1 - sideIndexOf(battle, fighter));
+export const foesOf = (battle: BattleState, fighter: BattleFighter): BattleFighter[] => livingOn(battle, 1 - sideIndexOf(battle, fighter));
 export const foeOf = (battle: BattleState, fighter: BattleFighter): BattleFighter | null => foesOf(battle, fighter)[0] ?? null;
 
 export const benchFor = (battle: BattleState, at: Position): number[] => {
