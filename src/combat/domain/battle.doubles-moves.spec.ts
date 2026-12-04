@@ -91,3 +91,24 @@ test('Nature Power sends the move it calls at the foe it was aimed at', () => {
   play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
   assert.deepEqual([hurtAt(battle, LEFT), hurtAt(battle, RIGHT)], [true, false]);
 });
+
+test('Crafty Shield lets an ally heal or coach through and still blocks a foe status move', () => {
+  const healed = duel([mon(143, ['crafty-shield']), mon(143, ['heal-pulse'])]);
+  fighterAt(healed, USER).hp = 50;
+  play(healed, [FIRST, { type: 'move', move: 0, aim: USER }]);
+  assert.ok(fighterAt(healed, USER).hp > 50);
+  const coached = duel([mon(143, ['crafty-shield']), mon(143, ['coaching'])]);
+  play(coached, [FIRST, { type: 'move', move: 0, aim: USER }]);
+  assert.equal(fighterAt(coached, USER).boosts.atk, 1);
+  const growled = duel([mon(143, ['crafty-shield']), mon(143)], [mon(143, ['growl']), mon(143), mon(143), mon(143)]);
+  play(growled, [FIRST, FIRST]);
+  assert.equal(fighterAt(growled, USER).boosts.atk, 0);
+});
+
+test('Quick Guard lets an ally priority move through and still blocks a foe one', () => {
+  const battle = duel([mon(143, ['quick-guard']), mon(143, ['quick-attack'])], [mon(143, ['quick-attack']), mon(143), mon(143), mon(143)]);
+  const events = play(battle, [FIRST, { type: 'move', move: 0, aim: USER }], [{ type: 'move', move: 0, aim: USER }, FIRST]);
+  const struck = events.filter((event) => event.type === 'damage' && event.side === 0 && event.slot === 0).length;
+  const blocked = events.filter((event) => event.type === 'protected' && event.side === 0 && event.slot === 0).length;
+  assert.deepEqual([struck, blocked], [1, 1]);
+});

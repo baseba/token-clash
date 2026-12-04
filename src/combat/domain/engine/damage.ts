@@ -19,11 +19,12 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   const guards = battle.sides[sideIndexOf(battle, target)].guards;
   const prot = target.volatiles.protect?.turn === battle.turn ? target.volatiles.protect.kind : null;
   const status = move.kind === 'status';
+  const fromFoe = sideIndexOf(battle, me) !== sideIndexOf(battle, target);
   const shielded = prot && move.flags.includes('protect') && !(status && ['kings-shield', 'obstruct', 'silk-trap'].includes(prot));
   const guarded =
-    (guards.has('quickguard') && move.effectivePriority > 0 && move.flags.includes('protect')) ||
+    (guards.has('quickguard') && fromFoe && move.effectivePriority > 0 && move.flags.includes('protect')) ||
     (guards.has('wideguard') && move.spread) ||
-    (guards.has('craftyshield') && status) ||
+    (guards.has('craftyshield') && fromFoe && status) ||
     (guards.has('matblock') && !status && move.flags.includes('protect'));
   if (!shielded && !guarded) return false;
   if (move.breaksProtect) {
