@@ -3,7 +3,7 @@ import type { AbilityEffect, AbilityEngine, AbilityHook, BoostOptions, ChainArgs
 import { HELD_ITEMS } from '../../../catalog/domain/held-items.js';
 import type { AbilityDetails, AnyMove, BattleFighter, BattleState } from '../battle-types.js';
 import { type AbilityTriggers, addToxicSpikes, addVolatileWithTriggers, asleep, boostWithTriggers, breakIllusion, changeForm, clearScreens, clearTerrainWithTriggers, clearWeatherWithTriggers, cure, currentWeather, grounded, heal, hurt, setStatusWithTriggers, setTerrainWithTriggers, setTypes, setWeatherWithTriggers, speedOfWithTriggers, transform, typeEffectiveness } from './effects.js';
-import { emit, foesOf, hasBench, lookOf, nameOf, sideIndexOf, where } from './state.js';
+import { allyOf, emit, foesOf, hasBench, lookOf, nameOf, sideIndexOf, where } from './state.js';
 import { abilityDef, abilityKey, anyActiveHas, itemDef, setAbility, showAbility } from './abilities.js';
 
 export function run<H extends AbilityHook>(battle: BattleState, fighter: BattleFighter, hook: H, ...args: HookArgs<H>): ReturnType<Hook<H>> | undefined {
@@ -79,6 +79,7 @@ function makeWiring(battle: BattleState): AbilityWiring {
     battle,
     rand: () => battle.random(),
     foes: (fighter: BattleFighter) => foesOf(battle, fighter),
+    ally: (fighter: BattleFighter) => allyOf(battle, fighter),
     has: (fighter: BattleFighter, key: string) => abilityKey(battle, fighter) === key,
     anyActiveHas: (key: string) => anyActiveHas(battle, key),
     show: (fighter: BattleFighter, note?: string | null, details?: AbilityDetails, source?: BattleFighter) => showAbility(battle, fighter, note, details, source),

@@ -14,6 +14,7 @@ export interface AbilityEngine {
   battle: BattleState;
   rand(): number;
   foes(fighter: BattleFighter): BattleFighter[];
+  ally(fighter: BattleFighter): BattleFighter | null;
   has(fighter: BattleFighter, key: string): boolean;
   anyActiveHas(key: string): boolean;
   show(fighter: BattleFighter, note?: string | null, details?: AbilityDetails, source?: BattleFighter): void;
@@ -1061,7 +1062,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'neutralizing-gas': { unsuppressable: true, noTrace: true, onStart: (engine, me) => engine.show(me, 'neutralizingGas') },
-  'pastel-veil': blockStatus(poisoned),
+  'pastel-veil': merge(blockStatus(poisoned), {
+    onStart(engine, me) {
+      const ally = engine.ally(me);
+      if (!ally || !poisoned(ally.status?.kind ?? null)) return;
+      engine.show(me);
+      engine.cure(ally);
+    },
+  }),
   'quick-draw': {
     onFractionalPriority(engine, me, move) {
       if (!isAttack(move) || engine.rand() >= 0.3) return 0;
