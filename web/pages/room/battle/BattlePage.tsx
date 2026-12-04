@@ -40,7 +40,7 @@ const isHost = (challenge: Challenge): boolean => me()?.id === challenge.host.id
 
 const firstRoom = (challenge: Challenge): Room => (challenge.status === 'open' ? { stage: 'open' } : { stage: 'waiting' });
 
-const isSeated = (message: RoomFrame): message is SeatedFrame => 'players' in message || 'preview' in message || 'state' in message;
+const isSeated = (message: RoomFrame): message is SeatedFrame => (message.t === 'lobby' || message.t === 'countdown' ? 'players' in message : 'preview' in message || 'state' in message);
 
 const tagsOf = (frame: SeatedFrame): PlayerTag[] => ('players' in frame ? frame.players : 'preview' in frame ? frame.preview.sides : frame.state.sides);
 
