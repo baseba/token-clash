@@ -31,7 +31,7 @@ export const TYPE_NEED: Readonly<Record<TrainerRarity, number>> = { common: 3, r
 export const SPECIES_NEED: Readonly<Record<TrainerRarity, number>> = { common: 1, rare: 2, epic: 3, legendary: 4 };
 export const STARTER_NEED: Readonly<Record<TrainerRarity, number>> = { common: 1, rare: 2, epic: 3, legendary: 5 };
 
-const type = (title: string, t: string, rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'type', type: t } });
+const type = (title: string, pokemonType: string, rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'type', type: pokemonType } });
 const team = (title: string, label: string, names: readonly string[], rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'species', names, label } });
 const total = (title: string, need: number, rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'total', need } });
 const starter = (title: string, rarity: TrainerRarity = 'common', region?: StarterRegion): ClassTrainer => ({ rarity, title, goal: { kind: 'starter', region } });

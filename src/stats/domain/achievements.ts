@@ -149,7 +149,7 @@ export interface Goal {
   hint?: string;
 }
 
-type GoalRule = (r: PlayerRecord) => Goal;
+type GoalRule = (record: PlayerRecord) => Goal;
 interface Unlock {
   group: 'class' | 'gym' | 'elite' | 'champion' | 'villain' | 'special' | 'variant';
   title: string;
@@ -251,7 +251,7 @@ function buildUnlocks(): Map<string, Unlock> {
   add(VILLAINS.legend, { group: 'villain', title: 'Jefe legendario', ways: [[beatAi('skynet', 'Skynet')]] });
   add(VILLAINS.star, { group: 'villain', title: 'Jefe del Team Star', ways: [[(r) => goal('Victorias contra la IA en batalla aleatoria', r.aiRandomWins, 5)]] });
   add(VILLAINS.partner, { group: 'villain', title: 'Compañero de Sinnoh', ways: [[(r) => goal('Victoria contra la IA en batalla aleatoria', r.aiRandomWins, 1)]] });
-  const legendaries: GoalRule = (r) => goal('Pokémon legendarios en tu colección', r.legendaries, 3);
+  const legendaries: GoalRule = (record) => goal('Pokémon legendarios en tu colección', record.legendaries, 3);
   unlocks.set('cyrus', { ...unlocks.get('cyrus')!, ways: [[beatAi('veryhard', 'Muy difícil')], [legendaries]] });
   unlocks.set('lusamine', { ...unlocks.get('lusamine')!, ways: [[beatAi('veryhard', 'Muy difícil')], [legendaries]] });
   unlocks.set('rose', { ...unlocks.get('rose')!, ways: [[beatAi('skynet', 'Skynet')], [tokens(10_000_000_000, '10.000 millones')]] });
@@ -279,9 +279,9 @@ function buildUnlocks(): Map<string, Unlock> {
     const region = MYTHICAL_REGIONS[pokemon];
     return region ? dex(region, Math.round((REGIONS[region][1] - REGIONS[region][0] + 1) * MYTHICAL_DEX_SHARE)) : null;
   };
-  const reached = (rule: GoalRule, r: PlayerRecord) => {
-    const g = rule(r);
-    return g.have >= g.need;
+  const reached = (rule: GoalRule, record: PlayerRecord) => {
+    const progress = rule(record);
+    return progress.have >= progress.need;
   };
   const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${displayName(base)}`, unlocks.get(base)?.ways.some((way) => way.every((rule) => reached(rule, r))) ?? true, 1);
   const variantOf = (key: string, base: string, ...extras: GoalRule[]) => {
