@@ -80,8 +80,9 @@ certificado no se marca como confiable: firma igual y así no pide la contraseñ
 ### Chequeo de estructura (`npm run deslop`)
 
 `tools/deslop/` es un port de [`deslop-please`](https://github.com/deterministic-machines/deslop-please) a
-TypeScript. Revisa `src/` y corre en `npm test`: cualquier diagnóstico hace fallar el test. El código de test no
-cuenta.
+TypeScript. Revisa `src/` (con `tsconfig.json`) y `web/` (con `--project tsconfig.web.json --package web`), y corre
+en `npm test`: cualquier diagnóstico hace fallar el test. El código de test no cuenta, tampoco los `*.setup.ts(x)` de
+Vitest.
 
 | Regla | Reporta |
 | --- | --- |
@@ -95,7 +96,8 @@ cuenta.
 Hay una sola excepción, en `tools/deslop/debt.allow`: `shallow-module` en `src::catalog::domain`, una biblioteca
 de consulta que usan cinco dominios y `web`, cada uno para algo distinto. El día que el catálogo deje de mostrar
 más de lo que esconde, borra la entrada: una entrada que ya no hace falta solo avisa, no falla. Un diagnóstico
-nuevo se arregla en el código, no en ese archivo. Para ver también lo excusado: `node dist/tools/deslop/main.js`
+nuevo se arregla en el código, no en ese archivo. La deuda que `web/` ya tenía cuando empezó a revisarse está en
+`tools/deslop/web-debt.allow`, con el mismo trato. Para ver también lo excusado: `node dist/tools/deslop/main.js`
 sin `--allow`.
 
 Cada diferencia a propósito con el original y cada caso que la regla no ve está fijado en una fila de
