@@ -31,6 +31,7 @@ import {
 } from '../../catalog/domain/tower-cast.js';
 
 export type FloorKind = 'trainer' | 'gym' | 'elite' | 'champion';
+type BossKind = Exclude<FloorKind, 'trainer'>;
 export type Strength = 'weak' | 'normal' | 'strong';
 
 export interface Foe {
@@ -40,15 +41,10 @@ export interface Foe {
   title: string;
 }
 
-export interface Floor {
+interface FloorBase {
   number: number;
-  kind: FloorKind;
-  room: RoomKind | null;
-  foe: Foe | null;
-  type: string | null;
   types: readonly string[];
   species: readonly number[];
-  signature: number | null;
   scene: string;
   music: string;
   level: number;
@@ -58,6 +54,32 @@ export interface Floor {
   lines: FloorLines;
 }
 
+export interface RouteFloor extends FloorBase {
+  kind: 'trainer';
+  room: RoomKind;
+  foe: Foe;
+  type: string | null;
+  signature: number | null;
+}
+
+export interface QuietFloor extends FloorBase {
+  kind: 'trainer';
+  room: RoomKind;
+  foe: null;
+  type: null;
+  signature: null;
+}
+
+export interface BossFloor extends FloorBase {
+  kind: BossKind;
+  room: null;
+  foe: Foe;
+  type: string | null;
+  signature: number | null;
+}
+
+export type Floor = RouteFloor | QuietFloor | BossFloor;
+
 export interface FloorLines {
   hello: string;
   lose: string;
@@ -66,7 +88,8 @@ export interface FloorLines {
 
 const LEVELS_PER_FLOOR = 1.9;
 const BOSS_LEVELS: Record<FloorKind, number> = { trainer: 0, gym: 0, elite: 0, champion: 1 };
-const LEVELS_BELOW: Partial<Record<RoomKind, number>> = { trainer: 2, calm: 4, tough: 0, hideout: 0 };
+const ROUTE_LEVELS_BELOW = 2;
+const LEVELS_BELOW: Partial<Record<RoomKind, number>> = { calm: 4, tough: 0, hideout: 0 };
 const LEADER_LEVELS = 1;
 const LEGENDS_IN_HIDEOUT_FROM = 30;
 const MIXED_CHANCE: Partial<Record<RoomKind, number>> = { trainer: 0.2, calm: 0.4, tough: 0.35 };
@@ -113,7 +136,7 @@ export function stretchStart(floor: number): number {
 export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, room: RoomKind | null = null): number {
   const cap = levelCap(floor);
   const start = Math.min(stretchStart(floor), cap);
-  const route = Math.max(start, cap - (LEVELS_BELOW[room ?? 'trainer'] ?? LEVELS_BELOW.trainer!));
+  const route = Math.max(start, cap - (LEVELS_BELOW[room ?? 'trainer'] ?? ROUTE_LEVELS_BELOW));
   const level = kind === 'trainer' ? route : cap + BOSS_LEVELS[kind];
   return Math.min(MAX_LEVEL, Math.max(2, level + DIFFICULTY_LEVELS[difficulty]));
 }
@@ -248,12 +271,12 @@ function classAt(seed: string, rolls: Rolls, floor: number, room: RoomKind | nul
   return typedClasses[index];
 }
 
-function takesMixed(seed: string, rolls: Rolls, floor: number, room: RoomKind | null): boolean {
-  const way = room ?? 'trainer';
+function mixedClasses(seed: string, rolls: Rolls, floor: number, room: RoomKind): readonly [string, ClassTrainer][] {
   const rolled = (number: number, option: RoomKind) =>
     !!MIXED_CLASSES[option]?.length && rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() < (MIXED_CHANCE[option] ?? 0);
-  if (!rolled(floor, way)) return false;
-  return way === 'trainer' ? floor <= 1 || !rolled(floor - 1, 'trainer') : !rolled(floor, 'trainer');
+  if (!rolled(floor, room)) return [];
+  const takes = room === 'trainer' ? floor <= 1 || !rolled(floor - 1, 'trainer') : !rolled(floor, 'trainer');
+  return takes ? (MIXED_CLASSES[room] ?? []) : [];
 }
 
 const routeScene = (floor: number): string => ROUTE_SCENES[Math.floor((floor - 1) / GYM_EVERY) % ROUTE_SCENES.length];
@@ -282,20 +305,22 @@ export function floorAt(floor: number, length: number | null, difficulty: AiLeve
 
 function drawFloor(floor: number, length: number | null, difficulty: AiLevel, seed: string, room: RoomKind | null, rolls: Rolls): Floor {
   const kind = floorKind(floor, length);
-  const chosen: RoomKind | null = kind === 'trainer' ? (room ?? 'trainer') : null;
-  const at = `${drawOf(seed, rolls, floor)}:${floor}${chosen && chosen !== 'trainer' ? `:${chosen}` : ''}`;
+  return kind === 'trainer' ? routeFloor(floor, difficulty, seed, room ?? 'trainer', rolls) : bossFloor(floor, kind, length, difficulty, seed, rolls);
+}
+
+function routeFloor(floor: number, difficulty: AiLevel, seed: string, room: RoomKind, rolls: Rolls): RouteFloor | QuietFloor {
+  const at = `${drawOf(seed, rolls, floor)}:${floor}${room !== 'trainer' ? `:${room}` : ''}`;
   const base = {
     number: floor,
-    kind,
-    room: chosen,
-    level: foeLevel(floor, kind, difficulty, chosen),
-    teamSize: teamSize(floor, kind, chosen),
-    trained: kind === 'trainer' ? chosen === 'tough' || chosen === 'hideout' || (chosen !== 'calm' && floor >= ROUTES_TRAINED_FROM[difficulty]) : floor >= BOSSES_TRAINED_FROM[difficulty],
-    strength: kind === 'trainer' ? (ROOM_STRENGTH[chosen ?? 'trainer'] ?? 'normal') : 'strong',
+    kind: 'trainer' as const,
+    room,
+    level: foeLevel(floor, 'trainer', difficulty, room),
+    teamSize: teamSize(floor, 'trainer', room),
+    trained: room === 'tough' || room === 'hideout' || (room !== 'calm' && floor >= ROUTES_TRAINED_FROM[difficulty]),
+    strength: ROOM_STRENGTH[room] ?? 'normal',
   };
-  if (chosen && !ROOMS[chosen].battle)
-    return { ...base, foe: null, type: null, types: [], species: [], signature: null, scene: routeScene(floor), music: MUSIC.route, lines: { hello: '', lose: '', win: '' } };
-  if (chosen === 'hideout') {
+  if (!ROOMS[room].battle) return { ...base, foe: null, type: null, types: [], species: [], signature: null, scene: routeScene(floor), music: MUSIC.route, lines: { hello: '', lose: '', win: '' } };
+  if (room === 'hideout') {
     if (hash(`${at}:boss`) % 3 === 0) {
       const bosses = [...VILLAINS.boss, ...(floor >= LEGENDS_IN_HIDEOUT_FROM ? VILLAINS.legend : [])];
       const key = pick([...VILLAINS.admin, ...VILLAINS.star, ...(floor >= LATE_FLOOR ? bosses : [])], `${at}:villain`);
@@ -305,14 +330,17 @@ function drawFloor(floor: number, length: number | null, difficulty: AiLevel, se
       return { ...leader, foe: { key: variantOf(key, at), base: key, name: displayName(key), title: bosses.includes(key) ? (isFemale(key) ? 'Jefa' : 'Jefe') : VILLAINS.star.includes(key) ? 'Jefe de escuadrón' : 'Comandante' }, type: types[0] ?? null, types, species: [], signature: ace, scene: pick(['path-night', 'cave-night', 'beach-night'], at), music: MUSIC.hideout, lines: linesFor(key, 'dark', at) };
     }
     const [key, cls] = pick(villainClasses, `${at}:grunt`);
-    const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, chosen);
+    const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, room);
     return { ...base, foe, type: null, types, species, signature: null, scene: pick(['path-night', 'cave-night'], at), music: MUSIC.hideout, lines: linesFor(key, 'dark', at) };
   }
-  if (kind === 'trainer') {
-    const [key, cls] = takesMixed(seed, rolls, floor, chosen) ? pick(MIXED_CLASSES[chosen ?? 'trainer']!, `${at}:mixed-class`) : classAt(seed, rolls, floor, chosen, base.level);
-    const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, chosen);
-    return { ...base, foe, type: null, types, species, signature: null, scene: sceneFor(types[0] ?? null, at, routeScene(floor)), music: floor >= LATE_FLOOR ? MUSIC.lateRoute : MUSIC.route, lines: linesFor(key, types[0] ?? null, at, chosen) };
-  }
+  const mixed = mixedClasses(seed, rolls, floor, room);
+  const [key, cls] = mixed.length ? pick(mixed, `${at}:mixed-class`) : classAt(seed, rolls, floor, room, base.level);
+  const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, room);
+  return { ...base, foe, type: null, types, species, signature: null, scene: sceneFor(types[0] ?? null, at, routeScene(floor)), music: floor >= LATE_FLOOR ? MUSIC.lateRoute : MUSIC.route, lines: linesFor(key, types[0] ?? null, at, room) };
+}
+
+function bossFloor(floor: number, kind: BossKind, length: number | null, difficulty: AiLevel, seed: string, rolls: Rolls): BossFloor {
+  const at = `${drawOf(seed, rolls, floor)}:${floor}`;
   const block = Math.floor((floor - 1) / LEAGUE_BLOCK);
   let key: string;
   let type: string | null = null;
@@ -325,7 +353,13 @@ function drawFloor(floor: number, length: number | null, difficulty: AiLevel, se
   } else key = shuffled(CHAMPIONS, rng(`${seed}:champions`))[block % CHAMPIONS.length];
   const title = kind === 'gym' ? 'Líder' : kind === 'elite' ? 'Alto Mando' : isFemale(key) ? 'Campeona' : 'Campeón';
   return {
-    ...base,
+    number: floor,
+    kind,
+    room: null,
+    level: foeLevel(floor, kind, difficulty),
+    teamSize: teamSize(floor, kind),
+    trained: floor >= BOSSES_TRAINED_FROM[difficulty],
+    strength: 'strong',
     foe: { key: variantOf(key, at), base: key, name: displayName(key), title },
     type,
     types: type ? [type] : [],

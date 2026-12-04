@@ -19,7 +19,6 @@ implicit-state-bag src/combat/domain/battle-types.ts::BattleState
 implicit-state-bag src/combat/domain/battle-types.ts::MoveData
 implicit-state-bag src/combat/domain/battle-types.ts::MoveEvent
 implicit-state-bag src/combat/domain/battle-types.ts::PublicMove
-implicit-state-bag src/tower/domain/floors.ts::Floor
 implicit-state-bag src/tower/domain/rewards.ts::Reward
 implicit-state-bag src/tower/domain/tower-run.ts::TowerRun
 implicit-state-bag src/tower/domain/tower-run.ts::TowerRunState
@@ -200,8 +199,6 @@ no-type-escape src/stats/domain/achievements.ts::buildUnlocks::non-null#3
 no-type-escape src/stats/domain/achievements.ts::recordOf.flawlessWins.team::non-null
 no-type-escape src/stats/domain/achievements.ts::recordOf.lowLevelWins.fought::non-null
 no-type-escape src/stats/domain/achievements.ts::spriteProgress.item::non-null
-no-type-escape src/tower/domain/floors.ts::drawFloor::non-null
-no-type-escape src/tower/domain/floors.ts::foeLevel.route::non-null
 no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as
 no-type-escape src/tower/domain/rewards.ts::ivsAfter::as-unknown-as#2
 no-type-escape src/tower/domain/rewards.ts::makeReward.item::non-null
