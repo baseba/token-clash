@@ -273,7 +273,7 @@ test('a battle against the AI starts at once and stays out of the ranking and th
 });
 
 test('a doubles battle against the AI: the player orders both slots, aims a move, replaces a fallen slot and plays to the end', async () => {
-  const a = await call('/api/import', { method: 'POST', body: { name: 'Doble', save, ...newAccount() } });
+  const a = await call('/api/import', { method: 'POST', body: { name: 'Doble', save, ...newAccount() }, ip: '10.9.0.20' });
   const duo = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'duo', ai: 'easy' } });
   assert.equal(duo.status, 400);
   const humans = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'doubles' } });
