@@ -125,3 +125,31 @@ test('a matched party is forgotten once its leader has been gone for the whole g
   assert.deepEqual(world.connect(ana.partyId, 'ana').frames, [{ type: 'gone' }]);
   world.queue.onModuleDestroy();
 });
+
+test('a blink just before the grace from opening runs out does not close the party: the grace counts from the last leave', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  mock.timers.tick(GRACE_MS - 500);
+  world.blink(ana.ws);
+  mock.timers.tick(500);
+  const back = world.connect(ana.partyId, 'ana');
+  assert.deepEqual(back.lastState, { kind: 'gathering' });
+  world.blink(back);
+  mock.timers.tick(GRACE_MS - 1);
+  const again = world.connect(ana.partyId, 'ana');
+  assert.deepEqual(again.lastState, { kind: 'gathering' });
+  world.blink(again);
+  mock.timers.tick(GRACE_MS - 1);
+  world.connect(ana.partyId, 'ana');
+  mock.timers.tick(GRACE_MS * 2);
+  assert.deepEqual(world.connect(ana.partyId, 'ana').lastState, { kind: 'gathering' }, 'a leader still on the page keeps the party');
+  world.queue.onModuleDestroy();
+});
+
+test('a party whose page never connects closes after the grace', () => {
+  const world = queueWorld();
+  const party = world.queue.open({ id: 'ana', name: 'ana', teamSnapshot: () => [{}, {}] } as unknown as Trainer, { format: 'doubles' });
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual(world.connect(party.id, 'ana').frames, [{ type: 'gone' }]);
+  world.queue.onModuleDestroy();
+});

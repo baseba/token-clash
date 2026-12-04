@@ -12,7 +12,6 @@ import { pairUp } from '../domain/queue.js';
 import type { ClientConnection } from './connection.js';
 import { DuelService } from './duel.service.js';
 import { refuse } from './room-frames.js';
-import { Timers } from './timers.js';
 
 type PartyStateView = Exclude<PartyState, { kind: 'searching' } | { kind: 'matched' }> | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string };
 
@@ -42,9 +41,9 @@ const partyView = (party: Party, at: number): PartyView => ({ id: party.id, form
 export class QueueService implements OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
   private readonly timings: ArenaTimings;
-  private readonly timers = new Timers();
   private readonly parties = new Map<string, Party>();
   private readonly sockets = new Map<string, Set<ClientConnection>>();
+  private readonly absences = new Map<string, NodeJS.Timeout>();
 
   constructor(
     config: AppConfig,
@@ -57,7 +56,8 @@ export class QueueService implements OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    this.timers.clear();
+    for (const timer of this.absences.values()) clearTimeout(timer);
+    this.absences.clear();
   }
 
   open(trainer: Trainer, { format }: { format: QueueFormat }): PartyView {
@@ -67,7 +67,7 @@ export class QueueService implements OnModuleDestroy {
     for (const old of this.parties.values()) if (old.isMember(trainer.id)) this.leave(old, trainer.id);
     this.parties.set(party.id, party);
     this.sockets.set(party.id, new Set());
-    this.dropWhenAbandoned(party);
+    this.awaitReturn(party);
     return partyView(party, now());
   }
 
@@ -78,6 +78,7 @@ export class QueueService implements OnModuleDestroy {
     if (!party.isMember(ws.trainerId)) return ws.send({ type: 'error', error: 'Esa cola es de otro jugador.' });
     if (!ws.enterParty(party.id)) return;
     this.socketsOf(party).add(ws);
+    this.cancelAbsence(party);
     ws.send(this.frame(party));
   }
 
@@ -115,7 +116,7 @@ export class QueueService implements OnModuleDestroy {
     this.socketsOf(party).delete(ws);
     if (this.present(party, party.leaderId)) return;
     if (party.state.kind === 'searching') party.stop(party.leaderId);
-    this.dropWhenAbandoned(party);
+    this.awaitReturn(party);
   }
 
   private act(ws: ClientConnection, run: (party: Party, trainerId: string | null) => void): void {
@@ -156,10 +157,21 @@ export class QueueService implements OnModuleDestroy {
     return null;
   }
 
-  private dropWhenAbandoned(party: Party): void {
-    this.timers.after(this.timings.seatGraceMs, () => {
-      if (this.parties.get(party.id) === party && !this.present(party, party.leaderId)) this.leave(party, party.leaderId);
-    });
+  private awaitReturn(party: Party): void {
+    this.cancelAbsence(party);
+    const timer = setTimeout(() => {
+      this.absences.delete(party.id);
+      if (this.parties.get(party.id) !== party || this.present(party, party.leaderId)) return;
+      this.leave(party, party.leaderId);
+      this.drop(party);
+    }, this.timings.seatGraceMs);
+    timer.unref();
+    this.absences.set(party.id, timer);
+  }
+
+  private cancelAbsence(party: Party): void {
+    clearTimeout(this.absences.get(party.id));
+    this.absences.delete(party.id);
   }
 
   private leave(party: Party, trainerId: string): void {
@@ -170,6 +182,7 @@ export class QueueService implements OnModuleDestroy {
 
   private drop(party: Party): void {
     if (this.parties.get(party.id) !== party) return;
+    this.cancelAbsence(party);
     this.parties.delete(party.id);
     this.sockets.delete(party.id);
   }
