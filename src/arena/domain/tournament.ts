@@ -110,57 +110,84 @@ export function tournamentMatchFor(tournaments: Tournament[], { trainerId, mode,
   return { own: same.find((t) => t.hostId === trainerId) ?? null, rival: same.find((t) => t.hostId !== trainerId && t.seatOf(trainerId) === -1) ?? null, seated: same.find((t) => t.seatOf(trainerId) > 0) ?? null };
 }
 
-export interface TournamentState {
+interface TournamentBasics {
   id: string;
   hostId: string;
   mode: BattleMode;
   size: number;
   visibility: Visibility;
-  status: TournamentStatus;
   createdAt: number;
   seats: Seat[];
-  startedAt?: number;
-  bracket?: Bracket;
-  drawAt?: number;
-  nextAt?: number | null;
-  current?: (MatchRef & { challengeId: string }) | null;
-  champion?: number;
-  finishedAt?: number;
 }
 
-export class Tournament implements TournamentState {
+export type CurrentMatch = MatchRef & { challengeId: string };
+
+interface Undrawn {
+  startedAt?: undefined;
+  bracket?: undefined;
+  drawAt?: undefined;
+  nextAt?: undefined;
+  current?: undefined;
+  champion?: undefined;
+  finishedAt?: undefined;
+}
+
+interface Drawn {
+  startedAt: number;
+  bracket: Bracket;
+  drawAt: number;
+}
+
+interface Unfinished {
+  champion?: undefined;
+  finishedAt?: undefined;
+}
+
+export interface LobbyTournament extends TournamentBasics, Undrawn {
+  status: 'open' | 'cancelled';
+}
+
+export interface RunningTournament extends TournamentBasics, Drawn, Unfinished {
+  status: 'running' | 'abandoned';
+  nextAt: number | null;
+  current: CurrentMatch | null;
+}
+
+export interface FinishedTournament extends TournamentBasics, Drawn {
+  status: 'finished';
+  nextAt: null;
+  current: null;
+  champion: number;
+  finishedAt: number;
+}
+
+export type TournamentState = LobbyTournament | RunningTournament | FinishedTournament;
+
+export interface TournamentLabel {
   id: string;
-  hostId: string;
-  mode: BattleMode;
   size: number;
-  visibility: Visibility;
-  status: TournamentStatus;
-  createdAt: number;
-  seats: Seat[];
-  startedAt?: number;
-  bracket?: Bracket;
-  drawAt?: number;
-  nextAt?: number | null;
-  current?: (MatchRef & { challengeId: string }) | null;
-  champion?: number;
-  finishedAt?: number;
+  round: string;
+  next: string | null;
+  final: boolean;
+  number: number;
+  total: number;
+}
+
+const basicsOf = (state: TournamentState): TournamentBasics => ({
+  id: state.id,
+  hostId: state.hostId,
+  mode: state.mode,
+  size: state.size,
+  visibility: state.visibility,
+  createdAt: state.createdAt,
+  seats: state.seats,
+});
+
+export class Tournament {
+  #state: TournamentState;
 
   private constructor(state: TournamentState) {
-    this.id = state.id;
-    this.hostId = state.hostId;
-    this.mode = state.mode;
-    this.size = state.size;
-    this.visibility = state.visibility;
-    this.status = state.status;
-    this.createdAt = state.createdAt;
-    this.seats = state.seats;
-    this.startedAt = state.startedAt;
-    this.bracket = state.bracket;
-    this.drawAt = state.drawAt;
-    this.nextAt = state.nextAt;
-    this.current = state.current;
-    this.champion = state.champion;
-    this.finishedAt = state.finishedAt;
+    this.#state = state;
   }
 
   static restore(state: TournamentState): Tournament {
@@ -182,6 +209,70 @@ export class Tournament implements TournamentState {
     return tournament;
   }
 
+  get state(): TournamentState {
+    return this.#state;
+  }
+
+  get id(): string {
+    return this.#state.id;
+  }
+
+  get hostId(): string {
+    return this.#state.hostId;
+  }
+
+  get mode(): BattleMode {
+    return this.#state.mode;
+  }
+
+  get size(): number {
+    return this.#state.size;
+  }
+
+  get visibility(): Visibility {
+    return this.#state.visibility;
+  }
+
+  get status(): TournamentStatus {
+    return this.#state.status;
+  }
+
+  get createdAt(): number {
+    return this.#state.createdAt;
+  }
+
+  get seats(): Seat[] {
+    return this.#state.seats;
+  }
+
+  get startedAt(): number | undefined {
+    return this.#state.startedAt;
+  }
+
+  get bracket(): Bracket | undefined {
+    return this.#state.bracket;
+  }
+
+  get drawAt(): number | undefined {
+    return this.#state.drawAt;
+  }
+
+  get nextAt(): number | null | undefined {
+    return this.#state.nextAt;
+  }
+
+  get current(): CurrentMatch | null | undefined {
+    return this.#state.current;
+  }
+
+  get champion(): number | undefined {
+    return this.#state.champion;
+  }
+
+  get finishedAt(): number | undefined {
+    return this.#state.finishedAt;
+  }
+
   seatOf(trainerId: string | null | undefined): number {
     return this.seats.findIndex((seat) => seat.id === trainerId);
   }
@@ -198,6 +289,12 @@ export class Tournament implements TournamentState {
 
   private assertLobby(): void {
     if (this.status !== 'open') throw conflict(this.status === 'cancelled' ? 'Este torneo se cerró.' : 'El torneo ya partió.');
+  }
+
+  private running(): RunningTournament {
+    const state = this.#state;
+    if (state.status !== 'running') throw conflict('El torneo no está en curso.');
+    return state;
   }
 
   join(trainer: { id: string; name: string }): void {
@@ -242,50 +339,57 @@ export class Tournament implements TournamentState {
   close(trainerId: string): void {
     this.assertHost(trainerId, 'cerrar el torneo');
     this.assertLobby();
-    this.status = 'cancelled';
+    this.#state = { ...basicsOf(this.#state), status: 'cancelled' };
   }
 
   recoverAfterRestart(): boolean {
-    if (this.status !== 'running') return false;
-    this.status = 'abandoned';
+    const state = this.#state;
+    if (state.status !== 'running') return false;
+    this.#state = { ...state, status: 'abandoned' };
     return true;
   }
 
   startIfReady({ at, firstMatchAt, random = Math.random }: { at: number; firstMatchAt: number; random?: () => number }): boolean {
     if (this.status !== 'open' || !allReady(this)) return false;
-    this.status = 'running';
-    this.startedAt = at;
-    this.bracket = createBracket(shuffledOrder(this.size, random));
-    this.drawAt = at;
-    this.nextAt = firstMatchAt;
+    this.#state = {
+      ...basicsOf(this.#state),
+      status: 'running',
+      startedAt: at,
+      bracket: createBracket(shuffledOrder(this.size, random)),
+      drawAt: at,
+      nextAt: firstMatchAt,
+      current: null,
+    };
     return true;
   }
 
   startNextMatch(challengeId: string): (MatchRef & { a: Seat; b: Seat; challengeId: string }) | null {
-    if (this.status !== 'running' || !this.bracket) return null;
-    const at = nextMatch(this.bracket);
+    const state = this.#state;
+    if (state.status !== 'running') return null;
+    const at = nextMatch(state.bracket);
     if (!at) return null;
-    const match = this.bracket[at.round][at.index];
+    const match = state.bracket[at.round][at.index];
+    if (match.a === null || match.b === null) return null;
     match.challengeId = challengeId;
-    this.current = { ...at, challengeId };
-    this.nextAt = null;
-    return { ...at, a: this.seats[match.a!], b: this.seats[match.b!], challengeId };
+    this.#state = { ...state, current: { ...at, challengeId }, nextAt: null };
+    return { ...at, a: this.seats[match.a], b: this.seats[match.b], challengeId };
   }
 
   matchFinished(at: MatchRef, winnerId: string | null, { now, nextMatchAt, random = Math.random }: { now: number; nextMatchAt: number; random?: () => number }): number | null {
-    const match = this.bracket![at.round][at.index];
+    const state = this.running();
+    const match = state.bracket[at.round][at.index];
+    const { a: firstSeat, b: secondSeat } = match;
+    if (firstSeat === null || secondSeat === null) throw conflict('Esa pelea todavía no tiene a sus dos asientos.');
     let winner = this.seats.findIndex((seat) => seat.id === winnerId);
     if (winnerId === null || winner === -1) {
-      winner = (random() < 0.5 ? match.a : match.b)!;
+      winner = random() < 0.5 ? firstSeat : secondSeat;
       match.coinFlip = true;
     }
-    const champion = recordWinner(this.bracket!, at, winner);
-    this.current = null;
-    if (champion !== null) {
-      this.status = 'finished';
-      this.champion = champion;
-      this.finishedAt = now;
-    } else this.nextAt = nextMatchAt;
+    const champion = recordWinner(state.bracket, at, winner);
+    this.#state =
+      champion === null
+        ? { ...state, current: null, nextAt: nextMatchAt }
+        : { ...basicsOf(state), startedAt: state.startedAt, bracket: state.bracket, drawAt: state.drawAt, status: 'finished', nextAt: null, current: null, champion, finishedAt: now };
     return champion;
   }
 
@@ -301,11 +405,10 @@ export class Tournament implements TournamentState {
     return reached === -1 ? null : roundName(this.size, reached);
   }
 
-  label(at: MatchRef) {
-    const bracket = this.bracket!;
+  label(at: MatchRef): TournamentLabel | null {
+    const { bracket } = this.#state;
+    if (!bracket) return null;
     const final = at.round === bracket.length - 1;
     return { id: this.id, size: this.size, round: roundName(this.size, at.round), next: final ? null : roundName(this.size, at.round + 1), final, number: matchNumber(bracket, at), total: totalMatches(bracket) };
   }
 }
-
-export type TournamentLabel = ReturnType<Tournament['label']>;

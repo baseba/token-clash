@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { randomParty } from '../../combat/domain/random-party.js';
 import { aiTrainerId, buildAiRandomParty, buildAiTeam, type AiLevel } from '../../combat/domain/ai.js';
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
@@ -16,10 +16,12 @@ import { LobbyService } from './lobby.service.js';
 import { inRoom, Presence, type Room } from './presence.js';
 import { broadcast, frameFor } from './room-frames.js';
 import { TeamPreviewService } from './team-preview.service.js';
+import { Timers } from './timers.js';
 
 @Injectable()
-export class DuelService {
+export class DuelService implements OnModuleDestroy {
   private readonly timings: ArenaTimings;
+  private readonly timers = new Timers();
 
   constructor(
     config: AppConfig,
@@ -32,6 +34,10 @@ export class DuelService {
     private readonly previews: TeamPreviewService,
   ) {
     this.timings = config.timings;
+  }
+
+  onModuleDestroy(): void {
+    this.timers.clear();
   }
 
   startAgainstAi(trainer: Trainer, { mode, level }: { mode: BattleMode; level: AiLevel }): Challenge {
@@ -74,7 +80,7 @@ export class DuelService {
   join(challenge: Challenge, guest: Trainer): void {
     if (!this.joinable(challenge)) throw conflict('El anfitrión ya no tiene Pokémon.');
     if (challenge.mode === 'random') {
-      challenge.join(guest, { hostTeam: randomParty(this.trainers.byId(challenge.hostId)!.roster), guestTeam: randomParty(guest.roster) });
+      challenge.join(guest, { hostTeam: randomParty(this.trainers.byId(challenge.hostId)?.roster ?? []), guestTeam: randomParty(guest.roster) });
     } else challenge.join(guest, { guestTeam: guest.teamSnapshot() });
     this.challenges.save(challenge);
     const room = this.presence.room(challenge);
@@ -138,11 +144,11 @@ export class DuelService {
     if (ws.trainerId === challenge.hostId) this.lobby.notify();
     if (phase.kind === 'readyCheck' && phase.players.some((p) => p.id === ws.trainerId)) {
       broadcast(room, { t: 'lobby' });
-      setTimeout(() => {
+      this.timers.after(this.timings.seatGraceMs, () => {
         if (room.phase !== phase || inRoom(room, ws.trainerId)) return;
         if (ws.trainerId === challenge.hostId) this.close(challenge, challenge.hostId);
         else this.reopen(room);
-      }, this.timings.seatGraceMs).unref();
+      });
     }
     if (phase.kind === 'battle' || phase.kind === 'preview') broadcast(room, { t: 'presence' });
     if (phase.kind === 'waiting') this.presence.dropIfEmpty(room);

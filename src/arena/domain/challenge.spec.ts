@@ -88,8 +88,8 @@ test('after a restart an open room keeps one Pokémon per species in its host te
   assert.equal(repeated.recoverAfterRestart(), true);
   assert.deepEqual(repeated.hostTeam.map((entry) => entry.id), ['a', 'c']);
   assert.equal(repeated.recoverAfterRestart(), false);
-  const fighting = seated();
-  fighting.hostTeam = [pokemon('a', 1), pokemon('b', 1)];
+  const fighting = Challenge.open({ id: 'c4', host: ana, hostTeam: [pokemon('a', 1), pokemon('b', 1)], mode: 'team', visibility: 'public', at: 1 });
+  fighting.join(beto, { guestTeam: [] });
   assert.equal(fighting.recoverAfterRestart(), true);
   assert.equal(fighting.status, 'abandoned');
   assert.equal(fighting.hostTeam.length, 2);
@@ -142,7 +142,7 @@ test('AI names come from the list, carry the difficulty and never repeat a name 
 });
 
 test('restore keeps every field of the state, the optional ones included', () => {
-  const state: Required<ChallengeState> = {
+  const state: ChallengeState = {
     id: 'c1',
     hostId: 'ana',
     hostName: 'Ana',
@@ -161,9 +161,25 @@ test('restore keeps every field of the state, the optional ones included', () =>
     match: 3,
     winnerId: 'ana',
     turns: 4,
-    final: {} as Required<ChallengeState>['final'],
+    final: { winner: 0, sides: [] },
     finishedAt: 5,
-    staging: {} as Required<ChallengeState>['staging'],
+    staging: { scene: 'gym', music: 'gym', guestAvatar: 'beto', returnTo: '/' },
   };
-  assert.deepEqual({ ...Challenge.restore(state) }, state);
+  assert.deepEqual(Challenge.restore(state).state, state);
+});
+
+test('restore refuses a battle in course without its rival and a finished one without its result', () => {
+  const base = { id: 'c9', hostId: 'ana', hostName: 'Ana', hostTeam: [], createdAt: 1, mode: 'team', visibility: 'private' } satisfies Partial<ChallengeState>;
+  const rival = { guestId: 'beto', guestName: 'Beto', guestTeam: [] };
+  assert.equal(kindOf(() => Challenge.restore({ ...base, status: 'active' })), 'invalid');
+  assert.equal(kindOf(() => Challenge.restore({ ...base, status: 'abandoned', guestId: 'beto' })), 'invalid');
+  assert.equal(kindOf(() => Challenge.restore({ ...base, ...rival, status: 'finished', turns: 3, finishedAt: 2 })), 'invalid');
+  assert.equal(Challenge.restore({ ...base, status: 'cancelled' }).guest, null);
+  assert.deepEqual(Challenge.restore({ ...base, ...rival, status: 'expired' }).guest, { id: 'beto', name: 'Beto', team: [] });
+});
+
+test('only a tournament match knows its place in the bracket', () => {
+  assert.equal(seated().bracketSpot, null);
+  const match = Challenge.tournamentMatch({ id: 'm2', host: { ...ana, team: [], ai: null }, guest: { ...beto, team: [], ai: null }, mode: 'team', tournamentId: 'T1', round: 1, match: 0, at: 1 });
+  assert.deepEqual(match.bracketSpot, { tournamentId: 'T1', round: 1, index: 0 });
 });

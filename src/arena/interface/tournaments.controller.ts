@@ -72,8 +72,7 @@ export class TournamentsController {
   @HttpCode(200)
   @Authenticated(NO_SESSION)
   kick(@CurrentTrainer() trainer: Trainer, @Param('id') id: string, @Param('seat') seat: string) {
-    if (!/^\d+$/.test(seat)) throw new HttpError(404, 'No encontrado');
-    return this.after(trainer, id, (T) => this.tournaments.kick(T, trainer, Number(seat)));
+    return { tournament: this.views.tournament(this.tournaments.kick(id, trainer, seat), trainer.id) };
   }
 
   @All([':id', ':id/join', ':id/leave', ':id/ready', ':id/ai', ':id/seats/:seat'])

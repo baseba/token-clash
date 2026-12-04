@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { aiLevelOf, chooseAction, JEV_LEVEL } from '../../combat/domain/ai.js';
 import { autoAction, createBattle, forcedAction, forfeit, needsAction, publicState, submit, type Action, type BattleEvent, type BattleState } from '../../combat/domain/battle.js';
 import { chosenEntries, type PreviewState } from '../../combat/domain/team-preview.js';
@@ -15,15 +15,17 @@ import type { ClientConnection } from './connection.js';
 import { LobbyService } from './lobby.service.js';
 import { Presence, someoneAbsent, type BattlePhase, type Room } from './presence.js';
 import { broadcast, refuse, sideIn } from './room-frames.js';
+import { Timers } from './timers.js';
 
 const FINISHED_ROOM_MS = 10 * 60_000;
 
 const aiOnly = (battle: BattleState) => battle.sides.every((side) => aiLevelOf(side.trainerId));
 
 @Injectable()
-export class LiveBattleService {
+export class LiveBattleService implements OnModuleDestroy {
   private readonly logger = new Logger(LiveBattleService.name);
   private readonly timings: ArenaTimings;
+  private readonly timers = new Timers();
   private readonly seenTurns = new WeakMap<ClientConnection, number>();
 
   constructor(
@@ -37,6 +39,10 @@ export class LiveBattleService {
     private readonly views: ArenaViews,
   ) {
     this.timings = config.timings;
+  }
+
+  onModuleDestroy(): void {
+    this.timers.clear();
   }
 
   start(room: Room, preview: PreviewState): void {
@@ -98,9 +104,9 @@ export class LiveBattleService {
       const watching = [...room.sockets].filter((ws) => ws.open).map((ws) => this.seenTurns.get(ws));
       if (waited >= this.timings.aiVsAiPauseMs && (waited >= this.timings.aiVsAiViewerWaitMs || !viewersBehind(watching, turn)))
         return this.aiTurn(room, phase);
-      setTimeout(check, 250).unref();
+      this.timers.after(250, check);
     };
-    setTimeout(check, Math.min(this.timings.aiVsAiPauseMs, 250)).unref();
+    this.timers.after(Math.min(this.timings.aiVsAiPauseMs, 250), check);
   }
 
   private aiTurn(room: Room, phase: BattlePhase): void {
@@ -200,6 +206,6 @@ export class LiveBattleService {
     this.challenges.save(challenge);
     this.lobby.notify();
     this.events.matchFinished({ challenge, winnerSide: battle.winner });
-    setTimeout(() => this.presence.dropIfEmpty(room), FINISHED_ROOM_MS).unref();
+    this.timers.after(FINISHED_ROOM_MS, () => this.presence.dropIfEmpty(room));
   }
 }

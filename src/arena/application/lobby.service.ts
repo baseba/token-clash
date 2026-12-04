@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { now } from '../../shared/domain/clock.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
@@ -8,14 +8,16 @@ import type { Tournament } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
 import { Presence, tournamentWatchKey, watchKey, type Room } from './presence.js';
+import { Timers } from './timers.js';
 
 const LISTED = 40;
 
 @Injectable()
-export class LobbyService {
+export class LobbyService implements OnModuleDestroy {
   private readonly subscribers = new Set<ClientConnection>();
   private readonly sent = new WeakMap<ClientConnection, string>();
   private timer: NodeJS.Timeout | null = null;
+  private readonly timers = new Timers();
 
   constructor(
     private readonly challenges: ChallengeRepository,
@@ -24,6 +26,11 @@ export class LobbyService {
     private readonly presence: Presence,
     private readonly views: ArenaViews,
   ) {}
+
+  onModuleDestroy(): void {
+    clearTimeout(this.timer ?? undefined);
+    this.timers.clear();
+  }
 
   publicRooms(): Challenge[] {
     return openRooms<Challenge>(this.challenges.all(), { now: now(), hostWaiting: this.presence.hostWaiting });
@@ -52,14 +59,15 @@ export class LobbyService {
   allowWatchers(ws: ClientConnection): void {
     const room = this.presence.roomOf(ws);
     const tournament = room ? this.tournamentOf(room) : ws.tourId ? this.tournaments.findById(ws.tourId) : undefined;
-    const player = tournament ? tournament.seatOf(ws.trainerId) !== -1 : !!room && !!ws.trainerId && [room.challenge.hostId, room.challenge.guestId].includes(ws.trainerId);
-    if (!player) return;
-    const key = tournament ? tournamentWatchKey(tournament.id) : watchKey(room!.challenge);
-    this.presence.allowWatchers(key);
-    const sockets = tournament ? this.presence.tournamentAudience(tournament.id) : [...room!.sockets];
-    for (const socket of sockets) if (socket.open) socket.send({ t: 'watch', open: true });
+    const audience = tournament
+      ? tournament.seatOf(ws.trainerId) !== -1 && { key: tournamentWatchKey(tournament.id), sockets: this.presence.tournamentAudience(tournament.id) }
+      : room?.challenge.isPlayer(ws.trainerId) && { key: watchKey(room.challenge), sockets: [...room.sockets] };
+    if (!audience) return;
+    this.presence.allowWatchers(audience.key);
+    for (const socket of audience.sockets) if (socket.open) socket.send({ t: 'watch', open: true });
     this.notify();
   }
+
 
   sendWatchState(ws: ClientConnection): void {
     const room = this.presence.roomOf(ws);
@@ -86,7 +94,7 @@ export class LobbyService {
   }
 
   notifyAfterGrace(): void {
-    setTimeout(() => this.notify(), HOST_GRACE_MS + 100).unref();
+    this.timers.after(HOST_GRACE_MS + 100, () => this.notify());
   }
 
   private send(ws: ClientConnection, force = false): void {
