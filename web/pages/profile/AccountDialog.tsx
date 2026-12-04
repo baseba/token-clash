@@ -66,8 +66,8 @@ export function RenameConfirm(props: { name: string }) {
   const confirm = async () => {
     setBusy(true);
     const oldName = await rename(props.name);
-    if (oldName === null) return setBusy(false);
-    profile.open({ kind: 'renamed', oldName });
+    if (oldName === null) setBusy(false);
+    else profile.open({ kind: 'renamed', oldName });
   };
   return (
     <div class="confirm-body rename-confirm">

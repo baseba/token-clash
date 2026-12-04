@@ -404,7 +404,7 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
   const weather = currentWeather(battle);
   if ((weather === 'heavyrain' && move.type === 'fire') || (weather === 'harshsun' && move.type === 'water')) {
     emit(battle, { t: 'fizzle', side: sideIndex, weather });
-    return;
+    return undefined;
   }
   if (blockedByProtection(battle, me, target, move)) return 0;
   const rules = MOVE_RULES[move.id];
@@ -414,21 +414,21 @@ export function attack(battle: BattleState, me: BattleFighter, target: BattleFig
   try {
     if (run(battle, target, 'onTryHit', move, me)) {
       crash();
-      return;
+      return undefined;
     }
     if (typeEff === 0 && !move.ignoresImmunity) {
       emit(battle, { t: 'immune', side: 1 - sideIndex });
       crash();
-      return;
+      return undefined;
     }
     if (battle.field.terrain === 'psychic' && move.effectivePriority > 0 && grounded(battle, target)) {
       emit(battle, { t: 'immune', side: 1 - sideIndex, terrain: 'psychic' });
-      return;
+      return undefined;
     }
     if (!hits(battle, me, target, move)) {
       emit(battle, { t: 'miss', side: sideIndex });
       crash();
-      return;
+      return undefined;
     }
     const fixed = rules?.damage ? rules.damage(api, me, target, move) : undefined;
     if (fixed === null) {

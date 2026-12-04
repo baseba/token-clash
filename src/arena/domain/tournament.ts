@@ -146,7 +146,21 @@ export class Tournament implements TournamentState {
   finishedAt?: number;
 
   private constructor(state: TournamentState) {
-    Object.assign(this, state);
+    this.id = state.id;
+    this.hostId = state.hostId;
+    this.mode = state.mode;
+    this.size = state.size;
+    this.visibility = state.visibility;
+    this.status = state.status;
+    this.createdAt = state.createdAt;
+    this.seats = state.seats;
+    this.startedAt = state.startedAt;
+    this.bracket = state.bracket;
+    this.drawAt = state.drawAt;
+    this.nextAt = state.nextAt;
+    this.current = state.current;
+    this.champion = state.champion;
+    this.finishedAt = state.finishedAt;
   }
 
   static restore(state: TournamentState): Tournament {

@@ -89,7 +89,7 @@ export class ChallengesService implements OnModuleInit, OnModuleDestroy {
 
   accept(trainer: Trainer, id: string): Challenge {
     const challenge = this.challenges.findById(id);
-    const blocked = joinBlocker(challenge, { trainerId: trainer.id, hostWaiting: this.presence.hostWaiting });
+    const blocked = joinBlocker(challenge, { trainerId: trainer.id, now: now(), hostWaiting: this.presence.hostWaiting });
     if (blocked) throw blocked;
     this.duels.join(challenge!, trainer);
     return challenge!;

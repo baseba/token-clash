@@ -170,7 +170,7 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
     },
     revive: (fighter: BattleFighter): boolean => {
       const team = battle.sides[sideOf(fighter)].team;
-      const down = team.map((o, i) => i).filter((i) => team[i].hp <= 0);
+      const down = team.map((_, i) => i).filter((i) => team[i].hp <= 0);
       if (!down.length) return api.nothing(fighter, 'noFainted');
       const slot = down[Math.floor(battle.random() * down.length)];
       const revived = team[slot];

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_SESSIONS, nameKey, Trainer } from './trainer.js';
+import { MAX_SESSIONS, nameKey, Trainer, type TrainerState } from './trainer.js';
 import { STARTER_SPRITES, TRAINER_SPRITES } from '../../catalog/domain/trainer-sprites.js';
 
 const fresh = (id = 't1') => Trainer.register({ id, name: 'Ana', tokenHash: 'h', passwordHash: 'p', at: 0 });
@@ -207,4 +207,31 @@ test('updating the save keeps the moves and ability chosen for a Pokémon only w
   kept.importSave({ roster: [zigzagoonLine(264, 1)], duplicates: [], totalTokens: 0 } as any, 1);
   assert.deepEqual(kept.roster[0].moveset, ['tackle']);
   assert.equal(kept.roster[0].abilityChoice, 'quick-feet');
+});
+
+test('restore keeps every field of the state, the optional ones included', () => {
+  const state: Required<TrainerState> = {
+    id: 't1',
+    name: 'Ana',
+    tokenHash: 'h',
+    passwordHash: 'p',
+    github: {} as Required<TrainerState>['github'],
+    sessions: [],
+    roster: [],
+    team: [],
+    wins: 1,
+    losses: 2,
+    totalTokens: 3,
+    createdAt: 4,
+    updatedAt: 5,
+    lastSeen: 6,
+    avatar: 'cynthia',
+    shopBaseline: 7,
+    shopSpent: 8,
+    owned: [],
+    equipped: {} as Required<TrainerState>['equipped'],
+    duplicates: [],
+    recycled: [],
+  };
+  assert.deepEqual({ ...Trainer.restore(state) }, state);
 });

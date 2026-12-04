@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DomainError } from '../../shared/domain/errors.js';
-import { AI_NAMES, aiName, Challenge, isHumanDuel, ROOM_MAX_AGE_MS } from './challenge.js';
+import { AI_NAMES, aiName, Challenge, type ChallengeState, isHumanDuel, ROOM_MAX_AGE_MS } from './challenge.js';
 
 const ana = { id: 'ana', name: 'Ana' };
 const beto = { id: 'beto', name: 'Beto' };
@@ -139,4 +139,31 @@ test('AI names come from the list, carry the difficulty and never repeat a name 
   }
   assert.equal(new Set(taken).size, AI_NAMES.length);
   assert.equal(aiName('easy', [], () => 0).name, 'crubio ai - fácil');
+});
+
+test('restore keeps every field of the state, the optional ones included', () => {
+  const state: Required<ChallengeState> = {
+    id: 'c1',
+    hostId: 'ana',
+    hostName: 'Ana',
+    hostTeam: [],
+    status: 'finished',
+    createdAt: 1,
+    mode: 'team',
+    visibility: 'public',
+    ai: 'hard',
+    aiOnly: true,
+    guestId: 'beto',
+    guestName: 'Beto',
+    guestTeam: [],
+    tournamentId: 't1',
+    round: 2,
+    match: 3,
+    winnerId: 'ana',
+    turns: 4,
+    final: {} as Required<ChallengeState>['final'],
+    finishedAt: 5,
+    staging: {} as Required<ChallengeState>['staging'],
+  };
+  assert.deepEqual({ ...Challenge.restore(state) }, state);
 });

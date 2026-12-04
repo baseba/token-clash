@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBracket, nextMatch, recordWinner, roundName, matchNumber, totalMatches, tournamentMatchFor, Tournament } from './tournament.js';
+import { createBracket, nextMatch, recordWinner, roundName, matchNumber, totalMatches, tournamentMatchFor, Tournament, type TournamentState } from './tournament.js';
 import { aiLevelOf } from '../../combat/domain/ai.js';
 import { DomainError } from '../../shared/domain/errors.js';
 
@@ -223,4 +223,25 @@ test('someone who is not the host hears that first, even after the tournament st
   const closed = lobby();
   closed.close('h');
   assert.deepEqual([refusal(() => closed.close('p')), refusal(() => closed.kick('p', 1)), refusal(() => closed.addAis('p', 'easy', 1))].map((refused) => refused?.[0]), ['forbidden', 'forbidden', 'forbidden']);
+});
+
+test('restore keeps every field of the state, the optional ones included', () => {
+  const state: Required<TournamentState> = {
+    id: 't',
+    hostId: 'h',
+    mode: 'team',
+    size: 4,
+    visibility: 'public',
+    status: 'finished',
+    createdAt: 0,
+    seats: [],
+    startedAt: 1,
+    bracket: [],
+    drawAt: 2,
+    nextAt: 3,
+    current: { round: 0, index: 0, challengeId: 'c1' },
+    champion: 0,
+    finishedAt: 4,
+  };
+  assert.deepEqual({ ...Tournament.restore(state) }, state);
 });
