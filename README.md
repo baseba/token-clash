@@ -163,10 +163,10 @@ en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sa
 los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
-(señales, almacenamiento, toasts y sonido), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
+(señales, almacenamiento, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
 buscador, globo de diálogo y portapapeles), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y
 récord), `mon/` (sprite, tipos, género y habilidad), `details/` (naturaleza, stats y movimientos) y `roster/` (la
-tarjeta y la fila del equipo). Una ruta también le presta piezas suyas a otra, como `SignedIn` de `home/` o
+tarjeta y la fila del equipo). Una ruta también le presta piezas suyas a otra, como `SignedIn` y los logros (`achievements.ts`) de `home/` o
 `PrepInfoCard` de la pelea. `/auth/github/callback`, en
 `web/pages/auth/`, es adonde vuelve GitHub: revisa el `state` que guardó la pestaña (`web/auth/github.ts`, con PKCE)
 y entra o vincula la cuenta, salvo que el `state` empiece con `poketokenbar.`: ese inicio lo empezó PokeTokenBar, y
