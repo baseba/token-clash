@@ -10,6 +10,7 @@ export function painter(color: boolean): Paint {
 export interface Fixed {
   count: number;
   path: string;
+  targetFlags: string[];
 }
 
 export function render(diagnostics: Diagnostic[], fixed: Fixed | undefined, color: boolean): string {
@@ -23,7 +24,7 @@ export function render(diagnostics: Diagnostic[], fixed: Fixed | undefined, colo
   }
   if (fixed !== undefined && fixed.count > 0) {
     const noun = fixed.count === 1 ? 'entry' : 'entries';
-    const tighten = `(run \`${TOOL} --update-allow ${fixed.path}\` to tighten it)`;
+    const tighten = `(run \`${[TOOL, ...fixed.targetFlags, '--update-allow', fixed.path].join(' ')}\` to tighten it)`;
     lines.push(`${paint.bold('note:')} ${fixed.count} allowed ${noun} in ${fixed.path} are now fixed ${tighten}`);
   }
   if (diagnostics.length === 0) lines.push(`${TOOL}: ${paint.ok('ok')}`);

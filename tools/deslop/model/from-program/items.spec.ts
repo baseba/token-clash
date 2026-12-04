@@ -258,6 +258,27 @@ test('a constant and a type of one name are one thing, and a constant that holds
   assert.deepEqual(heldBy(model, 'RULES'), ['double']);
 });
 
+test('each name a top-level destructuring binds is a constant, as Solid signals are, and a use of one is a reference', () => {
+  const model = modelOf({
+    'src/session.ts': 'declare function createSignal(): [() => number, (next: number) => void];\n\nexport const [count, setCount] = createSignal();\nexport const { length: size, ...rest } = [1, 2];\nconst [, [deep]] = [0, [1]];\n\nexport const DEEP = deep;\n',
+    'src/panel.ts': "import { count } from './session.js';\n\nexport const shown = () => count() + 1;\n",
+  });
+  assert.deepEqual(
+    model.items.map((item) => [item.name, item.kind]),
+    [
+      ['shown', 'function'],
+      ['createSignal', 'function'],
+      ['count', 'constant'],
+      ['setCount', 'constant'],
+      ['size', 'constant'],
+      ['rest', 'constant'],
+      ['deep', 'constant'],
+      ['DEEP', 'constant'],
+    ],
+  );
+  assert.deepEqual(heldBy(model, 'shown'), ['count']);
+});
+
 test('a method takes self unless it is static or a constructor, and one an interface or a base class names is a trait impl', () => {
   const model = modelOf({ 'src/ports.ts': PORTS });
   const flags = (name: string) => named(model, name).map((item) => [item.kind, item.takesSelf, item.traitImpl]);

@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { emptyDirectory, project } from '../../testing/workspace.js';
 import { ToolError } from '../../tool.js';
-import { loadProject } from './load.js';
+import { DEFAULT_TARGET, type Target, loadProject } from './load.js';
 
 const QUEUE = 'export const LIMIT = 4;\n';
 
-const MIXED = { 'src/queue.ts': QUEUE, 'src/queue.spec.ts': QUEUE, 'src/test/helper.ts': QUEUE, 'tools/check.ts': QUEUE };
+const MIXED = { 'src/queue.ts': QUEUE, 'src/queue.spec.ts': QUEUE, 'src/database.setup.ts': QUEUE, 'src/test/helper.ts': QUEUE, 'tools/check.ts': QUEUE };
 
-function failure(directory: string): string {
+function failure(directory: string, target: Target = DEFAULT_TARGET): string {
   try {
-    loadProject(directory);
+    loadProject(directory, target);
   } catch (error) {
     assert.ok(error instanceof ToolError, String(error));
     return error.message;
@@ -19,7 +19,7 @@ function failure(directory: string): string {
   return 'loaded';
 }
 
-test('only the code under src that is not a spec is read', () => {
+test('only the code under src that is not a spec or a setup is read', () => {
   const loaded = loadProject(project(MIXED));
   assert.deepEqual(
     loaded.sources.map((source) => source.path),
@@ -44,4 +44,44 @@ test('a tsconfig that matches no source file is an error', () => {
   const everywhere = '{ "compilerOptions": { "noEmit": true, "types": [] }, "include": ["**/*.ts"] }';
   const outside = project({ 'tools/check.ts': QUEUE, 'src/queue.spec.ts': QUEUE, 'tsconfig.json': everywhere });
   assert.equal(failure(outside), `${join(outside, 'tsconfig.json')}: no source files under src/`);
+});
+
+const WEB = { project: 'tsconfig.web.json', packageName: 'web' };
+
+const JSX = '{ "compilerOptions": { "jsx": "preserve", "moduleResolution": "bundler", "module": "ESNext", "noEmit": true, "types": [] }, "include": ["web/**/*", "vite.config.ts"] }';
+
+const SOLID = {
+  'tsconfig.web.json': JSX,
+  'web/App.tsx': 'export const App = () => <main />;\n',
+  'web/App.spec.tsx': QUEUE,
+  'web/pages/home.setup.tsx': QUEUE,
+  'web/lib/format.ts': QUEUE,
+  'vite.config.ts': QUEUE,
+  'src/queue.ts': QUEUE,
+};
+
+test('a given tsconfig is read for its package, TSX included and tests and setups left out', () => {
+  const loaded = loadProject(project(SOLID), WEB);
+  assert.equal(loaded.packageName, 'web');
+  assert.deepEqual(
+    loaded.sources.map((source) => source.path),
+    ['web/App.tsx', 'web/lib/format.ts'],
+  );
+});
+
+test('without a target the nearest tsconfig.json is read for src', () => {
+  const directory = project(SOLID);
+  const nested = loadProject(join(directory, 'web', 'lib'));
+  assert.equal(nested.packageName, 'src');
+  assert.deepEqual(
+    nested.sources.map((source) => source.path),
+    ['src/queue.ts'],
+  );
+});
+
+test('a given tsconfig is resolved from the directory, never searched upward', () => {
+  const directory = project(SOLID);
+  assert.equal(loadProject(directory, { ...WEB, project: join(directory, 'tsconfig.web.json') }).sources.length, 2);
+  assert.equal(failure(join(directory, 'web'), WEB), 'tsconfig.web.json: no such file');
+  assert.equal(failure(directory, { ...WEB, project: 'web' }), 'web: no such file');
 });

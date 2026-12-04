@@ -14,8 +14,8 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
 - `tools/no-comments.ts`: ningún comentario ni directiva en JS, TS, CSS, HTML, SVG ni `tsconfig*.json`, salvo en
   `deploy/`, `.github/` y `drizzle/`. Lo que un comentario explicaría va en un nombre, en el nombre de un test o en
   el PR;
-- `tools/deslop/`: la estructura de `src/` (ciclos, enredos, campos que se filtran, módulos superficiales, carpetas
-  anchas, archivos largos). Su única excepción y sus reglas están en el README;
+- `tools/deslop/`: la estructura de `src/` y `web/` (ciclos, enredos, campos que se filtran, módulos superficiales,
+  carpetas anchas, archivos largos). Sus excepciones y sus reglas están en el README;
 - `src/architecture.spec.ts`: qué carpeta de `src/` usa a cuál (`USES`) y qué capa importa a cuál (`LAYER_USES`);
   `domain/` sin Nest, Drizzle ni HTTP; nadie entra a la `infrastructure/` ni al repositorio de otro dominio; solo
   `infrastructure/` usa Drizzle; ningún módulo exporta su repositorio; las foreign keys no salen de su schema; solo
@@ -29,10 +29,10 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
 - los specs, los e2e (`test/*.e2e-spec.ts`), los tests del frontend (`test/web/*.test.js`) y los de `web/`
   (`web/**/*.spec.tsx`, con Vitest y `@solidjs/testing-library`).
 
-Si un chequeo falla, arregla el código. Cambiar un chequeo, una fila de sus tablas o `tools/deslop/debt.allow` es
-una decisión de arquitectura: pregunta antes. Lo mismo para la pila (Zod, `app-config.ts`, `node:test` con
-`node:assert/strict`, funciones puras con la aleatoriedad inyectada) y para cualquier dependencia nueva: proponer
-`@nestjs/config`, class-validator, Jest o `TestingModule` se pregunta.
+Si un chequeo falla, arregla el código. Cambiar un chequeo, una fila de sus tablas, `tools/deslop/debt.allow` o
+`tools/deslop/web-debt.allow` es una decisión de arquitectura: pregunta antes. Lo mismo para la pila (Zod,
+`app-config.ts`, `node:test` con `node:assert/strict`, funciones puras con la aleatoriedad inyectada) y para
+cualquier dependencia nueva: proponer `@nestjs/config`, class-validator, Jest o `TestingModule` se pregunta.
 
 ## Lo que ningún chequeo ve
 
