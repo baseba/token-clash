@@ -20,8 +20,6 @@ implicit-state-bag src/combat/domain/battle-types.ts::MoveData
 implicit-state-bag src/combat/domain/battle-types.ts::MoveEvent
 implicit-state-bag src/combat/domain/battle-types.ts::PublicMove
 implicit-state-bag src/tower/domain/rewards.ts::Reward
-implicit-state-bag src/tower/domain/tower-run.ts::TowerRun
-implicit-state-bag src/tower/domain/tower-run.ts::TowerRunState
 implicit-state-bag web/lib/mon.ts::MoveSecondary
 implicit-state-bag web/lib/mon.ts::MoveView
 implicit-state-bag web/pages/battle/battle.ts::Challenge

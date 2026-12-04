@@ -13,7 +13,14 @@ import { labOffers, lineOf, natureOf, offerMoves, recruitOffers, type Offer } fr
 import { floorScore, totalPoints, type FloorScore } from './score.js';
 import { cordEvolution, isNature, lockedAbilities, MOVE_REWARDS, PARTY_REWARDS, restRewards, STAT_REWARDS, stoneEvolution, trainingAfter, TWIST_REWARDS, type RestContext, type Reward } from './rewards.js';
 
-export type RunStatus = 'drafting' | 'climbing' | 'resting' | 'lost' | 'cleared' | 'abandoned';
+export type RunPhase =
+  | { status: 'drafting' }
+  | { status: 'climbing'; room: RoomKind | null; challengeId: string | null; lastResult: FloorResult | null }
+  | { status: 'resting'; lastResult: FloorResult }
+  | { status: 'lost'; room: RoomKind | null; lastResult: FloorResult; finishedAt: number }
+  | { status: 'cleared'; lastResult: FloorResult; finishedAt: number }
+  | { status: 'abandoned'; room: RoomKind | null; lastResult: FloorResult | null; finishedAt: number };
+export type RunStatus = RunPhase['status'];
 export const OPEN_STATUSES: readonly RunStatus[] = ['drafting', 'climbing', 'resting'];
 
 export interface TowerMon {
@@ -61,24 +68,20 @@ export interface TowerRunState {
   difficulty: AiLevel;
   length: number | null;
   seed: string;
-  status: RunStatus;
+  phase: RunPhase;
   floor: number;
   party: TowerMon[];
   offers: Offer[];
   rewards: Reward[];
-  room: RoomKind | null;
   picks: number;
   rerolls: number;
   rolls: Rolls;
   log: FloorScore[];
   detourAt: number | null;
   twist: TwistKey | null;
-  challengeId: string | null;
-  lastResult: FloorResult | null;
   cleared: number;
   createdAt: number;
   updatedAt: number;
-  finishedAt: number | null;
 }
 
 function monFrom(offer: Offer): TowerMon {
@@ -112,24 +115,20 @@ export class TowerRun implements TowerRunState {
   difficulty: AiLevel;
   length: number | null;
   seed: string;
-  status: RunStatus;
+  phase: RunPhase;
   floor: number;
   party: TowerMon[];
   offers: Offer[];
   rewards: Reward[];
-  room: RoomKind | null;
   picks: number;
   rerolls: number;
   rolls: Rolls;
   log: FloorScore[];
   detourAt: number | null;
   twist: TwistKey | null;
-  challengeId: string | null;
-  lastResult: FloorResult | null;
   cleared: number;
   createdAt: number;
   updatedAt: number;
-  finishedAt: number | null;
 
   private constructor(state: TowerRunState) {
     this.id = state.id;
@@ -137,24 +136,20 @@ export class TowerRun implements TowerRunState {
     this.difficulty = state.difficulty;
     this.length = state.length;
     this.seed = state.seed;
-    this.status = state.status;
+    this.phase = state.phase;
     this.floor = state.floor;
     this.party = state.party;
     this.offers = state.offers;
     this.rewards = state.rewards;
-    this.room = state.room;
     this.picks = state.picks;
     this.rerolls = state.rerolls;
     this.rolls = state.rolls;
     this.log = state.log;
     this.detourAt = state.detourAt;
     this.twist = state.twist;
-    this.challengeId = state.challengeId;
-    this.lastResult = state.lastResult;
     this.cleared = state.cleared;
     this.createdAt = state.createdAt;
     this.updatedAt = state.updatedAt;
-    this.finishedAt = state.finishedAt;
   }
 
   static restore(state: TowerRunState): TowerRun {
@@ -170,25 +165,41 @@ export class TowerRun implements TowerRunState {
       difficulty: input.difficulty,
       length: input.length,
       seed,
-      status: 'drafting',
+      phase: { status: 'drafting' },
       floor: 1,
       party: [],
       offers: labOffers(input.roster, START_LEVEL, input.random ?? rng(`${seed}:lab`)),
       rewards: [],
-      room: null,
       picks: 0,
       rerolls: 0,
       rolls: {},
       log: [],
       detourAt: null,
       twist: TWIST_KEYS[hash(`${seed}:twist`) % TWIST_KEYS.length],
-      challengeId: null,
-      lastResult: null,
       cleared: 0,
       createdAt: input.at,
       updatedAt: input.at,
-      finishedAt: null,
     });
+  }
+
+  get status(): RunStatus {
+    return this.phase.status;
+  }
+
+  get room(): RoomKind | null {
+    return 'room' in this.phase ? this.phase.room : null;
+  }
+
+  get challengeId(): string | null {
+    return 'challengeId' in this.phase ? this.phase.challengeId : null;
+  }
+
+  get lastResult(): FloorResult | null {
+    return 'lastResult' in this.phase ? this.phase.lastResult : null;
+  }
+
+  get finishedAt(): number | null {
+    return 'finishedAt' in this.phase ? this.phase.finishedAt : null;
   }
 
   get points(): number {
@@ -210,7 +221,7 @@ export class TowerRun implements TowerRunState {
       throw invalid(`Elige ${this.starters} Pokémon de las ofertas.`);
     this.party = (picked as Offer[]).map(monFrom);
     this.offers = [];
-    this.status = 'climbing';
+    this.phase = { status: 'climbing', room: null, challengeId: null, lastResult: null };
     this.rollFloor(at);
     this.updatedAt = at;
   }
@@ -241,20 +252,19 @@ export class TowerRun implements TowerRunState {
   }
 
   chooseRoom(room: RoomKind, { at, roster, releaseUid = null }: { at: number; roster: readonly RosterEntry[]; releaseUid?: string | null }): void {
-    if (!this.rooms().includes(room)) throw invalid('Ese camino no está en este piso.');
+    const phase = this.phase;
+    if (phase.status !== 'climbing' || !this.rooms().includes(room)) throw invalid('Ese camino no está en este piso.');
     if (room === 'deal' && (this.party.length <= 1 || !this.party.some((mon) => mon.uid === releaseUid))) throw invalid('El pacto pide a uno de tu equipo, y no puedes quedarte sin Pokémon.');
-    this.room = room;
+    this.phase = { ...phase, room };
     this.updatedAt = at;
     if (DETOURS.includes(room)) this.detourAt = this.floor;
     if (ROOMS[room].battle) return;
     if (room === 'deal') this.party.splice(this.party.indexOf(this.member(releaseUid as string)), 1);
     const floor = this.currentFloor();
     const random = rng(`${this.seed}:room:${floor.number}`);
-    this.lastResult = { floor: floor.number, room, won: true, growth: [] };
+    this.phase = { status: 'resting', lastResult: { floor: floor.number, room, won: true, growth: [] } };
     this.cleared = floor.number;
     this.floor += 1;
-    this.room = null;
-    this.status = 'resting';
     this.rerolls = REROLLS_PER_REST;
     if (room === 'den') {
       this.rewards = [];
@@ -299,34 +309,31 @@ export class TowerRun implements TowerRunState {
   }
 
   enterBattle(challengeId: string, at: number): void {
-    if (this.status !== 'climbing') throw conflict('Ahora no hay nada que pelear.');
+    const phase = this.phase;
+    if (phase.status !== 'climbing') throw conflict('Ahora no hay nada que pelear.');
     if (this.mustChooseRoom) throw conflict('Primero elige tu camino en este piso.');
-    this.challengeId = challengeId;
+    this.phase = { ...phase, challengeId };
     this.updatedAt = at;
   }
 
   battleFinished(challengeId: string, won: boolean, { at, roster }: { at: number; roster: readonly RosterEntry[] }): boolean {
-    if (this.status !== 'climbing' || this.challengeId !== challengeId) return false;
-    this.challengeId = null;
+    const phase = this.phase;
+    if (phase.status !== 'climbing' || phase.challengeId !== challengeId) return false;
     this.updatedAt = at;
     if (!won) {
-      this.lastResult = { floor: this.floor, won: false, growth: [] };
-      this.status = 'lost';
-      this.finishedAt = at;
+      this.phase = { status: 'lost', room: phase.room, lastResult: { floor: this.floor, won: false, growth: [] }, finishedAt: at };
       return true;
     }
     const floor = this.currentFloor();
     this.log = [...this.log, floorScore(floor, this.foeTeam(), this.difficulty, this.twist)];
-    this.lastResult = { floor: floor.number, room: floor.room, won: true, growth: this.gainExperience(floor) };
+    const lastResult = { floor: floor.number, room: floor.room, won: true, growth: this.gainExperience(floor) };
     this.cleared = floor.number;
-    this.room = null;
     if (isLastFloor(floor.number, this.length)) {
-      this.status = 'cleared';
-      this.finishedAt = at;
+      this.phase = { status: 'cleared', lastResult, finishedAt: at };
       return true;
     }
     this.floor += 1;
-    this.status = 'resting';
+    this.phase = { status: 'resting', lastResult };
     this.rerolls = REROLLS_PER_REST;
     this.picks = isBoss(floor.kind) ? BOSS_PICKS : 1;
     const random = rng(`${this.seed}:rest:${floor.number}`);
@@ -355,11 +362,12 @@ export class TowerRun implements TowerRunState {
   }
 
   reroll(at: number): void {
-    if (this.status !== 'resting' || !this.rewards.length) throw conflict('No hay premios que cambiar.');
+    const phase = this.phase;
+    if (phase.status !== 'resting' || !this.rewards.length) throw conflict('No hay premios que cambiar.');
     if (this.rerolls <= 0) throw conflict('Ya cambiaste los premios de esta parada.');
     this.rerolls -= 1;
     const previous = this.rewards;
-    const floor = this.floorAt(this.floor - 1, this.lastResult?.room ?? null);
+    const floor = this.floorAt(this.floor - 1, phase.lastResult.room ?? null);
     const tiers = previous.map((reward) => reward.tier);
     const minTier = tiers.includes('epic') ? 'epic' : tiers.includes('rare') ? 'rare' : 'common';
     this.rewards = restRewards(this.rewardTargets(), this.restContext(floor, { minTier, count: previous.length, extra: 0, maxTier: minTier === 'common' ? 'common' : undefined }), rng(`${this.seed}:reroll:${this.floor}:${this.rerolls}`)).map((reward) => ({ ...reward, id: `${reward.id}:r${this.rerolls}` }));
@@ -429,7 +437,8 @@ export class TowerRun implements TowerRunState {
   }
 
   takeReward(rewardId: string, choice: RewardChoice, { at, roster }: { at: number; roster: readonly RosterEntry[] }): Growth[] {
-    if (this.status !== 'resting' || this.picks <= 0) throw conflict('No hay premios que tomar ahora.');
+    const phase = this.phase;
+    if (phase.status !== 'resting' || this.picks <= 0) throw conflict('No hay premios que tomar ahora.');
     const reward = this.rewards.find((candidate) => candidate.id === rewardId);
     if (!reward) throw invalid('Ese premio no existe.');
     if (!PARTY_REWARDS.includes(reward.kind) && !reward.fits.includes(choice.uid)) throw invalid('Ese Pokémon no puede usar este premio.');
@@ -437,7 +446,7 @@ export class TowerRun implements TowerRunState {
     this.picks -= 1;
     this.rewards = this.picks > 0 ? this.rewards.filter((candidate) => candidate.id !== rewardId) : [];
     const changed = new Set(growth.map((entry) => entry.uid));
-    this.lastResult = growth.length && this.lastResult ? { ...this.lastResult, growth: [...this.lastResult.growth.filter((entry) => !changed.has(entry.uid)), ...growth] } : this.lastResult;
+    if (growth.length) this.phase = { ...phase, lastResult: { ...phase.lastResult, growth: [...phase.lastResult.growth.filter((entry) => !changed.has(entry.uid)), ...growth] } };
     this.updatedAt = at;
     return growth;
   }
@@ -549,8 +558,9 @@ export class TowerRun implements TowerRunState {
   }
 
   holdEvolution(uid: string, at: number): void {
-    if (this.status !== 'resting') throw conflict('Ahora no hay ninguna evolución que detener.');
-    const growth = this.lastResult?.growth.find((entry) => entry.uid === uid);
+    const phase = this.phase;
+    if (phase.status !== 'resting') throw conflict('Ahora no hay ninguna evolución que detener.');
+    const growth = phase.lastResult.growth.find((entry) => entry.uid === uid);
     if (!growth || growth.toSpecies === growth.fromSpecies) throw invalid('Ese Pokémon no acaba de evolucionar.');
     const mon = this.member(uid);
     if (mon.speciesId !== growth.toSpecies) throw conflict('Su evolución ya cambió.');
@@ -562,21 +572,19 @@ export class TowerRun implements TowerRunState {
   }
 
   moveOn(at: number): void {
-    if (this.status !== 'resting') throw conflict('Ya estás listo para subir.');
+    const phase = this.phase;
+    if (phase.status !== 'resting') throw conflict('Ya estás listo para subir.');
     this.rewards = [];
     this.offers = [];
     this.picks = 0;
-    this.room = null;
-    this.status = 'climbing';
+    this.phase = { status: 'climbing', room: null, challengeId: null, lastResult: phase.lastResult };
     this.rollFloor(at);
     this.updatedAt = at;
   }
 
   abandon(at: number): void {
     if (!this.open) throw conflict('Esta subida ya terminó.');
-    this.status = 'abandoned';
-    this.challengeId = null;
-    this.finishedAt = at;
+    this.phase = { status: 'abandoned', room: this.room, lastResult: this.lastResult, finishedAt: at };
     this.updatedAt = at;
   }
 }
