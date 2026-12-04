@@ -11,7 +11,7 @@ import { addVolatile, boost, run, setStatus, setTerrain, setWeather, speedOf } f
 import { abilityKey, anyActiveHas, flag, showAbility } from './abilities.js';
 import { makeMoveApi } from './move-rule-api.js';
 import { shownTarget } from './fighter-view.js';
-import { type Aimed, hitsFighters, resolveTargets, ruleTarget, sharedWithAllies } from './targeting.js';
+import { type Aimed, coversWholeField, hitsFighters, resolveTargets, ruleTarget, sharedWithAllies } from './targeting.js';
 
 const CONFUSION_POWER = 40;
 
@@ -97,7 +97,7 @@ function statusEffectOf(move: AnyMove): StatusMoveEffect {
 const ALWAYS_PRESSURED = new Set(['imprison', 'snatch', 'spikes', 'stealth-rock', 'toxic-spikes', 'tera-blast']);
 
 function pressuredBy(battle: BattleState, me: BattleFighter, move: AnyMove, targets: BattleFighter[]): BattleFighter[] {
-  if (battle.slots === 1 || ALWAYS_PRESSURED.has(move.id)) return foesOf(battle, me);
+  if (battle.slots === 1 || ALWAYS_PRESSURED.has(move.id) || coversWholeField(move)) return foesOf(battle, me);
   return targets.filter((target) => sideIndexOf(battle, target) !== sideIndexOf(battle, me));
 }
 

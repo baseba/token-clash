@@ -64,6 +64,12 @@ test('a move on the user or its side pays no Pressure, and an ally with Pressure
   assert.equal(ppSpent(['earthquake'], FIRST, [ALLY]), 1);
 });
 
+test('a move on the whole field pays one more PP for each foe with Pressure', () => {
+  assert.equal(ppSpent(['rain-dance'], FIRST, [LEFT, RIGHT]), 3);
+  assert.equal(ppSpent(['haze'], FIRST, [RIGHT]), 2);
+  assert.equal(ppSpent(['trick-room'], FIRST, [ALLY]), 1);
+});
+
 test('Spikes pays Pressure for every foe that has it, as in the games', () => {
   assert.equal(ppSpent(['spikes'], FIRST, [LEFT, RIGHT]), 3);
 });
