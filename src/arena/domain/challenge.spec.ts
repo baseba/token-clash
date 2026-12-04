@@ -151,6 +151,33 @@ test('a duo challenge seats each partner on the side of their captain, and partn
   assert.equal(duo(dani).isPlayer('caro'), true);
 });
 
+test('a finished match is won by every player on the winning side, lost by the rest and won by nobody outside it', () => {
+  const caro: Guest = { id: 'caro', name: 'Caro', team: [] };
+  const dani: Guest = { id: 'dani', name: 'Dani', team: [] };
+  const finishedDuo = (winnerId: string | null) =>
+    Challenge.restore({
+      id: 'c1',
+      hostId: 'ana',
+      hostName: 'Ana',
+      hostTeam: [],
+      guestId: 'beto',
+      guestName: 'Beto',
+      guestTeam: [],
+      mode: 'team',
+      visibility: 'private',
+      lineup: { format: 'duo', hostPartner: caro, guestPartner: dani },
+      status: 'finished',
+      winnerId,
+      turns: 3,
+      final: { winner: 0, sides: [] },
+      finishedAt: 2,
+      createdAt: 1,
+    });
+  assert.deepEqual(['ana', 'caro', 'beto', 'dani', 'eva'].map((id) => finishedDuo('ana').wonBy(id)), [true, true, false, false, false]);
+  assert.deepEqual(['ana', 'beto', 'eva'].map((id) => finishedDuo(null).wonBy(id)), [false, false, false]);
+  assert.equal(seated().wonBy('ana'), null);
+});
+
 test('a room that never started its battle closes itself after 20 minutes', () => {
   const waiting = open();
   assert.equal(waiting.expire(ROOM_MAX_AGE_MS, { readyCheck: false }), false);

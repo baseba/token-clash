@@ -143,7 +143,7 @@ export class ArenaViews {
       opponent: side === 0
         ? (challenge.guestId ? (this.nameOf(challenge.guestId, challenge.guestName) ?? null) : null)
         : this.nameOf(challenge.hostId, challenge.hostName),
-      won: challenge.status === 'finished' ? challenge.sideOf(challenge.winnerId) === side : null,
+      won: challenge.wonBy(trainerId),
       mine: challenge.hostId === trainerId,
     };
   }

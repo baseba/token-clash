@@ -332,6 +332,12 @@ export class Challenge {
     return this.sideOf(trainerId) !== null;
   }
 
+  wonBy(trainerId: string): boolean | null {
+    if (this.#state.status !== 'finished') return null;
+    const side = this.sideOf(trainerId);
+    return side !== null && this.sideOf(this.#state.winnerId) === side;
+  }
+
   joinBlocker(trainerId: string): DomainError | null {
     if (this.ai) return conflict('Esa pelea es contra la IA: no se puede entrar.');
     if (this.hostId === trainerId) return invalid('Es tu propia sala: espera a que entre alguien o mándale el link a otro jugador.');
