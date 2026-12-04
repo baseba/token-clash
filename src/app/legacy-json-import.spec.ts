@@ -84,6 +84,19 @@ test('a fresh install with no db.json just starts empty', () => {
   assert.equal(new DrizzleTrainerRepository(db).all().length, 0);
 });
 
+test('a db.json whose rows are not records with an id stops the import before writing anything, and the next boot tries again', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tc-broken-'));
+  const db = openDatabase(join(dir, 'token-clash.db'));
+  const legacy = syntheticLegacy();
+  for (const broken of [{ ...legacy, trainers: [legacy.trainers.t1] }, { ...legacy, challenges: { c1: 'c1' } }, { ...legacy, tournaments: { T1: { ...legacy.tournaments.T1, id: 1 } } }]) {
+    writeFileSync(join(dir, 'db.json'), JSON.stringify(broken));
+    assert.throws(() => importLegacyJson(db, dir));
+    assert.equal(new DrizzleTrainerRepository(db).all().length, 0);
+  }
+  writeFileSync(join(dir, 'db.json'), JSON.stringify(legacy));
+  assert.equal(importLegacyJson(db, dir).reason, 'imported');
+});
+
 const REAL = process.env.LEGACY_DB;
 test('a real db.json (LEGACY_DB) survives the import intact', { skip: !REAL || !existsSync(REAL) ? 'set LEGACY_DB=/path/to/db.json to run it' : false }, () => {
   const legacy = JSON.parse(readFileSync(REAL!, 'utf8'));

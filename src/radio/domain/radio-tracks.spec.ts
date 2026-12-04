@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isRadioTrack, RADIO_TRACK_IDS, radioTrackDuration } from './radio-tracks.js';
+import { durationsIn, isRadioTrack, RADIO_TRACK_IDS, radioTrackDuration } from './radio-tracks.js';
 
 test('every radio song has a measured length, between a few seconds and a few minutes', () => {
   assert.equal(new Set(RADIO_TRACK_IDS).size, RADIO_TRACK_IDS.length);
@@ -15,4 +15,12 @@ test('a song that is not on the radio has no length: asking for it says not foun
   assert.equal(isRadioTrack('bw/victory_gym'), true);
   assert.equal(isRadioTrack('removed_song'), false);
   assert.throws(() => radioTrackDuration('removed_song'), { kind: 'not-found', message: /removed_song/ });
+});
+
+test('the durations file is read as a table of milliseconds per song, and anything else stops the server with a hint', () => {
+  const table = { 'bw/victory_gym': 58_253 };
+  assert.equal(durationsIn(table), table);
+  for (const broken of [null, [58_253], 'bw/victory_gym', { 'bw/victory_gym': '58253' }]) {
+    assert.throws(() => durationsIn(broken), { kind: 'unavailable', message: /npm run radio/ });
+  }
 });

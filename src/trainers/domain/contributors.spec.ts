@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { CONTRIBUTORS_FILE, contributorsFrom, DOWNLOADED_CONTRIBUTORS } from './contributors.js';
+import { DomainError } from '../../shared/domain/errors.js';
+import { CONTRIBUTORS_FILE, contributorsFrom, contributorsIn, DOWNLOADED_CONTRIBUTORS } from './contributors.js';
 
 const listed = { id: 48297670, login: 'baseba' };
 const isListed = contributorsFrom([listed, { id: 249806540, login: 'j-uribe' }]);
@@ -17,6 +18,15 @@ test('a trainer without GitHub is not a contributor', () => {
 
 test('without a downloaded list nobody is a contributor', () => {
   assert.ok(!contributorsFrom([])(listed));
+});
+
+test('the contributors file is read as a list of GitHub ids and logins, and anything else stops the server with a hint', () => {
+  const rows = [listed, { id: 249806540, login: 'j-uribe' }];
+  assert.equal(contributorsIn(rows), rows);
+  assert.deepEqual(contributorsIn([]), []);
+  for (const broken of [{}, null, [{ id: '48297670', login: 'baseba' }], [{ id: 48297670 }], [listed, 'baseba']]) {
+    assert.throws(() => contributorsIn(broken), (error: unknown) => error instanceof DomainError && error.kind === 'unavailable' && /npm run contributors/.test(error.message));
+  }
 });
 
 test('the downloaded contributors file is a list of GitHub ids and logins sorted by id', { skip: !existsSync(CONTRIBUTORS_FILE) ? 'corre npm run contributors para bajar la lista' : false }, () => {

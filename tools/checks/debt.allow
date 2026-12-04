@@ -383,13 +383,10 @@ no-type-escape web/shell/RadioDialog.tsx::RadioDialog.tip::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null
 no-type-escape web/shell/RadioDialog.tsx::RadioDialog::non-null#2
 # Los JSON.parse anteriores a este chequeo: los de src/ leen archivos del repo con un cast, los de web/ leen sobre todo frames y localStorage; cada uno pasa por un schema o un type guard en su propio PR.
-no-unvalidated-parse src/app/legacy-json-import.ts::importLegacyJson.legacy::JSON.parse
 no-unvalidated-parse src/catalog/domain/abilities.ts::CATALOG::JSON.parse
 no-unvalidated-parse src/catalog/domain/creatures.ts::AIRBORNE::JSON.parse
 no-unvalidated-parse src/catalog/domain/creatures.ts::MOVEDEX::JSON.parse
 no-unvalidated-parse src/catalog/domain/creatures.ts::POKEAPI_FILE::JSON.parse
-no-unvalidated-parse src/radio/domain/radio-tracks.ts::MEASURED::JSON.parse
-no-unvalidated-parse src/trainers/domain/contributors.ts::DOWNLOADED_CONTRIBUTORS::JSON.parse
 no-unvalidated-parse web/components/room/live-socket.ts::connectLive.connect::JSON.parse
 no-unvalidated-parse web/lib/github.ts::readPending.pending::JSON.parse
 no-unvalidated-parse web/pages/battle/battle.ts::clone::JSON.parse

@@ -13,7 +13,15 @@ export const RADIO_TRACK_IDS = (radio.RADIO_TRACKS as readonly { id: RadioTrackI
 
 const DURATIONS_FILE = 'src/radio/data/radio-durations.json';
 
-const MEASURED = JSON.parse(readFileSync(join(PROJECT_ROOT, DURATIONS_FILE), 'utf8')) as Record<RadioTrackId, number>;
+const isDurationTable = (value: unknown): value is Record<RadioTrackId, number> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((duration) => typeof duration === 'number');
+
+export function durationsIn(json: unknown): Record<RadioTrackId, number> {
+  if (!isDurationTable(json)) throw unavailable(`${DURATIONS_FILE} no es una tabla de duraciones: corre npm run radio.`);
+  return json;
+}
+
+const MEASURED = durationsIn(JSON.parse(readFileSync(join(PROJECT_ROOT, DURATIONS_FILE), 'utf8')));
 
 const unmeasured = RADIO_TRACK_IDS.filter((id) => !(MEASURED[id] > 0));
 if (unmeasured.length) throw unavailable(`Faltan las duraciones de ${unmeasured.join(', ')} en ${DURATIONS_FILE}: corre npm run radio.`);
