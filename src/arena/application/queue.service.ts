@@ -82,7 +82,6 @@ export class QueueService implements OnModuleDestroy {
     if (!party.isMember(ws.trainerId)) return ws.send({ type: 'foreign' });
     if (!ws.enterParty(party.id)) return;
     this.socketsOf(party).add(ws);
-    this.cancelAbsence(party);
     ws.send(this.frame(party));
   }
 
@@ -184,7 +183,6 @@ export class QueueService implements OnModuleDestroy {
       this.absences.delete(party.id);
       if (this.parties.get(party.id) !== party || this.present(party, party.leaderId)) return;
       this.leave(party, party.leaderId);
-      this.drop(party);
     }, this.timings.seatGraceMs);
     timer.unref();
     this.absences.set(party.id, timer);
