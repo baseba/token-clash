@@ -120,7 +120,7 @@ interface TournamentBasics {
   seats: Seat[];
 }
 
-export type CurrentMatch = MatchRef & { challengeId: string };
+type CurrentMatch = MatchRef & { challengeId: string };
 
 interface Undrawn {
   startedAt?: undefined;
@@ -143,17 +143,17 @@ interface Unfinished {
   finishedAt?: undefined;
 }
 
-export interface LobbyTournament extends TournamentBasics, Undrawn {
+interface LobbyTournament extends TournamentBasics, Undrawn {
   status: 'open' | 'cancelled';
 }
 
-export interface RunningTournament extends TournamentBasics, Drawn, Unfinished {
+interface RunningTournament extends TournamentBasics, Drawn, Unfinished {
   status: 'running' | 'abandoned';
   nextAt: number | null;
   current: CurrentMatch | null;
 }
 
-export interface FinishedTournament extends TournamentBasics, Drawn {
+interface FinishedTournament extends TournamentBasics, Drawn {
   status: 'finished';
   nextAt: null;
   current: null;
@@ -173,15 +173,7 @@ export interface TournamentLabel {
   total: number;
 }
 
-const basicsOf = (state: TournamentState): TournamentBasics => ({
-  id: state.id,
-  hostId: state.hostId,
-  mode: state.mode,
-  size: state.size,
-  visibility: state.visibility,
-  createdAt: state.createdAt,
-  seats: state.seats,
-});
+const basicsOf = ({ status, startedAt, bracket, drawAt, nextAt, current, champion, finishedAt, ...basics }: TournamentState): TournamentBasics => basics;
 
 export class Tournament {
   #state: TournamentState;
@@ -389,7 +381,7 @@ export class Tournament {
     this.#state =
       champion === null
         ? { ...state, current: null, nextAt: nextMatchAt }
-        : { ...basicsOf(state), startedAt: state.startedAt, bracket: state.bracket, drawAt: state.drawAt, status: 'finished', nextAt: null, current: null, champion, finishedAt: now };
+        : { ...state, status: 'finished', nextAt: null, current: null, champion, finishedAt: now };
     return champion;
   }
 
