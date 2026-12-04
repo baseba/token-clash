@@ -17,7 +17,8 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
 - `tools/deslop/`: la estructura de `src/` y `web/` (ciclos, enredos, campos que se filtran, módulos superficiales,
   carpetas anchas, archivos largos). Sus excepciones y sus reglas están en el README;
 - `tools/checks/`: con el type checker, en `src/` y `web/`, `switch` exhaustivos sobre uniones de literales, nada de
-  `any`, `as unknown as` ni `!`, y estados como uniones discriminadas en vez de campos opcionales o señales sueltas.
+  `any`, `as unknown as` ni `!`, estados como uniones discriminadas en vez de campos opcionales o señales sueltas,
+  ninguna promesa sin `await`, `.catch` ni `void`, y ningún `JSON.parse` usado sin validar.
   Sus reglas y su deuda (`tools/checks/debt.allow`) están en el README;
 - `src/architecture.spec.ts`: qué carpeta de `src/` usa a cuál (`USES`) y qué capa importa a cuál (`LAYER_USES`);
   `domain/` sin Nest, Drizzle ni HTTP; nadie entra a la `infrastructure/` ni al repositorio de otro dominio; solo
