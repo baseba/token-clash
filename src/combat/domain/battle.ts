@@ -254,7 +254,7 @@ export function autoAction(battle: BattleState, seat: number): Action | null {
   const moves = opts.filter((o) => o.type === 'move');
   if (moves.length) {
     const me = fighterAt(battle, at);
-    const foe = activeOf(battle, 1 - at.side);
+    const foe = foeOf(battle, me) ?? activeOf(battle, 1 - at.side);
     let best = moves[0];
     let bestScore = -1;
     for (const action of moves) {
@@ -273,10 +273,9 @@ export function autoAction(battle: BattleState, seat: number): Action | null {
   return opts[Math.floor(battle.random() * opts.length)];
 }
 
-export function moveWillFail(battle: BattleState, seat: number, idx: number): boolean {
+export function moveWillFail(battle: BattleState, me: BattleFighter, idx: number, foe: BattleFighter | null): boolean {
   if (idx === STRUGGLE_MOVE) return false;
-  const me = fighterAt(battle, slotsOf(battle, seat)[0]);
   const move = me.moves[idx];
   if (!move || move.id === 'sucker-punch' || move.id === 'thunderclap' || move.id === 'focus-punch' || move.id === 'shell-trap') return false;
-  return failReason(battle, me, foeOf(battle, me), move, !me.volatiles.acted) !== null;
+  return failReason(battle, me, foe, move, !me.volatiles.acted) !== null;
 }

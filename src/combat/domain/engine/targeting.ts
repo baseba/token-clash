@@ -41,7 +41,11 @@ export interface Aimed {
 
 const reachRule = (move: MoveData): ReachRule => REACH[moveReach(move.id) ?? (move.kind === 'attack' || move.target === 'foe' ? 'normal' : 'self')];
 
-export const hitsFighters = (move: MoveData): boolean => reachRule(move).hits !== 'nobody';
+export type Reach = ReachRule['hits'];
+
+export const reachOf = (move: MoveData): Reach => reachRule(move).hits;
+
+export const hitsFighters = (move: MoveData): boolean => reachOf(move) !== 'nobody';
 
 const sameSide = (battle: BattleState, one: BattleFighter, other: BattleFighter): boolean => sideIndexOf(battle, one) === sideIndexOf(battle, other);
 
@@ -80,6 +84,11 @@ function redirector(battle: BattleState, user: BattleFighter, move: BattleMove, 
 const livingAllies = (battle: BattleState, user: BattleFighter): BattleFighter[] =>
   activeFighters(battle).filter((fighter) => fighter !== user && sameSide(battle, fighter, user));
 
+export function spreadTargets(battle: BattleState, user: BattleFighter, move: MoveData): BattleFighter[] {
+  const rule = reachRule(move);
+  return rule.hits === 'every' ? [...(rule.foes ? foesOf(battle, user) : []), ...(rule.ally ? livingAllies(battle, user) : [])] : [];
+}
+
 function chosen(battle: BattleState, user: BattleFighter, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): BattleFighter | null {
   const aimed = aim ? fighterAt(battle, aim) : null;
   if (aimed && sameSide(battle, aimed, user)) return aimed.hp > 0 ? aimed : null;
@@ -104,7 +113,7 @@ export function resolveTargets(battle: BattleState, user: BattleFighter, move: B
     case 'one':
       return chosenTarget(battle, user, move, rule, aim);
     case 'every':
-      return { targets: [...(rule.foes ? foesOf(battle, user) : []), ...(rule.ally ? livingAllies(battle, user) : [])], drawnBy: null };
+      return { targets: spreadTargets(battle, user, move), drawnBy: null };
     case 'randomFoe':
       return { targets: pickOne(battle, foesOf(battle, user)), drawnBy: null };
     case 'lastAttacker': {

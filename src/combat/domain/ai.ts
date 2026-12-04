@@ -4,10 +4,11 @@ import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from '.
 import { moveAt, moveData, type MoveData } from './moves.js';
 import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
-import { validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
-import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SwitchAction } from './battle-types.js';
+import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
+import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
-import { activeOf } from './engine/state.js';
+import { activeOf, fighterAt, foesOf, sideIndexOf } from './engine/state.js';
+import { reachOf, spreadTargets, targetOptions } from './engine/targeting.js';
 import { alwaysDamages, randomize, GUARANTEED_ATTACKS } from './random-party.js';
 import { PARTY_SIZE } from './team-preview.js';
 
@@ -187,10 +188,15 @@ export function aiRerollIndex({ difficulty: level, own, random = Math.random }: 
   return own.map((_, index) => index).reduce((weakest, index) => (strength(index) < strength(weakest) ? index : weakest), 0);
 }
 
-export function aiPicks({ difficulty: level, own, random = Math.random }: { difficulty: AiLevel; own: RosterEntry[]; random?: Random }): number[] {
+export function aiPicks({
+  difficulty: level,
+  own,
+  random = Math.random,
+  count: wanted = BATTLE_SIZE,
+}: { difficulty: AiLevel; own: RosterEntry[]; random?: Random; count?: number }): number[] {
   const difficulty = tactics(level);
   const order = own.map((_, i) => i);
-  const count = Math.min(BATTLE_SIZE, own.length);
+  const count = Math.max(0, Math.min(wanted, own.length));
   if (difficulty === 'easy' || difficulty === 'mid') return shuffled(order, random).slice(0, count);
   const strength = (index: number) => bst(speciesData(own[index].finalID) ?? { stats: [0] }) / 150;
   return order
@@ -345,7 +351,7 @@ const has = (profile: AiProfile, module: AiModule): boolean => profile.modules.i
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);
   const side = battle.sides[sideIndex];
-  if (moveWillFail(battle, sideIndex, idx)) return true;
+  if (moveWillFail(battle, me, idx, foe)) return true;
   if (move.kind !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
   if (move.status) return statusImmune(foe, move.status);
   if (move.heal) return hpShare(me) >= 1;
@@ -546,4 +552,203 @@ export function chooseAction(battle: BattleState, sideIndex: number, level: AiLe
     if (chosen) return chosen;
   }
   return shouldSwitch(belief, sideIndex, me, foe, profile, scored[0].score, switches, random) ?? scored[0].action;
+}
+
+const SPREAD_SHARE = 0.75;
+const ALLY_HIT_WEIGHT = 40;
+const ALLY_HEAL_BONUS = 25;
+const PLANS_PER_SLOT = 3;
+const ORDERS_SEARCHED = 6;
+const RIVAL_REPLIES = 4;
+const HEALS_TARGET = new Set(['heal-pulse', 'floral-healing', 'pollen-puff']);
+
+interface Plan {
+  action: Action;
+  score: number;
+  target: BattleFighter | null;
+  kos: boolean;
+}
+
+interface Order {
+  actions: Action[];
+  score: number;
+}
+
+const QUIET: AiProfile = { ...AI_PROFILES.veryhard, modules: AI_PROFILES.veryhard.modules.filter((module) => module !== 'lookahead') };
+const smartIn = (profile: AiProfile): boolean => has(profile, 'tryToFaint') || has(profile, 'checkViability');
+const noiseOf = (profile: AiProfile, random: Random): number => random() * (profile.noise || 0.01);
+const plain = (action: Action, score: number): Plan => ({ action, score, target: null, kos: false });
+
+function mostThreatening(battle: BattleState, me: BattleFighter, foes: BattleFighter[]): BattleFighter | null {
+  let worst: BattleFighter | null = null;
+  let worstDamage = -1;
+  for (const foe of foes) {
+    const damage = bestDamage(battle, foe, me, true);
+    if (damage > worstDamage) [worst, worstDamage] = [foe, damage];
+  }
+  return worst;
+}
+
+function allyPlan(me: BattleFighter, action: MoveAction, ally: BattleFighter, profile: AiProfile, random: Random): Plan {
+  const move = moveAt(me, action.move);
+  const share = hpShare(ally);
+  const support = HEALS_TARGET.has(move.id) ? (share < 0.5 ? ALLY_HEAL_BONUS : share < 0.7 ? 5 : BAD_MOVE) : move.aimable ? 5 : BAD_MOVE;
+  return plain(action, BASE_SCORE + (smartIn(profile) ? support : 0) + noiseOf(profile, random));
+}
+
+function spreadPlan(battle: BattleState, me: BattleFighter, action: MoveAction, profile: AiProfile, random: Random): Plan {
+  const move = moveAt(me, action.move);
+  const struck = spreadTargets(battle, me, move);
+  const share = struck.length > 1 ? SPREAD_SHARE : 1;
+  let score = BASE_SCORE;
+  let landed = false;
+  for (const target of struck) {
+    const damage = estimateDamage(battle, me, target, move, true) * share;
+    const portion = Math.min(1, damage / Math.max(1, target.hp));
+    if (sideIndexOf(battle, target) === sideIndexOf(battle, me)) score -= ALLY_HIT_WEIGHT * portion;
+    else {
+      landed = landed || damage > 0;
+      score += DAMAGE_WEIGHT * portion + (damage >= target.hp ? KO_BONUS : 0);
+    }
+  }
+  if (!landed) score += BAD_MOVE;
+  return plain(action, (smartIn(profile) ? score : BASE_SCORE) + noiseOf(profile, random));
+}
+
+function movePlans(
+  battle: BattleState,
+  me: BattleFighter,
+  action: MoveAction,
+  scored: Map<BattleFighter, Map<number, number>>,
+  threat: BattleFighter | null,
+  profile: AiProfile,
+  random: Random,
+): Plan[] {
+  const move = moveAt(me, action.move);
+  const against = (foe: BattleFighter | null) => (foe ? scored.get(foe)?.get(action.move) : undefined) ?? BASE_SCORE;
+  switch (reachOf(move)) {
+    case 'one':
+      return targetOptions(battle, me, move).map((aim): Plan => {
+        const target = fighterAt(battle, aim);
+        const aimed = { ...action, aim };
+        if (target === me) return plain(aimed, against(threat));
+        if (sideIndexOf(battle, target) === sideIndexOf(battle, me)) return allyPlan(me, aimed, target, profile, random);
+        return { action: aimed, score: against(target), target, kos: move.kind !== 'status' && estimateDamage(battle, me, target, move, true) >= target.hp };
+      });
+    case 'every':
+      return [move.kind === 'status' ? plain(action, against(threat)) : spreadPlan(battle, me, action, profile, random)];
+    case 'randomFoe': {
+      const foes = [...scored.keys()];
+      return [plain(action, foes.length ? foes.reduce((sum, foe) => sum + against(foe), 0) / foes.length : BASE_SCORE)];
+    }
+    case 'nobody':
+    case 'lastAttacker':
+      return [plain(action, against(threat))];
+  }
+}
+
+function slotPlans(battle: BattleState, sideIndex: number, { at, actions }: SlotChoice, profile: AiProfile, random: Random): Plan[] {
+  const me = fighterAt(battle, at);
+  const foes = foesOf(battle, me);
+  const moves = actions.filter((option): option is MoveAction => option.type === 'move');
+  const switches = actions.filter((option): option is SwitchAction => option.type === 'switch');
+  const threat = mostThreatening(battle, me, foes);
+  const scored = new Map(foes.map((foe) => [foe, new Map(scoreMoves(battle, sideIndex, me, foe, profile, random, moves).map((x) => [x.action.move, x.score]))]));
+  const plans = moves.flatMap((action) => movePlans(battle, me, action, scored, threat, profile, random));
+  const best = Math.max(...plans.map((plan) => plan.score));
+  const escape = threat ? shouldSwitch(battle, sideIndex, me, threat, profile, best, switches, random) : null;
+  if (escape) plans.push(plain(escape, best + 1));
+  return plans.sort((a, b) => b.score - a.score).slice(0, PLANS_PER_SLOT);
+}
+
+function overkill([first, second]: Plan[], [one, two]: BattleFighter[]): number {
+  if (!first.target || first.target !== second.target) return 0;
+  const [lead, follow] = speedOf(one) >= speedOf(two) ? [first, second] : [second, first];
+  return lead.kos ? DAMAGE_WEIGHT + (follow.kos ? KO_BONUS : 0) : 0;
+}
+
+function jointOrders(plans: Plan[][], fighters: BattleFighter[]): Order[] {
+  const [firsts, seconds] = plans;
+  if (!seconds) return firsts.map((plan) => ({ actions: [plan.action], score: plan.score }));
+  const orders: Order[] = [];
+  for (const first of firsts)
+    for (const second of seconds) {
+      if (first.action.type === 'switch' && second.action.type === 'switch' && first.action.to === second.action.to) continue;
+      orders.push({ actions: [first.action, second.action], score: first.score + second.score - overkill([first, second], fighters) });
+    }
+  return orders.sort((a, b) => b.score - a.score);
+}
+
+function replacements(battle: BattleState, sideIndex: number, owed: SlotChoice[], profile: AiProfile, random: Random): Action[] {
+  const taken = new Set<number>();
+  return owed.map(({ at, actions }) => {
+    const switches = actions.filter((option): option is SwitchAction => option.type === 'switch' && !taken.has(option.to));
+    const leaving = fighterAt(battle, at);
+    const picked = chooseReplacement(battle, sideIndex, foesOf(battle, leaving)[0] ?? leaving, profile, switches, random);
+    taken.add(picked.to);
+    return picked;
+  });
+}
+
+function plannedOrders(battle: BattleState, seat: number, profile: AiProfile, random: Random): Order[] {
+  const sideIndex = battle.seats[seat].side;
+  const owed = choices(battle, seat);
+  if (!owed.length) return [];
+  if (battle.phase !== 'choose') return [{ actions: replacements(battle, sideIndex, owed, profile, random), score: 0 }];
+  const fighters = owed.map(({ at }) => fighterAt(battle, at));
+  return jointOrders(owed.map((choice) => slotPlans(battle, sideIndex, choice, profile, random)), fighters);
+}
+
+function playOut(battle: BattleState, seat: number, mine: Action[], rival: number | null, reply: Action[] | null, seed: string): number {
+  const { random, ...state } = battle;
+  const copy = structuredClone(state) as BattleState;
+  copy.random = rng(seed);
+  submit(copy, seat, ...mine);
+  if (rival !== null && reply && needsAction(copy, rival)) submit(copy, rival, ...reply);
+  for (let other = 0; other < copy.seats.length; other++)
+    if (copy.phase === 'choose' && needsAction(copy, other)) submit(copy, other, ...(plannedOrders(copy, other, QUIET, () => 0)[0]?.actions ?? []));
+  return evaluate(copy, battle.seats[seat].side);
+}
+
+function searchOrders(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
+  const sideIndex = battle.seats[seat].side;
+  const rival = battle.seats.findIndex((other, index) => other.side !== sideIndex && needsAction(battle, index));
+  const replies = rival === -1 ? [null] : plannedOrders(battle, rival, QUIET, () => 0).slice(0, RIVAL_REPLIES).map((order) => order.actions);
+  let best: Action[] | null = null;
+  let bestValue = -Infinity;
+  for (const mine of orders) {
+    const outcomes = (replies.length ? replies : [null]).map((reply) => {
+      let total = 0;
+      for (let seed = 0; seed < SEARCH_SEEDS; seed++)
+        total += playOut(battle, seat, mine.actions, rival === -1 ? null : rival, reply, `${battle.turn}:${seed}:${JSON.stringify(mine.actions)}:${JSON.stringify(reply)}`);
+      return total / SEARCH_SEEDS;
+    });
+    const value = 0.6 * Math.min(...outcomes) + 0.4 * (outcomes.reduce((sum, x) => sum + x, 0) / outcomes.length) + mine.score / 1e5;
+    if (value > bestValue) [best, bestValue] = [mine.actions, value];
+  }
+  return best;
+}
+
+function safeSearch(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
+  try {
+    return searchOrders(battle, seat, orders);
+  } catch {
+    return null;
+  }
+}
+
+export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, random: Random = Math.random): Action[] {
+  if (battle.slots === 1) {
+    const action = chooseAction(battle, seat, level, random);
+    return action ? [action] : [];
+  }
+  const profile = AI_PROFILES[tactics(level)];
+  const belief = beliefOf(battle, battle.seats[seat].side);
+  const orders = plannedOrders(belief, seat, profile, random);
+  if (!orders.length) return [];
+  if (has(profile, 'lookahead') && belief.phase === 'choose' && orders.length > 1) {
+    const searched = safeSearch(belief, seat, orders.slice(0, ORDERS_SEARCHED));
+    if (searched) return searched;
+  }
+  return orders[0].actions;
 }

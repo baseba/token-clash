@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { type BattleState, createBattle, needsAction, submit } from './battle.js';
+import { rng } from '../../shared/domain/random.js';
+import { fighterAt } from './engine/state.js';
+import { AI_LEVELS, aiPicks, buildAiTeam, chooseAction, chooseOrder } from './ai.js';
+
+const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
+let counter = 0;
+const mon = (finalID: number, moves: string[] = ['splash']): any => ({ id: `aid${counter++}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
+
+const over = (battle: BattleState): boolean => battle.status === 'finished';
+const LEFT = { side: 1, slot: 0 };
+const RIGHT = { side: 1, slot: 1 };
+
+test('the AI picks as many fighters as it is asked for, and none for a count of zero or less', () => {
+  const own = buildAiTeam({ difficulty: 'hard', random: rng(5) });
+  for (const difficulty of AI_LEVELS) {
+    const four = aiPicks({ difficulty, own, random: rng(7), count: 4 });
+    assert.equal(new Set(four).size, 4, difficulty);
+    assert.ok(four.every((index) => index >= 0 && index < own.length), difficulty);
+    assert.equal(aiPicks({ difficulty, own, random: rng(7), count: 10 }).length, own.length, difficulty);
+    assert.deepEqual(aiPicks({ difficulty, own, random: rng(7), count: 0 }), [], difficulty);
+    assert.deepEqual(aiPicks({ difficulty, own, random: rng(7), count: -2 }), [], difficulty);
+  }
+});
+
+test('in a one-slot battle the order is the single action chooseAction picks', () => {
+  const singles = () => createBattle({ id: 'one', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [mon(6, ['flamethrower', 'slash'])] }, { trainerId: 'b', name: 'B', entries: [mon(3, ['tackle'])] }] });
+  for (const level of AI_LEVELS) assert.deepEqual(chooseOrder(singles(), 0, level, rng(2)), [chooseAction(singles(), 0, level, rng(2))], level);
+});
+
+function pair(random: () => number) {
+  return createBattle({
+    id: 'pair',
+    slots: 2,
+    random,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(68, ['cross-chop', 'rock-slide']), mon(94, ['shadow-ball', 'sludge-bomb']), mon(143, ['body-slam']), mon(65, ['psychic'])] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['body-slam']), mon(131, ['ice-beam']), mon(6, ['flamethrower']), mon(9, ['surf'])] },
+    ],
+  });
+}
+
+test('every level plays a two-slot battle to the end with legal orders', () => {
+  for (const level of AI_LEVELS) {
+    const battle = pair(rng(3));
+    const random = rng(`${level}`);
+    for (let steps = 0; !over(battle) && steps < 400; steps++)
+      for (const seat of [0, 1]) if (!over(battle) && needsAction(battle, seat)) submit(battle, seat, ...chooseOrder(battle, seat, level, random));
+    assert.ok(over(battle), level);
+  }
+});
+
+test('two attackers do not both spend their turn on a foe the first one already knocks out', () => {
+  const battle = pair(rng(4));
+  fighterAt(battle, LEFT).hp = 1;
+  const order = chooseOrder(battle, 0, 'hard', () => 0);
+  const atLeft = order.filter((action) => action.type === 'move' && action.aim?.side === LEFT.side && action.aim.slot === LEFT.slot);
+  assert.ok(atLeft.length <= 1, JSON.stringify(order));
+});
+
+test('the AI replaces two fainted slots with two different fighters', () => {
+  const battle = pair(() => 0.5);
+  fighterAt(battle, LEFT).hp = 1;
+  fighterAt(battle, RIGHT).hp = 1;
+  submit(battle, 0, { type: 'move', move: 1 }, { type: 'move', move: 0, aim: LEFT });
+  submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  assert.equal(battle.phase, 'replace');
+  for (const level of AI_LEVELS) {
+    const order = chooseOrder(battle, 1, level, rng(6));
+    assert.equal(order.length, 2, level);
+    assert.notDeepEqual(order[0], order[1], level);
+  }
+});
