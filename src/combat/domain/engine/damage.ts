@@ -16,8 +16,7 @@ export function bypassesSub(battle: BattleState, me: BattleFighter, move: AnyMov
 
 export function blockedByProtection(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean {
   if (!target || target === me) return false;
-  const sideIndex = sideIndexOf(battle, target);
-  const guards = battle.sides[sideIndex].guards;
+  const guards = battle.sides[sideIndexOf(battle, target)].guards;
   const prot = target.volatiles.protect?.turn === battle.turn ? target.volatiles.protect.kind : null;
   const status = move.kind === 'status';
   const shielded = prot && move.flags.includes('protect') && !(status && ['kings-shield', 'obstruct', 'silk-trap'].includes(prot));
@@ -30,10 +29,10 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   if (move.breaksProtect) {
     delete target.volatiles.protect;
     guards.clear();
-    emit(battle, { type: 'protectBroken', side: sideIndex, name: nameOf(target) });
+    emit(battle, { type: 'protectBroken', ...where(battle, target), name: nameOf(target) });
     return false;
   }
-  emit(battle, { type: 'protected', side: sideIndex, name: nameOf(target) });
+  emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
   if (shielded && move.flags.includes('contact') && me.hp > 0) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
     if (prot === 'kings-shield') boost(battle, me, { atk: -1 }, target);
@@ -162,9 +161,8 @@ const PSYCHIC_NOISE_TURNS = 2;
 const SYRUP_BOMB_TURNS = 3;
 
 function afterHitOnTarget(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): void {
-  const targetSide = sideIndexOf(battle, target);
   const raisedNow = target.raisedOnTurn === battle.turn;
-  const mark = (kind: string) => emit(battle, { type: 'volatile', side: targetSide, name: nameOf(target), kind });
+  const mark = (kind: string) => emit(battle, { type: 'volatile', ...where(battle, target), name: nameOf(target), kind });
   if (move.id === 'burning-jealousy' && raisedNow) setStatus(battle, target, 'brn', me);
   if (move.id === 'alluring-voice' && raisedNow) addVolatile(battle, target, 'confusion', me);
   if (move.id === 'dire-claw' && battle.random() < DIRE_CLAW_CHANCE) setStatus(battle, target, DIRE_CLAW_STATUSES[Math.floor(battle.random() * DIRE_CLAW_STATUSES.length)], me);
@@ -208,10 +206,9 @@ function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): vo
 function stealBoosts(battle: BattleState, me: BattleFighter, target: BattleFighter): void {
   const stolen: Boosts = Object.fromEntries((Object.entries(target.boosts) as [BoostKey, number][]).filter(([, v]) => v > 0));
   if (!Object.keys(stolen).length) return;
-  const sideIndex = sideIndexOf(battle, target);
   for (const [stat, stages] of Object.entries(stolen) as [BoostKey, number][]) {
     target.boosts[stat] = 0;
-    emit(battle, { type: 'boost', side: sideIndex, name: nameOf(target), stat, by: -stages, stage: 0 });
+    emit(battle, { type: 'boost', ...where(battle, target), name: nameOf(target), stat, by: -stages, stage: 0 });
   }
   boost(battle, me, stolen, me);
 }
@@ -396,14 +393,13 @@ interface Strike {
 }
 
 export function attack(battle: BattleState, me: BattleFighter, targets: BattleFighter[], move: BattleMove, api: MoveRuleApi): number {
-  const sideIndex = sideIndexOf(battle, me);
   if (!targets.length) {
-    emit(battle, { type: 'notarget', side: sideIndex });
+    emit(battle, { type: 'notarget', ...where(battle, me) });
     return 0;
   }
   const weather = currentWeather(battle);
   if ((weather === 'heavyrain' && move.type === 'fire') || (weather === 'harshsun' && move.type === 'water')) {
-    emit(battle, { type: 'fizzle', side: sideIndex, weather });
+    emit(battle, { type: 'fizzle', ...where(battle, me), weather });
     return 0;
   }
   try {
@@ -419,9 +415,8 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
 }
 
 function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi): Strike | null {
-  const sideIndex = sideIndexOf(battle, me);
   if (move.ohko && target.level > me.level) {
-    emit(battle, { type: 'nothing', side: sideIndex });
+    emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
   if (blockedByProtection(battle, me, target, move)) return null;
@@ -443,13 +438,13 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     return null;
   }
   if (!hits(battle, me, target, move)) {
-    emit(battle, { type: 'miss', side: sideIndex });
+    emit(battle, { type: 'miss', ...where(battle, me) });
     crash();
     return null;
   }
   const fixed = rules?.damage ? rules.damage(api, me, target, move) : undefined;
   if (fixed === null) {
-    emit(battle, { type: 'nothing', side: sideIndex });
+    emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
   if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');

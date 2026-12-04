@@ -3,7 +3,7 @@ import type { AbilityEffect, AbilityEngine, AbilityHook, BoostOptions, ChainArgs
 import { HELD_ITEMS } from '../../../catalog/domain/held-items.js';
 import type { AbilityDetails, AnyMove, BattleFighter, BattleState } from '../battle-types.js';
 import { type AbilityTriggers, addToxicSpikes, addVolatileWithTriggers, asleep, boostWithTriggers, breakIllusion, changeForm, clearScreens, clearTerrainWithTriggers, clearWeatherWithTriggers, cure, currentWeather, grounded, heal, hurt, setStatusWithTriggers, setTerrainWithTriggers, setTypes, setWeatherWithTriggers, speedOfWithTriggers, transform, typeEffectiveness } from './effects.js';
-import { emit, foesOf, hasBench, lookOf, nameOf, sideIndexOf } from './state.js';
+import { emit, foesOf, hasBench, lookOf, nameOf, sideIndexOf, where } from './state.js';
 import { abilityDef, abilityKey, anyActiveHas, itemDef, setAbility, showAbility } from './abilities.js';
 
 export function run<H extends AbilityHook>(battle: BattleState, fighter: BattleFighter, hook: H, ...args: HookArgs<H>): ReturnType<Hook<H>> | undefined {
@@ -45,7 +45,7 @@ export const speedOf = (battle: BattleState, fighter: BattleFighter): number => 
 
 function showItem(battle: BattleState, fighter: BattleFighter, usedUp = false): void {
   if (!fighter.item) return;
-  emit(battle, { type: 'item', side: sideIndexOf(battle, fighter), name: nameOf(fighter), item: HELD_ITEMS[fighter.item]?.name ?? fighter.item, ...(usedUp ? { usedUp: true as const } : {}) });
+  emit(battle, { type: 'item', ...where(battle, fighter), name: nameOf(fighter), item: HELD_ITEMS[fighter.item]?.name ?? fighter.item, ...(usedUp ? { usedUp: true as const } : {}) });
   if (usedUp) fighter.item = null;
 }
 
@@ -82,7 +82,7 @@ function makeWiring(battle: BattleState): AbilityWiring {
     has: (fighter: BattleFighter, key: string) => abilityKey(battle, fighter) === key,
     anyActiveHas: (key: string) => anyActiveHas(battle, key),
     show: (fighter: BattleFighter, note?: string | null, details?: AbilityDetails) => showAbility(battle, fighter, note, details),
-    immune: (fighter: BattleFighter) => emit(battle, { type: 'immune', side: sideIndexOf(battle, fighter) }),
+    immune: (fighter: BattleFighter) => emit(battle, { type: 'immune', ...where(battle, fighter) }),
     boost: (fighter: BattleFighter, changes: Boosts, source?: BattleFighter | null, opts?: BoostOptions) =>
       boostWithTriggers(triggers, battle, fighter, changes, source, opts),
     damage: (fighter: BattleFighter, amount: number, cause?: string) => hurt(battle, fighter, amount, cause),

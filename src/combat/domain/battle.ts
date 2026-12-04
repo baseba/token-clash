@@ -3,7 +3,7 @@ import { buildFighter } from './fighter.js';
 import { moveAt, type MoveData, STRUGGLE_MOVE } from './moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { invalid } from '../../shared/domain/errors.js';
-import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSideInput, BattleState, MoveAction, Position, SlotCount, SwitchAction } from './battle-types.js';
+import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotCount, SwitchAction } from './battle-types.js';
 import { resolveReplacements, resolveSwitchOut, resolveTurn } from './engine/turn.js';
 import { failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
 import { entryOrder, prepareEntry, runEntry, settle } from './engine/switching.js';
@@ -20,6 +20,7 @@ export { shownTarget } from './engine/fighter-view.js';
 export { actionsOf, captainOf } from './engine/state.js';
 
 export const BATTLE_SIZE = 3;
+export const DOUBLES_SIZE = 4;
 
 function prepare(entry: RosterEntry, seat: number): BattleFighter {
   const fighter = buildFighter(entry);
@@ -46,7 +47,35 @@ function prepare(entry: RosterEntry, seat: number): BattleFighter {
   };
 }
 
+function seatOf(input: SeatInput, sideIndex: number): Seat {
+  return { trainerId: input.trainerId, name: input.name, avatar: input.avatar ?? null, frame: input.frame ?? null, ball: input.ball ?? 'pb', side: sideIndex };
+}
+
+function seatSize(slots: SlotCount, partnered: boolean): number {
+  if (slots === 1) return BATTLE_SIZE;
+  return partnered ? DOUBLES_SIZE / 2 : DOUBLES_SIZE;
+}
+
+function buildSide(input: BattleSideInput, sideIndex: number, slots: SlotCount, partnerSeat: number): BattleSide {
+  const { partner } = input;
+  const size = seatSize(slots, !!partner);
+  const captainTeam = input.entries.slice(0, size).map((entry) => prepare(entry, sideIndex));
+  const partnerTeam = partner ? partner.entries.slice(0, size).map((entry) => prepare(entry, partnerSeat)) : [];
+  const leads = slots === 1 ? [{ seat: sideIndex, fighter: 0 }] : [{ seat: sideIndex, fighter: 0 }, partner ? { seat: partnerSeat, fighter: captainTeam.length } : { seat: sideIndex, fighter: 1 }];
+  return {
+    team: [...captainTeam, ...partnerTeam],
+    slots: leads.map((lead) => ({ ...lead, action: null, mustSwitch: false })),
+    toxicSpikes: 0,
+    screens: {},
+    hazards: { spikes: 0, stealthrock: false, stickyweb: false },
+    conds: {},
+    guards: new Set(),
+  };
+}
+
 export function createBattle({ id, slots = 1, sides, random = Math.random }: { id: string; slots?: SlotCount; sides: BattleSideInput[]; random?: () => number }): BattleState {
+  const partners = sides.flatMap((input, sideIndex) => (input.partner ? [seatOf(input.partner, sideIndex)] : []));
+  const partnerSeat = (sideIndex: number) => sides.length + partners.findIndex((seat) => seat.side === sideIndex);
   const init: Omit<BattleState, 'intro'> = {
     id,
     random,
@@ -56,23 +85,8 @@ export function createBattle({ id, slots = 1, sides, random = Math.random }: { i
     winner: null,
     field: { weather: null, weatherTurns: 0, weatherSetter: null, terrain: null, terrainTurns: 0, rooms: {} },
     slots,
-    seats: sides.map((input, sideIndex) => ({
-      trainerId: input.trainerId,
-      name: input.name,
-      avatar: input.avatar ?? null,
-      frame: input.frame ?? null,
-      ball: input.ball ?? 'pb',
-      side: sideIndex,
-    })),
-    sides: sides.map((input, sideIndex) => ({
-      team: input.entries.slice(0, BATTLE_SIZE).map((entry) => prepare(entry, sideIndex)),
-      slots: Array.from({ length: slots }, (_, slot) => ({ seat: sideIndex, fighter: slot, action: null, mustSwitch: false })),
-      toxicSpikes: 0,
-      screens: {},
-      hazards: { spikes: 0, stealthrock: false, stickyweb: false },
-      conds: {},
-      guards: new Set(),
-    })),
+    seats: [...sides.map(seatOf), ...partners],
+    sides: sides.map((input, sideIndex) => buildSide(input, sideIndex, slots, partnerSeat(sideIndex))),
     events: [],
     moved: new Set(),
     moldBreaker: null,
@@ -101,7 +115,8 @@ function owed(battle: BattleState, seat: number): Position[] {
   if (battle.status !== 'active') return [];
   return slotsOf(battle, seat).filter((at) => {
     const slot = slotAt(battle, at);
-    return !slot.action && (battle.phase === 'choose' || slot.mustSwitch);
+    if (slot.action) return false;
+    return battle.phase === 'choose' ? fighterAt(battle, at).hp > 0 : slot.mustSwitch;
   });
 }
 

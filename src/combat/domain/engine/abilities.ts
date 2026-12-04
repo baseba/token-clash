@@ -2,7 +2,7 @@ import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import { ABILITIES, type AbilityEffect } from '../rules/ability-effects.js';
 import { ITEMS } from '../rules/item-effects.js';
 import type { AbilityDetails, BattleFighter, BattleState } from '../battle-types.js';
-import { activeFighters, emit, foesOf, nameOf, sideIndexOf } from './state.js';
+import { activeFighters, emit, foesOf, nameOf, where } from './state.js';
 
 export function abilityKey(battle: BattleState, fighter: BattleFighter): string | null {
   const key = fighter.ability;
@@ -38,7 +38,7 @@ export function showAbility(
   }
   emit(battle, {
     type: 'ability',
-    side: sideIndexOf(battle, fighter),
+    ...where(battle, fighter),
     name: nameOf(fighter),
     ability: info?.name ?? fighter.ability,
     info,
@@ -51,5 +51,5 @@ export function showAbility(
 export function setAbility(battle: BattleState, fighter: BattleFighter, key: string | null): void {
   fighter.ability = key;
   fighter.revealedAbilities.add(key);
-  emit(battle, { type: 'abilityChange', side: sideIndexOf(battle, fighter), ability: abilityInfo(key) });
+  emit(battle, { type: 'abilityChange', ...where(battle, fighter), ability: abilityInfo(key) });
 }

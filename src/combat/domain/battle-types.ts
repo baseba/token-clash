@@ -382,13 +382,16 @@ export interface BattleSide {
   faintedTurn?: number;
 }
 
-interface About {
+export interface Where {
   side: number;
+  slot?: number;
+}
+
+interface About extends Where {
   name: string;
 }
 
-interface HpChange {
-  side: number;
+interface HpChange extends Where {
   hp: number;
   max: number;
 }
@@ -415,10 +418,10 @@ export type BattleEvent =
   | (About & { type: 'charging'; move: string; key: string; hidden: boolean })
   | (About & { type: 'focus'; move: string; key: string })
   | (About & { type: 'cant'; reason: string; move?: string })
-  | { type: 'nothing'; side: number; reason?: string }
-  | { type: 'notarget' | 'miss'; side: number }
-  | { type: 'immune'; side: number; terrain?: string }
-  | { type: 'fizzle'; side: number; weather: Weather }
+  | (Where & { type: 'nothing'; reason?: string })
+  | (Where & { type: 'notarget' | 'miss' })
+  | (Where & { type: 'immune'; terrain?: string })
+  | (Where & { type: 'fizzle'; weather: Weather })
   | (About & { type: 'protected' | 'protectBroken' | 'endured' | 'faint' | 'confused' | 'stickyWeb' | 'switchOut' | 'dragged' | 'boostsReset' | 'bide' | 'wish' })
   | (About & { type: 'bounced' | 'snatched' | 'grudge' | 'learned' | 'futureStart' | 'futureHit'; move: string })
   | (HpChange & { type: 'damage'; amount: number; eff: number; crit: boolean })
@@ -427,13 +430,13 @@ export type BattleEvent =
   | (HpChange & { type: 'heal'; amount: number; quiet?: true })
   | (HpChange & { type: 'revive'; index: number; name: string })
   | (HpChange & { type: 'form'; form: string | null; stats: Stats; types: string[]; sprite: string })
-  | { type: 'hits'; side: number; count: number }
+  | (Where & { type: 'hits'; count: number })
   | (About & { type: 'destinyBond'; from: string })
   | (About & { type: 'infatuated'; by: string })
   | (About & { type: 'perish'; count: number })
   | (About & { type: 'pp'; move?: string; lost: number })
   | (About & { type: 'status' | 'cure'; status: MajorStatus })
-  | { type: 'boost'; side: number; name?: string; stat: BoostKey; by: number; stage: number }
+  | (Where & { type: 'boost'; name?: string; stat: BoostKey; by: number; stage: number })
   | (About & { type: 'boosts'; boosts: Record<BoostKey, number> })
   | (About & { type: 'stats'; stats: Stats })
   | (About & { type: 'volatile'; kind: string; move?: string; count?: number })
@@ -442,21 +445,21 @@ export type BattleEvent =
   | { type: 'sideStart'; side: number; kind: string; layers?: number; name?: string }
   | { type: 'sideEnd'; side: number; kind: string }
   | { type: 'hazard'; side: number; layers: number }
-  | { type: 'hazardEnd' | 'teamCured' | 'replace'; side: number }
+  | { type: 'hazardEnd' | 'teamCured'; side: number }
+  | (Where & { type: 'replace' })
   | { type: 'screen'; side: number; screen: string; turns: number }
   | { type: 'screenEnd'; side: number; screen: string; cause: string }
   | { type: 'fieldStart' | 'fieldEnd'; kind: string }
   | { type: 'weather' | 'weatherEnd'; weather: Weather }
   | { type: 'terrain' | 'terrainEnd'; terrain: string }
   | { type: 'courtChange' }
-  | { type: 'magnitude'; side: number; magnitude: number }
+  | (Where & { type: 'magnitude'; magnitude: number })
   | (About & { type: 'ability'; ability: string | null; info: AbilityInfo | null; note?: string } & AbilityDetails)
   | (About & { type: 'item'; item: string; usedUp?: true })
-  | { type: 'abilityChange'; side: number; ability: AbilityInfo | null }
-  | { type: 'types'; side: number; types: string[] }
-  | {
+  | (Where & { type: 'abilityChange'; ability: AbilityInfo | null })
+  | (Where & { type: 'types'; types: string[] })
+  | (Where & {
       type: 'transform';
-      side: number;
       into: string;
       sprite: string;
       floats: boolean;
@@ -464,7 +467,7 @@ export type BattleEvent =
       stats: Stats;
       moves: PublicMove[];
       boosts: Record<BoostKey, number>;
-    }
+    })
   | (About & { type: 'switch'; to: number; from: string; forced: boolean; card: FighterView; seen: FighterView })
   | { type: 'end'; winner: number | null; reason?: 'limit' | 'forfeit' };
 
@@ -521,11 +524,15 @@ export interface BattleState {
   pending?: PausedTurn;
 }
 
-export interface BattleSideInput {
+export interface SeatInput {
   trainerId: string;
   name: string;
   avatar?: string;
   frame?: string | null;
   ball?: string;
   entries: RosterEntry[];
+}
+
+export interface BattleSideInput extends SeatInput {
+  partner?: SeatInput;
 }
