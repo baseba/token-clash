@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreview, pick, previewView } from './team-preview.js';
+import { createPreview, pick, previewView, chosenEntries } from './team-preview.js';
+import { DomainError } from '../../shared/domain/errors.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const mon = (finalID, n): any => ({ id: `m${finalID}-${n}`, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV });
@@ -38,4 +39,11 @@ test('only spectators see what each player is selecting before they confirm', ()
   assert.deepEqual(previewView(p, null).sides[0].locked, [3, 1, 0]);
   assert.equal(previewView(p, 1).sides[0].locked, null);
   assert.equal(previewView(p, 1).sides[0].picks, null);
+});
+
+test('the chosen team is the picked entries in pick order, and asking before picking is a conflict', () => {
+  const teamPreview = preview();
+  assert.throws(() => chosenEntries(teamPreview, 0), (error) => error instanceof DomainError && error.kind === 'conflict');
+  pick(teamPreview, 0, [4, 0, 2]);
+  assert.deepEqual(chosenEntries(teamPreview, 0).map((entry) => entry.finalID), [143, 25, 9]);
 });
