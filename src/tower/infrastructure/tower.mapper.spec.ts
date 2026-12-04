@@ -57,5 +57,11 @@ test('a run that rested, lost or cleared needs the floor it played, and a finish
   assert.throws(() => towerRunToDomain(row({ status: 'resting' })), /resting tower run run has no lastResult/);
   assert.throws(() => towerRunToDomain(row({ status: 'lost', finishedAt: 2_000 })), /lost tower run run has no lastResult/);
   assert.throws(() => towerRunToDomain(row({ status: 'cleared', finishedAt: 2_000 })), /cleared tower run run has no lastResult/);
+  assert.throws(() => towerRunToDomain(row({ status: 'lost', lastResult: lost })), /lost tower run run has no finishedAt/);
+  assert.throws(() => towerRunToDomain(row({ status: 'cleared', lastResult: won })), /cleared tower run run has no finishedAt/);
   assert.throws(() => towerRunToDomain(row({ status: 'abandoned' })), /abandoned tower run run has no finishedAt/);
+});
+
+test('a run with a status the tower does not know is refused when it loads', () => {
+  assert.throws(() => towerRunToDomain(row({ status: 'paused' })), /tower run run has the unknown status paused/);
 });

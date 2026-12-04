@@ -54,7 +54,7 @@ interface FloorBase {
   lines: FloorLines;
 }
 
-export interface RouteFloor extends FloorBase {
+interface RouteFloor extends FloorBase {
   kind: 'trainer';
   room: RoomKind;
   foe: Foe;
@@ -62,7 +62,7 @@ export interface RouteFloor extends FloorBase {
   signature: number | null;
 }
 
-export interface QuietFloor extends FloorBase {
+interface QuietFloor extends FloorBase {
   kind: 'trainer';
   room: RoomKind;
   foe: null;
@@ -70,7 +70,7 @@ export interface QuietFloor extends FloorBase {
   signature: null;
 }
 
-export interface BossFloor extends FloorBase {
+interface BossFloor extends FloorBase {
   kind: BossKind;
   room: null;
   foe: Foe;

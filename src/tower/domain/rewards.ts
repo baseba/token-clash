@@ -69,7 +69,7 @@ export type TrainingChange =
   | { kind: 'idealMint'; natures: Readonly<Record<string, string>> };
 type TrainingKind = TrainingChange['kind'];
 
-export type RewardEffect =
+type RewardEffect =
   | TrainingChange
   | { kind: LevelKind; levels: number }
   | { kind: MoveKind; move: string }

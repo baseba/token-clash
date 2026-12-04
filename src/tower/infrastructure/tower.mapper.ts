@@ -27,6 +27,7 @@ function phaseOf(row: TowerRunRow): RunPhase {
     case 'abandoned':
       return { status, room, lastResult, finishedAt: finishedAt() };
   }
+  throw new Error(`The tower run ${row.id} has the unknown status ${row.status}.`);
 }
 
 function phaseColumns(phase: RunPhase) {
