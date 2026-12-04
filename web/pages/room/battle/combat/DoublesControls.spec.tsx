@@ -176,3 +176,19 @@ test('a doubles turn plays each event on the slot it names', async () => {
   expect(texts(page.main, '.hud-stack.foe .hpnum')).toEqual(['150 / 200 PV', '200 / 200 PV']);
   expect(page.main.querySelector('.card.battle-controls .slot-step')?.textContent).toBe('1 de 2 · Pikachu');
 });
+
+test('a rematch after a finished battle against the AI keeps its format', async () => {
+  signIn();
+  const rematch = () => ({ challenge: challengeOf({ id: 'next1234', ai: 'easy' }), joined: false });
+  const doubles = await mountBattle(challengeOf({ ai: 'easy', status: 'finished', final: { ...doublesState(), status: 'finished', winner: 0, turn: 6 } }), { 'POST /api/challenges': rematch });
+  await settleTimers(100);
+  fireEvent.click(button(doubles.main, 'Revancha'));
+  await settleTimers();
+  expect(doubles.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/challenges', { mode: 'team', ai: 'easy', format: 'doubles' }]]);
+  cleanup();
+  const singles = await mountBattle(challengeOf({ ai: 'easy', status: 'finished', final: stateOf({ status: 'finished', winner: 0, turn: 6 }) }), { 'POST /api/challenges': rematch });
+  await settleTimers(100);
+  fireEvent.click(button(singles.main, 'Revancha'));
+  await settleTimers();
+  expect(singles.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/challenges', { mode: 'team', ai: 'easy' }]]);
+});
