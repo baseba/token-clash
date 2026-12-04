@@ -20,7 +20,7 @@ type LegacyChallenge = Omit<ChallengeState, 'mode' | 'visibility'> & Partial<Pic
 
 const rowsOf = <Row>(shape: z.ZodType) => z.record(z.string(), z.custom<Row>((row) => shape.safeParse(row).success)).optional();
 const LegacyTrainer = z.looseObject({ id: z.string(), name: z.string(), tokenHash: z.string(), createdAt: z.number(), roster: z.array(z.looseObject({ id: z.string() })).optional() });
-const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), hostId: z.string(), hostName: z.string(), hostTeam: z.array(z.looseObject({ id: z.string() })), createdAt: z.number() });
+const LegacyChallengeRow = z.looseObject({ id: z.string(), status: z.string(), hostId: z.string(), hostName: z.string(), createdAt: z.number() });
 const LegacyTournament = z.looseObject({ id: z.string(), hostId: z.string(), mode: z.string(), size: z.number(), visibility: z.string(), status: z.string(), createdAt: z.number(), seats: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
 const LegacyDb = z.object({ trainers: rowsOf<TrainerState>(LegacyTrainer), challenges: rowsOf<LegacyChallenge>(LegacyChallengeRow), tournaments: rowsOf<TournamentState>(LegacyTournament) });
 
