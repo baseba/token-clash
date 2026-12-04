@@ -1,4 +1,4 @@
-import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import { createSignal, onSettled, Show, untrack } from 'solid-js';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { trainerShort } from '../../names.ts';
@@ -13,6 +13,10 @@ import { FieldDialog, FieldPill } from './FieldPill.tsx';
 import { ResultOverlay, VsSplash } from './ResultOverlay.tsx';
 import type { CombatStatus, RoomBarState } from '../RoomBar.tsx';
 import { TeamPanel } from './TeamPanel.tsx';
+
+type Dialog = { kind: 'none' } | { kind: 'info'; target: InfoTarget } | { kind: 'field' } | { kind: 'forfeit' };
+
+const NO_DIALOG: Dialog = { kind: 'none' };
 
 function VsTags(props: { combat: Combat }) {
   return (
@@ -54,15 +58,15 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
   const bar = untrack(() => props.bar);
   const scene = battleScene(challenge);
   const windowSkin = untrack(() => me()?.shop?.equipped?.window);
-  const [info, setInfo] = createSignal<InfoTarget | null>(null);
-  const [fieldOpen, setFieldOpen] = createSignal(false);
-  const [forfeitOpen, setForfeitOpen] = createSignal(false);
+  const [dialog, setDialog] = createSignal<Dialog>(NO_DIALOG);
   let arena!: HTMLDivElement;
   let field!: HTMLDivElement;
   let spotMe!: HTMLDivElement;
   let spotFoe!: HTMLDivElement;
   let trainerMe!: HTMLDivElement;
   let trainerFoe!: HTMLDivElement;
+  let trainerImageMe!: HTMLImageElement;
+  let trainerImageFoe!: HTMLImageElement;
   let say!: HTMLDivElement;
   let log!: HTMLDivElement;
 
@@ -71,39 +75,38 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     if (!view) return;
     const fighter = view.sides[side].team[index ?? view.sides[side].active];
     if (!fighter || fighter.hidden) return;
-    setInfo({ fighter, own: combat.frame()?.you === side || view.status === 'finished', owner: trainerShort(view.sides[side].name) });
+    setDialog({ kind: 'info', target: { fighter, own: combat.frame()?.you === side || view.status === 'finished', owner: trainerShort(view.sides[side].name) } });
+  };
+  const closeDialog = (kind: Dialog['kind']) => setDialog((current) => (current.kind === kind ? NO_DIALOG : current));
+  const infoTarget = () => {
+    const current = dialog();
+    return current.kind === 'info' ? current.target : null;
   };
   const openAt = (position: Position) => openInfo(combat.sideAt(position));
   const forfeitHidden = () => !combat.canSurrender() || combat.frame()?.you == null || combat.frame()?.state.status !== 'active';
-  createEffect(forfeitHidden, (hidden) => {
-    if (hidden) setForfeitOpen(false);
-  });
 
   const status: CombatStatus = {
     turn: <span class="room-bar-turn">{combat.turnText()}</span>,
     vs: <VsTags combat={combat} />,
-    field: <FieldPill field={combat.snapshot()?.field} onOpen={() => setFieldOpen(true)} />,
+    field: <FieldPill field={combat.snapshot()?.field} onOpen={() => setDialog({ kind: 'field' })} />,
     timer: <BattleTimer combat={combat} />,
     forfeit: (
-      <button class="btn sm ghost danger forfeit-btn" type="button" hidden={forfeitHidden()} disabled={combat.surrendered()} aria-label="Rendirse" data-tip="Abandonar esta pelea" onClick={() => setForfeitOpen(true)}>
+      <button class="btn sm ghost danger forfeit-btn" type="button" hidden={forfeitHidden()} disabled={combat.surrendered()} aria-label="Rendirse" data-tip="Abandonar esta pelea" onClick={() => setDialog({ kind: 'forfeit' })}>
         <Glyph name="flag" />
         <span class="forfeit-label"> Rendirse</span>
       </button>
     ),
   };
 
-  createEffect(
-    () => undefined,
-    () => {
-      const controller = createArena({ arena, field, spots: { me: spotMe, foe: spotFoe }, trainers: { me: trainerMe, foe: trainerFoe } }, scene);
-      combat.attach(controller, { log, say });
-      bar.setStatus(status);
-      return () => {
-        controller.destroy();
-        bar.setStatus(null);
-      };
-    },
-  );
+  onSettled(() => {
+    const controller = createArena({ arena, field, spots: { me: spotMe, foe: spotFoe }, trainers: { me: trainerMe, foe: trainerFoe }, trainerImages: { me: trainerImageMe, foe: trainerImageFoe } }, scene);
+    combat.attach(controller, { log, say });
+    bar.setStatus(status);
+    return () => {
+      controller.destroy();
+      bar.setStatus(null);
+    };
+  });
 
   const sky = () => {
     const shown = combat.snapshot()?.field;
@@ -128,10 +131,10 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
               <div ref={spotFoe} class="spot foe" onClick={() => openAt('foe')} />
               <div ref={spotMe} class="spot me" onClick={() => openAt('me')} />
               <div ref={trainerFoe} class="field-trainer foe" aria-hidden="true">
-                <img class="trainer-img" alt="" draggable="false" />
+                <img ref={trainerImageFoe} class="trainer-img" alt="" draggable="false" />
               </div>
               <div ref={trainerMe} class="field-trainer me" aria-hidden="true">
-                <img class="trainer-img" alt="" draggable="false" />
+                <img ref={trainerImageMe} class="trainer-img" alt="" draggable="false" />
               </div>
               <div class={sky()} aria-hidden="true" />
             </div>
@@ -150,10 +153,16 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
           </div>
         </div>
       </div>
-      <InfoDialog target={info()} onClose={() => setInfo(null)} />
-      <ForfeitDialog challenge={challenge} open={forfeitOpen()} rival={trainerShort(combat.snapshot()?.sides[1 - combat.mine()]?.name ?? 'Tu rival')} onClose={() => setForfeitOpen(false)} onGiveUp={combat.surrender} />
-      <Show when={fieldOpen()}>
-        <FieldDialog field={combat.snapshot()?.field} onClose={() => setFieldOpen(false)} />
+      <InfoDialog target={infoTarget()} onClose={() => closeDialog('info')} />
+      <ForfeitDialog
+        challenge={challenge}
+        open={dialog().kind === 'forfeit' && !forfeitHidden()}
+        rival={trainerShort(combat.snapshot()?.sides[1 - combat.mine()]?.name ?? 'Tu rival')}
+        onClose={() => closeDialog('forfeit')}
+        onGiveUp={combat.surrender}
+      />
+      <Show when={dialog().kind === 'field'}>
+        <FieldDialog field={combat.snapshot()?.field} onClose={() => closeDialog('field')} />
       </Show>
     </>
   );

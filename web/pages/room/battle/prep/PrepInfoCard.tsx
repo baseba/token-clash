@@ -8,17 +8,18 @@ import { natureClass, NatureMark, NatureTag } from '../../../../details/NaturePa
 import { Sprite } from '../../../../mon/Sprite.tsx';
 import { TypeChips } from '../../../../mon/TypeChips.tsx';
 import { STAT_ROWS, STAT_SHORT, statBreakdown } from '../../../../details/format.ts';
+import type { Stats } from '../../../../api/mon.ts';
 import type { PrepFighter } from '../battle.ts';
 import { foeNames, matchupOf, type Foe } from './prep.ts';
 
-export function StatChips(props: { fighter: CardFighter }) {
+export function StatChips(props: { fighter: CardFighter; base: Stats }) {
   return (
     <div class="stat-chips">
       <For each={STAT_ROWS}>
         {([label, stat]) => {
           const evs = () => props.fighter.evs?.[stat] ?? 0;
           return (
-            <span class={natureClass(props.fighter, stat) ?? undefined} tabindex="0" data-tip={`${label}: ${statBreakdown(stat, props.fighter.speciesBase![stat], evs(), props.fighter.natureInfo)}`}>
+            <span class={natureClass(props.fighter, stat) ?? undefined} tabindex="0" data-tip={`${label}: ${statBreakdown(stat, props.base[stat], evs(), props.fighter.natureInfo)}`}>
               <small>
                 {STAT_SHORT[stat]}
                 <NatureMark fighter={props.fighter} stat={stat} />
@@ -78,10 +79,12 @@ export function PrepInfoCard(props: { fighter: CardFighter; own: boolean; foes: 
           </h2>
           {props.subtitle}
           <TypeChips types={props.fighter.types ?? []} />
-          <Show when={props.own && props.fighter.abilityInfo}>
-            <p class="prep-ability">
-              <AbilityChip info={props.fighter.abilityInfo} /> <span class="muted small">{props.fighter.abilityInfo!.desc}</span>
-            </p>
+          <Show when={props.own ? props.fighter.abilityInfo : null}>
+            {(ability) => (
+              <p class="prep-ability">
+                <AbilityChip info={ability()} /> <span class="muted small">{ability().desc}</span>
+              </p>
+            )}
           </Show>
         </div>
       </header>
@@ -113,14 +116,16 @@ export function PrepInfoCard(props: { fighter: CardFighter; own: boolean; foes: 
       >
         {(slot) => slot}
       </Show>
-      <Show when={props.own && props.fighter.speciesBase}>
-        <section>
-          <div class="stats-head">
-            <h3>Stats</h3>
-            <NatureTag fighter={props.fighter} />
-          </div>
-          <StatChips fighter={props.fighter} />
-        </section>
+      <Show when={props.own ? props.fighter.speciesBase : undefined}>
+        {(base) => (
+          <section>
+            <div class="stats-head">
+              <h3>Stats</h3>
+              <NatureTag fighter={props.fighter} />
+            </div>
+            <StatChips fighter={props.fighter} base={base()} />
+          </section>
+        )}
       </Show>
       <Show
         when={props.own}

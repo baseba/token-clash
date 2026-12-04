@@ -12,7 +12,9 @@ import { BattlePage } from './BattlePage.tsx';
 export const ROOM = 'duel1234';
 export const ASH = trainer({ shop: { balance: 0, earned: 0, spent: 0, owned: [], equipped: { ball: null, window: null, frame: null } } });
 
-export const challengeOf = (extra: Partial<Challenge> = {}): Challenge => ({
+type ChallengeExtra = Partial<Omit<Challenge, 'status' | 'final'>> & (Partial<Pick<Extract<Challenge, { final: null }>, 'status' | 'final'>> | Pick<Extract<Challenge, { status: 'finished' }>, 'status' | 'final'>);
+
+export const challengeOf = (extra: ChallengeExtra = {}): Challenge => ({
   id: ROOM,
   status: 'active',
   mode: 'team',

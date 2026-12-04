@@ -40,7 +40,17 @@ export function PostBattle(props: { challenge: Challenge; frame: BattleFrame }) 
   const you = () => props.frame.you;
   const won = () => state().winner === you();
   const outcome = () => (state().winner === null ? 'draw' : you() === null ? 'watch' : won() ? 'win' : 'lose');
-  const title = () => (state().winner === null ? 'Empate' : you() === null ? `¡Gana ${trainerShort(state().sides[state().winner!].name)}!` : won() ? '¡Ganaste!' : 'Perdiste…');
+  const title = () => {
+    const winner = state().winner;
+    if (winner === null) return 'Empate';
+    return you() === null ? `¡Gana ${trainerShort(state().sides[winner].name)}!` : won() ? '¡Ganaste!' : 'Perdiste…';
+  };
+  const guestLine = () => {
+    const staging = props.challenge.staging;
+    const seat = you();
+    if (!staging?.guestSays || seat === null) return null;
+    return { speaker: trainerShort(state().sides[1 - seat].name), text: won() ? staging.guestSays.lose : staging.guestSays.win, avatar: staging.guestAvatar };
+  };
   const casual = () => !props.challenge.tournament && !props.challenge.staging;
   return (
     <div class={`post-battle ${outcome()}`}>
@@ -54,9 +64,7 @@ export function PostBattle(props: { challenge: Challenge; frame: BattleFrame }) 
       <Show when={props.challenge.tournament}>
         <p class="muted pulse">Volviendo a las llaves del torneo…</p>
       </Show>
-      <Show when={props.challenge.staging?.guestSays && you() !== null ? props.challenge.staging : null}>
-        {(staging) => <SayBox speaker={trainerShort(state().sides[1 - you()!].name)} text={won() ? staging().guestSays!.lose : staging().guestSays!.win} mini={staging().guestAvatar} />}
-      </Show>
+      <Show when={guestLine()}>{(line) => <SayBox speaker={line().speaker} text={line().text} mini={line().avatar} />}</Show>
       <div class="pb-actions">
         <Show when={me() && casual()}>
           <RematchButton challenge={props.challenge} />

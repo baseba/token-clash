@@ -15,6 +15,7 @@ export interface ArenaElements {
   field: HTMLElement;
   spots: Record<Position, HTMLElement>;
   trainers: Record<Position, HTMLElement>;
+  trainerImages: Record<Position, HTMLImageElement>;
 }
 
 export interface Scene {
@@ -42,7 +43,7 @@ export const calm = (): boolean => document.hidden || matchMedia('(prefers-reduc
 
 export type Arena = ReturnType<typeof createArena>;
 
-export function createArena({ arena, field, spots, trainers }: ArenaElements, scene: Scene) {
+export function createArena({ arena, field, spots, trainers, trainerImages }: ArenaElements, scene: Scene) {
   for (const position of POSITIONS) {
     arena.style.setProperty(`--pad-${position}-fill`, scene[position][0]);
     arena.style.setProperty(`--pad-${position}-rim`, scene[position][1]);
@@ -62,8 +63,6 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
     }, ms);
     timers.add(timer);
   };
-  const trainerImage = (position: Position) => trainers[position].querySelector('img')!;
-
   return {
     fx,
     spot: (position: Position) => spots[position],
@@ -120,7 +119,7 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
       later(ABILITY_POP_MS, () => pop.remove());
     },
     paintTrainer(position: Position, look: string) {
-      const img = trainerImage(position);
+      const img = trainerImages[position];
       const src = served(`/trainers/${look}.png`);
       if (img.getAttribute('src') !== src) img.src = src;
     },
@@ -143,7 +142,7 @@ export function createArena({ arena, field, spots, trainers }: ArenaElements, sc
     },
     trainerThrow(position: Position): Promise<unknown> {
       if (calm()) return Promise.resolve();
-      return trainerImage(position)
+      return trainerImages[position]
         .animate(
           [
             { translate: '0 0', rotate: '0deg' },

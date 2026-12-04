@@ -7,7 +7,7 @@ import { takeCameFromMatch } from '../../tournament-handoff.ts';
 import { FakeResizeObserver } from '../../../profile/profile.setup.tsx';
 import { running, TOUR_ID } from '../../tournament/tournament.setup.tsx';
 import { challengeOf, FakeSocket, fighter, frameOf, mountBattle, sideOf, settleTimers, signIn, stateOf, stopFollowingLinks } from '../battle.setup.tsx';
-import type { BattleEvent } from '../battle.ts';
+import type { BattleEventOf } from '../battle.ts';
 
 const texts = (root: ParentNode, selector: string) => [...root.querySelectorAll(selector)].map((element) => element.textContent);
 const button = (root: ParentNode, label: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((element) => element.textContent?.trim() === label)!;
@@ -53,8 +53,8 @@ async function openCombat(frame = frameOf(), challenge = challengeOf()) {
   return page;
 }
 
-const attack = (side: number, name: string, move: string, extra: Partial<BattleEvent> = {}): BattleEvent => ({ t: 'move', side, name, move, key: move.toLowerCase(), kind: 'attack', type: 'normal', ...extra });
-const damage = (side: number, amount: number, hp: number): BattleEvent => ({ t: 'damage', side, amount, hp, eff: 1 });
+const attack = (side: number, name: string, move: string, extra: Partial<BattleEventOf<'move'>> = {}): BattleEventOf<'move'> => ({ t: 'move', side, name, move, key: move.toLowerCase(), kind: 'attack', type: 'normal', category: 'physical', target: 'normal', flags: [], ...extra });
+const damage = (side: number, amount: number, hp: number): BattleEventOf<'damage'> => ({ t: 'damage', side, amount, hp, max: 200, eff: 1 });
 
 test('a live turn shows both fighters, the moves with type advantage and PP, the room bar status, and acknowledges the frame', async () => {
   const page = await openCombat();
@@ -88,6 +88,15 @@ test('a live turn shows both fighters, the moves with type advantage and PP, the
   expect(page.room().sent.at(-1)).toEqual({ t: 'act', action: { type: 'move', move: 0 } });
   expect(controls.querySelector('.wait-choice')?.textContent).toBe('Tu elecciónPlacajeNormal');
   expect(controls.querySelector('.wait-status')?.textContent).toBe('Esperando a Misty');
+});
+
+test('a double click on a move sends one action for the turn', async () => {
+  const page = await openCombat();
+  const move = page.main.querySelectorAll<HTMLButtonElement>('.card.battle-controls .moves .move')[0];
+  fireEvent.click(move);
+  fireEvent.click(move);
+  await settleTimers();
+  expect(page.room().sent.filter((message) => (message as { t: string }).t === 'act')).toEqual([{ t: 'act', action: { type: 'move', move: 0 } }]);
 });
 
 test('a turn of events plays in order: the log, the say box, HP tweens, the weather pill and its sheet, then the next choice', async () => {

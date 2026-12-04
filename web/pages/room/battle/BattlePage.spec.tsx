@@ -128,6 +128,19 @@ test('a full room shows both seats, toggles ready, and the guest leaves through 
   expect(page.elsewhere()).toBe('/');
 });
 
+test('a room frame this client does not know yet is ignored and the room keeps going', async () => {
+  signIn();
+  const page = await mountBattle(challengeOf());
+  page.room().open();
+  await page.receive(lobbyOf());
+  await page.receive({ t: 'somethingNew', you: 0 });
+  await page.receive({ t: 'rematch', you: 0, players: lobbyOf().players });
+  await page.receive({ t: 'lobby', you: 0 });
+  expect(page.main.querySelector('section.card.match.duel-lobby h1')?.textContent).toBe('¡Sala completa!');
+  await page.receive(countdownOf());
+  expect(page.main.querySelector('section.card.match.duel-lobby')).toBeNull();
+});
+
 test('the host of a full room can close it and hears when the rival drops, and a watcher sees who is preparing', async () => {
   signIn();
   const page = await mountBattle(challengeOf(), { [`DELETE /api/challenges/${ROOM}`]: () => ({}) });

@@ -109,6 +109,19 @@ test('picking through the info card numbers the order, broadcasts the draft, cap
   expect(button(dialogOf(page.main), 'Ya confirmaste tu equipo').disabled).toBe(true);
 });
 
+test('the pick button of an open info card stays the same node while rival frames arrive', async () => {
+  const page = await openPrep();
+  fireEvent.click(ownCards(page.main)[2]);
+  await settleTimers();
+  const dialog = dialogOf(page.main);
+  expect(dialog.open).toBe(true);
+  const before = dialog.querySelector('.prep-info-action button');
+  expect(before?.textContent?.trim()).toBe('Elegir · sale 1º');
+  await page.receive(previewOf({}, [{}, { draft: [1] }]));
+  await settleTimers();
+  expect(dialog.querySelector('.prep-info-action button')).toBe(before);
+});
+
 test('the rival draft and final picks show on their cards, and the info card of a rival shows the type matchup only', async () => {
   const page = await openPrep();
   await page.receive(previewOf({}, [{}, { draft: [1, 3] }]));

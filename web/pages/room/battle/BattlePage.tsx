@@ -1,9 +1,9 @@
-import { createEffect, createMemo, createSignal, Match, onCleanup, Show, Switch, untrack } from 'solid-js';
+import { createMemo, createSignal, Match, onCleanup, onSettled, Show, Switch, untrack } from 'solid-js';
 import { Portal } from '@solidjs/web';
 import { useNavigate, useParams } from '@solidjs/router';
 import { api } from '../../../api/client.ts';
 import { LoadingScreen, loadingTextFor } from '../../../ui/LoadingScreen.tsx';
-import { createChatStore, type ChatMessage } from '../chat.ts';
+import { createChatStore } from '../chat.ts';
 import { ChatDock } from '../ChatDock.tsx';
 import { connectLive, type LiveSocket } from '../live-socket.ts';
 import type { TournamentFeed } from '../tournament-feed.ts';
@@ -21,64 +21,109 @@ import { DuelLobby } from './lobby/DuelLobby.tsx';
 import { followTournament } from './follow.ts';
 import { OpenLobby } from './lobby/OpenLobby.tsx';
 import { PreviewView } from './prep/PreviewView.tsx';
+import { createPrep, type Prep } from './prep/prep-state.ts';
 import { createRoomBar, RoomBar } from './RoomBar.tsx';
 
-type Stage = 'waiting' | 'open' | 'lobby' | 'countdown' | 'preview' | 'combat' | 'closed' | 'expired';
+type Room =
+  | { stage: 'waiting' }
+  | { stage: 'open' }
+  | { stage: 'lobby'; frame: LobbyFrame }
+  | { stage: 'countdown'; frame: CountdownFrame }
+  | { stage: 'preview'; prep: Prep }
+  | { stage: 'combat'; combat: Combat }
+  | { stage: 'closed'; mine: boolean }
+  | { stage: 'expired' };
 
-const isHost = (challenge: Challenge): boolean => {
-  const user = me();
-  return Boolean(user) && challenge.host.id === user!.id;
-};
+type SeatedFrame = LobbyFrame | CountdownFrame | PreviewFrame | BattleFrame;
 
-const firstStage = (challenge: Challenge): Stage => (challenge.status === 'open' ? 'open' : 'waiting');
+const isHost = (challenge: Challenge): boolean => me()?.id === challenge.host.id;
+
+const firstRoom = (challenge: Challenge): Room => (challenge.status === 'open' ? { stage: 'open' } : { stage: 'waiting' });
+
+const isSeated = (message: RoomFrame): message is SeatedFrame => (message.t === 'lobby' || message.t === 'countdown' ? 'players' in message : 'preview' in message || 'state' in message);
+
+const tagsOf = (frame: SeatedFrame): PlayerTag[] => ('players' in frame ? frame.players : 'preview' in frame ? frame.preview.sides : frame.state.sides);
 
 function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   const navigate = useNavigate();
   const challenge = untrack(() => props.challenge);
-  const finished = challenge.status === 'finished';
   document.title = battleTitle(challenge);
-  const [stage, setStage] = createSignal<Stage>(firstStage(challenge));
-  const [live, setLive] = createSignal(true);
+  const [room, setRoom] = createSignal<Room>(firstRoom(challenge));
   const [docked, setDocked] = createSignal(false);
   const [leftSide, setLeftSide] = createSignal<number | null>(null);
-  const [lobby, setLobby] = createSignal<LobbyFrame | null>(null);
-  const [countdown, setCountdown] = createSignal<CountdownFrame | null>(null);
-  const [preview, setPreview] = createSignal<PreviewFrame | null>(null);
-  const [closedByHost, setClosedByHost] = createSignal(false);
   let socket: LiveSocket | null = null;
   let follow: TournamentFeed | null = null;
   let combat: Combat | null = null;
+  let prep: Prep | null = null;
   const send = (message: object): boolean => socket?.send(message) ?? false;
   const bar = createRoomBar(() => send({ t: 'watch' }));
   const alerts = createRoomAlerts(challenge);
   const chat = createChatStore(send);
   const windowSkin = untrack(() => me()?.shop?.equipped?.window);
+  const live = () => {
+    const stage = room().stage;
+    return stage !== 'closed' && stage !== 'expired';
+  };
+  const lobby = createMemo(() => {
+    const current = room();
+    return current.stage === 'lobby' ? current.frame : null;
+  });
+  const countdown = createMemo(() => {
+    const current = room();
+    return current.stage === 'countdown' ? current.frame : null;
+  });
+  const preview = createMemo(() => {
+    const current = room();
+    return current.stage === 'preview' ? current.prep : null;
+  });
+  const fighting = createMemo(() => {
+    const current = room();
+    return current.stage === 'combat' ? current.combat : null;
+  });
+  const closedBy = createMemo(() => {
+    const current = room();
+    return current.stage === 'closed' ? current : null;
+  });
 
   const startCombat = (io: Parameters<typeof createCombat>[1]) => {
-    combat = createCombat(challenge, io, windowSkin);
-    setStage('combat');
+    const started = createCombat(challenge, io, windowSkin);
+    combat = started;
+    setRoom({ stage: 'combat', combat: started });
     music.play(battleMusicFor(challenge));
-    return combat;
+    return started;
+  };
+
+  const leavePreview = () => {
+    prep?.destroy();
+    prep = null;
+  };
+
+  const showPreview = (frame: PreviewFrame) => {
+    if (prep) {
+      prep.receive(frame);
+      return;
+    }
+    prep = createPrep(challenge, frame, { pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) });
+    setRoom({ stage: 'preview', prep });
   };
 
   const teardown = () => {
     socket?.stop();
     follow?.stop();
+    leavePreview();
     combat?.destroy();
-    setLive(false);
   };
 
-  const receive = (message: RoomFrame & { error?: string; messages?: ChatMessage[]; message?: ChatMessage; open?: boolean; reason?: string; host?: boolean }) => {
-    if (message.t === 'error') return toast(message.error!);
-    if (message.t === 'chatLog') return chat.load(message.messages!);
-    if (message.t === 'chat') return chat.add(message.message!);
+  const receive = (message: RoomFrame) => {
+    if (message.t === 'error') return toast(message.error);
+    if (message.t === 'chatLog') return chat.load(message.messages);
+    if (message.t === 'chat') return chat.add(message.message);
     if (message.t === 'watch') return bar.watch.set(Boolean(message.open));
     setDocked(true);
     alerts.check(message);
     if (message.t === 'closed') {
       teardown();
-      setClosedByHost(isHost(challenge));
-      setStage(message.reason === 'expired' ? 'expired' : 'closed');
+      setRoom(message.reason === 'expired' ? { stage: 'expired' } : { stage: 'closed', mine: isHost(challenge) });
       return;
     }
     if (message.t === 'reopened') {
@@ -86,77 +131,53 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
       toast('Tu rival salió de la sala. Sigue abierta para que entre otro.');
       return void props.reload();
     }
-    if ('you' in message) bar.update(message.you ?? null, ((message as LobbyFrame).players ?? message.state?.sides ?? message.preview?.sides ?? null) as PlayerTag[] | null);
-    if (message.t === 'lobby') {
-      setLobby(message as LobbyFrame);
-      setStage('lobby');
-      return;
-    }
-    if (message.t === 'countdown') {
-      setCountdown(message as unknown as CountdownFrame);
-      setStage('countdown');
-      return;
-    }
-    if (message.preview) {
-      setPreview(message as PreviewFrame);
-      setStage('preview');
-      return;
-    }
-    if (!message.state) return;
-    (combat ?? startCombat({ sendAction: (action) => void send({ t: 'act', action }), sendSeen: (turn) => void send({ t: 'seen', turn }), sendSurrender: () => void send({ t: 'surrender' }), onLeftSide: setLeftSide })).push(message as BattleFrame);
+    if (!isSeated(message)) return;
+    bar.update(message.you, tagsOf(message));
+    if ('preview' in message) return showPreview(message);
+    leavePreview();
+    if (message.t === 'lobby') return setRoom({ stage: 'lobby', frame: message });
+    if (message.t === 'countdown') return setRoom({ stage: 'countdown', frame: message });
+    (combat ?? startCombat({ sendAction: (action) => void send({ t: 'act', action }), sendSeen: (turn) => void send({ t: 'seen', turn }), sendSurrender: () => void send({ t: 'surrender' }), onLeftSide: setLeftSide })).push(message);
   };
 
   if (challenge.tournament) follow = followTournament({ id: challenge.id, tournament: challenge.tournament }, { resultShown: () => combat?.resultShown() ?? null, navigate: (path) => navigate(path) });
 
-  createEffect(
-    () => undefined,
-    () => {
-      if (finished) {
-        const final = challenge.final!;
-        const seat = untrack(() => me()?.id);
-        const found = seat ? final.sides.findIndex((side) => side.trainerId === seat) : -1;
-        const you = found === -1 ? null : found;
-        bar.update(you, final.sides);
-        startCombat({ sendAction: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null });
-        return;
-      }
-      socket = connectLive(() => ({ t: 'hello', room: challenge.id, token: token() }), receive);
-    },
-  );
-
-  onCleanup(() => {
-    socket?.stop();
-    follow?.stop();
-    combat?.destroy();
+  onSettled(() => {
+    if (challenge.status === 'finished') {
+      const final = challenge.final;
+      const seat = untrack(() => me()?.id);
+      const found = seat ? final.sides.findIndex((side) => side.trainerId === seat) : -1;
+      const you = found === -1 ? null : found;
+      bar.update(you, final.sides);
+      startCombat({ sendAction: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null });
+      return;
+    }
+    socket = connectLive(() => ({ t: 'hello', room: challenge.id, token: token() }), (message) => receive(message as RoomFrame));
   });
+
+  onCleanup(teardown);
 
   return (
     <>
       <Switch>
-        <Match when={stage() === 'waiting'}>
+        <Match when={room().stage === 'waiting'}>
           <LoadingScreen text={loadingTextFor(battlePath(challenge.id))} />
         </Match>
-        <Match when={stage() === 'open'}>
+        <Match when={room().stage === 'open'}>
           <OpenLobby challenge={challenge} navigate={(path) => navigate(path)} onAccepted={() => socket?.reconnect()} />
         </Match>
-        <Match when={stage() === 'lobby' && lobby()}>
-          <DuelLobby challenge={challenge} frame={lobby()!} send={send} navigate={(path) => navigate(path)} />
+        <Match when={lobby()}>{(shownLobby) => <DuelLobby challenge={challenge} frame={shownLobby()} send={send} navigate={(path) => navigate(path)} />}</Match>
+        <Match when={countdown()}>{(shownCountdown) => <CountdownView challenge={challenge} frame={shownCountdown()} />}</Match>
+        <Match when={preview()} keyed>
+          {(shownPreview) => <PreviewView prep={shownPreview} />}
         </Match>
-        <Match when={stage() === 'countdown' && countdown()}>
-          <CountdownView challenge={challenge} frame={countdown()!} />
+        <Match when={fighting()} keyed>
+          {(shownCombat) => <CombatView challenge={challenge} combat={shownCombat} bar={bar} />}
         </Match>
-        <Match when={stage() === 'preview' && preview()}>
-          <PreviewView challenge={challenge} frame={preview()!} send={{ pick: (picks) => send({ t: 'pick', picks }), draft: (picks) => send({ t: 'choosing', picks }), reroll: (index) => send({ t: 'reroll', index }) }} />
-        </Match>
-        <Match when={stage() === 'combat' && combat}>
-          <CombatView challenge={challenge} combat={combat!} bar={bar} />
-        </Match>
-        <Match when={stage() === 'expired'}>
+        <Match when={room().stage === 'expired'}>
           <ExpiredBanner />
         </Match>
-        <Match when={stage() === 'closed'}>
-          <RoomClosedBanner hostName={challenge.host.name} mine={closedByHost()} />
-        </Match>
+        <Match when={closedBy()}>{(shownClosed) => <RoomClosedBanner hostName={challenge.host.name} mine={shownClosed().mine} />}</Match>
       </Switch>
       <Show when={live()}>
         <Portal mount={roomBarSlot()}>
@@ -206,7 +227,7 @@ function BattleLoader(props: { id: string }) {
         },
         (failure: Error) => alive && setView({ phase: 'failed', message: failure.message }),
       );
-  load();
+  void load();
   const ready = createMemo(() => {
     const shown = view();
     return shown.phase === 'ready' ? shown.challenge : undefined;

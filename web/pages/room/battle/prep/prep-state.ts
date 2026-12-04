@@ -1,7 +1,7 @@
-import { createEffect, createSignal, flush, onCleanup, untrack } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { music } from '../../../../state/audio.ts';
 import { toast } from '../../../../state/toast.ts';
-import { randomFace, type Challenge, type PrepFighter, type PreviewFrame } from '../battle.ts';
+import { randomFace, type Challenge, type PrepFighter, type PrepSide, type PreviewFrame } from '../battle.ts';
 import { DIE_SPIN_MS, PREP_TICK_MS, preloadFor, REROLL_BANNER_MS, REROLL_MS, REROLL_SPIN_MS, ROLL_START_MS, ROLL_STEP_MS, ROLL_TAIL_MS, rolledRooms, rolledSides, togglePick, URGENT_MS } from './prep.ts';
 
 export interface PrepSend {
@@ -23,22 +23,26 @@ export interface InfoTarget {
   slot: number;
 }
 
-export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send: PrepSend) {
-  const initialRolled = rolledRooms.has(challenge.id) ? [] : rolledSides(untrack(frame).preview);
-  const [picks, setPicks] = createSignal<number[]>([]);
-  const [sent, setSent] = createSignal(false);
-  const [rolling, setRolling] = createSignal(initialRolled.length > 0);
-  const [rollSides, setRollSides] = createSignal<ReadonlySet<number>>(new Set(initialRolled));
-  const [revealed, setRevealed] = createSignal(0);
-  const [justRevealed, setJustRevealed] = createSignal(-1);
+type Selection = { kind: 'choosing'; picks: number[] } | { kind: 'sent'; picks: number[] };
+
+type Roll = { kind: 'still' } | { kind: 'rolling'; sides: ReadonlySet<number>; revealed: number; justRevealed: number };
+
+const STILL: Roll = { kind: 'still' };
+
+const ownSide = (shown: PreviewFrame): PrepSide | undefined => (shown.you === null ? undefined : shown.preview.sides[shown.you]);
+
+export function createPrep(challenge: Pick<Challenge, 'id'>, first: PreviewFrame, send: PrepSend) {
+  const rolled = rolledRooms.has(challenge.id) ? [] : rolledSides(first.preview);
+  const [frame, setFrame] = createSignal(first);
+  const [selection, setSelectionShown] = createSignal<Selection>({ kind: 'choosing', picks: [] });
+  const [roll, setRollShown] = createSignal<Roll>(rolled.length ? { kind: 'rolling', sides: new Set(rolled), revealed: 0, justRevealed: -1 } : STILL);
   const [rerolling, setRerolling] = createSignal<ReadonlyMap<number, number>>(new Map());
   const [banners, setBanners] = createSignal<RerollBanner[]>([]);
   const [now, setNow] = createSignal<number | null>(null);
   const [info, setInfo] = createSignal<InfoTarget | null>(null);
-  let pickList: number[] = [];
-  let sentPick = false;
-  let rollingNow = initialRolled.length > 0;
-  let rollingSides = new Set<number>(initialRolled);
+  let current = first;
+  let selected = selection();
+  let rolling = roll();
   let entered = false;
   let revealSeen = false;
   let total = 0;
@@ -50,14 +54,17 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
   const seenRerolls = new Map<number, number>();
   const timers: ReturnType<typeof setTimeout>[] = [];
   const later = (ms: number, run: () => void) => timers.push(setTimeout(run, ms));
-
-  const rollingOn = (side: number | null) => rolling() && side !== null && rollSides().has(side);
-  const rollingOnNow = (side: number | null) => rollingNow && side !== null && rollingSides.has(side);
   const tick = setInterval(() => setNow(Date.now()), PREP_TICK_MS);
-  const commitPicks = (next: number[]) => {
-    pickList = next;
-    setPicks(next);
+
+  const setSelection = (next: Selection) => {
+    selected = next;
+    setSelectionShown(next);
   };
+  const setRoll = (next: Roll) => {
+    rolling = next;
+    setRollShown(next);
+  };
+  const rollingOn = (shown: Roll, side: number | null) => shown.kind === 'rolling' && side !== null && shown.sides.has(side);
 
   function revealEffects(step: number) {
     const cards = [...(root?.querySelectorAll<HTMLElement>('.prep-card.reveal:not([data-revealed])') ?? [])];
@@ -70,24 +77,18 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
   }
 
   function startRoll(count: number) {
-    rollingNow = true;
-    setRolling(true);
-    setRevealed(0);
     dieTick = setInterval(() => {
       for (const die of root?.querySelectorAll('.die.spin') ?? []) die.textContent = randomFace();
     }, DIE_SPIN_MS);
     for (let i = 0; i < count; i++) {
       later(ROLL_START_MS + i * ROLL_STEP_MS, () => {
-        setRevealed(i + 1);
-        setJustRevealed(i);
+        if (rolling.kind === 'rolling') setRoll({ ...rolling, revealed: i + 1, justRevealed: i });
         flush();
         revealEffects(i);
       });
     }
     later(ROLL_START_MS + count * ROLL_STEP_MS + ROLL_TAIL_MS, () => {
-      rollingNow = false;
-      setRolling(false);
-      setJustRevealed(-1);
+      setRoll(STILL);
       clearInterval(dieTick);
       rolledRooms.add(challenge.id);
     });
@@ -110,7 +111,7 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
         clearInterval(rerollTick);
         rerollTick = undefined;
       }
-      const fighter = frame().preview.sides[side].party[index];
+      const fighter = current.preview.sides[side].party[index];
       if (fighter) music.sfx('cry', { sprite: fighter.sprite });
       music.sfx('reveal', { rate: 1.5 });
       flush();
@@ -118,74 +119,61 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
     });
   }
 
-  createEffect(
-    () => frame(),
-    (shown, previous) => {
-      const first = !previous;
-      preloadFor(shown.you, shown.preview.sides.map((side) => side.party));
-      if (shown.preview.revealed && !revealSeen) {
-        revealSeen = true;
-        total = Math.max(1, (shown.deadline ?? Date.now()) - Date.now());
-      }
-      if (!total && shown.deadline) total = Math.max(1, shown.deadline - Date.now());
-      const fresh = shown.preview.sides.map((side, i) => (side.rerolled != null && !seenRerolls.has(i) ? i : null)).filter((i): i is number => i !== null);
-      for (const side of fresh) seenRerolls.set(side, shown.preview.sides[side].rerolled!);
-      if (!first) for (const side of fresh) playReroll(shown, side, shown.preview.sides[side].rerolled!);
-      if (first && !rolledRooms.has(challenge.id)) {
-        const rolled = rolledSides(shown.preview);
-        if (rolled.length) {
-          rollingSides = new Set(rolled);
-          setRollSides(rollingSides);
-          startRoll(Math.max(...rolled.map((i) => shown.preview.sides[i].party.length)));
-        }
-      }
-      entered = true;
-    },
-  );
+  function take(shown: PreviewFrame) {
+    preloadFor(shown.you, shown.preview.sides.map((side) => side.party));
+    if (shown.preview.revealed && !revealSeen) {
+      revealSeen = true;
+      total = Math.max(1, (shown.deadline ?? Date.now()) - Date.now());
+    }
+    if (!total && shown.deadline) total = Math.max(1, shown.deadline - Date.now());
+    const fresh = shown.preview.sides.flatMap((side, i) => (side.rerolled != null && !seenRerolls.has(i) ? [{ side: i, index: side.rerolled }] : []));
+    for (const reroll of fresh) seenRerolls.set(reroll.side, reroll.index);
+    return fresh;
+  }
 
-  onCleanup(() => {
-    clearInterval(tick);
-    clearInterval(dieTick);
-    clearInterval(rerollTick);
-    timers.forEach(clearTimeout);
-  });
+  take(first);
+  if (rolling.kind === 'rolling') startRoll(Math.max(...rolled.map((i) => first.preview.sides[i].party.length)));
 
   function choose(index: number, needed: number) {
-    const shown = frame();
-    if (sentPick || rollingOnNow(shown.you) || shown.preview.sides[shown.you!]?.ready) return;
-    const next = togglePick(pickList, index, needed);
+    if (selected.kind === 'sent' || rollingOn(rolling, current.you) || ownSide(current)?.ready) return;
+    const next = togglePick(selected.picks, index, needed);
     if (next === 'full') return toast(`Ya elegiste ${needed}: toca uno para sacarlo.`);
-    if (next.length > pickList.length) {
-      const fighter = shown.preview.sides[shown.you!]?.party[index];
+    if (next.length > selected.picks.length) {
+      const fighter = ownSide(current)?.party[index];
       if (fighter) music.sfx('cry', { sprite: fighter.sprite });
     }
-    commitPicks(next);
+    setSelection({ kind: 'choosing', picks: next });
     send.draft(next.slice());
   }
 
   function rerollSlot(index: number) {
-    const shown = frame();
-    if (sentPick || rollingOnNow(shown.you) || !shown.preview.sides[shown.you!]?.canReroll) return;
-    if (pickList.includes(index)) {
-      commitPicks(pickList.filter((pick) => pick !== index));
-      send.draft(pickList.slice());
+    if (selected.kind === 'sent' || rollingOn(rolling, current.you) || !ownSide(current)?.canReroll) return;
+    if (selected.picks.includes(index)) {
+      setSelection({ kind: 'choosing', picks: selected.picks.filter((pick) => pick !== index) });
+      send.draft(selected.picks.slice());
     }
     send.reroll(index);
   }
 
   function confirm() {
-    sentPick = true;
-    setSent(true);
-    send.pick(pickList.slice());
+    setSelection({ kind: 'sent', picks: selected.picks });
+    send.pick(selected.picks.slice());
   }
 
   return {
-    picks,
-    sent,
-    rolling,
-    rollingOn,
-    revealed,
-    justRevealed,
+    frame,
+    picks: () => selection().picks,
+    sent: () => selection().kind === 'sent',
+    rolling: () => roll().kind === 'rolling',
+    rollingOn: (side: number | null) => rollingOn(roll(), side),
+    revealed: () => {
+      const shown = roll();
+      return shown.kind === 'rolling' ? shown.revealed : 0;
+    },
+    justRevealed: () => {
+      const shown = roll();
+      return shown.kind === 'rolling' ? shown.justRevealed : -1;
+    },
     rerolling,
     banners,
     info,
@@ -197,8 +185,16 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
       return { seconds: Math.ceil(left / 1000), urgent: left <= URGENT_MS, width: `${total ? Math.min(100, (left / total) * 100) : 100}%` };
     },
     isEntered: () => entered,
+    enter() {
+      entered = true;
+    },
     attachRoot(element: HTMLElement) {
       root = element;
+    },
+    receive(shown: PreviewFrame) {
+      current = shown;
+      setFrame(shown);
+      for (const reroll of take(shown)) playReroll(shown, reroll.side, reroll.index);
     },
     choose,
     rerollSlot,
@@ -208,6 +204,12 @@ export function createPrep(challenge: Challenge, frame: () => PreviewFrame, send
     },
     closeInfo() {
       setInfo(null);
+    },
+    destroy() {
+      clearInterval(tick);
+      clearInterval(dieTick);
+      clearInterval(rerollTick);
+      timers.forEach(clearTimeout);
     },
   };
 }
