@@ -10,7 +10,7 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
 
 `npm test` tiene que pasar antes de abrir el PR, y el CI construye además la imagen con `npm run build`. Corre:
 
-- el typecheck estricto, con `noUnusedLocals`: el código muerto se borra;
+- el typecheck estricto, con `noUnusedLocals`, `noUnusedParameters` y `noImplicitReturns`: el código muerto se borra;
 - `tools/no-comments.ts`: ningún comentario ni directiva en JS, TS, CSS, HTML, SVG ni `tsconfig*.json`, salvo en
   `deploy/`, `.github/` y `drizzle/`. Lo que un comentario explicaría va en un nombre, en el nombre de un test o en
   el PR;
@@ -21,11 +21,12 @@ explica [cómo está armado](README.md#cómo-está-armado), el deploy y tu prime
   `infrastructure/` usa Drizzle; ningún módulo exporta su repositorio; las foreign keys no salen de su schema; solo
   los clientes de Jev y de GitHub salen a la red: nadie más usa `fetch` ni abre un socket o un `WebSocket`, y
   `realtime/` y el proxy de salida (`platform/egress/`) solo los sirven;
-- `src/conventions.spec.ts`: `domain/` nunca llama a `Math.random()`; ningún `catch` vacío; `domain/` y
-  `application/` solo lanzan `DomainError`; las excepciones de Nest quedan en `platform/http/` y `src/web/`; cada
-  `@Body()` y `@Query()` tiene schema; un DTO toma sus enums del dominio y aparece en el `*-dtos.spec.ts` de su
-  carpeta; un test que lee una carpeta descargada al instalar se salta si falta; las dependencias son las de la
-  lista; `public/` solo importa archivos de `public/` y `shared/`, `shared/` solo de `shared/` y `web/` nunca de `src/`;
+- `src/conventions.spec.ts`: `domain/` nunca llama a `Math.random()` ni lee el reloj, que solo lee
+  `shared/domain/clock.ts`; ningún `catch` vacío en `src/` ni en `web/`; `domain/` y `application/` solo lanzan
+  `DomainError`; las excepciones de Nest quedan en `platform/http/` y `src/web/`; cada `@Body()` y `@Query()` tiene
+  schema; un DTO toma sus enums del dominio y aparece en el `*-dtos.spec.ts` de su carpeta; un test que lee una
+  carpeta descargada al instalar se salta si falta; las dependencias son las de la lista; `public/` solo importa
+  archivos de `public/` y `shared/`, `shared/` solo de `shared/` y `web/` nunca de `src/`;
 - los specs, los e2e (`test/*.e2e-spec.ts`), los tests del frontend (`test/web/*.test.js`) y los de `web/`
   (`web/**/*.spec.tsx`, con Vitest y `@solidjs/testing-library`).
 
