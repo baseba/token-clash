@@ -47,3 +47,12 @@ test('the ready check reads anything but false as ready', () => {
   assert.deepEqual(parse({ type: 'set-ready' })?.data, { type: 'set-ready', ready: true });
   assert.deepEqual(parse({ type: 'set-ready', ready: 'no' })?.data, { type: 'set-ready', ready: true });
 });
+
+test('the queue messages name a party, search, stop or pick an AI level, and a malformed id or level reads as empty', () => {
+  assert.deepEqual(parse({ type: 'party', id: 'pty123', token: 'tok' })?.data, { type: 'party', id: 'pty123', token: 'tok' });
+  assert.deepEqual(parse({ type: 'party', id: 9 })?.data, { type: 'party', id: '' });
+  assert.deepEqual(parse({ type: 'party-search', extra: true })?.data, { type: 'party-search' });
+  assert.deepEqual(parse({ type: 'party-stop' })?.data, { type: 'party-stop' });
+  assert.deepEqual(parse({ type: 'party-ai', level: 'hard' })?.data, { type: 'party-ai', level: 'hard' });
+  assert.deepEqual(parse({ type: 'party-ai', level: ['hard'] })?.data, { type: 'party-ai', level: '' });
+});

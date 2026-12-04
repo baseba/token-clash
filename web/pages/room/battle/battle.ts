@@ -1,5 +1,5 @@
 import { backgrounds } from '../../../served.ts';
-import type { AiLevel, BattleMode } from '../../../lib/battle.ts';
+import type { AiLevel, BattleMode, MatchFormat } from '../../../lib/battle.ts';
 import type { AbilityInfo, BoostKey, Boosts, FighterView, MajorStatus, MonView } from '../../../api/mon.ts';
 import type { Seat } from '../SeatCard.tsx';
 
@@ -37,6 +37,7 @@ export interface Staging {
 interface ChallengeSetup {
   id: string;
   mode: BattleMode;
+  format: MatchFormat;
   ai: AiLevel | null;
   visibility: 'public' | 'private';
   tournament: TournamentLabel | null;

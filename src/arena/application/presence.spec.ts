@@ -5,7 +5,7 @@ import { buildAiTeam } from '../../combat/domain/ai.js';
 import { createBattle } from '../../combat/domain/battle.js';
 import { Challenge } from '../domain/challenge.js';
 import type { ClientConnection } from './connection.js';
-import { Presence, tournamentWatchKey, watchKey, type BattlePhase, type Room } from './presence.js';
+import { Presence, someoneAbsent, tournamentWatchKey, watchKey, type BattlePhase, type Room } from './presence.js';
 
 const challenge = (id: string) => Challenge.open({ id, host: { id: 'ana', name: 'Ana' }, hostTeam: [], mode: 'team', visibility: 'private', at: 1 });
 
@@ -27,11 +27,13 @@ const connection = (trainerId: string): ClientConnection => ({
   trainerId,
   roomId: null,
   tourId: null,
+  partyId: null,
   open: true,
   send: () => {},
   signIn: () => {},
   enterRoom: nowhere,
   follow: nowhere,
+  enterParty: nowhere,
 });
 
 function inBattle(room: Room, startedAt: number): BattlePhase {
@@ -89,4 +91,17 @@ test('a tournament battle is open to watch once its tournament is, not by its ow
   assert.deepEqual(presence.battlesOpenToWatch(), []);
   presence.allowWatchers(tournamentWatchKey('t1'));
   assert.deepEqual(presence.battlesOpenToWatch().map((room) => room.challenge.id), ['m1']);
+});
+
+test('a player counts as absent only in tournament and queue matches, where the clock runs short for them', () => {
+  const presence = new Presence();
+  const team = buildAiTeam({ difficulty: 'easy', random: rng('queue') }).slice(0, 2);
+  const queued = presence.room(Challenge.queued({ id: 'q1', home: { id: 'ana', name: 'Ana', team }, away: { id: 'beto', name: 'Beto', team }, lineup: { format: 'doubles' }, at: 1 }));
+  const tournament = presence.room(tournamentMatch('m1', 't1'));
+  const room = presence.room(challenge('c1'));
+  const sides = [{ trainerId: 'ana' }, { trainerId: 'beto' }];
+  for (const shown of [queued, tournament, room]) shown.sockets.add(connection('ana'));
+  assert.deepEqual([queued, tournament, room].map((shown) => someoneAbsent(shown, sides)), [true, true, false]);
+  for (const shown of [queued, tournament, room]) shown.sockets.add(connection('beto'));
+  assert.deepEqual([queued, tournament, room].map((shown) => someoneAbsent(shown, sides)), [false, false, false]);
 });

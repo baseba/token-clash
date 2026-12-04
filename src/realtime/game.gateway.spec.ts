@@ -8,6 +8,7 @@ import type { ClientConnection } from '../arena/application/connection.js';
 import type { DuelService } from '../arena/application/duel.service.js';
 import type { LiveBattleService } from '../arena/application/live-battle.service.js';
 import type { LobbyService } from '../arena/application/lobby.service.js';
+import type { QueueService } from '../arena/application/queue.service.js';
 import type { TeamPreviewService } from '../arena/application/team-preview.service.js';
 import type { TournamentsService } from '../arena/application/tournaments.service.js';
 import type { RadioService } from '../radio/application/radio.service.js';
@@ -54,6 +55,13 @@ function connectedGateway() {
     { follow: (connection: ClientConnection, id: string) => enter('tournaments.follow', connection, connection.follow(id)), unfollow: record('tournaments.unfollow') } as unknown as TournamentsService,
     { sendHistory: () => {} } as unknown as ArenaChatService,
     { disconnected: record('radio.disconnected') } as unknown as RadioService,
+    {
+      enter: (connection: ClientConnection, party: string) => enter('queue.enter', connection, connection.enterParty(party)),
+      search: record('queue.search'),
+      stop: record('queue.stop'),
+      playAgainstAi: record('queue.playAgainstAi'),
+      left: record('queue.left'),
+    } as unknown as QueueService,
   );
   const server = Object.assign(new EventEmitter(), { clients: new Set<FakeSocket>() });
   gateway.afterInit(server as unknown as WebSocketServer);
@@ -192,5 +200,33 @@ test('a connection keeps the first trainer it signs in as, so a later sign-in wi
   assert.equal(ash.trainerId, 'ash');
   ash.signIn({ id: 'gary' });
   assert.equal(ash.trainerId, 'ash');
+  stop();
+});
+
+test('a queue page binds its socket to one party: the queue messages reach the queue only from there, and closing it leaves the party', () => {
+  const { gateway, calls, entered, connect, ws, stop } = connectedGateway();
+  const queued = connect();
+  const idle = connect();
+  const inRoom = connect();
+  gateway.onHello(ws(inRoom), { type: 'hello', room: 'room-1', token: undefined });
+  for (const socket of [idle, inRoom]) {
+    gateway.onPartySearch(ws(socket));
+    gateway.onPartyStop(ws(socket));
+    gateway.onPartyAi(ws(socket), { type: 'party-ai', level: 'easy' });
+  }
+  gateway.onParty(ws(inRoom), { type: 'party', id: 'party-1', token: undefined });
+  assert.deepEqual(calls, ['duels.enter']);
+  gateway.onParty(ws(queued), { type: 'party', id: 'party-1', token: undefined });
+  gateway.onParty(ws(queued), { type: 'party', id: 'party-2', token: undefined });
+  gateway.onHello(ws(queued), { type: 'hello', room: 'room-2', token: undefined });
+  gateway.onLobby(ws(queued), { type: 'lobby', token: undefined });
+  gateway.onPartySearch(ws(queued));
+  gateway.onPartyStop(ws(queued));
+  gateway.onPartyAi(ws(queued), { type: 'party-ai', level: 'easy' });
+  assert.deepEqual(calls, ['duels.enter', 'queue.enter', 'queue.search', 'queue.stop', 'queue.playAgainstAi']);
+  assert.deepEqual(entered.map((connection) => [connection.roomId, connection.partyId]), [['room-1', null], [null, 'party-1']]);
+  calls.length = 0;
+  gateway.handleDisconnect(ws(queued));
+  assert.deepEqual(calls, ['lobby.unsubscribe', 'queue.left', 'radio.disconnected']);
   stop();
 });

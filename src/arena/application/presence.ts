@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { aiLevelOf } from '../../combat/domain/ai.js';
 import type { BattleState } from '../../combat/domain/battle.js';
 import type { PreviewState } from '../../combat/domain/team-preview.js';
-import type { Challenge } from '../domain/challenge.js';
+import { isQueueMatch, type Challenge } from '../domain/challenge.js';
 import type { TournamentLabel } from '../domain/tournament.js';
 import type { ClientConnection } from './connection.js';
 
@@ -65,7 +65,7 @@ export function inRoom(room: Room, trainerId: string | null | undefined): boolea
 }
 
 export function someoneAbsent(room: Room, sides: { trainerId: string }[]): boolean {
-  if (!room.challenge.tournamentId) return false;
+  if (!room.challenge.tournamentId && !isQueueMatch(room.challenge)) return false;
   return sides.some((side) => !aiLevelOf(side.trainerId) && !inRoom(room, side.trainerId));
 }
 

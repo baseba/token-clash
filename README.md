@@ -20,11 +20,13 @@ En vivo: **https://clash.mirrordev.xyz**
    contraseña entras desde otro dispositivo.
 3. En **Colección** armas tu equipo de 6 y eliges los movimientos y la habilidad de cada uno.
 4. En **Nueva batalla** eliges el modo: con tu equipo o aleatoria (los dados sortean de tu colección), contra otro
-   jugador (sala pública o privada), un torneo de 4, 8 o 16, o contra la IA. **La Torre** es una subida de pisos
-   con Pokémon de tu colección que crecen en el camino.
+   jugador (sala pública o privada, o dobles en la solocola), un torneo de 4, 8 o 16, o contra la IA. **La Torre**
+   es una subida de pisos con Pokémon de tu colección que crecen en el camino.
 
-Cada uno ve los 6 del otro y elige 3. Todos pelean a nivel 100, sin importar el nivel del save: gana la estrategia,
-no quién quemó más tokens. Fuera de la Torre no hay objetos, y no hay combates dobles. Lo demás se ve jugando.
+Cada uno ve los 6 del otro y elige 3, o 4 en dobles, donde salen dos Pokémon por lado a la vez. Todos pelean a nivel
+100, sin importar el nivel del save: gana la estrategia, no quién quemó más tokens. Fuera de la Torre no hay objetos.
+Los dobles se juegan contra la IA o en la solocola, que te empareja con otro jugador y, mientras esperas, te deja
+pelear contra la IA. Lo demás se ve jugando.
 
 ## Desarrollo
 
@@ -157,7 +159,8 @@ el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuent
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
-los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), y `/torre` (el laboratorio, los resultados de cada piso, los
+los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), `/cola/:id` (la espera de la solocola, con el botón
+para jugar contra la IA desde el primer segundo), en `web/pages/queue/`, y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
 (señales, almacenamiento, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
@@ -186,6 +189,11 @@ vive en la página (`useBeforeLeave` y `beforeunload`), y un link que el editor 
 inicio. `web/` no empaqueta los módulos de
 `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor (`web/served.ts`), así el navegador
 tiene una sola copia de cada uno, también en el Vite de desarrollo (`vite.config.ts`).
+
+La solocola vive en `arena` y en memoria, como la presencia y las peleas. `Party` (`src/arena/domain/party.ts`) es
+una cola de un jugador, `pairUp` (`queue.ts`) junta a las dos que llevan más rato buscando y `QueueService`
+(`src/arena/application/queue.service.ts`) guarda sus sockets, arma la pelea de dobles con `DuelService` y espera al
+líder que se desconecta antes de cerrar su cola.
 
 ### ¿Por qué no se ve como la guía de Nest?
 

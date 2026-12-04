@@ -358,6 +358,114 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
   assert.deepEqual(seen.errors, Array.from({ length: seen.refusedSent }, () => 'Acción inválida'));
 });
 
+function queuer(partyId: string, token: string): { ws: WebSocket; frames: any[]; matched: Promise<string>; searching: Promise<void> } {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const frames: any[] = [];
+  let resolveMatched: (room: string) => void;
+  let resolveSearching: () => void;
+  const matched = new Promise<string>((resolve) => (resolveMatched = resolve));
+  const searching = new Promise<void>((resolve) => (resolveSearching = resolve));
+  ws.on('open', () => ws.send(JSON.stringify({ type: 'party', id: partyId, token })));
+  ws.on('message', (raw) => {
+    const frame = JSON.parse(String(raw));
+    frames.push(frame);
+    const state = frame.party?.state;
+    if (state?.kind === 'gathering') ws.send(JSON.stringify({ type: 'party-search' }));
+    if (state?.kind === 'searching') resolveSearching();
+    if (state?.kind === 'matched') resolveMatched(state.room);
+  });
+  return { ws, frames, matched, searching };
+}
+
+function doublesPlayer(room: string, token: string): { ws: WebSocket; ended: Promise<any> } {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const send = (message: object) => ws.send(JSON.stringify(message));
+  let prompt = 0;
+  let answered = -1;
+  const ended = new Promise<any>((resolve) => {
+    ws.on('open', () => send({ type: 'hello', room, token }));
+    ws.on('message', (raw) => {
+      const frame = JSON.parse(String(raw));
+      const mine = frame.preview && frame.you != null ? frame.preview.sides[frame.you] : null;
+      if (mine && !mine.ready) send({ type: 'pick', picks: mine.party.slice(0, mine.needed).map((_: unknown, i: number) => i) });
+      if (frame.type === 'start' || frame.type === 'events') prompt++;
+      if (frame.state?.status === 'finished') return resolve(frame);
+      if (!frame.choices?.length || answered === prompt) return;
+      answered = prompt;
+      const taken = new Set<number>();
+      const actions = frame.choices.map((choice: any) => {
+        const action = choice.actions.find((option: any) => option.type === 'move') ?? choice.actions.find((option: any) => option.type === 'switch' && !taken.has(option.to));
+        if (action?.type === 'switch') taken.add(action.to);
+        return action ?? null;
+      });
+      send({ type: 'act', actions });
+    });
+  });
+  return { ws, ended };
+}
+
+test('the solo queue: two trainers meet in one doubles battle, a lone one plays the AI instead, and only the doubles queue is open', async () => {
+  const [ana, beto, caro] = await Promise.all(['ColaAna', 'ColaBeto', 'ColaCaro'].map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.1.${i + 1}` })));
+  const openParty = (token: string | undefined, body: object = { format: 'doubles' }) => call('/api/parties', { method: 'POST', token, body });
+  assert.equal((await openParty(undefined)).status, 401);
+  assert.equal((await openParty(ana.data.token, { format: 'singles' })).status, 400);
+  const duo = await openParty(ana.data.token, { format: 'duo' });
+  assert.deepEqual([duo.status, duo.data.error], [400, 'La duocola todavía no está abierta.']);
+
+  const anaParty = await openParty(ana.data.token);
+  assert.equal(anaParty.status, 200);
+  assert.deepEqual(anaParty.data.party.state, { kind: 'gathering' });
+  assert.deepEqual(anaParty.data.party.members, [{ id: ana.data.me.id, name: 'ColaAna' }]);
+  const stranger = queuer(anaParty.data.party.id, beto.data.token);
+  const anaQueue = queuer(anaParty.data.party.id, ana.data.token);
+  await anaQueue.searching;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(stranger.frames, [{ type: 'foreign' }]);
+  assert.ok(!anaQueue.frames.some((frame) => frame.party?.state.kind === 'matched'), 'a lone searcher waits');
+  stranger.ws.close();
+
+  const betoParty = await openParty(beto.data.token);
+  const betoQueue = queuer(betoParty.data.party.id, beto.data.token);
+  const [anaRoom, betoRoom] = await Promise.all([anaQueue.matched, betoQueue.matched]);
+  assert.equal(anaRoom, betoRoom);
+  anaQueue.ws.close();
+  betoQueue.ws.close();
+  const challenge = await call(`/api/challenges/${anaRoom}`, { token: ana.data.token });
+  assert.deepEqual([challenge.data.challenge.status, challenge.data.challenge.ai ?? null], ['active', null]);
+  const [anaEnd, betoEnd] = await Promise.all([doublesPlayer(anaRoom, ana.data.token), doublesPlayer(betoRoom, beto.data.token)].map((player) => player.ended.finally(() => player.ws.close())));
+  assert.equal(anaEnd.state.slots, 2);
+  assert.deepEqual(anaEnd.state.sides.map((side: any) => side.team.length), [4, 4]);
+  assert.equal(anaEnd.state.winner, betoEnd.state.winner);
+  for (const player of [ana, beto]) {
+    const me = await call('/api/me', { token: player.data.token });
+    assert.equal(me.data.me.wins + me.data.me.losses, 0, 'doubles stay out of the singles ranking');
+    const history = await call('/api/me/challenges', { token: player.data.token });
+    assert.deepEqual(history.data.challenges.map((past: any) => [past.id, past.format]), [[anaRoom, 'doubles']]);
+  }
+
+  const replaced = await openParty(caro.data.token);
+  const replacedQueue = queuer(replaced.data.party.id, caro.data.token);
+  await replacedQueue.searching;
+  const caroParty = await openParty(caro.data.token);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(replacedQueue.frames.at(-1).party.state.kind, 'closed', 'opening a new party leaves the old one');
+  replacedQueue.ws.close();
+  const caroQueue = queuer(caroParty.data.party.id, caro.data.token);
+  await caroQueue.searching;
+  const refusals = () => caroQueue.frames.filter((frame) => frame.type === 'party-refused').map((frame) => [frame.action, frame.error]);
+  caroQueue.ws.send(JSON.stringify({ type: 'party-ai', level: 'skynet' }));
+  caroQueue.ws.send(JSON.stringify({ type: 'party-ai', level: 'easy' }));
+  const aiRoom = await caroQueue.matched;
+  assert.deepEqual(refusals(), [['ai', 'Skynet todavía no juega dobles.']]);
+  caroQueue.ws.close();
+  const aiBattle = await call(`/api/challenges/${aiRoom}`, { token: caro.data.token });
+  assert.deepEqual([aiBattle.data.challenge.status, aiBattle.data.challenge.ai], ['active', 'easy']);
+  const aiPlayer = doublesPlayer(aiRoom, caro.data.token);
+  const aiEnd = await aiPlayer.ended;
+  aiPlayer.ws.close();
+  assert.equal(aiEnd.state.slots, 2);
+});
+
 test('a Tower climb: the lab, a floor fought against the AI, the rest after it and giving up', async () => {
   const a = await call('/api/import', { method: 'POST', ip: '203.0.113.40', body: { name: 'Escalador', save, ...newAccount() } });
   const token = a.data.token;

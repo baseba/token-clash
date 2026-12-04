@@ -6,6 +6,7 @@ import { CollectionPage } from './pages/collection/CollectionPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
 import { PokedexPage } from './pages/pokedex/PokedexPage.tsx';
 import { ProfilePage } from './pages/profile/ProfilePage.tsx';
+import { QueuePage } from './pages/queue/QueuePage.tsx';
 import { RecyclingPage } from './pages/recycling/RecyclingPage.tsx';
 import { StatsPage } from './pages/stats/StatsPage.tsx';
 import { TRAINER_ID } from './pages/stats/stats.ts';
@@ -36,6 +37,7 @@ export function App() {
       { path: '/coleccion', component: CollectionPage },
       { path: '/t/:id', matchFilters: { id: ROOM_ID }, component: TournamentPage },
       { path: '/b/:id', matchFilters: { id: ROOM_ID }, component: BattlePage },
+      { path: '/cola/:id', matchFilters: { id: ROOM_ID }, component: QueuePage },
       { path: '/equipo', component: () => <Redirect to="/coleccion" keepQuery /> },
       { path: '/tienda', component: () => <Redirect to="/perfil" keepQuery /> },
       { path: '/torre', component: TowerPage },

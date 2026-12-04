@@ -58,6 +58,26 @@ export class DuelService implements OnModuleDestroy {
     return challenge;
   }
 
+  startQueued({ lineup, home, away }: { lineup: Lineup; home: Trainer; away: Trainer }): Challenge {
+    const challenge = Challenge.queued({
+      id: newId(),
+      home: { id: home.id, name: home.name, team: home.teamSnapshot() },
+      away: { id: away.id, name: away.name, team: away.teamSnapshot() },
+      lineup,
+      at: now(),
+    });
+    const room = this.presence.room(challenge);
+    try {
+      this.previews.startCountdown(room);
+      this.challenges.save(challenge);
+    } catch (error) {
+      room.phase = { kind: 'waiting' };
+      this.presence.dropIfEmpty(room);
+      throw error;
+    }
+    return challenge;
+  }
+
   startStaged(trainer: Trainer, input: { level: AiLevel; hostTeam: RosterEntry[]; aiName: string; aiTeam: RosterEntry[]; staging: Staging }): Challenge {
     const challenge = Challenge.againstAi({
       id: newId(),

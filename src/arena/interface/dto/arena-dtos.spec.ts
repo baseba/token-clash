@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HistoryQueryDto } from './history-query.dto.js';
 import { NewChallengeDto } from './new-challenge.dto.js';
+import { NewPartyDto } from './new-party.dto.js';
 import { NewTournamentDto } from './new-tournament.dto.js';
 import { AddAisDto, SetReadyDto } from './tournament-actions.dto.js';
 
@@ -14,6 +15,13 @@ test('a new battle names its format from the domain list', () => {
   assert.equal(NewChallengeDto.parse({ format: 'doubles', ai: 'easy' }).format, 'doubles');
   assert.equal(NewChallengeDto.parse({ format: 'duo' }).format, 'duo');
   assert.equal(NewChallengeDto.safeParse({ format: 'triples' }).success, false);
+});
+
+test('a party names the queue it waits in, from the domain list of queue formats', () => {
+  assert.deepEqual(NewPartyDto.parse({ format: 'doubles' }), { format: 'doubles' });
+  assert.deepEqual(NewPartyDto.parse({ format: 'duo' }), { format: 'duo' });
+  assert.equal(NewPartyDto.safeParse({}).success, false);
+  assert.equal(NewPartyDto.safeParse({ format: 'singles' }).success, false);
 });
 
 test('values outside the allowed ones are rejected instead of silently replaced', () => {

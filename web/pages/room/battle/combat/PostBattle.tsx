@@ -10,18 +10,34 @@ import { SayBox } from '../../../../ui/SayBox.tsx';
 
 const OUTCOME_ICON = { draw: 'draw', watch: 'trophy', win: 'trophy', lose: 'skull' } as const;
 
-function RematchButton(props: { challenge: Challenge; doubles: boolean }) {
+const queued = (challenge: Challenge): boolean => !challenge.ai && challenge.format !== 'singles';
+
+async function playAgain(challenge: Challenge): Promise<string> {
+  if (queued(challenge)) {
+    const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: challenge.format } });
+    return `/cola/${party.id}`;
+  }
+  const { challenge: next, joined } = await api<{ challenge: Challenge; joined: boolean }>('/api/challenges', {
+    method: 'POST',
+    body: { mode: challenge.mode, ...(challenge.ai ? { ai: challenge.ai } : { visibility: challenge.visibility }), ...(challenge.format === 'doubles' ? { format: 'doubles' } : {}) },
+  });
+  if (joined) toast(`Te uniste a la sala de ${next.host.name}`);
+  return battlePath(next.id);
+}
+
+const rematchLabel = (challenge: Challenge): string => {
+  if (queued(challenge)) return ' Buscar otra · Solocola';
+  if (challenge.ai) return ' Revancha';
+  return challenge.visibility === 'public' ? ' Buscar otra pelea' : ' Revancha (sala privada)';
+};
+
+function RematchButton(props: { challenge: Challenge }) {
   const navigate = useNavigate();
   const [pending, setPending] = createSignal(false);
   const rematch = async () => {
     setPending(true);
     try {
-      const { challenge, joined } = await api<{ challenge: Challenge; joined: boolean }>('/api/challenges', {
-        method: 'POST',
-        body: { mode: props.challenge.mode, ...(props.challenge.ai ? { ai: props.challenge.ai } : { visibility: props.challenge.visibility }), ...(props.doubles ? { format: 'doubles' } : {}) },
-      });
-      if (joined) toast(`Te uniste a la sala de ${challenge.host.name}`);
-      navigate(battlePath(challenge.id));
+      navigate(await playAgain(props.challenge));
     } catch (failure) {
       toast((failure as Error).message);
       setPending(false);
@@ -30,7 +46,7 @@ function RematchButton(props: { challenge: Challenge; doubles: boolean }) {
   return (
     <button type="button" class="btn primary" disabled={pending()} onClick={rematch}>
       <Glyph name="swords" />
-      {props.challenge.ai ? ' Revancha' : props.challenge.visibility === 'public' ? ' Buscar otra pelea' : ' Revancha (sala privada)'}
+      {rematchLabel(props.challenge)}
     </button>
   );
 }
@@ -67,7 +83,7 @@ export function PostBattle(props: { challenge: Challenge; frame: BattleFrame }) 
       <Show when={guestLine()}>{(line) => <SayBox speaker={line().speaker} text={line().text} mini={line().avatar} />}</Show>
       <div class="pb-actions">
         <Show when={me() && casual()}>
-          <RematchButton challenge={props.challenge} doubles={state().slots === 2} />
+          <RematchButton challenge={props.challenge} />
         </Show>
         <Show when={props.challenge.tournament}>
           {(tour) => (

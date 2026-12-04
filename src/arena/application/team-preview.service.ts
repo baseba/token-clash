@@ -5,7 +5,7 @@ import { canReroll, createPreview, fillMissing, pick, picksNeeded, previewReady 
 import { AppConfig, type ArenaTimings } from '../../platform/config/app-config.js';
 import { now } from '../../shared/domain/clock.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
-import { MATCH_RULES } from '../domain/challenge.js';
+import { isQueueMatch, MATCH_RULES } from '../domain/challenge.js';
 import { pendingArrivals, type TournamentLabel } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
@@ -136,10 +136,10 @@ export class TeamPreviewService implements OnModuleDestroy {
   private openWhenArrived(room: Room, countdown: CountdownPhase): void {
     if (room.phase !== countdown) return;
     const { challenge } = room;
-    const pending = challenge.tournamentId
+    const pending = challenge.tournamentId || isQueueMatch(challenge)
       ? pendingArrivals({
           players: [challenge.hostId, challenge.guest?.id].filter((id): id is string => id !== undefined && !aiLevelOf(id)),
-          followers: this.tournamentFollowers(challenge.tournamentId),
+          followers: challenge.tournamentId ? this.tournamentFollowers(challenge.tournamentId) : [],
           present: [...room.sockets].filter((ws) => ws.open).map((ws) => ws.trainerId),
         })
       : [];
