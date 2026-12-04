@@ -374,10 +374,10 @@ export class Tournament {
   matchFinished(at: MatchRef, winnerId: string | null, { now, nextMatchAt, random = Math.random }: { now: number; nextMatchAt: number; random?: () => number }): number | null {
     const state = this.running();
     const match = state.bracket[at.round][at.index];
-    const { a: firstSeat, b: secondSeat } = match;
-    if (firstSeat === null || secondSeat === null) throw conflict('Esa pelea todavía no tiene a sus dos asientos.');
     let winner = this.seats.findIndex((seat) => seat.id === winnerId);
     if (winnerId === null || winner === -1) {
+      const { a: firstSeat, b: secondSeat } = match;
+      if (firstSeat === null || secondSeat === null) throw conflict('Esa pelea todavía no tiene a sus dos asientos.');
       winner = random() < 0.5 ? firstSeat : secondSeat;
       match.coinFlip = true;
     }
