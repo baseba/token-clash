@@ -106,7 +106,7 @@ export function withoutRegionalEvolution(entry: RosterEntry): RosterEntry {
   if (!from) return entry;
   const shorter = (value: number | undefined) => (value != null && value > 0 ? value - 1 : value);
   const reverted: RosterEntry = { ...entry, finalID: from, stage: shorter(entry.stage), chainLen: shorter(entry.chainLen) };
-  return Object.fromEntries(Object.entries(reverted).filter(([, value]) => value !== undefined)) as unknown as RosterEntry;
+  return Object.fromEntries(Object.entries(reverted).filter(([, value]) => value !== undefined)) as RosterEntry;
 }
 
 export interface CaughtCandidate {
