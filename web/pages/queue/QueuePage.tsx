@@ -68,14 +68,18 @@ function QueueRoom(props: { id: string }) {
   const send = (message: object): boolean => socket?.send(message) ?? false;
   const isLeaving = () => queue().stage === 'leaving';
 
-  const goHome = () => {
+  const stopListening = () => {
     clearTimeout(leaveFallback);
     socket?.stop();
+  };
+
+  const goHome = () => {
+    stopListening();
     navigate('/');
   };
 
   const show = (state: PartyState) => {
-    const leaving = queue().stage === 'leaving';
+    const leaving = isLeaving();
     switch (state.kind) {
       case 'gathering':
         if (leaving) goHome();
@@ -86,13 +90,12 @@ function QueueRoom(props: { id: string }) {
         if (!leaving) setQueue({ stage: 'searching', since: Date.now() - state.waitedMs });
         return;
       case 'matched':
-        clearTimeout(leaveFallback);
-        socket?.stop();
+        stopListening();
         navigate(battlePath(state.room), { replace: true });
         return;
       case 'closed':
         if (leaving) return goHome();
-        socket?.stop();
+        stopListening();
         setQueue({ stage: 'gone', reason: null });
         return;
     }
@@ -118,11 +121,11 @@ function QueueRoom(props: { id: string }) {
         show(frame.party.state);
         return;
       case 'gone':
-        socket?.stop();
+        stopListening();
         setQueue({ stage: 'gone', reason: frame.reason ?? null });
         return;
       case 'foreign':
-        socket?.stop();
+        stopListening();
         setQueue({ stage: 'foreign' });
         return;
       case 'party-refused':
@@ -169,8 +172,7 @@ function QueueRoom(props: { id: string }) {
 
   onCleanup(() => {
     clearInterval(ticking);
-    clearTimeout(leaveFallback);
-    socket?.stop();
+    stopListening();
   });
 
   return (

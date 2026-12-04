@@ -202,6 +202,21 @@ test('a second cancel click or an AI click while leaving does nothing, so a matc
   expect(page.elsewhere()).toBe('/b/battle12');
 });
 
+test('a dismissal that lands while leaving stays on its banner instead of going home a moment later', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  fireEvent.click(page.button('Cancelar'));
+  flush();
+  page.socket().receive({ type: 'gone', reason: 'Tu compañero salió de la cola.' });
+  flush();
+  await vi.advanceTimersByTimeAsync(3_000);
+  flush();
+  expect(page.elsewhere()).toBeNull();
+  expect(page.main.textContent).toContain('Tu compañero salió de la cola.');
+});
+
 test('a cancel nobody answers still goes home after a moment, and one sent offline goes at once', async () => {
   const page = await mountQueue();
   page.socket().open();
