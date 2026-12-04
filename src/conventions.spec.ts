@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { readSources, specifiersOf } from '../test/source-files.js';
+import { importsOf, readSources, specifiersOf } from '../test/source-files.js';
 import { PROJECT_ROOT } from './shared/paths.js';
 
 const sources = readSources();
@@ -23,10 +23,12 @@ test('a domain/ folder never calls Math.random(): the randomness comes in as a p
 });
 
 const CLOCK = 'shared/domain/clock.ts';
+const webFiles = projectFiles('web', (name) => /\.tsx?$/.test(name));
 
 test('a domain/ folder never reads the wall clock: the time comes in as a parameter, only the clock reads it', () => {
-  const wallClock = /\bDate\.now\b|\bnew\s+Date\b(?!\s*\(\s*[^\s)])/;
-  const bad = sources.filter(({ file, code }) => isDomain(file) && file !== CLOCK && wallClock.test(code)).map(({ file }) => file);
+  const wallClock = /\bDate\.now\b|\bperformance\.now\b|\bnew\s+Date\b(?!\s*\(\s*[^\s)])|(?<![\w.$]|new\s+)Date\s*\(/;
+  const readsClock = (source: { file: string; code: string }) => wallClock.test(source.code) || importsOf(source).some(({ target }) => target === CLOCK);
+  const bad = sources.filter((source) => isDomain(source.file) && source.file !== CLOCK && readsClock(source)).map(({ file }) => file);
   assert.ok(sources.some(({ file, code }) => file === CLOCK && wallClock.test(code)));
   assert.deepEqual(bad, []);
 });
@@ -34,8 +36,7 @@ test('a domain/ folder never reads the wall clock: the time comes in as a parame
 test('no catch in src/ or web/ swallows an error with an empty block', () => {
   const emptyCatch = /\bcatch\s*(\([^)]*\))?\s*\{\s*\}/;
   const emptyCatchCallback = /\.catch\(\s*(\([^)]*\)|\w+)\s*=>\s*\{\s*\}\s*\)/;
-  const webSources = projectFiles('web', (name) => /\.tsx?$/.test(name)).map((file) => ({ file, code: readFileSync(join(PROJECT_ROOT, file), 'utf8') }));
-  assert.ok(webSources.some(({ file }) => file === join('web', 'main.tsx')));
+  const webSources = webFiles.map((file) => ({ file, code: readFileSync(join(PROJECT_ROOT, file), 'utf8') }));
   const bad = [...sources, ...webSources].filter(({ code }) => emptyCatch.test(code) || emptyCatchCallback.test(code)).map(({ file }) => file);
   assert.deepEqual(bad, []);
 });
@@ -122,7 +123,6 @@ test('a shared module imports only other shared modules: no package, no src/, no
 });
 
 test('web/ never imports from src/: the browser gets the server only through HTTP', () => {
-  const webFiles = projectFiles('web', (name) => /\.tsx?$/.test(name));
   assert.ok(webFiles.includes(join('web', 'main.tsx')));
   const bad = webFiles.flatMap((file) => specifiersOf(readFileSync(join(PROJECT_ROOT, file), 'utf8')).filter((specifier) => specifier.startsWith('.') && relative(PROJECT_ROOT, resolve(PROJECT_ROOT, dirname(file), specifier)).split(sep)[0] === 'src').map((specifier) => `${file} → ${specifier}`));
   assert.deepEqual(bad, []);
