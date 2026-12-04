@@ -1,14 +1,14 @@
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { api, wsURL } from '../../api/client.ts';
-import { AvatarPic } from '../../components/AvatarPic.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import { ModeGlyph } from '../../components/ModeGlyph.tsx';
-import { WinLoss } from '../../components/WinLoss.tsx';
+import { AvatarPic } from '../../trainer/AvatarPic.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { ModeGlyph } from '../../ui/ModeGlyph.tsx';
+import { WinLoss } from '../../trainer/WinLoss.tsx';
 import { MODE_LABEL, type BattleMode } from '../../lib/battle.ts';
-import { trainerShort } from '../../components/room/names.ts';
+import { trainerShort } from '../room/names.ts';
 import { ago } from '../../lib/format.ts';
-import { token } from '../../state/session.ts';
+import { token } from '../../session.ts';
 import { toast } from '../../state/toast.ts';
 
 interface Player {

@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from 'vitest';
-import { forgetSession, setMe } from '../../state/session.ts';
+import { forgetSession, setMe } from '../../session.ts';
 import { trainer } from '../home/home.setup.tsx';
 import { CHARMANDER, EMBER, FLAMETHROWER, GROWL, growth, move, offer, restRun, reward, SQUIRTLE, TACKLE, towerMon, towerRun } from './tower.setup.tsx';
 import { floorLabel, floorPillText, joinNames, leftBehind, levelsLabel, lineFor, matchupAgainst, stopLine, toPlayer, typeDefense, upcomingFoes } from './tower.ts';
-import { compareTag, moveWhy, suggestedSwap } from './tower-moves.ts';
-import { itemURL, rewardSummary } from './tower-rewards.ts';
+import { compareTag, moveWhy, suggestedSwap } from './team/tower-moves.ts';
+import { itemURL, rewardSummary } from './team/tower-rewards.ts';
 import { nextShownStep, resultSteps } from './TowerResults.tsx';
 
 beforeEach(() => forgetSession());

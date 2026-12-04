@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { SearchField } from '../../components/SearchField.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { SearchField } from '../../ui/SearchField.tsx';
 import { tokensM } from '../../lib/format.ts';
 import { useProfileShop } from './profile.ts';
 import { ShopCard, TrainerTile } from './ShopCards.tsx';

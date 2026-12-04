@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { SearchField } from '../../components/SearchField.tsx';
-import { typeColor } from '../../components/TypeChips.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { SearchField } from '../../ui/SearchField.tsx';
+import { typeColor } from '../../mon/TypeChips.tsx';
 import { plural } from '../../lib/format.ts';
 import { types } from '../../served.ts';
 import { storage } from '../../state/storage.ts';

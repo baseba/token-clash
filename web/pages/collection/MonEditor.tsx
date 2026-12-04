@@ -1,10 +1,10 @@
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { GenderMark } from '../../components/GenderMark.tsx';
-import { Glyph } from '../../components/Glyph.tsx';
-import { LoadingScreen } from '../../components/LoadingScreen.tsx';
-import { BallFrame } from '../../components/PartyRow.tsx';
-import { TypeChips } from '../../components/TypeChips.tsx';
+import { GenderMark } from '../../mon/GenderMark.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { LoadingScreen } from '../../ui/LoadingScreen.tsx';
+import { BallFrame } from '../../roster/PartyRow.tsx';
+import { TypeChips } from '../../mon/TypeChips.tsx';
 import { AbilityCards } from './AbilityCards.tsx';
 import { natureLabel, type MonDetail } from './collection.ts';
 import { createMonEditor, type MonEditor } from './editor.ts';

@@ -6,7 +6,7 @@ import { UPSTREAM } from '../../shared/upstream.js';
 const patch = readFileSync(new URL('../../public/poketokenbar/gen6-9.patch', import.meta.url), 'utf8');
 const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', import.meta.url), 'utf8');
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
-const githubSignIn = readFileSync(new URL('../../web/lib/github.ts', import.meta.url), 'utf8');
+const githubSignIn = readFileSync(new URL('../../web/auth/github.ts', import.meta.url), 'utf8');
 
 const webConstant = (name) => new RegExp(`export const ${name} = '([^']+)'`).exec(githubSignIn)?.[1];
 const GITHUB_CALLBACK_SCHEME = webConstant('POKETOKENBAR_SCHEME');
@@ -111,7 +111,7 @@ test('the patched app signs in to Token Clash and uploads the save to the same e
 
 test('the patched app signs in with GitHub through the web callback and uploads with the session it gets', () => {
   const callbackPath = webConstant('GITHUB_CALLBACK_PATH')?.slice(1);
-  assert.ok(GITHUB_CALLBACK_SCHEME && GITHUB_STATE_PREFIX && callbackPath, 'web/lib/github.ts names the scheme, the state prefix and the path GitHub returns to');
+  assert.ok(GITHUB_CALLBACK_SCHEME && GITHUB_STATE_PREFIX && callbackPath, 'web/auth/github.ts names the scheme, the state prefix and the path GitHub returns to');
   for (const shipped of [
     `static let githubCallbackScheme = "${GITHUB_CALLBACK_SCHEME}"`,
     `static let githubStatePrefix = "${GITHUB_STATE_PREFIX}"`,
@@ -124,7 +124,7 @@ test('the patched app signs in with GitHub through the web callback and uploads 
 });
 
 test('the patched app picks up the sign-in of the Terminal sync, reading what its script stores', () => {
-  const terminalService = /security add-generic-password -U -s ([\w-]+) -a "\$USUARIO" -w/.exec(readFileSync(new URL('../../web/components/auth/HackerGuide.tsx', import.meta.url), 'utf8'))?.[1];
+  const terminalService = /security add-generic-password -U -s ([\w-]+) -a "\$USUARIO" -w/.exec(readFileSync(new URL('../../web/auth/HackerGuide.tsx', import.meta.url), 'utf8'))?.[1];
   assert.equal(terminalService, 'token-clash');
   assert.match(patch, new RegExp(`terminalKeychainService = "${terminalService}"`));
   assert.match(patch, /appendingPathComponent\("usuario"\)/);

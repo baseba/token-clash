@@ -1,10 +1,10 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { api, wsURL } from '../api/client.ts';
-import { Glyph } from '../components/Glyph.tsx';
-import { SearchField } from '../components/SearchField.tsx';
+import { Glyph } from '../ui/Glyph.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { radio, radioStation } from '../served.ts';
 import { music } from '../state/audio.ts';
-import { me } from '../state/session.ts';
+import { me } from '../session.ts';
 import { storage } from '../state/storage.ts';
 import { toast } from '../state/toast.ts';
 import { h } from './hyperscript.ts';

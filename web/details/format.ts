@@ -1,5 +1,5 @@
 import { types } from '../served.ts';
-import type { BoostKey, MajorStatus, MoveCategory, MoveView, NatureInfo, Rarity, StatKey } from '../lib/mon.ts';
+import type { BoostKey, MajorStatus, MoveCategory, MoveView, NatureInfo, Rarity, StatKey } from '../api/mon.ts';
 
 export const RARITY: Record<Rarity, string> = { common: 'Común', uncommon: 'Poco común', rare: 'Rara', legendary: 'Legendaria' };
 export const CATEGORY: Record<MoveCategory, string> = { physical: 'Físico', special: 'Especial', status: 'Estado' };

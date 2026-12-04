@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import { TypeChips } from '../../components/TypeChips.tsx';
+import { TypeChips } from '../../mon/TypeChips.tsx';
 import { plural } from '../../lib/format.ts';
 import { DEX_STATS, dexNumber, genderText, type PokedexEntry } from './pokedex.ts';
 import { DexPic, ShinySwitch, type ShinyView } from './ShinySwitch.tsx';

@@ -3,7 +3,7 @@ import { flush } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createRouter, useLocation } from '@solidjs/router';
 import { vi } from 'vitest';
-import type { Me, RosterMon } from '../../state/session.ts';
+import type { Me, RosterMon } from '../../session.ts';
 
 export const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
 

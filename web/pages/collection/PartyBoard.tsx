@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show, type Accessor } from 'solid-js';
-import { BallFrame, NamePlate } from '../../components/PartyRow.tsx';
+import { BallFrame, NamePlate } from '../../roster/PartyRow.tsx';
 import { BATTLE_SIZE, PARTY_SIZE } from '../../lib/battle.ts';
-import type { RosterMon } from '../../state/session.ts';
+import type { RosterMon } from '../../session.ts';
 
 export interface PartyActions {
   selected: () => string | null;

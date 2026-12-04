@@ -1,8 +1,8 @@
-import type { Goal, ShopRarity, TrainerProgress } from '../../lib/achievements.ts';
+import type { Goal, ShopRarity, TrainerProgress } from '../home/achievements.ts';
 import { ago, tokensM } from '../../lib/format.ts';
-import { trainerLabel, trainerVariant } from '../../lib/trainers.ts';
+import { trainerLabel, trainerVariant } from '../../trainer/trainers.ts';
 import { ballFx, shop as shopModule, trainerSprites } from '../../served.ts';
-import type { EquipKind, ShopSummary } from '../../state/session.ts';
+import type { EquipKind, ShopSummary } from '../../session.ts';
 
 export type ShopKind = EquipKind | 'trainer';
 

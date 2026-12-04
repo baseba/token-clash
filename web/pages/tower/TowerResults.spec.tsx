@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup } from '@solidjs/testing-library';
-import { forgetSession } from '../../state/session.ts';
+import { forgetSession } from '../../session.ts';
 import { settle } from '../home/home.setup.tsx';
 import { CHARMANDER, click, FLAMETHROWER, growth, mountTower, restRun, signInAsh, SQUIRTLE, stopFollowingLinks, stubBrowser, text, towerMon, towerServer } from './tower.setup.tsx';
 

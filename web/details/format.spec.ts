@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { MoveView } from '../lib/mon.ts';
+import type { MoveView } from '../api/mon.ts';
 import { moveDesc, moveEffects, RARITY, STAT_NAME, statBreakdown } from './format.ts';
 
 const TACKLE: MoveView = { key: 'tackle', name: 'Placaje', desc: 'Un golpe.', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35, priority: 0, kind: 'attack', contact: true };

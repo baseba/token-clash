@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { compact } from '../../lib/format.ts';
 import { music } from '../../state/audio.ts';
-import { forgetSession } from '../../state/session.ts';
+import { forgetSession } from '../../session.ts';
 import { toastState } from '../../state/toast.ts';
 
 const toastText = () => String(toastState().message);

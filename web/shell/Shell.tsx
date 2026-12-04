@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { listenForAudio, music, musicFor } from '../state/audio.ts';
 import { loadSprites } from '../state/sprites.ts';
-import { createTooltips } from '../state/tooltip.ts';
+import { createTooltips } from './tooltip.ts';
 import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
 import { RoomBarSlot } from './RoomBarSlot.tsx';

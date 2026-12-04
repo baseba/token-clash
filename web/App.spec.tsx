@@ -7,10 +7,10 @@ import { profileServer } from './pages/profile/profile.setup.tsx';
 import { recyclingRoutes } from './pages/recycling/recycling.setup.tsx';
 import { answering, FakeSocket } from './pages/home/home.setup.tsx';
 import { statsServer } from './pages/stats/stats.setup.tsx';
-import { ASH as TOUR_ASH, lobby, match, running, TOUR_ID } from './pages/tournament/tournament.setup.tsx';
-import { challengeOf, lobbyOf, ROOM } from './pages/battle/battle.setup.tsx';
+import { ASH as TOUR_ASH, lobby, match, running, TOUR_ID } from './pages/room/tournament/tournament.setup.tsx';
+import { challengeOf, lobbyOf, ROOM } from './pages/room/battle/battle.setup.tsx';
 import { summaryData, towerServer } from './pages/tower/tower.setup.tsx';
-import { forgetSession, rememberSession, setMe, type Me } from './state/session.ts';
+import { forgetSession, rememberSession, setMe, type Me } from './session.ts';
 
 const signIn = (user: Me = ASH) => {
   rememberSession('abcdefghijklmnopqrstuvwxyz012345');

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
-import { forgetSession, rememberSession, setMe } from '../../state/session.ts';
+import { forgetSession, rememberSession, setMe } from '../../session.ts';
 import { loadSprites } from '../../state/sprites.ts';
 import { answering, KEY, mountAt, settle, trainer } from '../home/home.setup.tsx';
 import type { Pokedex, PokedexEntry } from './pokedex.ts';

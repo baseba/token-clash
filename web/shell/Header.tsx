@@ -1,5 +1,5 @@
 import { useLocation } from '@solidjs/router';
-import { Glyph } from '../components/Glyph.tsx';
+import { Glyph } from '../ui/Glyph.tsx';
 import { served } from '../served.ts';
 import { SoundBar } from './SoundBar.tsx';
 import { WhoBar } from './WhoBar.tsx';

@@ -1,10 +1,10 @@
 import { createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
-import type { Signed } from '../../components/auth/LoginCard.tsx';
-import { LoadingScreen } from '../../components/LoadingScreen.tsx';
-import { poketokenbarReturn, takeGithubReturn, type GithubGrant, type GithubIntent, type GithubReturn } from '../../lib/github.ts';
-import { loadMe, me, rememberSession, setMe, type Me } from '../../state/session.ts';
+import type { Signed } from '../../auth/LoginCard.tsx';
+import { LoadingScreen } from '../../ui/LoadingScreen.tsx';
+import { poketokenbarReturn, takeGithubReturn, type GithubGrant, type GithubIntent, type GithubReturn } from '../../auth/github.ts';
+import { loadMe, me, rememberSession, setMe, type Me } from '../../session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Outcome = { next: string } | { problem: string };

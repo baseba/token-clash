@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { cleanup, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { createRouter, useNavigate } from '@solidjs/router';
-import { forgetSession, setMe } from '../state/session.ts';
+import { forgetSession, setMe } from '../session.ts';
 import { Header } from './Header.tsx';
 
 const settle = async () => {

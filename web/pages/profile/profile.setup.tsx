@@ -1,8 +1,8 @@
 import { render } from '@solidjs/testing-library';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { vi } from 'vitest';
-import type { TrainerProgress } from '../../lib/achievements.ts';
-import { rememberSession, setMe, type Me } from '../../state/session.ts';
+import type { TrainerProgress } from '../home/achievements.ts';
+import { rememberSession, setMe, type Me } from '../../session.ts';
 import { answering, KEY, settle, trainer } from '../home/home.setup.tsx';
 import { RecyclingPage } from '../recycling/RecyclingPage.tsx';
 import { ProfilePage } from './ProfilePage.tsx';

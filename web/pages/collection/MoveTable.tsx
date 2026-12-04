@@ -1,6 +1,6 @@
 import { createEffect, For, onCleanup, Show } from 'solid-js';
-import { SearchField } from '../../components/SearchField.tsx';
-import { typeColor } from '../../components/TypeChips.tsx';
+import { SearchField } from '../../ui/SearchField.tsx';
+import { typeColor } from '../../mon/TypeChips.tsx';
 import { CATEGORY, MOVE_ORIGIN, MOVE_ORIGIN_FILTER, moveDesc } from '../../details/format.ts';
 import { types } from '../../served.ts';
 import { HIDDEN_POWER, shownMoves, type MoveOption, type MoveOrigin } from './collection.ts';

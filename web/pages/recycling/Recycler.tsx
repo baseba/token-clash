@@ -1,10 +1,10 @@
 import { createSignal, flush, For, onCleanup, Show } from 'solid-js';
 import { api } from '../../api/client.ts';
-import { Glyph } from '../../components/Glyph.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
 import { tokensM } from '../../lib/format.ts';
 import { creature } from '../../served.ts';
 import { music } from '../../state/audio.ts';
-import { me, setMe } from '../../state/session.ts';
+import { me, setMe } from '../../session.ts';
 import { toast } from '../../state/toast.ts';
 import { startDrag } from './drag.ts';
 import { DuplicateCard, HistoryRow, NoDuplicates, ShredConfirm } from './RecycleCards.tsx';

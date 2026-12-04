@@ -1,16 +1,16 @@
 import { createEffect, createSignal, flush, For, Show, untrack } from 'solid-js';
-import { Glyph } from '../../components/Glyph.tsx';
-import { BallFrame } from '../../components/PartyRow.tsx';
-import { SayBox } from '../../components/SayBox.tsx';
-import { Sprite } from '../../components/Sprite.tsx';
-import { TypeChips } from '../../components/TypeChips.tsx';
+import { Glyph } from '../../ui/Glyph.tsx';
+import { BallFrame } from '../../roster/PartyRow.tsx';
+import { SayBox } from '../../ui/SayBox.tsx';
+import { Sprite } from '../../mon/Sprite.tsx';
+import { TypeChips } from '../../mon/TypeChips.tsx';
 import { reducedMotion, wait } from '../../lib/motion.ts';
 import { toast } from '../../state/toast.ts';
 import { isDesk, playerOverworld, PROFESSOR, PROFESSOR_LINES, rememberEntry, setEntrance, takeEntrance, twistOf, type Offer, type TowerRun } from './tower.ts';
 import { drawMap } from './tower-map.ts';
 import type { Tower } from './tower-store.ts';
 import { abandonDialog, TwistChip } from './TowerTop.tsx';
-import { PartyCell, prepInfoDialog } from './TowerMonCard.tsx';
+import { PartyCell, prepInfoDialog } from './team/TowerMonCard.tsx';
 
 type LabStage = 'intro' | 'picking' | 'going';
 
