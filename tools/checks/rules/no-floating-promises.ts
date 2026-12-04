@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { type Finding, type Rule, type Source, eachNode, shown, unwrapped } from '../rule.js';
+import { type Finding, type Rule, type Source, eachNode, hasModifier, shown, unwrapped } from '../rule.js';
 import { isMissing } from '../typing.js';
 
 function membersOf(checker: ts.TypeChecker, type: ts.Type): ts.Type[] {
@@ -31,7 +31,7 @@ function isHandled(expression: ts.Expression, checker: ts.TypeChecker): boolean 
   return method === 'finally' && isHandled(unwrapped(expression.expression.expression), checker);
 }
 
-const EITHER_SIDE = new Set([ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.CommaToken]);
+const TESTS_ITS_LEFT = new Set([ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken]);
 
 const isAssignment = (expression: ts.Expression): boolean =>
   ts.isBinaryExpression(expression) && expression.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && expression.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
@@ -40,8 +40,8 @@ function floating(candidate: ts.Expression, checker: ts.TypeChecker): ts.Express
   const expression = unwrapped(candidate);
   if (ts.isVoidExpression(expression) || ts.isAwaitExpression(expression) || isAssignment(expression) || isHandled(expression, checker)) return undefined;
   if (ts.isConditionalExpression(expression)) return floating(expression.whenTrue, checker) ?? floating(expression.whenFalse, checker);
-  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return floating(expression.right, checker);
-  if (ts.isBinaryExpression(expression) && EITHER_SIDE.has(expression.operatorToken.kind)) return floating(expression.left, checker) ?? floating(expression.right, checker);
+  if (ts.isBinaryExpression(expression) && TESTS_ITS_LEFT.has(expression.operatorToken.kind)) return floating(expression.right, checker);
+  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.CommaToken) return floating(expression.left, checker) ?? floating(expression.right, checker);
   return isThenable(checker, expression) ? expression : undefined;
 }
 
@@ -61,14 +61,12 @@ function returnsVoid(arrow: ts.ArrowFunction, checker: ts.TypeChecker): boolean 
   return signatures.length > 0 && signatures.every((signature) => (signature.getReturnType().flags & ts.TypeFlags.Void) !== 0);
 }
 
-const isAsync = (arrow: ts.ArrowFunction): boolean => (ts.getCombinedModifierFlags(arrow) & ts.ModifierFlags.Async) !== 0;
-
 const isFinallyCallback = (arrow: ts.ArrowFunction): boolean =>
   ts.isCallExpression(arrow.parent) && ts.isPropertyAccessExpression(arrow.parent.expression) && arrow.parent.expression.name.text === 'finally';
 
 function discarded(node: ts.Node, checker: ts.TypeChecker): ts.Expression | undefined {
   if (ts.isExpressionStatement(node)) return node.expression;
-  if (!ts.isArrowFunction(node) || ts.isBlock(node.body) || isAsync(node) || isFinallyCallback(node)) return undefined;
+  if (!ts.isArrowFunction(node) || ts.isBlock(node.body) || hasModifier(node, ts.ModifierFlags.Async) || isFinallyCallback(node)) return undefined;
   return returnsVoid(node, checker) ? node.body : undefined;
 }
 

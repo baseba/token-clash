@@ -109,11 +109,11 @@ test('each branch of a guard, a conditional or a comma is judged on its own', ()
   const code = [
     'let pending: Promise<void> | undefined;',
     'export function handled(flag: boolean) { flag && save().catch(log); flag ? save().catch(log) : undefined; flag && (pending = save()); }',
-    'export function tested() { pending && log(1); pending ? log(1) : undefined; }',
-    'export function guarded(flag: boolean) { flag && save(); }',
+    'export function tested() { pending && log(1); pending ? log(1) : undefined; pending || (pending = save()); pending ?? (pending = save()); }',
+    'export function guarded(flag: boolean) { flag && save(); flag || save(); }',
     'export function listed() { save(), log(1); }',
   ].join('\n');
-  assert.deepEqual(keys(code), ['src/sample.ts::guarded::floating(save)', 'src/sample.ts::listed::floating(save)']);
+  assert.deepEqual(keys(code), ['src/sample.ts::guarded::floating(save)', 'src/sample.ts::guarded::floating(save)#2', 'src/sample.ts::listed::floating(save)']);
 });
 
 test('a handler that may be missing handles nothing', () => {
