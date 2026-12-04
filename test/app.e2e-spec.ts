@@ -286,7 +286,7 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
   assert.equal(created.status, 200);
   assert.equal(created.data.challenge.status, 'active');
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
-  const seen = { needed: 0, ordersForBoth: 0, aimed: 0, replaced: 0, errors: [] as string[] };
+  const seen = { needed: 0, ordersForBoth: 0, aimed: 0, replaced: 0, refusedSent: 0, errors: [] as string[] };
   const waitingForReplacement: number[] = [];
   let prompt = 0;
   let answered = -1;
@@ -318,7 +318,18 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
           waitingForReplacement.splice(index, 1);
           seen.replaced++;
         }
-      if (phase === 'choose' && frame.choices.length === 2) seen.ordersForBoth++;
+      if (phase === 'choose' && frame.choices.length === 2) {
+        seen.ordersForBoth++;
+        if (turn === 1) {
+          send({ type: 'act', actions: [frame.choices[0].actions[0]] });
+          seen.refusedSent++;
+          const shared = frame.choices[0].actions.find((action: any) => action.type === 'switch' && frame.choices[1].actions.some((other: any) => other.type === 'switch' && other.to === action.to));
+          if (shared) {
+            send({ type: 'act', actions: [shared, shared] });
+            seen.refusedSent++;
+          }
+        }
+      }
       const stalling = phase === 'choose' && turn > 1 && seen.replaced === 0;
       const taken = new Set<number>();
       const actions = frame.choices.map((choice: any) => {
@@ -344,7 +355,7 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
   assert.ok(seen.aimed > 0, 'at least one move was aimed at a foe');
   assert.ok(seen.replaced > 0, 'the player replaced a fallen slot of its own');
   assert.deepEqual(waitingForReplacement, [], 'every fallen slot of the player was asked for and replaced');
-  assert.deepEqual(seen.errors, []);
+  assert.deepEqual(seen.errors, Array.from({ length: seen.refusedSent }, () => 'Acción inválida'));
 });
 
 test('a Tower climb: the lab, a floor fought against the AI, the rest after it and giving up', async () => {
