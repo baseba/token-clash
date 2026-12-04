@@ -8,7 +8,7 @@ import { AccountsService } from '../../trainers/application/accounts.service.js'
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository } from '../domain/arena.repositories.js';
-import { Challenge, type BattleMode, type Staging } from '../domain/challenge.js';
+import { Challenge, SINGLES, type BattleMode, type Staging } from '../domain/challenge.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
@@ -50,6 +50,7 @@ export class DuelService implements OnModuleDestroy {
       ai: { id: aiTrainerId(level), level },
       aiTeam,
       mode,
+      lineup: SINGLES,
       at: now(),
     });
     this.challenges.save(challenge);
@@ -65,6 +66,7 @@ export class DuelService implements OnModuleDestroy {
       ai: { id: aiTrainerId(input.level), name: input.aiName, level: input.level },
       aiTeam: input.aiTeam,
       mode: 'team',
+      lineup: SINGLES,
       at: now(),
       staging: input.staging,
     });

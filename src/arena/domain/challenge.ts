@@ -60,6 +60,25 @@ export type Lineup = { format: 'singles' | 'doubles' } | { format: 'duo'; hostPa
 
 export const SINGLES: Lineup = { format: 'singles' };
 
+const TWO_SLOT_TURN_FACTOR = 1.5;
+
+export function lineupFor(format: MatchFormat, { againstAi }: { againstAi: boolean }): Lineup {
+  switch (format) {
+    case 'singles':
+      return SINGLES;
+    case 'doubles':
+      if (!againstAi) throw invalid('Por ahora los dobles se juegan solo contra la IA.');
+      return { format };
+    case 'duo':
+      throw invalid('Los dobles en pareja todavía no están abiertos.');
+  }
+}
+
+export function turnLimitFor(format: MatchFormat, baseMs: number): number {
+  const { slots, partySize } = MATCH_RULES[format];
+  return slots > partySize ? baseMs * TWO_SLOT_TURN_FACTOR : baseMs;
+}
+
 export interface Seat extends Guest {
   side: 0 | 1;
 }
@@ -275,7 +294,9 @@ export class Challenge {
     return new Challenge({ id: input.id, hostId: input.host.id, hostName: input.host.name, hostTeam: input.hostTeam, mode: input.mode, visibility: input.visibility, lineup: SINGLES, status: 'open', createdAt: input.at });
   }
 
-  static againstAi(input: { id: string; host: Player; hostTeam: RosterEntry[]; ai: { id: string; level: string; name?: string }; aiTeam: RosterEntry[]; mode: BattleMode; at: number; staging?: Staging }): Challenge {
+  static againstAi(input: { id: string; host: Player; hostTeam: RosterEntry[]; ai: { id: string; level: string; name?: string }; aiTeam: RosterEntry[]; mode: BattleMode; lineup: Lineup; at: number; staging?: Staging }): Challenge {
+    const { slots } = MATCH_RULES[input.lineup.format];
+    if (input.lineup.format !== 'singles' && input.hostTeam.length < slots) throw invalid(`Para pelear dobles necesitas al menos ${slots} Pokémon.`);
     return new Challenge({
       id: input.id,
       hostId: input.host.id,
@@ -286,7 +307,7 @@ export class Challenge {
       guestTeam: input.aiTeam,
       mode: input.mode,
       visibility: 'private',
-      lineup: SINGLES,
+      lineup: input.lineup,
       ai: input.ai.level,
       status: 'active',
       createdAt: input.at,

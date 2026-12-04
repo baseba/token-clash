@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { DomainError } from '../../shared/domain/errors.js';
-import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, type Lineup, ROOM_MAX_AGE_MS, SINGLES } from './challenge.js';
+import { AI_NAMES, aiName, Challenge, type ChallengeState, type Guest, isHumanDuel, isHumanMatch, type Lineup, lineupFor, ROOM_MAX_AGE_MS, SINGLES, turnLimitFor } from './challenge.js';
 
 const ana = { id: 'ana', name: 'Ana' };
 const beto = { id: 'beto', name: 'Beto' };
@@ -111,7 +112,7 @@ test('a doubles or duo match between people is a human match but never a ranked 
 });
 
 test('every way to create a challenge plays singles', () => {
-  const againstAi = Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard' }, aiTeam: [], mode: 'team', at: 1 });
+  const againstAi = Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard' }, aiTeam: [], mode: 'team', lineup: SINGLES, at: 1 });
   const match = Challenge.tournamentMatch({ id: 'm1', host: { ...ana, team: [], ai: null }, guest: { ...beto, team: [], ai: null }, mode: 'team', tournamentId: 'T1', round: 0, match: 0, at: 1 });
   for (const challenge of [open(), seated(), againstAi, match]) assert.deepEqual(challenge.lineup, { format: 'singles' });
 });
@@ -199,7 +200,7 @@ test('a room already fighting, finished or of a tournament never expires', () =>
 
 test('a battle against the AI names its AI unless it already has a name', () => {
   const againstAi = (name?: string) =>
-    Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard', ...(name ? { name } : {}) }, aiTeam: [], mode: 'team', at: 1 });
+    Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard', ...(name ? { name } : {}) }, aiTeam: [], mode: 'team', lineup: SINGLES, at: 1 });
   assert.match(againstAi().guestName!, / ai - difícil$/);
   assert.equal(againstAi('Líder Brock').guestName, 'Líder Brock');
   assert.equal(againstAi().ai, 'hard');
@@ -251,4 +252,24 @@ test('only a tournament match knows its place in the bracket', () => {
   assert.equal(seated().bracketSpot, null);
   const match = Challenge.tournamentMatch({ id: 'm2', host: { ...ana, team: [], ai: null }, guest: { ...beto, team: [], ai: null }, mode: 'team', tournamentId: 'T1', round: 1, match: 0, at: 1 });
   assert.deepEqual(match.bracketSpot, { tournamentId: 'T1', round: 1, index: 0 });
+});
+
+test('doubles open only against the AI, and duo is not open yet', () => {
+  assert.deepEqual(lineupFor('singles', { againstAi: false }), SINGLES);
+  assert.deepEqual(lineupFor('doubles', { againstAi: true }), { format: 'doubles' });
+  assert.throws(() => lineupFor('doubles', { againstAi: false }), DomainError);
+  assert.throws(() => lineupFor('duo', { againstAi: true }), DomainError);
+});
+
+test('a doubles battle against the AI needs two Pokémon to fill both slots', () => {
+  const entry: RosterEntry = { id: 'r1', finalID: 1, baseID: 1, rarity: 'common', shiny: false, level: 50, ivs: { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 } };
+  const doubles = (hostTeam: RosterEntry[]) => Challenge.againstAi({ id: 'd1', host: ana, hostTeam, ai: { id: 'ai:easy', level: 'easy' }, aiTeam: [], mode: 'team', lineup: { format: 'doubles' }, at: 1 });
+  assert.throws(() => doubles([entry]), DomainError);
+  assert.equal(doubles([entry, entry]).lineup.format, 'doubles');
+});
+
+test('a seat that commands both slots of its side gets half again as long to choose', () => {
+  assert.equal(turnLimitFor('singles', 60_000), 60_000);
+  assert.equal(turnLimitFor('doubles', 60_000), 90_000);
+  assert.equal(turnLimitFor('duo', 60_000), 60_000);
 });
