@@ -17,7 +17,7 @@ import { UsingCard } from './UsingCard.tsx';
 
 const TRAINER_TITLE = 'Entrenador · Token Clash';
 
-type TrainerView = { phase: 'loading' } | { phase: 'failed'; message: string } | { phase: 'ready'; profile: TrainerProfile; climbs: TowerRecord[] };
+type TrainerView = { phase: 'loading'; id: string } | { phase: 'failed'; message: string } | { phase: 'ready'; profile: TrainerProfile; climbs: TowerRecord[] };
 
 function profileRows(profile: TrainerProfile): NumberRow[] {
   const { record, collection, vsAi, tournaments } = profile;
@@ -140,7 +140,7 @@ function TrainerProfileView(props: { profile: TrainerProfile; climbs: TowerRecor
 
 export function TrainerPage() {
   const params = useParams<{ id: string }>();
-  const [view, setView] = createSignal<TrainerView>({ phase: 'loading' });
+  const [view, setView] = createSignal<TrainerView>((): TrainerView => ({ phase: 'loading', id: params.id }));
   let request = 0;
   onCleanup(() => (request += 1));
   void loadMe();
@@ -149,7 +149,6 @@ export function TrainerPage() {
     (id) => {
       const sent = ++request;
       document.title = TRAINER_TITLE;
-      setView({ phase: 'loading' });
       Promise.all([api<{ trainer: TrainerProfile }>(`/api/stats/trainers/${encodeURIComponent(id)}`).then((response) => response.trainer), fetchTowerRecords()]).then(
         ([profile, climbs]) => {
           if (sent !== request) return;

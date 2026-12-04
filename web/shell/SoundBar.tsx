@@ -11,12 +11,27 @@ const NOTIFY_NOTES: Record<string, string> = {
   unsupported: 'Este navegador no tiene avisos: solo parpadeará la pestaña.',
 };
 
+interface Mix {
+  muted: boolean;
+  volumes: Record<Channel, number>;
+}
+
+interface Alerts {
+  enabled: boolean;
+  permission: string;
+}
+
+const currentMix = (): Mix => ({ muted: music.muted, volumes: { music: music.volume('music'), sfx: music.volume('sfx') } });
+const currentAlerts = (): Alerts => ({ enabled: notifier.enabled, permission: notifier.permission() });
+
 export function SoundBar() {
   const [open, setOpen] = createSignal(false);
-  const [muted, setMuted] = createSignal<boolean>(music.muted);
-  const [volumes, setVolumes] = createSignal<Record<Channel, number>>({ music: music.volume('music'), sfx: music.volume('sfx') });
-  const [notifying, setNotifying] = createSignal<boolean>(notifier.enabled);
-  const [permission, setPermission] = createSignal<string>(notifier.permission());
+  const [mix, setMix] = createSignal<Mix>(currentMix());
+  const [alerts, setAlerts] = createSignal<Alerts>(currentAlerts());
+  const muted = () => mix().muted;
+  const volumes = () => mix().volumes;
+  const notifying = () => alerts().enabled;
+  const permission = () => alerts().permission;
   const silent = () => muted() || (volumes().music === 0 && volumes().sfx === 0);
   const notifyNote = () => (notifying() ? (NOTIFY_NOTES[permission()] ?? '') : '');
   let toggle!: HTMLButtonElement;
@@ -24,17 +39,16 @@ export function SoundBar() {
 
   const mute = (on: boolean) => {
     music.setMuted(on);
-    setMuted(music.muted);
+    setMix(currentMix());
   };
   const setVolume = (channel: Channel, percent: number) => {
     music.setVolume(channel, percent / 100);
     if (music.muted && percent > 0) mute(false);
-    setVolumes({ music: music.volume('music'), sfx: music.volume('sfx') });
+    setMix(currentMix());
   };
   const notify = async (on: boolean) => {
     await notifier.setEnabled(on);
-    setNotifying(notifier.enabled);
-    setPermission(notifier.permission());
+    setAlerts(currentAlerts());
   };
 
   const closeOutside = (event: MouseEvent) => {

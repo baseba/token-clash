@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
@@ -11,11 +11,11 @@ import { toast } from '../../state/toast.ts';
 
 type Rival = 'friend' | 'ai' | 'tournament' | 'tower';
 type Visibility = 'public' | 'private';
-type TowerLength = number | null;
+type TowerLength = number | 'infinite';
 
 interface Climb {
   floor: number;
-  length: TowerLength;
+  length: number | null;
   difficulty: AiLevel;
   party: unknown[];
   cleared: number;
@@ -78,8 +78,11 @@ const VISIBILITIES: Choice<Visibility>[] = [
   { value: 'private', icon: 'lock', label: 'Privada' },
 ];
 
-const lengthLabel = (length: TowerLength) => (length ? `${length} pisos` : 'Infinita');
-const TOWER_LENGTHS: Choice<TowerLength>[] = towerCast.TOWER_LENGTHS.map((length: TowerLength) => ({ value: length, label: lengthLabel(length) }));
+const lengthLabel = (length: TowerLength) => (length === 'infinite' ? 'Infinita' : `${length} pisos`);
+const TOWER_LENGTHS: Choice<TowerLength>[] = towerCast.TOWER_LENGTHS.map((floors: number | null) => {
+  const length = floors ?? 'infinite';
+  return { value: length, label: lengthLabel(length) };
+});
 
 function ChoiceItems<Value>(props: { kind: 'pick' | 'seg'; options: Choice<Value>[]; current: Value; onPick: (value: Value) => void }) {
   return (
@@ -119,13 +122,7 @@ const rivalFromSearch = (search: string): Rival => (new URLSearchParams(search).
 export function NewBattleCard(props: { me: Me }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [rival, setRival] = createSignal<Rival>(rivalFromSearch(untrack(() => location.search)));
-  createEffect(
-    () => location.search,
-    (search) => {
-      setRival(rivalFromSearch(search));
-    },
-  );
+  const [rival, setRival] = createSignal<Rival>(() => rivalFromSearch(location.search));
   const [mode, setMode] = createSignal<BattleMode>('team');
   const [visibility, setVisibility] = createSignal<Visibility>('public');
   const [size, setSize] = createSignal(8);
@@ -160,7 +157,8 @@ export function NewBattleCard(props: { me: Me }) {
     setStarting(true);
     try {
       if (tower()) {
-        await api('/api/tower', { method: 'POST', body: { difficulty: aiLevel(), length: towerLength() } });
+        const length = towerLength();
+        await api('/api/tower', { method: 'POST', body: { difficulty: aiLevel(), length: length === 'infinite' ? null : length } });
         return navigate('/torre');
       }
       if (tournament()) {

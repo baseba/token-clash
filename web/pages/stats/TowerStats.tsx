@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Portal } from '@solidjs/web';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../ui/Glyph.tsx';
@@ -23,10 +23,7 @@ const roomLabel = (entry: FloorScore): string => (entry.room && entry.room !== '
 function TowerScoreSheet(props: { record: TowerRecord; onClose: () => void }) {
   let dialog!: HTMLDialogElement;
   const title = () => `${props.record.name} · ${pointsText(props.record.points)}`;
-  createEffect(
-    () => undefined,
-    () => dialog.showModal(),
-  );
+  onSettled(() => dialog.showModal());
   return (
     <dialog ref={dialog} class="info-dlg tw-dlg" aria-label={title()} onClick={(event) => event.target === event.currentTarget && dialog.close()} onClose={() => props.onClose()}>
       <div class="tw-dlg-body">

@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, onSettled } from 'solid-js';
 import { creature } from '../served.ts';
 import { fallBackToRaw, measureSprite, spriteSize, type SpriteSize } from './sprites.ts';
 import type { SpriteView } from '../api/mon.ts';
@@ -9,25 +9,26 @@ export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean
   const [measured, setMeasured] = createSignal<{ src: string; size: SpriteSize }>();
   const [inSpot, setInSpot] = createSignal(false);
   let img!: HTMLImageElement;
-  createEffect(
-    () => undefined,
-    () => {
-      if (img.closest('.spot')) setInSpot(true);
-    },
-  );
+  onSettled(() => {
+    if (img.closest('.spot')) setInSpot(true);
+  });
   const fits = () => props.fit !== false && !inSpot();
   const size = () => {
     if (!fits()) return undefined;
     const loaded = measured();
     return loaded && loaded.src === src() ? loaded.size : spriteSize(src());
   };
+  const nativeBox = () => {
+    const shown = size();
+    return shown?.native ? { width: shown.width, height: shown.height } : undefined;
+  };
   const boxClass = () => (spritesReady(), creature.creatureClass(props.mon));
   return (
     <div class={boxClass()}>
       <img
         ref={img}
-        class={size()?.native ? 'native' : undefined}
-        style={size()?.native ? { width: size()!.width, height: size()!.height } : undefined}
+        class={nativeBox() ? 'native' : undefined}
+        style={nativeBox()}
         src={src()}
         alt=""
         draggable="false"

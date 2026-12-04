@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, Show, untrack } from 'solid-js';
+import { createSignal, onCleanup, onSettled, Show, untrack } from 'solid-js';
 import { reducedMotion } from '../lib/motion.ts';
 import { overworld } from '../served.ts';
 
@@ -25,12 +25,9 @@ export function SayBox(props: { speaker: string; text: string; mini?: string | n
         setShown(typed);
         if (typed >= untrack(() => props.text).length) finish();
       }, TYPE_STEP_MS);
-  createEffect(
-    () => undefined,
-    () => {
-      if (reduced) finish();
-    },
-  );
+  onSettled(() => {
+    if (reduced) finish();
+  });
   onCleanup(() => clearInterval(timer));
   return (
     <div
