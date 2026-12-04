@@ -272,6 +272,63 @@ test('a battle against the AI starts at once and stays out of the ranking and th
   assert.deepEqual(list.data.challenges, []);
 });
 
+test('a doubles battle against the AI: the player orders both slots, aims a move, replaces a fallen slot and plays to the end', async () => {
+  const a = await call('/api/import', { method: 'POST', body: { name: 'Doble', save, ...newAccount() } });
+  const duo = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'duo', ai: 'easy' } });
+  assert.equal(duo.status, 400);
+  const humans = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'doubles' } });
+  assert.equal(humans.status, 400);
+  const ch = await call('/api/challenges', { method: 'POST', token: a.data.token, body: { format: 'doubles', ai: 'easy' } });
+  assert.equal(ch.status, 200);
+  assert.equal(ch.data.challenge.status, 'active');
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const answered = new Set<string>();
+  const seen = { needed: 0, ordersForBoth: 0, aimed: 0, replacements: 0, replaceEvents: 0, errors: [] as string[] };
+  const end = new Promise<any>((resolve) => {
+    ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', room: ch.data.challenge.id, token: a.data.token })));
+    ws.on('message', (raw) => {
+      const m = JSON.parse(String(raw));
+      if (m.type === 'error') seen.errors.push(m.error);
+      const mine = m.preview && m.you != null ? m.preview.sides[m.you] : null;
+      if (mine && !mine.ready) {
+        seen.needed = mine.needed;
+        ws.send(JSON.stringify({ type: 'pick', picks: mine.party.slice(0, mine.needed).map((_: unknown, i: number) => i) }));
+      }
+      if (m.events) seen.replaceEvents += m.events.filter((event: any) => event.type === 'replace').length;
+      if (m.state?.status === 'finished') return resolve(m);
+      if (!m.choices?.length) return;
+      const key = `${m.state.turn}:${m.state.phase}:${JSON.stringify(m.choices.map((choice: any) => choice.at))}`;
+      if (answered.has(key)) return;
+      answered.add(key);
+      if (m.state.phase === 'replace') seen.replacements++;
+      if (m.state.phase === 'choose' && m.choices.length === 2) seen.ordersForBoth++;
+      const taken = new Set<number>();
+      const actions = m.choices.map((choice: any) => {
+        const aimed = choice.aims.find((aim: any) => aim.options.some((option: any) => option.side !== m.you));
+        if (!aimed) {
+          const action = choice.actions.find((option: any) => option.type === 'move' || !taken.has(option.to));
+          if (action.type === 'switch') taken.add(action.to);
+          return action;
+        }
+        seen.aimed++;
+        return { type: 'move', move: aimed.move, aim: aimed.options.find((option: any) => option.side !== m.you) };
+      });
+      ws.send(JSON.stringify({ type: 'act', actions }));
+    });
+  });
+  const finished = await end;
+  ws.close();
+  assert.equal(seen.needed, 4);
+  assert.equal(finished.state.slots, 2);
+  assert.deepEqual(finished.state.sides.map((side: any) => side.team.length), [4, 4]);
+  assert.ok(finished.state.turn > 1);
+  assert.ok(finished.state.winner === 0 || finished.state.winner === 1 || finished.state.winner === null);
+  assert.ok(seen.ordersForBoth > 0, 'the player ordered both slots at once');
+  assert.ok(seen.aimed > 0, 'at least one move was aimed at a foe');
+  assert.ok(seen.replacements + seen.replaceEvents > 0, 'a fallen slot was replaced');
+  assert.deepEqual(seen.errors, []);
+});
+
 test('a Tower climb: the lab, a floor fought against the AI, the rest after it and giving up', async () => {
   const a = await call('/api/import', { method: 'POST', ip: '203.0.113.40', body: { name: 'Escalador', save, ...newAccount() } });
   const token = a.data.token;
