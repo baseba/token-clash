@@ -14,7 +14,7 @@ type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number 
 
 type QueueFrame = { type: 'party'; party: { id: string; state: PartyState } } | { type: 'gone' } | { type: 'error'; error: string };
 
-type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'gone' };
+type Queue = { stage: 'connecting' } | { stage: 'searching'; since: number } | { stage: 'paused' } | { stage: 'gone' };
 
 const TICK_MS = 1000;
 
@@ -59,6 +59,7 @@ function QueueRoom(props: { id: string }) {
   const [queue, setQueue] = createSignal<Queue>({ stage: 'connecting' });
   const [clock, setClock] = createSignal(Date.now());
   const [asking, setAsking] = createSignal(false);
+  const [autoSearch, setAutoSearch] = createSignal(true);
   const ticking = setInterval(() => setClock(Date.now()), TICK_MS);
   let socket: LiveSocket | null = null;
   const send = (message: object): boolean => socket?.send(message) ?? false;
@@ -66,7 +67,8 @@ function QueueRoom(props: { id: string }) {
   const show = (state: PartyState) => {
     switch (state.kind) {
       case 'gathering':
-        send({ type: 'party-search' });
+        if (autoSearch()) send({ type: 'party-search' });
+        else setQueue({ stage: 'paused' });
         return;
       case 'searching':
         setQueue({ stage: 'searching', since: Date.now() - state.waitedMs });
@@ -92,7 +94,8 @@ function QueueRoom(props: { id: string }) {
         setQueue({ stage: 'gone' });
         return;
       case 'error':
-        setAsking(false);
+        if (asking()) setAsking(false);
+        else setAutoSearch(false);
         toast(frame.error);
         return;
     }
@@ -101,6 +104,11 @@ function QueueRoom(props: { id: string }) {
   const playAgainstAi = (level: AiLevel) => {
     if (send({ type: 'party-ai', level })) setAsking(true);
     else toast('Sin conexión: espera un momento y vuelve a intentar.');
+  };
+
+  const searchAgain = () => {
+    setAutoSearch(true);
+    send({ type: 'party-search' });
   };
 
   const cancel = () => {
@@ -134,13 +142,23 @@ function QueueRoom(props: { id: string }) {
           </h1>
           <p class="muted">{`Te emparejamos con el próximo jugador que busque dobles. Cada uno elige ${FORMAT_PICKS.doubles} de sus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos (${TURN_SECONDS.doubles} s).`}</p>
           <div class="row">
-            <Show when={searching()} fallback={<span class="muted pulse">Conectando…</span>}>
-              {(shown) => (
-                <span class="muted pulse" role="status">
-                  <Glyph name="hourglass" /> {`Buscando rival… ${elapsed(clock() - shown().since)}`}
+            <Switch fallback={<span class="muted pulse">Conectando…</span>}>
+              <Match when={searching()}>
+                {(shown) => (
+                  <span class="muted pulse" role="status">
+                    <Glyph name="hourglass" /> {`Buscando rival… ${elapsed(clock() - shown().since)}`}
+                  </span>
+                )}
+              </Match>
+              <Match when={queue().stage === 'paused'}>
+                <span class="muted" role="status">
+                  Búsqueda detenida.
                 </span>
-              )}
-            </Show>
+                <button type="button" class="btn" onClick={searchAgain}>
+                  <Glyph name="swords" /> Buscar de nuevo
+                </button>
+              </Match>
+            </Switch>
           </div>
         </section>
         <AiPicker asking={asking()} play={playAgainstAi} />

@@ -218,3 +218,20 @@ test('only a member binds to a party, and the AI starts the leader\'s battle fro
   assert.deepEqual(world.started, []);
   world.queue.onModuleDestroy();
 });
+
+test('a battle that fails to start takes its pair out of the queue with the reason, and the queue keeps matching others', () => {
+  const world = queueWorld();
+  world.failures.push(new Error('disk full'));
+  const ana = world.searching('ana');
+  const beto = world.searching('beto');
+  assert.deepEqual(world.started, []);
+  for (const ws of [ana.ws, beto.ws]) {
+    assert.deepEqual(ws.lastState, { kind: 'gathering' });
+    assert.deepEqual(ws.frames.filter((frame) => frame.type === 'error').map((frame) => frame.error), ['Algo falló en el servidor. Intenta de nuevo.']);
+  }
+  const caro = world.searching('caro');
+  const dani = world.searching('dani');
+  assert.deepEqual(world.started, [['caro', 'dani']]);
+  assert.deepEqual([caro.ws.lastState, dani.ws.lastState], [{ kind: 'matched', room: 'room-1' }, { kind: 'matched', room: 'room-1' }]);
+  world.queue.onModuleDestroy();
+});

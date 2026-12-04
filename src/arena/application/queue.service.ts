@@ -6,7 +6,7 @@ import { type DomainError, notFound } from '../../shared/domain/errors.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
-import { lineupFor, MATCH_RULES, teamBlocker } from '../domain/challenge.js';
+import { type Challenge, lineupFor, MATCH_RULES, teamBlocker } from '../domain/challenge.js';
 import { Party, type PartyMember, type PartyState, type QueueFormat } from '../domain/party.js';
 import { pairUp } from '../domain/queue.js';
 import type { ClientConnection } from './connection.js';
@@ -137,11 +137,23 @@ export class QueueService implements OnModuleDestroy {
     const homeLeader = this.seatable(home);
     const awayLeader = this.seatable(away);
     if (!homeLeader || !awayLeader) return;
-    const challenge = this.duels.startQueued({ lineup: lineupFor(home.format, { opponent: 'queue' }), home: homeLeader, away: awayLeader });
+    let challenge: Challenge;
+    try {
+      challenge = this.duels.startQueued({ lineup: lineupFor(home.format, { opponent: 'queue' }), home: homeLeader, away: awayLeader });
+    } catch (error) {
+      for (const party of [home, away]) this.unqueue(party, error);
+      return;
+    }
     for (const party of [home, away]) {
       party.matched(challenge.id);
       this.broadcast(party);
     }
+  }
+
+  private unqueue(party: Party, error: unknown): void {
+    party.stop(party.leaderId);
+    for (const ws of this.socketsOf(party)) if (ws.open) refuse(ws, error, this.logger);
+    this.broadcast(party);
   }
 
   private seatable(party: Party): Trainer | null {

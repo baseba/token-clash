@@ -96,6 +96,21 @@ test('the AI is played at the chosen level, a refusal lets the trainer try again
   expect(page.socket().closed).toBe(true);
 });
 
+test('after a refused search the page waits for the trainer instead of searching again on its own', async () => {
+  const page = await mountQueue();
+  page.socket().open();
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  await page.receive({ type: 'error', error: 'Algo falló en el servidor. Intenta de nuevo.' });
+  await page.receive(partyFrame({ kind: 'gathering' }));
+  expect(page.socket().sent.filter((message) => (message as { type: string }).type === 'party-search')).toEqual([]);
+  expect(page.main.querySelector('[role="status"]')?.textContent?.trim()).toBe('Búsqueda detenida.');
+  fireEvent.click(page.button('Buscar de nuevo'));
+  await settle();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-search' });
+  await page.receive(partyFrame({ kind: 'searching', waitedMs: 0 }));
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe(' Buscando rival… 0:00');
+});
+
 test('cancel stops the search and goes home', async () => {
   const page = await mountQueue();
   page.socket().open();
