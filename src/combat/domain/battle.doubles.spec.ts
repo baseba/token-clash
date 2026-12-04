@@ -192,3 +192,28 @@ test('a spread move stops striking once its user faints', () => {
   assert.equal(fighterAt(battle, LEFT).boosts.atk, -1);
   assert.equal(fighterAt(battle, RIGHT).boosts.atk, 0);
 });
+
+function rockSlide(rightFainted: boolean): number {
+  const battle = createBattle({
+    id: 'spread',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(76, ['rock-slide']), mon(143, ['splash']), mon(1), mon(7)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash']), mon(143, ['splash']), mon(10), mon(16)] },
+    ],
+  });
+  if (rightFainted) fighterAt(battle, RIGHT).hp = 0;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const orders = rightFainted ? [{ type: 'move', move: 0 } as const] : [{ type: 'move', move: 0 } as const, { type: 'move', move: 0 } as const];
+  const hits = damageTo(submit(battle, 1, ...orders) ?? [], 1);
+  assert.equal(hits.length, rightFainted ? 1 : 2);
+  return hits[0];
+}
+
+test('a spread move does three quarters of the damage while it has two targets, and full damage on one', () => {
+  const alone = rockSlide(true);
+  const shared = rockSlide(false);
+  assert.ok(shared < alone);
+  assert.ok(Math.abs(shared - alone * 0.75) <= 2);
+});

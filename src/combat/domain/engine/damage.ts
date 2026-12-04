@@ -291,6 +291,7 @@ export function computeDamage(
   move: BattleMove,
   eff: number,
   hitPower: number,
+  spread = false,
 ): { dmg: number; crit: boolean } {
   const crit = rollCrit(battle, me, target, move);
   const physical = move.category === 'physical';
@@ -322,6 +323,7 @@ export function computeDamage(
   if (target.volatiles.glaiveRush != null && battle.turn - target.volatiles.glaiveRush <= 1) final *= 2;
   final *= mul(battle, me, 'onAttackerFinal', move, target, { eff, crit }) * mul(battle, target, 'onDefenderFinal', move, me, { eff, crit });
   const dmg = finishDamage(baseDamage(me.level, power, attack, defense), {
+    spread: spread ? 0.75 : 1,
     weather: weatherMod,
     crit,
     roll: damageRoll(battle.random()),
@@ -342,6 +344,7 @@ export function baseDamage(level: number, power: number, attack: number, defense
 }
 
 export interface DamageModifiers {
+  spread: number;
   weather: number;
   crit: boolean;
   roll: number;
@@ -352,7 +355,7 @@ export interface DamageModifiers {
 }
 
 export function finishDamage(base: number, mods: DamageModifiers): number {
-  let dmg = pokeRound(base * mods.weather);
+  let dmg = pokeRound(pokeRound(base * mods.spread) * mods.weather);
   if (mods.crit) dmg = Math.floor(dmg * 1.5);
   dmg = Math.floor((dmg * mods.roll) / 100);
   dmg = pokeRound(dmg * mods.stab);
@@ -405,7 +408,7 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
   try {
     const strikes: Strike[] = [];
     for (let i = 0; i < targets.length && (i === 0 || me.hp > 0); i++) {
-      const struck = strike(battle, me, targets[i], move, api);
+      const struck = strike(battle, me, targets[i], move, api, targets.length > 1);
       if (struck) strikes.push(struck);
     }
     return strikes.length ? afterStrikes(battle, me, strikes, move, api) : 0;
@@ -414,7 +417,7 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
   }
 }
 
-function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi): Strike | null {
+function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, spread: boolean): Strike | null {
   if (move.ohko && target.level > me.level) {
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
@@ -464,7 +467,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
       ? { dmg: fixed, crit: false }
       : move.ohko || move.fixedDamage
         ? { dmg: fixedDamage(me, target, move), crit: false }
-        : computeDamage(battle, me, target, powered, eff, hitPower);
+        : computeDamage(battle, me, target, powered, eff, hitPower, spread);
     if (target.volatiles.substitute && !bypassesSub(battle, me, move)) {
       const absorbed = Math.min(target.volatiles.substitute, dmg);
       target.volatiles.substitute -= absorbed;
