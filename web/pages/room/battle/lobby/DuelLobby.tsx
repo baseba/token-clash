@@ -15,6 +15,7 @@ export function waitingCaption(frame: LobbyFrame): string | null {
 
 export function DuelLobby(props: { challenge: Challenge; frame: LobbyFrame; send: (message: object) => boolean; navigate: (path: string) => void }) {
   const mine = () => props.frame.you !== null;
+  const seat = () => (props.frame.you === null ? null : props.frame.players[props.frame.you]);
   const rivalAway = () => props.frame.players.some((player, i) => i !== props.frame.you && player.online === false);
   const leave = () => {
     props.send({ t: 'leave' });
@@ -28,22 +29,24 @@ export function DuelLobby(props: { challenge: Challenge; frame: LobbyFrame; send
         <For each={props.frame.players}>{(player, i) => <SeatCard seat={player} you={i() === props.frame.you} host={i() === 0} />}</For>
       </div>
       <Show when={waitingCaption(props.frame)}>{(caption) => <p class="match-caption">{caption()}</p>}</Show>
-      <Show when={mine()}>
-        <div class="row center">
-          <ReadyButton ready={props.frame.players[props.frame.you!].ready} resetKey={props.frame} onToggle={(ready) => Promise.resolve(props.send({ t: 'set-ready', ready }))} />
-          <Show
-            when={props.frame.you === 0}
-            fallback={
-              <button class="btn" onClick={leave}>
-                Salir de la sala
+      <Show when={seat()}>
+        {(own) => (
+          <div class="row center">
+            <ReadyButton ready={own().ready} resetKey={props.frame} onToggle={(ready) => Promise.resolve(props.send({ t: 'set-ready', ready }))} />
+            <Show
+              when={props.frame.you === 0}
+              fallback={
+                <button class="btn" onClick={leave}>
+                  Salir de la sala
+                </button>
+              }
+            >
+              <button class="btn danger" onClick={() => void closeRoom(props.challenge, props.navigate)}>
+                Cerrar sala
               </button>
-            }
-          >
-            <button class="btn danger" onClick={() => closeRoom(props.challenge, props.navigate)}>
-              Cerrar sala
-            </button>
-          </Show>
-        </div>
+            </Show>
+          </div>
+        )}
       </Show>
       <Show when={rivalAway() && mine()}>
         <p class="muted small">Tu rival se desconectó. Si no vuelve en 30 s, la sala se libera.</p>

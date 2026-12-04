@@ -113,7 +113,7 @@ function HostLobby(props: { challenge: Challenge; navigate: (path: string) => vo
         </section>
       </Show>
       <section>
-        <button class="btn danger" onClick={() => closeRoom(props.challenge, props.navigate)}>
+        <button class="btn danger" onClick={() => void closeRoom(props.challenge, props.navigate)}>
           Cerrar sala
         </button>
       </section>
@@ -220,7 +220,7 @@ function GuestLobby(props: { challenge: Challenge; onAccepted: () => void }) {
 }
 
 export function OpenLobby(props: { challenge: Challenge; navigate: (path: string) => void; onAccepted: () => void }) {
-  const mine = () => Boolean(me()) && props.challenge.host.id === me()!.id;
+  const mine = () => me()?.id === props.challenge.host.id;
   return (
     <Show when={mine()} fallback={<GuestLobby challenge={props.challenge} onAccepted={props.onAccepted} />}>
       <HostLobby challenge={props.challenge} navigate={props.navigate} />
