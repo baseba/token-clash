@@ -180,7 +180,7 @@ test('a doubles turn plays each event on the slot it names', async () => {
 test('a rematch after a finished battle against the AI keeps its format', async () => {
   signIn();
   const rematch = () => ({ challenge: challengeOf({ id: 'next1234', ai: 'easy' }), joined: false });
-  const doubles = await mountBattle(challengeOf({ ai: 'easy', status: 'finished', final: { ...doublesState(), status: 'finished', winner: 0, turn: 6 } }), { 'POST /api/challenges': rematch });
+  const doubles = await mountBattle(challengeOf({ ai: 'easy', format: 'doubles', status: 'finished', final: { ...doublesState(), status: 'finished', winner: 0, turn: 6 } }), { 'POST /api/challenges': rematch });
   await settleTimers(100);
   fireEvent.click(button(doubles.main, 'Revancha'));
   await settleTimers();
@@ -191,6 +191,18 @@ test('a rematch after a finished battle against the AI keeps its format', async 
   fireEvent.click(button(singles.main, 'Revancha'));
   await settleTimers();
   expect(singles.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/challenges', { mode: 'team', ai: 'easy' }]]);
+});
+
+test('after a solo queue battle the rematch looks for another rival in the queue', async () => {
+  signIn();
+  const queued = challengeOf({ format: 'doubles', visibility: 'private', status: 'finished', final: { ...doublesState(), status: 'finished', winner: 1, turn: 9 } });
+  const page = await mountBattle(queued, { 'POST /api/parties': () => ({ party: { id: 'pty12345' } }) });
+  await settleTimers(100);
+  expect(page.main.querySelector('.pb-actions button.btn.primary')?.textContent).toBe(' Buscar otra · Solocola');
+  fireEvent.click(button(page.main, 'Buscar otra · Solocola'));
+  await settleTimers();
+  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'doubles' }]]);
+  expect(page.elsewhere()).toBe('/cola/pty12345');
 });
 
 const nextTurnFrame = (choices: SlotChoice[]) => {

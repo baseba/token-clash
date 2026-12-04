@@ -39,6 +39,7 @@ export class ArenaViews {
       id: challenge.id,
       status: challenge.status,
       mode: challenge.mode,
+      format: challenge.lineup.format,
       ai: challenge.ai ?? null,
       visibility: challenge.visibility,
       tournament: tournament && spot ? tournament.label(spot) : null,

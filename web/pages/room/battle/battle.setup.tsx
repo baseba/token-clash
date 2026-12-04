@@ -18,6 +18,7 @@ export const challengeOf = (extra: ChallengeExtra = {}): Challenge => ({
   id: ROOM,
   status: 'active',
   mode: 'team',
+  format: 'singles',
   ai: null,
   visibility: 'public',
   tournament: null,
