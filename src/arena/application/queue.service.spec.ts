@@ -153,3 +153,68 @@ test('a party whose page never connects closes after the grace', () => {
   assert.deepEqual(world.connect(party.id, 'ana').frames, [{ type: 'gone' }]);
   world.queue.onModuleDestroy();
 });
+
+test('a leader whose socket closes while searching stops searching: the next searcher waits, and the party closes after the grace', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  world.blink(ana.ws);
+  const beto = world.searching('beto');
+  assert.deepEqual(world.started, []);
+  assert.deepEqual(beto.ws.lastState?.kind, 'searching');
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual(world.connect(ana.partyId, 'ana').frames, [{ type: 'gone' }]);
+  assert.deepEqual(world.started, []);
+  world.queue.onModuleDestroy();
+});
+
+test('a leader who comes back and searches again meets the next searcher', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  world.blink(ana.ws);
+  const beto = world.searching('beto');
+  const back = world.connect(ana.partyId, 'ana');
+  assert.deepEqual(back.lastState, { kind: 'gathering' });
+  mock.timers.tick(1_000);
+  world.queue.search(back);
+  assert.deepEqual(world.started, [['beto', 'ana']]);
+  assert.deepEqual([back.lastState, beto.ws.lastState], [{ kind: 'matched', room: 'room-1' }, { kind: 'matched', room: 'room-1' }]);
+  world.queue.onModuleDestroy();
+});
+
+test('a leader who left the queue page for the battle and reloads it is sent to the same room', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  world.searching('beto');
+  assert.deepEqual(ana.ws.lastState, { kind: 'matched', room: 'room-1' });
+  world.blink(ana.ws);
+  mock.timers.tick(GRACE_MS / 2);
+  assert.deepEqual(world.connect(ana.partyId, 'ana').lastState, { kind: 'matched', room: 'room-1' });
+  world.queue.onModuleDestroy();
+});
+
+test('a leader whose team shrank below two while waiting is told why and leaves the queue, and the other searcher keeps waiting', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  world.teams.set('ana', 1);
+  const beto = world.searching('beto');
+  assert.deepEqual(world.started, []);
+  assert.deepEqual(ana.ws.frames.filter((frame) => frame.type === 'error').map((frame) => frame.error), ['Para pelear dobles necesitas al menos 2 Pokémon.']);
+  assert.deepEqual(ana.ws.lastState, { kind: 'closed' });
+  assert.deepEqual(world.connect(ana.partyId, 'ana').frames, [{ type: 'gone' }]);
+  assert.deepEqual(beto.ws.lastState?.kind, 'searching');
+  world.searching('caro');
+  assert.deepEqual(world.started, [['beto', 'caro']]);
+  world.queue.onModuleDestroy();
+});
+
+test('only a member binds to a party, and the AI starts the leader\'s battle from the queue', () => {
+  const world = queueWorld();
+  const ana = world.searching('ana');
+  const stranger = world.connect(ana.partyId, 'beto');
+  assert.equal(stranger.partyId, null);
+  world.queue.playAgainstAi(ana.ws, 'easy');
+  assert.deepEqual(ana.ws.lastState, { kind: 'matched', room: 'ai-room' });
+  world.searching('beto');
+  assert.deepEqual(world.started, []);
+  world.queue.onModuleDestroy();
+});
