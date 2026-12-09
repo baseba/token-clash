@@ -104,6 +104,11 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   assert.equal(a.data.me.team.length, 4);
   const b = await call('/api/import', { method: 'POST', body: { name: 'Beto <b>', save, ...newAccount() } });
 
+  const home = await fetch(`${base}/`);
+  assert.equal(home.status, 200);
+  assert.equal(home.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.match(await home.text(), /<title>Token Clash<\/title>/);
+
   const page = await fetch(`${base}/b/abcdef`);
   assert.equal(page.status, 200);
   const csp = new Map(page.headers.get('content-security-policy').split(';').map((directive) => directive.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
@@ -210,6 +215,16 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   const pokedex = (await call('/api/pokedex', { token: a.data.token })).data.pokedex;
   assert.ok(pokedex.registered > 0);
   const mon = a.data.me.roster[0].uid;
+  const detail = await call(`/api/me/mons/${mon}`, { token: a.data.token });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.data.mon.uid, mon);
+  assert.ok(detail.data.mon.movepool.length > 0);
+  assert.equal((await call('/api/me/mons/nadie', { token: a.data.token })).status, 404);
+  const nature = detail.data.mon.natureOptions.find((option: { key: string }) => option.key !== detail.data.mon.currentNature.key).key;
+  const edited = await call(`/api/me/mons/${mon}`, { method: 'PUT', token: a.data.token, body: { nature } });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.data.mon.currentNature.key, nature);
+  assert.equal((await call(`/api/me/mons/${mon}`, { token: a.data.token })).data.mon.currentNature.key, nature, 'the editor reads back the saved nature');
   const refused = await call(`/api/me/mons/${mon}`, { method: 'DELETE', token: a.data.token });
   assert.deepEqual([refused.status, refused.data], [405, { error: 'Método no permitido' }]);
   assert.equal((await call('/api/me/mons/nadie', { method: 'DELETE', token: a.data.token })).status, 404);
@@ -597,6 +612,37 @@ test('a Tower climb: the lab, a floor fought against the AI, the rest after it a
   assert.equal((await call('/api/me', { token })).data.me.wins, 0, 'the Tower stays out of the ranking');
 });
 
+test('a Tower team is edited before its first fight, and the rest after a floor stays closed until then', async () => {
+  const { token } = (await call('/api/import', { method: 'POST', ip: '203.0.113.41', body: { name: 'Entrenadora', save, ...newAccount() } })).data;
+  const started = (await call('/api/tower', { method: 'POST', token, body: { difficulty: 'easy', length: 10 } })).data.run;
+  const drafted = (await call('/api/tower/draft', { method: 'POST', token, body: { offers: started.offers.slice(0, started.starters).map((offer: any) => offer.id) } })).data.run;
+  assert.equal(drafted.status, 'climbing');
+  assert.ok(drafted.party.length >= 2);
+  const [kept, released] = drafted.party;
+  const refusal = async (request: ReturnType<typeof call>) => {
+    const reply = await request;
+    return [reply.status, reply.data.error];
+  };
+  assert.deepEqual(await refusal(call('/api/tower/reward', { method: 'POST', token, body: { reward: 'nada', uid: kept.uid } })), [409, 'No hay premios que tomar ahora.']);
+  assert.deepEqual(await refusal(call('/api/tower/recruit', { method: 'POST', token, body: { offer: 'nada' } })), [409, 'No hay nadie que reclutar ahora.']);
+  assert.deepEqual(await refusal(call(`/api/tower/party/${kept.uid}/hold`, { method: 'POST', token })), [409, 'Ahora no hay ninguna evolución que detener.']);
+
+  const move = kept.equipped[0];
+  const edited = await call(`/api/tower/party/${kept.uid}`, { method: 'PUT', token, body: { moves: [move] } });
+  assert.equal(edited.status, 200);
+  assert.deepEqual(edited.data.run.party.find((mon: any) => mon.uid === kept.uid).equipped, [move]);
+  const unknownMove = await call(`/api/tower/party/${kept.uid}`, { method: 'PUT', token, body: { moves: ['nada'] } });
+  assert.deepEqual([unknownMove.status, unknownMove.data.error], [400, 'Elige entre 1 y 4 movimientos que conozca.']);
+
+  const release = await call(`/api/tower/party/${released.uid}`, { method: 'DELETE', token });
+  assert.equal(release.status, 200);
+  const party = (await call('/api/tower', { token })).data.run.party;
+  assert.equal(party.length, drafted.party.length - 1);
+  assert.ok(!party.some((mon: any) => mon.uid === released.uid), 'the released Pokémon leaves the climb');
+  assert.deepEqual(party.find((mon: any) => mon.uid === kept.uid).equipped, [move], 'the edit lasts');
+  assert.equal((await call('/api/tower', { method: 'DELETE', token })).data.run.status, 'abandoned');
+});
+
 test('against Skynet, Jev picks the AI\'s actions and the battle ends', async () => {
   const a = await call('/api/import', { method: 'POST', body: { name: 'Sarah', save, ...newAccount() } });
   assert.ok(a.data.me.aiLevels.includes('skynet'));
@@ -750,6 +796,41 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
   assert.equal((await call(`/api/tournaments/${T.id}/ai`, { method: 'POST', token: a.data.token, body: { level: 'easy' } })).status, 409);
   assert.equal((await call(`/api/tournaments/${T.id}/ai`, { method: 'POST', token: a.data.token, body: { level: 'godlike' } })).status, 400);
   assert.equal((await call(`/api/tournaments/${T.id}/ai`, { method: 'POST', token: b.data.token, body: { level: 'godlike' } })).status, 400);
+});
+
+test('a tournament lobby: anyone reads it, a guest joins and leaves, a wrong method gets a 405 and only the host closes it', async () => {
+  const [host, guest] = await Promise.all(['Organizadora', 'Visita'].map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.3.${i + 1}` })));
+  const { id } = (await call('/api/tournaments', { method: 'POST', token: host.data.token, body: { size: 4, mode: 'random', visibility: 'private' } })).data.tournament;
+  const seatNames = async () => {
+    const reply = await call(`/api/tournaments/${id}`);
+    assert.equal(reply.status, 200);
+    return reply.data.tournament.seats.map((seat: { name: string }) => seat.name);
+  };
+  assert.deepEqual(await seatNames(), ['Organizadora']);
+  assert.equal((await call('/api/tournaments/nadie')).status, 404);
+
+  assert.equal((await call(`/api/tournaments/${id}/join`, { method: 'POST', token: guest.data.token })).status, 200);
+  assert.deepEqual(await seatNames(), ['Organizadora', 'Visita']);
+  const left = await call(`/api/tournaments/${id}/leave`, { method: 'POST', token: guest.data.token });
+  assert.equal(left.status, 200);
+  assert.deepEqual(left.data.tournament.seats.map((seat: { name: string }) => seat.name), ['Organizadora']);
+  assert.deepEqual(await seatNames(), ['Organizadora']);
+  assert.equal((await call(`/api/tournaments/${id}/leave`, { method: 'POST', token: guest.data.token })).status, 409);
+
+  const wrongMethod = async (path: string) => {
+    const reply = await call(path, { token: guest.data.token });
+    return [reply.status, reply.data.error];
+  };
+  assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/join`), [405, 'Método no permitido']);
+  assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/leave`), [405, 'Método no permitido']);
+  assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/ready`), [405, 'Método no permitido']);
+  assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/ai`), [405, 'Método no permitido']);
+
+  assert.equal((await call(`/api/tournaments/${id}`, { method: 'DELETE', token: guest.data.token })).status, 403);
+  const closed = await call(`/api/tournaments/${id}`, { method: 'DELETE', token: host.data.token });
+  assert.equal(closed.status, 200);
+  assert.equal(closed.data.tournament.status, 'cancelled');
+  assert.equal((await call(`/api/tournaments/${id}`)).data.tournament.status, 'cancelled');
 });
 
 test('public rooms are listed and a matching search joins them; private ones stay hidden', async () => {
