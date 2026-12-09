@@ -1,6 +1,51 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { UsageError, parseTargets, sandboxIgnores, strykerOptions, toMutant } from './cli.js';
+import { fileURLToPath } from 'node:url';
+import type { MutantResult } from '@stryker-mutator/api/core';
+import { z } from 'zod';
+import { UsageError, exactRange, parseTargets, sandboxIgnores, strykerOptions, toMutant, withRechecks } from './cli.js';
+
+const FIXTURE = fileURLToPath(new URL('../../../tools/stryker-node-test/fixtures/stryker/', import.meta.url));
+const DRIVER = fileURLToPath(new URL('../stryker-node-test/testing/stryker-fixture.js', import.meta.url));
+
+const Position = z.object({ line: z.number(), column: z.number() });
+const Mutants = z.array(
+  z.object({
+    id: z.string(),
+    fileName: z.string(),
+    mutatorName: z.string(),
+    replacement: z.string(),
+    location: z.object({ start: Position, end: Position }),
+    status: z.enum(['Killed', 'Survived', 'NoCoverage', 'CompileError', 'RuntimeError', 'Timeout', 'Ignored', 'Pending']),
+  }),
+);
+
+function strykerOnFixture(patterns: readonly string[]): MutantResult[] {
+  const environment = { ...process.env };
+  delete environment.NODE_TEST_CONTEXT;
+  const directory = mkdtempSync(join(tmpdir(), 'mutants-recheck-'));
+  try {
+    const output = join(directory, 'mutants.json');
+    execFileSync(process.execPath, [DRIVER, output, ...patterns], { cwd: FIXTURE, env: environment, stdio: ['ignore', 'ignore', 'pipe'] });
+    return Mutants.parse(JSON.parse(readFileSync(output, 'utf8')));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+const result = (overrides: Partial<MutantResult>): MutantResult => ({
+  id: '1',
+  fileName: 'src/a/domain/b.ts',
+  mutatorName: 'EqualityOperator',
+  replacement: 'a <= b',
+  status: 'Timeout',
+  location: { start: { line: 2, column: 7 }, end: { line: 2, column: 12 } },
+  ...overrides,
+});
 
 test('a target is a production file under src/, whole or as a line range', () => {
   assert.deepEqual(parseTargets(['--mutate', 'src/arena/domain/party.ts:10-20', '--mutate', 'src/combat/domain/battle.ts']), [
@@ -15,28 +60,47 @@ test('a spec, a file outside src/, a backwards range or a stray argument is a us
   }
 });
 
-test('Stryker mutates the same ranges and runs the compiled specs', () => {
+test('Stryker mutates the same ranges and runs the compiled specs under their source names', () => {
   const options = strykerOptions([{ file: 'src/a/domain/b.ts', from: 3, to: 9 }, { file: 'src/a/domain/c.ts', from: 1, to: Number.MAX_SAFE_INTEGER }], ['src/a/domain/b.spec.ts'], []);
   assert.deepEqual(options.mutate, ['src/a/domain/b.ts:3-9', 'src/a/domain/c.ts']);
-  assert.deepEqual(options.nodeTest, { testFiles: ['dist/src/a/domain/b.spec.js'] });
+  assert.deepEqual(options.nodeTest, { testFiles: [{ compiled: 'dist/src/a/domain/b.spec.js', source: 'src/a/domain/b.spec.ts' }] });
 });
 
 test('the sandbox skips what git ignores at the root, but never part of src/', () => {
   assert.deepEqual(sandboxIgnores(['node_modules', 'data/', '', 'assets/cache', 'src/trainers/data/contributors.json', '/dist'].join('\n')), [
-    '/.audit',
-    '/node_modules',
+      '/node_modules',
     '/data/',
     '/assets/cache',
     '/dist',
   ]);
 });
 
-test('a Stryker result becomes a mutant with its one-based line and the code it replaces', () => {
+test('a Stryker result becomes a mutant with its one-based line, its span and the code it replaces', () => {
   const lines = ['const lock = 1;', '  if (lock != null && ready) {'];
   const mutant = toMutant(
     { id: '7', fileName: '/repo/src/a/domain/b.ts', mutatorName: 'EqualityOperator', replacement: 'lock == null', status: 'Survived', coveredBy: ['t'], location: { start: { line: 2, column: 7 }, end: { line: 2, column: 19 } } },
     'src/a/domain/b.ts',
     lines,
   );
-  assert.deepEqual(mutant, { file: 'src/a/domain/b.ts', line: 2, column: 7, mutator: 'EqualityOperator', original: 'lock != null', replacement: 'lock == null', status: 'Survived', coveredBy: ['t'] });
+  assert.deepEqual(mutant, { file: 'src/a/domain/b.ts', line: 2, span: '2:7-2:19', mutator: 'EqualityOperator', original: 'lock != null', replacement: 'lock == null', status: 'Survived', coveredBy: ['t'] });
+});
+
+test('a timed-out mutant takes the status of its second run, and every other mutant keeps its first', () => {
+  const loop = result({});
+  const elsewhere = result({ id: '2', location: { start: { line: 3, column: 7 }, end: { line: 3, column: 12 } } });
+  const killed = result({ id: '3', replacement: 'a >= b', status: 'Killed' });
+  const rechecked = withRechecks([loop, elsewhere, killed], [result({ id: '9', status: 'Survived' }), result({ id: '8', replacement: 'a >= b', status: 'Survived' })]);
+  assert.deepEqual(rechecked.map((mutant) => mutant.status), ['Survived', 'Timeout', 'Killed']);
+});
+
+test('the exact range of a mutant makes Stryker mutate that same mutant again', () => {
+  const first = strykerOnFixture([]);
+  const chosen = first.filter((mutant) => mutant.replacement === 'value >= 10' || mutant.replacement === 'count -= 1');
+  assert.equal(chosen.length, 2);
+  const again = strykerOnFixture(chosen.map((mutant) => exactRange('counter.js', mutant)));
+  for (const mutant of chosen) {
+    const same = again.find((found) => found.replacement === mutant.replacement && JSON.stringify(found.location) === JSON.stringify(mutant.location));
+    assert.equal(same?.status, mutant.status, mutant.replacement);
+  }
+  assert.deepEqual(withRechecks(first, again).map((mutant) => mutant.status), first.map((mutant) => mutant.status));
 });

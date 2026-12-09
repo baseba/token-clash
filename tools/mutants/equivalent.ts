@@ -1,6 +1,7 @@
 export interface Equivalent {
   readonly file: string;
   readonly line: number;
+  readonly span: string;
   readonly mutator: string;
   readonly replacement: string;
   readonly reason: string;
@@ -10,15 +11,16 @@ export interface Equivalent {
 export interface MutantKey {
   readonly file: string;
   readonly line: number;
+  readonly span: string;
   readonly mutator: string;
   readonly replacement: string;
 }
 
 export class UnreadableEquivalents extends Error {}
 
-const ENTRY = /^(?<file>\S+):(?<line>\d+) (?<mutator>\w+) (?<replacement>"(?:[^"\\]|\\.)*") (?<reason>\S.*)$/;
+const ENTRY = /^(?<file>[^\s:]+):(?<span>(?<line>\d+):\d+-\d+:\d+) (?<mutator>\w+) (?<replacement>"(?:[^"\\]|\\.)*") (?<reason>\S.*)$/;
 
-export const FORMAT = '<file>:<line> <mutator> <replacement as a JSON string> <reason>';
+export const FORMAT = '<file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>';
 
 function parseReplacement(text: string, where: string): string {
   const replacement: unknown = JSON.parse(text);
@@ -33,12 +35,12 @@ export function parseEquivalents(text: string, path: string): Equivalent[] {
     const where = `${path}:${index + 1}`;
     const groups = ENTRY.exec(line)?.groups;
     if (groups === undefined) throw new UnreadableEquivalents(`${where}: expected ${FORMAT}`);
-    const { file = '', mutator = '', replacement = '', reason = '' } = groups;
-    return [{ file, line: Number(groups.line), mutator, replacement: parseReplacement(replacement, where), reason, declaredAt: index + 1 }];
+    const { file = '', span = '', mutator = '', replacement = '', reason = '' } = groups;
+    return [{ file, line: Number(groups.line), span, mutator, replacement: parseReplacement(replacement, where), reason, declaredAt: index + 1 }];
   });
 }
 
 export const sameMutant = (equivalent: MutantKey, mutant: MutantKey): boolean =>
-  equivalent.file === mutant.file && equivalent.line === mutant.line && equivalent.mutator === mutant.mutator && equivalent.replacement === mutant.replacement;
+  equivalent.file === mutant.file && equivalent.span === mutant.span && equivalent.mutator === mutant.mutator && equivalent.replacement === mutant.replacement;
 
-export const entryFor = (mutant: MutantKey, reason: string): string => `${mutant.file}:${mutant.line} ${mutant.mutator} ${JSON.stringify(mutant.replacement)} ${reason}`;
+export const entryFor = (mutant: MutantKey, reason: string): string => `${mutant.file}:${mutant.span} ${mutant.mutator} ${JSON.stringify(mutant.replacement)} ${reason}`;

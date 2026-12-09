@@ -14,7 +14,7 @@ test('node:test run() with isolation none still ends only through the one before
     observed,
     {
       beforeExitListenersAdded: 1,
-      topLevelTests: 2,
+      topLevelTests: 4,
       endedBeforeTheTestsCompleted: false,
       afterTheTestsCompleted: 'open',
       afterTeardown: 'ended',

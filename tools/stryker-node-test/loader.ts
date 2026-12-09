@@ -1,5 +1,4 @@
 import { registerHooks } from 'node:module';
-import { relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { FILE_SCOPE, HOOKS } from './session.js';
 
@@ -38,9 +37,9 @@ export class ModuleRounds {
   private readonly root: string;
   private readonly specs: ReadonlyMap<string, string>;
 
-  constructor(directory: string, specFiles: readonly string[]) {
-    this.root = pathToFileURL(directory).href + '/';
-    this.specs = new Map(specFiles.map((file) => [pathToFileURL(file).href, relative(directory, file)]));
+  constructor(specFiles: ReadonlyMap<string, string>) {
+    this.root = pathToFileURL(process.cwd()).href + '/';
+    this.specs = new Map([...specFiles].map(([compiled, source]) => [pathToFileURL(compiled).href, source]));
   }
 
   install(): void {
