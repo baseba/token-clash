@@ -149,6 +149,44 @@ no lo guarda en su receptor (guardar es `add`, `push`, `unshift`, `set` o `splic
 `thin-controller` no ve las ramas ni los ciclos de un método, la inyección por propiedad, un `import()` dinámico ni
 un `throw` escondido en otro archivo de `interface/`.
 
+### Mutantes (`npm run mutants`)
+
+Que los specs pasen no dice si prueban lo que cambió. `npm run mutants -- --mutate src/arena/domain/party.ts:40-60`
+le hace a esas líneas cambios chicos, uno a la vez (mutantes: `<` por `<=`, un `if` que siempre entra, un string
+vacío), con [StrykerJS](https://stryker-mutator.io/), y por cada uno corre los specs que importan el archivo. Sin
+rango muta el archivo entero, y `--mutate` se repite. Cada mutante termina en uno de estos estados:
+
+| Estado | Qué pasó | ¿Pasa? |
+| --- | --- | --- |
+| `Killed` | un test falló con el cambio | sí |
+| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito: si lo cortó el reloj y no el contador de vueltas, se corre otra vez, solo, y vale el segundo resultado (si esa segunda corrida no lo trae, falla) | sí |
+| `Survived` | todos los tests que pasan por esa línea siguieron en verde | no |
+| `NoCoverage` | ningún test pasa por esa línea | no |
+
+Un mutante que no muere sale así, con los tests que pasan por la línea:
+
+```
+src/combat/domain/battle.ts:155:7-155:19 EqualityOperator lock != null → lock == null
+  Survived: every covering test still passed with this change.
+  covering tests:
+    src/combat/domain/battle.spec.ts > …
+```
+
+Se arregla con un test que falle con ese cambio. Si el cambio no cambia lo que hace el programa (un mutante
+equivalente), se declara en `tools/mutants/equivalent.allow`: el archivo con dónde empieza y termina el cambio
+(`línea:columna-línea:columna`), el mutador, el reemplazo como string de JSON y por qué no cambia nada. La salida trae
+la línea lista para copiar, y una entrada que ya no calza con un mutante vivo en las líneas revisadas hace fallar la
+revisión. Nunca con un comentario `// Stryker disable`.
+
+`tools/stryker-node-test/` es el test runner de Stryker para `node:test`: corre los specs compilados del sandbox en el
+mismo proceso con `run({ isolation: 'none' })`, un archivo a la vez y del más cercano al archivo mutado al más lejano,
+y para en el primero que mata al mutante. En cada mutante vuelve a importar todo el código del sandbox, así
+que un mutante en el código de un módulo también se prueba. Detrás de un caché perezoso, el mutante queda cubierto
+solo por el primer test que llena el caché, y puede salir vivo aunque otro test lo mataría. Los hooks de nivel superior
+de un spec (`before`, `beforeEach`…) corren solo alrededor de sus propios tests y `mock` se resetea al terminar cada
+archivo, como si cada uno tuviera su proceso. `run-files.spec.ts` se cae si una versión nueva de Node cambia cómo
+termina `run()`. Solo conoce los `test()` de nivel superior: un spec con `describe` hace fallar la corrida inicial.
+
 ## Cómo está armado
 
 Una carpeta de `src/` por dominio (`trainers`, `arena`, `combat`, `catalog`, `tower`, `radio`, `chat`, `stats`),
