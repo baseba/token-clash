@@ -2,7 +2,7 @@ import { render } from '@solidjs/web';
 import { App } from './App.tsx';
 import { upstream } from './served.ts';
 import { takeKeyFromFragment } from './auth/session.ts';
-import { restoreTheme } from './state/theme.ts';
+import { restoreTheme } from './theme/theme.ts';
 
 restoreTheme();
 takeKeyFromFragment();

@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import solid from '@solidjs/vite-plugin';
 
 const NEST = 'http://127.0.0.1:8080';
-const SERVED_BY_NEST = ['^/api/(?![^?]*\\.tsx?(?:\\?|$))', '/og', '/healthz', '/shared', '/style.css', '/icons', '/upstream', '/trainers', '/animated', '/overworlds', '/tiles', '/anims', '/backgrounds', '/poketokenbar', '/sprites', '/cries', '/sfx', '/music', '/manifest.webmanifest', '/hazlo-tu.png', '^/[\\w-]+\\.js(?:\\?|$)'];
+const SERVED_BY_NEST = ['^/api/(?![^?]*\\.tsx?(?:\\?|$))', '/og', '/healthz', '/shared', '/style.css', '/fonts', '/icons', '/upstream', '/trainers', '/animated', '/overworlds', '/tiles', '/anims', '/backgrounds', '/poketokenbar', '/sprites', '/cries', '/sfx', '/music', '/manifest.webmanifest', '/hazlo-tu.png', '^/[\\w-]+\\.js(?:\\?|$)'];
 const DEPLOY_QUERY = /\?v=\w+/;
 const VERSIONED_MODULE = '/shared/creature.js';
 const VITE_IMPORT_QUERY = /^(\/(?:shared\/)?[\w-]+\.js)\?import&(v=\w+)$/;

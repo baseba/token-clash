@@ -220,12 +220,12 @@ test('the shiny switch on a tile is only on for species caught shiny, swaps the 
   pokedexServer();
   signedIn();
   const first = await mountPokedex();
-  const locked = first.tile('Bulbasaur').querySelector<HTMLInputElement>('.dex-switch input')!;
+  const locked = first.tile('Bulbasaur').querySelector<HTMLInputElement>('.toggle-switch input')!;
   expect([locked.disabled, locked.getAttribute('role'), locked.getAttribute('aria-label')]).toEqual([true, 'switch', 'Ver a Bulbasaur shiny']);
-  expect(first.tile('Bulbasaur').querySelector('.dex-switch')?.className).toBe('dex-switch is-off');
-  expect(first.tile('Bulbasaur').querySelector('.dex-switch')?.getAttribute('data-tip')).toBe('Aún no tienes este shiny');
-  const toggle = first.tile('Ivysaur').querySelector<HTMLInputElement>('.dex-switch input')!;
-  expect(first.tile('Ivysaur').querySelector('.dex-switch')?.getAttribute('data-tip')).toBe('Ver shiny');
+  expect(first.tile('Bulbasaur').querySelector('.toggle-switch')?.className).toBe('toggle-switch is-off');
+  expect(first.tile('Bulbasaur').querySelector('.toggle-switch')?.getAttribute('data-tip')).toBe('Aún no tienes este shiny');
+  const toggle = first.tile('Ivysaur').querySelector<HTMLInputElement>('.toggle-switch input')!;
+  expect(first.tile('Ivysaur').querySelector('.toggle-switch')?.getAttribute('data-tip')).toBe('Ver shiny');
   fireEvent.click(toggle);
   await settle();
   expect(toggle.checked).toBe(true);
@@ -236,7 +236,7 @@ test('the shiny switch on a tile is only on for species caught shiny, swaps the 
   first.view.unmount();
   const again = await mountPokedex();
   expect(again.tile('Ivysaur').className).toBe('dex-tile is-known is-shiny');
-  expect(again.tile('Ivysaur').querySelector<HTMLInputElement>('.dex-switch input')?.checked).toBe(true);
+  expect(again.tile('Ivysaur').querySelector<HTMLInputElement>('.toggle-switch input')?.checked).toBe(true);
 });
 
 test('generation tabs switch the grid and the count, and the chosen one is remembered, including all of them', async () => {
@@ -329,7 +329,7 @@ test('a tile opens the detail with its facts, base stats and evolution line', as
   expect([...card.querySelectorAll('.dex-detail-top .els .el')].map((chip) => chip.textContent)).toEqual(['Planta', 'Veneno']);
   expect(spriteOf(card.querySelector('.dex-stage > img.dex-big'))).toBe('1');
   expect(card.querySelector('.row.center .muted.small')?.textContent).toBe('Aún no lo tienes shiny');
-  expect(card.querySelector('.row.center .dex-switch input')?.hasAttribute('disabled')).toBe(true);
+  expect(card.querySelector('.row.center .toggle-switch input')?.hasAttribute('disabled')).toBe(true);
   expect(card.querySelector('blockquote.dex-entry')?.textContent).toBe('Una rara semilla le fue plantada en el lomo al nacer.');
   expect([...card.querySelectorAll('.dex-facts > div')].map((fact) => [fact.className, fact.querySelector('dt')?.textContent, fact.querySelector('dd')?.textContent])).toEqual([
     ['', 'Altura', '0,7 m'],
@@ -390,7 +390,7 @@ test('the shiny switch in the detail paints the stage, the big sprite, the evolu
   const { tile, detail } = await mountPokedex();
   fireEvent.click(tile('Ivysaur'));
   await settle();
-  const toggle = detail()!.querySelector<HTMLInputElement>('.row.center .dex-switch input')!;
+  const toggle = detail()!.querySelector<HTMLInputElement>('.row.center .toggle-switch input')!;
   expect(toggle.disabled).toBe(false);
   fireEvent.click(toggle);
   await settle();
@@ -398,7 +398,7 @@ test('the shiny switch in the detail paints the stage, the big sprite, the evolu
   expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('shiny/2');
   expect([...detail()!.querySelectorAll('img.dex-fam-pic')].map(spriteOf)).toEqual(['1', 'shiny/2']);
   expect(tile('Ivysaur').className).toBe('dex-tile is-known is-shiny');
-  expect(tile('Ivysaur').querySelector<HTMLInputElement>('.dex-switch input')?.checked).toBe(true);
+  expect(tile('Ivysaur').querySelector<HTMLInputElement>('.toggle-switch input')?.checked).toBe(true);
   fireEvent.click(toggle);
   await settle();
   expect(detail()!.querySelector('.dex-stage')?.className).toBe('dex-stage');

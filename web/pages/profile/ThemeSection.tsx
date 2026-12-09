@@ -1,6 +1,6 @@
 import { For } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
-import { chooseTheme, currentTheme, THEMES } from '../../state/theme.ts';
+import { chooseRetro, chooseTheme, currentTheme, retroMode, THEMES } from '../../theme/theme.ts';
 
 const STEP_KEYS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
@@ -50,6 +50,14 @@ export function ThemeSection() {
           }}
         </For>
       </div>
+      <label class="toggle-switch retro-switch">
+        <input type="checkbox" role="switch" aria-describedby="retro-hint" checked={retroMode()} onChange={(event) => chooseRetro(event.currentTarget.checked)} />
+        <span class="toggle-track" aria-hidden="true">
+          <i />
+        </span>
+        <span class="toggle-switch-label">Modo retro</span>
+      </label>
+      <p id="retro-hint" class="muted small retro-hint">Ventanas con marco pixel y letras de juego retro. Se guarda en este dispositivo.</p>
     </section>
   );
 }
