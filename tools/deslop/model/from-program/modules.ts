@@ -20,6 +20,7 @@ export interface Modules {
 function specifiers(node: ts.Node): ts.Expression[] {
   if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier !== undefined) return [node.moduleSpecifier];
   if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) return [node.moduleReference.expression];
+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) return [node.argument.literal];
   const loads = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
   return loads && node.arguments.length > 0 ? [node.arguments[0]] : [];
 }
@@ -46,21 +47,43 @@ function importsOf(checker: ts.TypeChecker, sources: Source[]): Import[] {
 
 function aliasesPassed(checker: ts.TypeChecker, sources: Source[]): Set<ts.Symbol> {
   const passed = new Set<ts.Symbol>();
-  const visitIn = (entry: boolean) => {
-    const visit = (node: ts.Node): void => {
-      if (ts.isIdentifier(node) && (entry || !ts.isExportSpecifier(node.parent))) {
-        let symbol = checker.getSymbolAtLocation(node);
-        while (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
-          const next: ts.Symbol | undefined = checker.getImmediateAliasedSymbol(symbol);
-          symbol = next === undefined || passed.has(next) ? undefined : next;
-          if (symbol !== undefined) passed.add(symbol);
-        }
-      }
-      ts.forEachChild(node, visit);
-    };
-    return visit;
+  const follow = (start: ts.Symbol | undefined): void => {
+    let symbol = start;
+    while (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
+      const next: ts.Symbol | undefined = checker.getImmediateAliasedSymbol(symbol);
+      symbol = next === undefined || passed.has(next) ? undefined : next;
+      if (symbol !== undefined) passed.add(symbol);
+    }
   };
-  for (const source of sources) visitIn(isEntry(source.path))(source.syntax);
+  const passOn = (exported: ts.Symbol): void => {
+    if (passed.has(exported)) return;
+    passed.add(exported);
+    follow(exported);
+  };
+  const namespaceAt = (node: ts.Node): ts.Symbol | undefined => {
+    const symbol = checker.getSymbolAtLocation(node);
+    const target = symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(symbol) : undefined;
+    return target !== undefined && (target.declarations ?? []).some(ts.isSourceFile) ? target : undefined;
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && !ts.isExportSpecifier(node.parent)) {
+      const parent = node.parent;
+      const holder = ts.isPropertyAccessExpression(parent) && parent.name === node ? namespaceAt(parent.expression) : undefined;
+      const member = holder === undefined ? undefined : checker.getExportsOfModule(holder).find((exported) => exported.name === node.text);
+      if (member !== undefined) passOn(member);
+      const declares = ts.isNamespaceImport(parent) || ts.isImportEqualsDeclaration(parent) || ts.isNamespaceExport(parent);
+      const accessed = ts.isPropertyAccessExpression(parent) && parent.expression === node;
+      const whole = declares || accessed ? undefined : namespaceAt(node);
+      if (whole !== undefined) checker.getExportsOfModule(whole).forEach(passOn);
+      follow(checker.getSymbolAtLocation(node));
+    }
+    ts.forEachChild(node, visit);
+  };
+  for (const source of sources) {
+    visit(source.syntax);
+    const module = isEntry(source.path) ? checker.getSymbolAtLocation(source.syntax) : undefined;
+    if (module !== undefined) checker.getExportsOfModule(module).forEach(passOn);
+  }
   return passed;
 }
 

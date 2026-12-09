@@ -89,6 +89,50 @@ test('what an entry point re-exports is used', () => {
   assert.deepEqual(keysOf(files), []);
 });
 
+test('what an entry point re-exports with export * is used', () => {
+  const files: Files = {
+    'src/main.ts': "export * from './socket.js';\n",
+    'src/socket.ts': 'export function open(): void {}\n\nexport const LIMIT = 1;\n',
+  };
+  assert.deepEqual(keysOf(files), []);
+});
+
+test('a member read through a namespace import is used, through a re-export too, and a member left unread is dead with what it forwards', () => {
+  const files: Files = {
+    'src/main.ts': "import * as api from './api.js';\n\napi.open();\n",
+    'src/api.ts': "export { open } from './socket.js';\nexport { close } from './socket.js';\n",
+    'src/socket.ts': 'export function open(): void {}\n\nexport function close(): void {}\n',
+  };
+  assert.deepEqual(keysOf(files), ['unused-export src::api::close', 'unused-export src::socket::close']);
+});
+
+test('a namespace used whole, by destructuring or as a value, uses every export of its module', () => {
+  const files: Files = {
+    'src/main.ts': "import * as api from './api.js';\nimport * as limits from './limits.js';\n\nconst { open } = api;\nopen();\nexport const NAMES = Object.keys(limits);\n",
+    'src/api.ts': "export { open } from './socket.js';\n",
+    'src/socket.ts': 'export function open(): void {}\n',
+    'src/limits.ts': 'export const LOW = 1;\nexport const HIGH = 2;\n',
+  };
+  assert.deepEqual(keysOf(files), []);
+});
+
+test('a default export is dead like any other, and an export under another name is used by that name', () => {
+  const files: Files = {
+    'src/main.ts': "import start from './start.js';\nimport { begin } from './socket.js';\n\nstart();\nbegin();\n",
+    'src/start.ts': 'export default function start(): void {}\n',
+    'src/socket.ts': 'function open(): void {}\n\nexport { open as begin };\n\nexport default function unused(): void {}\n',
+  };
+  assert.deepEqual(keysOf(files), ['unused-export src::socket::default']);
+});
+
+test('a type written as import() reaches its file', () => {
+  const files: Files = {
+    'src/main.ts': "export type Late = typeof import('./late.js').LATE;\n",
+    'src/late.ts': 'export const LATE = 1;\n',
+  };
+  assert.deepEqual(keysOf(files), []);
+});
+
 test('an export that only uses itself is dead', () => {
   const files: Files = {
     'src/main.ts': MAIN,
