@@ -51,8 +51,8 @@ cambia de `drizzle/` y `deploy/`. Si un chequeo falla, arregla el código.
   misma: un script nuevo de `postinstall` también va en `deploy/Containerfile`.
 - El merge a `main` despliega solo cuando el CI pasa y no hay peleas en curso. Cada PR tiene que poder salir a
   producción por sí mismo, y lo que no está commiteado no llega.
-- Un cambio en `deploy/*.container`, `*.network`, `*.service`, `*.timer` o `deploy/deploy.sh` no se aplica solo y
-  frena el deploy automático hasta que alguien lo instale a mano (README, Deploy): va en un PR propio y se avisa.
+- Un PR que cambia un archivo del host en `deploy/` frena el deploy automático hasta que alguien lo instale a mano
+  (README, Deploy): se avisa en el PR.
 
 ## Datos y migraciones
 
