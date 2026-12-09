@@ -116,6 +116,23 @@ test('a namespace used whole, by destructuring or as a value, uses every export 
   assert.deepEqual(keysOf(files), []);
 });
 
+test('a namespace an entry point exports, or one held in an object, uses every export of its module', () => {
+  const api = 'export function open(): void {}\n';
+  assert.deepEqual(keysOf({ 'src/main.ts': "export * as api from './api.js';\n", 'src/api.ts': api }), []);
+  assert.deepEqual(keysOf({ 'src/main.ts': "import * as api from './api.js';\n\nexport { api };\n", 'src/api.ts': api }), []);
+  assert.deepEqual(keysOf({ 'src/main.ts': "import * as api from './api.js';\n\nconsole.log({ api });\n", 'src/api.ts': api, 'src/globals.d.ts': 'declare const console: { log(value: unknown): void };\n' }), []);
+});
+
+test('a member named in a type or through a re-exported namespace is the only one used', () => {
+  const files: Files = {
+    'src/main.ts': "import * as api from './api.js';\nimport { socket } from './barrel.js';\n\nexport type Used = api.Used | typeof api.open;\nsocket.close();\n",
+    'src/api.ts': 'export type Used = number;\nexport type Unused = string;\nexport function open(): void {}\n',
+    'src/barrel.ts': "export * as socket from './socket.js';\n",
+    'src/socket.ts': 'export function close(): void {}\n\nexport function reset(): void {}\n',
+  };
+  assert.deepEqual(keysOf(files), ['unused-export src::api::Unused', 'unused-export src::socket::reset']);
+});
+
 test('a default export is dead like any other, and an export under another name is used by that name', () => {
   const files: Files = {
     'src/main.ts': "import start from './start.js';\nimport { begin } from './socket.js';\n\nstart();\nbegin();\n",

@@ -55,25 +55,39 @@ function aliasesPassed(checker: ts.TypeChecker, sources: Source[]): Set<ts.Symbo
       if (symbol !== undefined) passed.add(symbol);
     }
   };
+  const moduleNamed = (symbol: ts.Symbol | undefined): ts.Symbol | undefined => {
+    const target = symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(symbol) : undefined;
+    return target !== undefined && (target.declarations ?? []).some(ts.isSourceFile) ? target : undefined;
+  };
   const passOn = (exported: ts.Symbol): void => {
     if (passed.has(exported)) return;
     passed.add(exported);
     follow(exported);
+    const namespace = moduleNamed(exported);
+    if (namespace !== undefined) checker.getExportsOfModule(namespace).forEach(passOn);
   };
   const namespaceAt = (node: ts.Node): ts.Symbol | undefined => {
-    const symbol = checker.getSymbolAtLocation(node);
-    const target = symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(symbol) : undefined;
-    return target !== undefined && (target.declarations ?? []).some(ts.isSourceFile) ? target : undefined;
+    const shorthand = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node;
+    return moduleNamed(shorthand ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node));
+  };
+  const heldBy = (node: ts.Identifier): ts.Node | undefined => {
+    const parent = node.parent;
+    if (ts.isPropertyAccessExpression(parent) && parent.name === node) return parent.expression;
+    return ts.isQualifiedName(parent) && parent.right === node ? parent.left : undefined;
+  };
+  const holds = (node: ts.Identifier): boolean => {
+    const parent = node.parent;
+    return (ts.isPropertyAccessExpression(parent) && parent.expression === node) || (ts.isQualifiedName(parent) && parent.left === node);
   };
   const visit = (node: ts.Node): void => {
     if (ts.isIdentifier(node) && !ts.isExportSpecifier(node.parent)) {
       const parent = node.parent;
-      const holder = ts.isPropertyAccessExpression(parent) && parent.name === node ? namespaceAt(parent.expression) : undefined;
-      const member = holder === undefined ? undefined : checker.getExportsOfModule(holder).find((exported) => exported.name === node.text);
+      const holder = heldBy(node);
+      const namespace = holder === undefined ? undefined : namespaceAt(holder);
+      const member = namespace === undefined ? undefined : checker.getExportsOfModule(namespace).find((exported) => exported.name === node.text);
       if (member !== undefined) passOn(member);
-      const declares = ts.isNamespaceImport(parent) || ts.isImportEqualsDeclaration(parent) || ts.isNamespaceExport(parent);
-      const accessed = ts.isPropertyAccessExpression(parent) && parent.expression === node;
-      const whole = declares || accessed ? undefined : namespaceAt(node);
+      const declares = ts.isNamespaceImport(parent) || ts.isImportEqualsDeclaration(parent) || ts.isNamespaceExport(parent) || ts.isImportSpecifier(parent);
+      const whole = declares || holds(node) ? undefined : namespaceAt(node);
       if (whole !== undefined) checker.getExportsOfModule(whole).forEach(passOn);
       follow(checker.getSymbolAtLocation(node));
     }
