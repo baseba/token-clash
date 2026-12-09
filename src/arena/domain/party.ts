@@ -52,6 +52,10 @@ export class Party {
     return this.#members.length >= MATCH_RULES[this.format].partySize;
   }
 
+  get searchingSince(): number | null {
+    return this.#state.kind === 'searching' ? this.#state.since : null;
+  }
+
   get waiting(): boolean {
     return this.#state.kind === 'gathering' || this.#state.kind === 'searching';
   }
