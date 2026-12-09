@@ -654,7 +654,7 @@ tr.unsupported .mv-cell .check, .move-table.is-full tr:not(.on) .mv-cell .check 
 .shop-title h2 { margin: 0; }
 .theme-section > p { margin: 0 0 .9rem; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
-.retro-switch { margin-top: 1.1rem; font-size: .95rem; font-weight: 800; }
+.theme-section .retro-switch { margin-top: 1.1rem; font-size: .95rem; font-weight: 800; }
 .theme-section > .retro-hint { margin: .35rem 0 0; }
 .theme-card { position: relative; display: grid; gap: .15rem; justify-items: start; padding: .7rem .75rem .75rem; border-radius: 14px; border: 2px solid var(--line); background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--glow-1) 70%, transparent), transparent 70%), var(--card); color: var(--text); text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
 .theme-card:hover { border-color: var(--line-hover); transform: translateY(-1px); }
@@ -3227,7 +3227,9 @@ html[data-retro] .battle-screen { --arena-w: min(880px, calc(60vh * 320 / 180));
   html[data-retro] .battle-layout.wide .fixed-slot { grid-column: 3; max-width: 240px; }
 }
 @media (min-width: 641px) {
-  html[data-retro] .battle-controls:has(> .moves) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); grid-template-areas: "ask moves" "foot moves"; align-items: start; gap: .4rem 1.2rem; }
+  html[data-retro] .battle-controls:has(> .moves) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); grid-template-areas: "note note" "steps steps" "ask moves" "foot moves"; align-items: start; gap: 0 1.2rem; }
+  html[data-retro] .battle-controls > .duo-note { grid-area: note; }
+  html[data-retro] .battle-controls > .slot-steps { grid-area: steps; }
   html[data-retro] .battle-controls > h2 { grid-area: ask; margin: .2rem 0 0; font-size: .78rem; line-height: 1.8; color: var(--text); text-transform: none; }
   html[data-retro] .battle-controls > .moves { grid-area: moves; }
   html[data-retro] .battle-controls > .controls-foot { grid-area: foot; align-self: end; margin: 0; }

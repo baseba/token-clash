@@ -51,13 +51,13 @@ export function ThemeSection() {
         </For>
       </div>
       <label class="toggle-switch retro-switch">
-        <input type="checkbox" role="switch" checked={retroMode()} onChange={(event) => chooseRetro(event.currentTarget.checked)} />
+        <input type="checkbox" role="switch" aria-describedby="retro-hint" checked={retroMode()} onChange={(event) => chooseRetro(event.currentTarget.checked)} />
         <span class="toggle-track" aria-hidden="true">
           <i />
         </span>
         <span class="toggle-switch-label">Modo retro</span>
       </label>
-      <p class="muted small retro-hint">Ventanas con marco pixel y letras de juego retro. Se guarda en este dispositivo.</p>
+      <p id="retro-hint" class="muted small retro-hint">Ventanas con marco pixel y letras de juego retro. Se guarda en este dispositivo.</p>
     </section>
   );
 }
