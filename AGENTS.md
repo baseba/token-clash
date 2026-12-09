@@ -63,7 +63,6 @@ cambia de `drizzle/` y `deploy/`. Si un chequeo falla, arregla el código.
 
 ## Tests
 
-- Cada endpoint nuevo trae su paso en `test/app.e2e-spec.ts`.
 - Si el motor mueve a propósito un snapshot de `src/combat/domain/*.snapshot.txt`, explica el cambio en el PR.
 
 ## PRs
