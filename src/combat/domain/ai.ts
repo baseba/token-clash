@@ -348,6 +348,8 @@ const DOOMED_PENALTY = 25;
 
 const has = (profile: AiProfile, module: AiModule): boolean => profile.modules.includes(module);
 
+const rivalHasScreens = (battle: BattleState, sideIndex: number): boolean => Object.keys(battle.sides[1 - sideIndex].screens).length > 0;
+
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);
   const side = battle.sides[sideIndex];
@@ -358,6 +360,7 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
   if (move.screen) return !!side.screens?.[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
   if (move.weather && battle.field.weather === move.weather) return true;
   if (move.terrain && battle.field.terrain === move.terrain) return true;
+  if (move.clearsScreens && rivalHasScreens(battle, sideIndex)) return false;
   if (move.boosts && move.target === 'self') {
     const ups = (Object.entries(move.boosts) as [keyof BattleFighter['boosts'], number][]).filter(([, v]) => v > 0);
     return !ups.length || ups.every(([k]) => (me.boosts[k] ?? 0) >= 6);
@@ -380,10 +383,10 @@ function viability(battle: BattleState, sideIndex: number, move: MoveData, me: B
   if (move.heal) return hpShare(me) < 0.5 ? 25 : hpShare(me) < 0.7 ? 5 : -20;
   if (move.screen) return threat > 0.25 ? 12 : 0;
   if (move.weather || move.terrain) return (move.weather === 'rain' && me.types.includes('water')) || (move.weather === 'sun' && me.types.includes('fire')) ? 10 : -10;
+  if (move.clearsScreens) return rivalHasScreens(battle, sideIndex) ? 12 : -15;
   if (move.boosts && move.target === 'self') return hpShare(me) >= 0.6 && threat < 0.5 ? 12 : -12;
   if (move.boosts) return -8;
   if (move.volatile === 'leechseed') return 6;
-  if (move.clearsScreens) return Object.keys(battle.sides[1 - sideIndex].screens ?? {}).length ? 12 : -15;
   return -15;
 }
 

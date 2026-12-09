@@ -298,6 +298,19 @@ test('from medium up, the AI does not set a terrain that is already up', () => {
   assert.ok(score() < fresh - 50);
 });
 
+test('the AI only blows away screens with Defog when the rival has them up, whatever the rival evasion', () => {
+  const battle = duel([mon('snorlax', 143, ['tackle'])], [mon('pidgeot', 18, ['defog'])]);
+  const score = () => scoreMoves(battle, 1, activeOf(battle, 1), activeOf(battle, 0), AI_PROFILES.mid, () => 0)[0].score;
+  const clear = score();
+  battle.sides[0].screens = { reflect: 5 };
+  const screened = score();
+  assert.ok(screened > clear);
+  activeOf(battle, 0).boosts.eva = -6;
+  assert.equal(score(), screened);
+  battle.sides[0].screens = {};
+  assert.ok(score() < clear - 50);
+});
+
 test('with no foe standing, every move is as good as another', () => {
   const battle = duel([mon('machamp', 68, ['cross-chop', 'bulk-up'])], [mon('snorlax', 143, ['tackle'])]);
   activeOf(battle, 1).hp = 0;
