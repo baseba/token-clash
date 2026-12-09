@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, submit, validActions, forcedAction } from './battle.js';
+import { createBattle, submit, validActions, forcedOrder } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 
@@ -102,6 +102,6 @@ test('Ronquido solo se puede elegir dormido', () => {
 test('un Pokémon atrapado en Enfado no tiene nada que elegir: el movimiento se juega solo', () => {
   const b = battle(mon(149, 'inner-focus', ['outrage', 'tackle']), mon(143, 'thick-fat', ['splash']));
   turn(b, 'outrage', 'splash');
-  assert.deepEqual(forcedAction(b, 0), { type: 'move', move: 0 });
-  assert.equal(forcedAction(b, 1), null);
+  assert.deepEqual(forcedOrder(b, 0), [{ type: 'move', move: 0 }]);
+  assert.equal(forcedOrder(b, 1), null);
 });

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOSS_LINES } from './boss-lines.js';
 import { CLASS_LINES, PAIR_LINES, ROOM_LINES, TYPE_LINES, VILLAIN_LINES, type Line } from './tower-lines.js';
-import { CHAMPIONS, DOWNLOADED_SPRITES, ELITE_FOUR, GYM_LEADERS, VILLAINS } from './trainer-sprites.js';
+import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, VILLAINS } from './trainer-sprites.js';
+import { DOWNLOADED_SPRITES } from '../../../shared/trainer-sprites.js';
 
 const TYPES = ['normal', 'fire', 'water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
 
