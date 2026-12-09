@@ -22,7 +22,6 @@ export const START_LEVEL: number = cast.START_LEVEL;
 export const MAX_LEVEL: number = cast.MAX_LEVEL;
 export const LAB_OFFERS: number = cast.LAB_OFFERS;
 export const STARTERS: number = cast.STARTERS;
-export const LAB_SCENE: string = cast.LAB_SCENE;
 export const PROFESSOR: { key: string; name: string } = cast.PROFESSOR;
 export const TYPE_SCENES: Readonly<Record<string, readonly string[]>> = cast.TYPE_SCENES;
 export const ROUTE_SCENES: readonly string[] = cast.ROUTE_SCENES;

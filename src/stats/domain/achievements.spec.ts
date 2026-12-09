@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buyBlocker, isUnlocked, lookBlocker, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
-import { DOWNLOADED_SPRITES, isShopTrainer, STARTER_SPRITES, TRAINER_SPRITES, VARIANT_KEYS } from '../../catalog/domain/trainer-sprites.js';
+import { isShopTrainer, STARTER_SPRITES, TRAINER_SPRITES, VARIANT_KEYS } from '../../catalog/domain/trainer-sprites.js';
+import { DOWNLOADED_SPRITES } from '../../../shared/trainer-sprites.js';
 
 const IV = { hp: 15, atk: 15, def: 15, satk: 15, sdef: 15, spd: 15 };
 const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${extra.shiny ? 's' : 'n'}`, finalID, baseID: finalID, rarity: 'common', shiny: false, level: 50, ivs: IV, ...extra });
