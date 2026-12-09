@@ -1,10 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { MutantResult, PartialStrykerOptions } from '@stryker-mutator/api/core';
 import { Stryker } from '@stryker-mutator/core';
 import { RUNNER_NAME } from '../stryker-node-test/runner.js';
+import { UnreadableDiff, changedDomainLines } from './diff.js';
 import { FORMAT, UnreadableEquivalents, parseEquivalents } from './equivalent.js';
 import { ImportGraph } from './import-graph.js';
 import { EQUIVALENTS_PATH, type LineRange, type Mutant, type Status, describeVerdict, judge } from './verdict.js';
@@ -13,7 +15,12 @@ export const TOOL = 'mutants';
 
 export class UsageError extends Error {}
 
-const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …]`;
+const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …]
+       npm run mutants -- --base <git ref>`;
+
+export const MAX_CHANGED_LINES = 300;
+
+export const INCREMENTAL_FILE = 'dist/mutants/stryker-incremental.json';
 const RANGE = /^(?<file>[^:]+)(?::(?<from>\d+)-(?<to>\d+))?$/;
 
 export function parseTargets(args: readonly string[]): LineRange[] {
@@ -33,6 +40,32 @@ export function parseTargets(args: readonly string[]): LineRange[] {
   return targets;
 }
 
+export type Request = { readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string };
+
+export function parseRequest(args: readonly string[]): Request {
+  if (args[0] !== '--base') return { kind: 'targets', targets: parseTargets(args) };
+  const base = args[1];
+  if (args.length !== 2 || base === undefined || base.startsWith('-')) throw new UsageError(USAGE);
+  return { kind: 'diff', base };
+}
+
+const changedLinesSince = (directory: string, base: string): LineRange[] =>
+  changedDomainLines(
+    execFileSync('git', ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--find-renames', '--src-prefix=a/', '--dst-prefix=b/', `${base}...HEAD`, '--', ':(glob)src/**/domain/**/*.ts'], {
+      cwd: directory,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+    }),
+  );
+
+export const lineCount = (ranges: readonly LineRange[]): number => ranges.reduce((total, range) => total + range.to - range.from + 1, 0);
+
+export function summaryMarkdown(lines: readonly string[]): string {
+  const longestRun = Math.max(2, ...lines.map((line) => Math.max(0, ...[...line.matchAll(/`+/g)].map((run) => run[0].length))));
+  const fence = '`'.repeat(longestRun + 1);
+  return ['### mutants', '', `${fence}text`, ...lines, fence, ''].join('\n');
+}
+
 const strykerPattern = (range: LineRange): string => (range.to === Number.MAX_SAFE_INTEGER ? range.file : `${range.file}:${range.from}-${range.to}`);
 
 const compiledSpec = (spec: string): string => `dist/${spec.replace(/\.ts$/, '.js')}`;
@@ -46,7 +79,7 @@ export const sandboxIgnores = (gitignore: string): string[] =>
     .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('src/'))
     .map((line) => `/${line}`);
 
-export function strykerOptions(targets: readonly LineRange[], specs: readonly string[], ignorePatterns: readonly string[]): PartialStrykerOptions {
+export function strykerOptions(targets: readonly LineRange[], specs: readonly string[], ignorePatterns: readonly string[], incrementalFile?: string): PartialStrykerOptions {
   return {
     testRunner: RUNNER_NAME,
     plugins: [fileURLToPath(new URL('../stryker-node-test/runner.js', import.meta.url))],
@@ -62,7 +95,7 @@ export function strykerOptions(targets: readonly LineRange[], specs: readonly st
     timeoutFactor: 3,
     maxTestRunnerReuse: 20,
     concurrency: Math.max(1, Math.floor(availableParallelism() / 2)),
-    incremental: false,
+    ...(incrementalFile === undefined ? { incremental: false } : { incremental: true, incrementalFile }),
   };
 }
 
@@ -100,22 +133,35 @@ export function toMutant(result: MutantResult, file: string, lines: readonly str
   };
 }
 
-export async function run(args: readonly string[], directory: string): Promise<number> {
+export async function run(args: readonly string[], directory: string, summaryPath?: string): Promise<number> {
+  const report = (lines: readonly string[], stream: NodeJS.WritableStream = process.stdout): void => {
+    stream.write(`${lines.join('\n')}\n`);
+    if (summaryPath !== undefined) appendFileSync(summaryPath, summaryMarkdown(lines));
+  };
   try {
-    const targets = parseTargets(args);
+    const request = parseRequest(args);
+    const targets = request.kind === 'targets' ? request.targets : changedLinesSince(directory, request.base);
+    if (request.kind === 'diff' && targets.length === 0) {
+      report([`${TOOL}: no production line under a domain/ folder changed since ${request.base}, so there is nothing to mutate`]);
+      return 0;
+    }
+    if (request.kind === 'diff' && lineCount(targets) > MAX_CHANGED_LINES) {
+      throw new UsageError(`${lineCount(targets)} production lines under domain/ changed, more than the ${MAX_CHANGED_LINES} one run checks: split the pull request`);
+    }
     for (const target of targets) if (!existsSync(join(directory, target.file))) throw new UsageError(`${target.file}: no such file`);
     const files = [...new Set(targets.map((target) => target.file))];
     const specs = ImportGraph.read(directory, 'src').specsReaching(files);
     if (specs.length === 0) throw new UsageError(`no spec imports ${files.join(', ')}, so no test can kill a mutant there: add a spec`);
     const equivalents = parseEquivalents(readFileSync(join(directory, EQUIVALENTS_PATH), 'utf8'), EQUIVALENTS_PATH);
-    process.stdout.write(`${TOOL}: ${files.join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
+    process.stdout.write(`${TOOL}: ${targets.map(strykerPattern).join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
     const ignores = sandboxIgnores(readFileSync(join(directory, '.gitignore'), 'utf8'));
-    const options = strykerOptions(targets, specs, ignores);
+    const options = strykerOptions(targets, specs, ignores, request.kind === 'diff' ? INCREMENTAL_FILE : undefined);
     const sourceOf = (result: MutantResult): string => relative(directory, resolve(directory, result.fileName));
     const first = await new Stryker(options).runMutationTest();
     const timedOut = first.filter(timedOutByTheClock);
     if (timedOut.length > 0) process.stdout.write(`\n${TOOL}: ${timedOut.length} timed out, running them again one at a time so a busy machine does not pass for an endless loop\n`);
-    const results = timedOut.length === 0 ? first : withRechecks(first, await new Stryker({ ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1 }).runMutationTest());
+    const recheck = { ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1, incremental: false };
+    const results = timedOut.length === 0 ? first : withRechecks(first, await new Stryker(recheck).runMutationTest());
     const sources = new Map<string, string[]>();
     const linesOf = (file: string): string[] => {
       const lines = sources.get(file) ?? readFileSync(join(directory, file), 'utf8').split('\n');
@@ -124,12 +170,14 @@ export async function run(args: readonly string[], directory: string): Promise<n
     };
     const mutants = results.map((result) => toMutant(result, sourceOf(result), linesOf(sourceOf(result))));
     const verdict = judge(mutants, targets, equivalents);
-    process.stdout.write(`\n${describeVerdict(verdict).join('\n')}\n`);
+    process.stdout.write('\n');
+    report(describeVerdict(verdict));
     return verdict.failures.length + verdict.staleEquivalents.length === 0 ? 0 : 1;
   } catch (error) {
-    const known = error instanceof UsageError || error instanceof UnreadableEquivalents;
-    process.stderr.write(`${TOOL}: ${known ? '' : 'internal error: '}${error instanceof Error ? error.message : String(error)}\n`);
-    if (error instanceof UnreadableEquivalents) process.stderr.write(`${TOOL}: each entry is ${FORMAT}\n`);
+    const known = error instanceof UsageError || error instanceof UnreadableEquivalents || error instanceof UnreadableDiff;
+    const lines = [`${TOOL}: ${known ? '' : 'internal error: '}${error instanceof Error ? error.message : String(error)}`];
+    if (error instanceof UnreadableEquivalents) lines.push(`${TOOL}: each entry is ${FORMAT}`);
+    report(lines, process.stderr);
     return 2;
   }
 }

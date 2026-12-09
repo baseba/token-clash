@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -8,7 +8,22 @@ import { fileURLToPath } from 'node:url';
 import type { MutantResult } from '@stryker-mutator/api/core';
 import { determineHitLimitReached } from '@stryker-mutator/api/test-runner';
 import { z } from 'zod';
-import { UsageError, exactRange, parseTargets, sandboxIgnores, strykerOptions, timedOutByTheClock, toMutant, withRechecks } from './cli.js';
+import {
+  INCREMENTAL_FILE,
+  MAX_CHANGED_LINES,
+  UsageError,
+  exactRange,
+  lineCount,
+  parseRequest,
+  parseTargets,
+  run,
+  sandboxIgnores,
+  strykerOptions,
+  summaryMarkdown,
+  timedOutByTheClock,
+  toMutant,
+  withRechecks,
+} from './cli.js';
 
 const FIXTURE = fileURLToPath(new URL('../../../tools/stryker-node-test/fixtures/stryker/', import.meta.url));
 const DRIVER = fileURLToPath(new URL('../stryker-node-test/testing/stryker-fixture.js', import.meta.url));
@@ -113,4 +128,66 @@ test('the exact range of a mutant makes Stryker mutate that same mutant again', 
     assert.equal(same?.status, mutant.status, mutant.replacement);
   }
   assert.deepEqual(withRechecks(first, again).map((mutant) => mutant.status), first.map((mutant) => mutant.status));
+});
+
+test('--base alone asks for the domain lines changed since a git ref, and anything else is the --mutate form', () => {
+  assert.deepEqual(parseRequest(['--base', 'origin/main']), { kind: 'diff', base: 'origin/main' });
+  assert.deepEqual(parseRequest(['--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: [{ file: 'src/a/domain/b.ts', from: 1, to: Number.MAX_SAFE_INTEGER }] });
+  for (const args of [['--base'], ['--base', '--mutate'], ['--base', 'origin/main', '--mutate', 'src/a/domain/b.ts']]) assert.throws(() => parseRequest(args), UsageError, args.join(' '));
+});
+
+test('the changed lines are counted range by range, both ends included', () => {
+  assert.equal(lineCount([{ file: 'src/a/domain/b.ts', from: 3, to: 9 }, { file: 'src/a/domain/c.ts', from: 1, to: 1 }]), 8);
+});
+
+test('only the --base form keeps incremental results between runs', () => {
+  const targets = [{ file: 'src/a/domain/b.ts', from: 3, to: 9 }];
+  assert.equal(strykerOptions(targets, [], []).incremental, false);
+  const incremental = strykerOptions(targets, [], [], INCREMENTAL_FILE);
+  assert.equal(incremental.incremental, true);
+  assert.equal(incremental.incrementalFile, INCREMENTAL_FILE);
+});
+
+test('the step summary fences the report with more backticks than any line holds', () => {
+  assert.equal(summaryMarkdown(['a', 'b']), ['### mutants', '', '```text', 'a', 'b', '```', ''].join('\n'));
+  assert.equal(summaryMarkdown(['const quote = ```x```']).split('\n')[2], '````text');
+});
+
+function repositoryWithDomainChange(changedLines: number): string {
+  const directory = mkdtempSync(join(tmpdir(), 'mutants-base-'));
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=mutants', '-c', 'user.email=mutants@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: directory, stdio: 'ignore' });
+  mkdirSync(join(directory, 'src/a/domain'), { recursive: true });
+  writeFileSync(join(directory, 'src/a/domain/rule.ts'), 'export const one = 1;\n');
+  writeFileSync(join(directory, 'src/a/domain/rule.spec.ts'), 'export const spec = 1;\n');
+  git('init', '--quiet');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'base');
+  writeFileSync(join(directory, 'src/a/domain/rule.spec.ts'), 'export const spec = 2;\n');
+  writeFileSync(join(directory, 'src/a/domain/rule.ts'), Array.from({ length: changedLines }, (_, index) => `export const line${index} = ${index};`).join('\n') + '\n');
+  git('commit', '--quiet', '-am', 'change');
+  return directory;
+}
+
+test('with no production line changed under domain/, the --base form passes without starting Stryker', async () => {
+  const directory = repositoryWithDomainChange(0);
+  try {
+    writeFileSync(join(directory, 'src/a/domain/rule.ts'), 'export const one = 1;\n');
+    execFileSync('git', ['-c', 'user.name=mutants', '-c', 'user.email=mutants@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-am', 'only the spec changes'], { cwd: directory, stdio: 'ignore' });
+    const summary = join(directory, 'summary.md');
+    assert.equal(await run(['--base', 'HEAD~2'], directory, summary), 0);
+    assert.match(readFileSync(summary, 'utf8'), /no production line under a domain\/ folder changed since HEAD~2/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('more changed domain lines than one run checks fail and ask to split the pull request', async () => {
+  const directory = repositoryWithDomainChange(MAX_CHANGED_LINES + 1);
+  try {
+    const summary = join(directory, 'summary.md');
+    assert.equal(await run(['--base', 'HEAD~1'], directory, summary), 2);
+    assert.match(readFileSync(summary, 'utf8'), new RegExp(`${MAX_CHANGED_LINES + 1} production lines under domain/ changed, more than the ${MAX_CHANGED_LINES} one run checks: split the pull request`));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
