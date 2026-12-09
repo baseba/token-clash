@@ -70,4 +70,4 @@ cambia de `drizzle/` y `deploy/`. Si un chequeo falla, arregla el código.
 ## PRs
 
 - Un PR hace una cosa. Un refactor no cambia comportamiento: un bug que encuentres va en su propio commit.
-- Título `type(scope): subject`. Cuerpo en español, corto, con `## Why` primero.
+- Cuerpo en español, corto, con `## Why` primero.

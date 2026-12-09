@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ChangedFile, Commit, PullRequestChanges } from './changes.js';
-import { deployAlone, publishedMigration, snapshotCommit } from './rules.js';
+import { deployAlone, prTitle, publishedMigration, snapshotCommit } from './rules.js';
 
 const changes = ({ title = 'feat(arena): a change', files = [], commits = [] }: { title?: string; files?: ChangedFile[]; commits?: Commit[] }): PullRequestChanges => ({ title, files, commits });
 
@@ -50,4 +50,15 @@ test('snapshot-commit: a commit that re-records a replay snapshot changes only s
   assert.deepEqual(snapshotCommit.check(mixed), [
     'commit a1b2c3d "subject of a1b2c3d4e5" re-records the replay snapshot together with `src/combat/domain/moves.ts`: split it so the snapshot update (`UPDATE_SNAPSHOTS=1`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves the battles.',
   ]);
+});
+
+test('pr-title: type(scope): subject with a type from the list, a lowercase scope and a subject', () => {
+  const passing = ['feat(arena): free the seat', 'fix(chat, platform): two scopes', 'refactor(jev-proxy): rename', 'test(combat): pin guards', 'revert(combat): undo the guard'];
+  assert.deepEqual(passing.flatMap((title) => prTitle.check(changes({ title }))), []);
+  const failing = ['feat: no scope', 'feature(arena): unknown type', 'Fix(arena): uppercase type', 'fix(Arena): uppercase scope', 'fix(arena):no space', 'fix(arena): ', 'fix(): empty scope', 'Revert "fix(arena): x"', ''];
+  assert.deepEqual(
+    failing.map((title) => prTitle.check(changes({ title })).length),
+    failing.map(() => 1),
+  );
+  assert.match(prTitle.check(changes({ title: 'feat: no scope' }))[0], /^the PR title "feat: no scope" is not `type\(scope\): subject`\. Use one of build, chore, docs, feat, fix, perf, refactor, revert, style, test as type/);
 });

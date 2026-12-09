@@ -59,4 +59,16 @@ export const snapshotCommit = {
     }),
 } as const satisfies Rule;
 
-export const RULES = [publishedMigration, deployAlone, snapshotCommit] as const satisfies readonly Rule[];
+export const TITLE_TYPES = ['build', 'chore', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'] as const;
+
+const TITLE = new RegExp(`^(?:${TITLE_TYPES.join('|')})\\([a-z0-9][a-z0-9-]*(?:, ?[a-z0-9][a-z0-9-]*)*\\): \\S`);
+
+export const prTitle = {
+  name: 'pr-title',
+  check: (changes) => {
+    if (TITLE.test(changes.title)) return [];
+    return [`the PR title "${changes.title}" is not \`type(scope): subject\`. Use one of ${TITLE_TYPES.join(', ')} as type, the lowercase folder or domain it changes as scope, and a short subject, like \`fix(arena): free the seat of a player who leaves\`. Edit the title on GitHub and this check runs again.`];
+  },
+} as const satisfies Rule;
+
+export const RULES = [publishedMigration, deployAlone, snapshotCommit, prTitle] as const satisfies readonly Rule[];
