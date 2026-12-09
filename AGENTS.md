@@ -7,7 +7,8 @@ el deploy y tu primer PR.
 ## Qué correr
 
 `npm test` tiene que pasar antes de abrir el PR. Las reglas del código son chequeos, y cada falla dice qué está mal.
-Si un chequeo falla, arregla el código.
+En cada PR, el job `pr-rules` del CI (`tools/pr-rules/`) revisa además el PR mismo: su título, sus commits y lo que
+cambia de `drizzle/` y `deploy/`. Si un chequeo falla, arregla el código.
 
 ## Pregunta antes
 
@@ -56,7 +57,7 @@ Si un chequeo falla, arregla el código.
 ## Datos y migraciones
 
 - Al cambiar un `*.schema.ts`: actualiza el mapper, corre `npm run db:generate` y commitea la migración de
-  `drizzle/`. Una migración publicada no se edita.
+  `drizzle/`.
 - Un deploy que falla vuelve a la imagen anterior, y esa imagen tiene que funcionar con la base nueva. Para volver
   obligatoria una columna o borrarla: dos PRs, expand (rellenar y seguir aceptando NULL) y contract.
 - Una migración que reescribe datos se prueba sobre una copia de la base de producción antes del merge.

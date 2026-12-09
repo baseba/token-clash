@@ -17,6 +17,7 @@
     "no-comments": "tsc -p tsconfig.tools.json && node dist/tools/no-comments.js",
     "deslop": "tsc -p tsconfig.tools.json && node dist/tools/deslop/main.js --allow tools/deslop/debt.allow && node dist/tools/deslop/main.js --project tsconfig.web.json --package web",
     "checks": "tsc -p tsconfig.tools.json && node dist/tools/checks/main.js",
+    "pr-rules": "tsc -p tsconfig.tools.json && node dist/tools/pr-rules/main.js",
     "db:generate": "drizzle-kit generate",
     "sprites": "node scripts/sprites.mjs",
     "cries": "node scripts/sync-cries.js",
