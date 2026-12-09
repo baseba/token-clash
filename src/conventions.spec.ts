@@ -103,7 +103,7 @@ test('a test that reads a folder downloaded at install skips when the folder is 
 test('the dependencies are the agreed ones: adding one is a decision, not a side effect', () => {
   const manifest = JSON.parse(readFileSync(join(PROJECT_ROOT, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
   assert.deepEqual(Object.keys(manifest.dependencies).sort(), ['@nestjs/common', '@nestjs/core', '@nestjs/drizzle', '@nestjs/platform-express', '@nestjs/platform-ws', '@nestjs/websockets', '@resvg/resvg-js', 'drizzle-orm', 'reflect-metadata', 'rxjs', 'ws', 'zod']);
-  assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['@solidjs/router', '@solidjs/testing-library', '@solidjs/vite-plugin', '@solidjs/web', '@types/express', '@types/node', '@types/ws', 'drizzle-kit', 'jsdom', 'solid-js', 'typescript', 'vite', 'vitest']);
+  assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['@solidjs/router', '@solidjs/testing-library', '@solidjs/vite-plugin', '@solidjs/web', '@stryker-mutator/api', '@stryker-mutator/core', '@types/express', '@types/node', '@types/ws', 'drizzle-kit', 'jsdom', 'solid-js', 'typescript', 'vite', 'vitest']);
 });
 
 function foreignImports(dir: string, allowed: RegExp): string[] {

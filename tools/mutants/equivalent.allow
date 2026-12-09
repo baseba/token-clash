@@ -1,0 +1,3 @@
+# Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
+# One per line: <file>:<line> <mutator> <replacement as a JSON string> <reason>
+# An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
