@@ -159,7 +159,7 @@ rango muta el archivo entero, y `--mutate` se repite. Cada mutante termina en un
 | Estado | Qué pasó | ¿Pasa? |
 | --- | --- | --- |
 | `Killed` | un test falló con el cambio | sí |
-| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito: si lo cortó el reloj y no el contador de vueltas, se corre otra vez, solo, y vale el segundo resultado | sí |
+| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito: si lo cortó el reloj y no el contador de vueltas, se corre otra vez, solo, y vale el segundo resultado (si esa segunda corrida no lo trae, falla) | sí |
 | `Survived` | todos los tests que pasan por esa línea siguieron en verde | no |
 | `NoCoverage` | ningún test pasa por esa línea | no |
 
@@ -173,9 +173,10 @@ src/combat/domain/battle.ts:155:7-155:19 EqualityOperator lock != null → lock 
 ```
 
 Se arregla con un test que falle con ese cambio. Si el cambio no cambia lo que hace el programa (un mutante
-equivalente), se declara en `tools/mutants/equivalent.allow`: el archivo con dónde empieza y termina el cambio (`línea:columna-línea:columna`), el mutador, el reemplazo como
-string de JSON y por qué no cambia nada. La salida trae la línea lista para copiar, y una entrada que ya no calza con
-un mutante vivo en las líneas revisadas hace fallar la revisión. Nunca con un comentario `// Stryker disable`.
+equivalente), se declara en `tools/mutants/equivalent.allow`: el archivo con dónde empieza y termina el cambio
+(`línea:columna-línea:columna`), el mutador, el reemplazo como string de JSON y por qué no cambia nada. La salida trae
+la línea lista para copiar, y una entrada que ya no calza con un mutante vivo en las líneas revisadas hace fallar la
+revisión. Nunca con un comentario `// Stryker disable`.
 
 `tools/stryker-node-test/` es el test runner de Stryker para `node:test`: corre los specs compilados del sandbox en el
 mismo proceso con `run({ isolation: 'none' })`, un archivo a la vez y del más cercano al archivo mutado al más lejano,

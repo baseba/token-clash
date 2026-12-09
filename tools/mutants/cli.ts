@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { MutantResult, PartialStrykerOptions } from '@stryker-mutator/api/core';
@@ -61,6 +61,7 @@ export function strykerOptions(targets: readonly LineRange[], specs: readonly st
     timeoutMS: 10_000,
     timeoutFactor: 3,
     maxTestRunnerReuse: 20,
+    concurrency: Math.max(1, Math.floor(availableParallelism() / 2)),
     incremental: false,
   };
 }
@@ -76,7 +77,9 @@ const sameLocation = (first: MutantResult, second: MutantResult): boolean =>
 export const timedOutByTheClock = (result: MutantResult): boolean => result.status === 'Timeout' && !result.statusReason?.startsWith('Hit limit reached');
 
 export const withRechecks = (results: readonly MutantResult[], rechecked: readonly MutantResult[]): MutantResult[] =>
-  results.map((result) => (timedOutByTheClock(result) ? (rechecked.find((again) => sameLocation(again, result)) ?? result) : result));
+  results.map((result) =>
+    timedOutByTheClock(result) ? (rechecked.find((again) => sameLocation(again, result)) ?? { ...result, status: 'Pending', statusReason: 'the recheck never ran this mutant' }) : result,
+  );
 
 const STATUSES: ReadonlySet<string> = new Set<Status>(['Killed', 'Timeout', 'Survived', 'NoCoverage', 'CompileError', 'RuntimeError', 'Ignored', 'Pending']);
 const isStatus = (status: string): status is Status => STATUSES.has(status);
