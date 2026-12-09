@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { UsageError, failed, parseArguments, usage } from './cli.js';
+import { UsageError, failed, parseArguments, run, usage } from './cli.js';
 import { emptyDirectory, keys, project, runIn, workspace } from './testing/workspace.js';
 import { ToolError } from './tool.js';
 
@@ -136,6 +136,19 @@ test('a tsconfig that is not there or a package it does not hold is an error', (
   assert.deepEqual(elsewhere, { code: 2, stdout: '', stderr: `deslop-please: ${join(directory, 'tsconfig.json')}: no source files under web/\n` });
   const named = runIn(directory, '--project', 'tsconfig.web.json');
   assert.deepEqual(named, { code: 2, stdout: '', stderr: `deslop-please: ${join(directory, 'tsconfig.web.json')}: no source files under src/\n` });
+});
+
+test('a real run with no entry point in its package is an error that names the entry file, not a run without dead code', () => {
+  const noEntry = (packageName: string) =>
+    `deslop-please: ${packageName}/ has no entry point, so unused-export and unreachable-file cannot run: name the file that starts the program ${packageName}/main.ts(x) or ${packageName}/<name>.main.ts(x)\n`;
+  assert.deepEqual(run([], workspace('clean'), false, 'required'), { code: 2, stdout: '', stderr: noEntry('src') });
+  assert.deepEqual(run(WEB, workspace('web'), false, 'required'), { code: 2, stdout: '', stderr: noEntry('web') });
+  const allow = join(emptyDirectory(), 'debt.allow');
+  assert.deepEqual(run(['--update-allow', allow], workspace('clean'), false, 'required'), { code: 2, stdout: '', stderr: noEntry('src') });
+  const started = project({ 'src/main.ts': "import { open } from './socket.js';\n\nopen();\n", 'src/socket.ts': 'export function open(): void {}\n' });
+  assert.deepEqual(run([], started, false, 'required'), { code: 0, stdout: 'deslop-please: ok\n', stderr: '' });
+  const schemaOnly = project({ 'src/players.schema.ts': 'export const PLAYERS = 1;\n' });
+  assert.deepEqual(run([], schemaOnly, false, 'required'), { code: 0, stdout: 'deslop-please: ok\n', stderr: '' });
 });
 
 test('help prints the usage and a bad command line prints it as an error', () => {

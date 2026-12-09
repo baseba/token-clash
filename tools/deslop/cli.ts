@@ -23,6 +23,8 @@ export interface Run {
 
 export class UsageError extends Error {}
 
+export type EntryRule = 'required' | 'optional';
+
 const FLAGS = { '--allow': 'allow', '--update-allow': 'updateAllow', '--project': 'project', '--package': 'packageName' } as const;
 
 type Flag = keyof typeof FLAGS;
@@ -99,8 +101,13 @@ function writeText(path: string, shown: string, text: string): void {
   }
 }
 
-function execute(options: Options, directory: string, color: boolean): Run {
-  const model = buildModel(loadProject(directory, { project: options.project, packageName: options.packageName ?? DEFAULT_TARGET.packageName }));
+const noEntry = (packageName: string): string =>
+  `${packageName}/ has no entry point, so unused-export and unreachable-file cannot run: name the file that starts the program ${packageName}/main.ts(x) or ${packageName}/<name>.main.ts(x)`;
+
+function execute(options: Options, directory: string, color: boolean, entryRule: EntryRule): Run {
+  const packageName = options.packageName ?? DEFAULT_TARGET.packageName;
+  const model = buildModel(loadProject(directory, { project: options.project, packageName }));
+  if (entryRule === 'required' && model.entries.length === 0) throw new ToolError(noEntry(packageName));
   const scope = options.scope === undefined ? undefined : resolveNode(model, options.scope);
   if (options.scope !== undefined && scope === undefined) throw new ToolError(`${options.scope}: no such crate or module`);
   const all = check(model, scope);
@@ -123,10 +130,10 @@ export function failed(error: unknown): Run {
   return { code: 2, stdout: '', stderr: `${TOOL}: internal error: ${firstLine(error)}\n` };
 }
 
-export function run(words: string[], directory: string, color: boolean): Run {
+export function run(words: string[], directory: string, color: boolean, entryRule: EntryRule): Run {
   if (words.length === 1 && ['-h', '--help', 'help'].includes(words[0])) return { code: 0, stdout: usage(), stderr: '' };
   try {
-    return execute(parseArguments(words), directory, color);
+    return execute(parseArguments(words), directory, color, entryRule);
   } catch (error) {
     return failed(error);
   }

@@ -39,7 +39,7 @@ export function project(files: Record<string, string>): string {
 }
 
 export function runIn(directory: string, ...words: string[]): Run {
-  return run(words, directory, false);
+  return run(words, directory, false, 'optional');
 }
 
 export function keys(directory: string, ...words: string[]): string[] {
