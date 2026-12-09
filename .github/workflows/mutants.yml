@@ -24,7 +24,9 @@ jobs:
           git diff --unified=0 --no-color --no-ext-diff --find-renames "$PR_BASE...HEAD" -- ':(glob)src/**/domain/**/*.ts' ':(glob,exclude)src/**/*.spec.ts' > "$RUNNER_TEMP/domain.diff"
           if grep -qE '^@@ -[0-9,]+ \+[0-9]+(,[1-9][0-9]*)? @@' "$RUNNER_TEMP/domain.diff"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "tree=$(git -c core.quotePath=false ls-files --stage -- . ':(glob,exclude)**/*.spec.ts' | sha256sum | cut -c1-64)" >> "$GITHUB_OUTPUT"
+            git -c core.quotePath=false ls-files --stage -- . ':(glob,exclude)**/*.spec.ts' > "$RUNNER_TEMP/tree.txt"
+            test -s "$RUNNER_TEMP/tree.txt"
+            echo "tree=$(sha256sum < "$RUNNER_TEMP/tree.txt" | cut -c1-64)" >> "$GITHUB_OUTPUT"
           else
             echo "No production line under a domain/ folder changed: there is nothing to mutate." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "changed=false" >> "$GITHUB_OUTPUT"

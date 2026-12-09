@@ -17,7 +17,7 @@ export class UsageError extends Error {}
 const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …] [--incremental <file>]
        npm run mutants -- --base <git ref> [--incremental <file>]`;
 
-export const BUDGET_MINUTES = 24;
+const BUDGET_MINUTES = 24;
 
 export class OverBudget extends Error {}
 
@@ -40,7 +40,7 @@ export function parseTargets(args: readonly string[]): LineRange[] {
   return targets;
 }
 
-export type Request = ({ readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string }) & {
+type Request = ({ readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string }) & {
   readonly incrementalFile: string | undefined;
 };
 
