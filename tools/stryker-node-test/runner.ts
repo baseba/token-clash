@@ -3,6 +3,7 @@ import type { MutantCoverage } from '@stryker-mutator/api/core';
 import { PluginKind, commonTokens, declareClassPlugin, tokens } from '@stryker-mutator/api/plugin';
 import {
   DryRunStatus,
+  TestStatus,
   determineHitLimitReached,
   toMutantRunResult,
   type DryRunOptions,
@@ -109,7 +110,12 @@ export class NodeTestRunner implements TestRunner {
     this.rounds.startRound();
     session.startRound(selected, bail);
     stryker().currentTestId = undefined;
-    return runFiles(files, timeout);
+    const tests: TestResult[] = [];
+    for (const file of files) {
+      tests.push(...(await runFiles([file], timeout)));
+      if (bail && tests.some((test) => test.status === TestStatus.Failed)) break;
+    }
+    return tests;
   }
 }
 

@@ -73,8 +73,10 @@ const sameLocation = (first: MutantResult, second: MutantResult): boolean =>
   first.replacement === second.replacement &&
   JSON.stringify(first.location) === JSON.stringify(second.location);
 
+export const timedOutByTheClock = (result: MutantResult): boolean => result.status === 'Timeout' && !result.statusReason?.startsWith('Hit limit reached');
+
 export const withRechecks = (results: readonly MutantResult[], rechecked: readonly MutantResult[]): MutantResult[] =>
-  results.map((result) => (result.status === 'Timeout' ? (rechecked.find((again) => sameLocation(again, result)) ?? result) : result));
+  results.map((result) => (timedOutByTheClock(result) ? (rechecked.find((again) => sameLocation(again, result)) ?? result) : result));
 
 const STATUSES: ReadonlySet<string> = new Set<Status>(['Killed', 'Timeout', 'Survived', 'NoCoverage', 'CompileError', 'RuntimeError', 'Ignored', 'Pending']);
 const isStatus = (status: string): status is Status => STATUSES.has(status);
@@ -108,7 +110,7 @@ export async function run(args: readonly string[], directory: string): Promise<n
     const options = strykerOptions(targets, specs, ignores);
     const sourceOf = (result: MutantResult): string => relative(directory, resolve(directory, result.fileName));
     const first = await new Stryker(options).runMutationTest();
-    const timedOut = first.filter((result) => result.status === 'Timeout');
+    const timedOut = first.filter(timedOutByTheClock);
     if (timedOut.length > 0) process.stdout.write(`\n${TOOL}: ${timedOut.length} timed out, running them again one at a time so a busy machine does not pass for an endless loop\n`);
     const results = timedOut.length === 0 ? first : withRechecks(first, await new Stryker({ ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1 }).runMutationTest());
     const sources = new Map<string, string[]>();
