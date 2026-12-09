@@ -174,7 +174,7 @@ los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` 
 con el botón para jugar contra la IA desde el primer segundo y, en pareja, los dos asientos y la invitación), en `web/pages/queue/`, y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
-(señales, almacenamiento, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
+(señales, almacenamiento, el tema de colores, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
 buscador, globo de diálogo y portapapeles), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y
 récord), `mon/` (sprite, tipos, género y habilidad), `details/` (naturaleza, stats y movimientos) y `roster/` (la
 tarjeta y la fila del equipo). Una ruta también le presta piezas suyas a otra, como `SignedIn` y los logros (`achievements.ts`) de `home/` o
