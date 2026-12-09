@@ -71,7 +71,7 @@ function requestsIn(code: string): Request[] {
   const source = ts.createSourceFile(E2E_SPEC, code, ts.ScriptTarget.Latest, true);
   const requests: Request[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && node.arguments.length > 0) {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.arguments.length > 0) {
       const path = pathOf(node.arguments[0])?.replace(new RegExp(`^${DYNAMIC}(?=/)`), '').split('?')[0];
       const method = methodOf(node.arguments[1]);
       if (path?.startsWith('/') && method !== undefined) requests.push({ method, path });
@@ -110,7 +110,7 @@ test('every route of every controller gets a request in test/app.e2e-spec.ts', a
   assert.deepEqual(missing, [], `${howTo}\n${missing.join('\n')}`);
 });
 
-test('a request in the e2e spec is read from a literal path and a literal method, whatever function sends it', () => {
+test('a request in the e2e spec is read from a literal path and a literal method sent through a named function, never from a string method or an assertion', () => {
   const code = [
     "call('/api/me');",
     'call(`/api/tournaments/${id}/join?x=1`, { method: \'POST\', token });',
@@ -121,6 +121,8 @@ test('a request in the e2e spec is read from a literal path and a literal method
     "call('/api/me', { ...init });",
     'call(path, { method: \'PUT\' });',
     "assert.equal(returnTo, '/torre');",
+    "assert.equal('/api/me', path);",
+    "link.startsWith('/api/me');",
   ].join('\n');
   assert.deepEqual(requestsIn(code), [
     { method: 'GET', path: '/api/me' },
