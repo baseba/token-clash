@@ -1,0 +1,58 @@
+name: Mutants
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Find the domain lines this pull request changes
+        id: scope
+        run: |
+          git diff --unified=0 --no-color --no-ext-diff --find-renames "$PR_BASE...HEAD" -- ':(glob)src/**/domain/**/*.ts' ':(glob,exclude)src/**/*.spec.ts' > "$RUNNER_TEMP/domain.diff"
+          if grep -qE '^@@ -[0-9,]+ \+[0-9]+(,[1-9][0-9]*)? @@' "$RUNNER_TEMP/domain.diff"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git -c core.quotePath=false ls-files --stage -- . ':(glob,exclude)**/*.spec.ts' > "$RUNNER_TEMP/tree.txt"
+            test -s "$RUNNER_TEMP/tree.txt"
+            echo "tree=$(sha256sum < "$RUNNER_TEMP/tree.txt" | cut -c1-64)" >> "$GITHUB_OUTPUT"
+          else
+            echo "No production line under a domain/ folder changed: there is nothing to mutate." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v5
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.scope.outputs.changed == 'true'
+        run: npm ci --ignore-scripts
+      - uses: actions/cache/restore@v4
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          path: dist/mutants
+          key: mutants-${{ github.event.pull_request.number }}-${{ steps.scope.outputs.tree }}-${{ github.sha }}
+          restore-keys: mutants-${{ github.event.pull_request.number }}-${{ steps.scope.outputs.tree }}-
+      - name: Every changed domain line has a test that fails when the line changes
+        if: steps.scope.outputs.changed == 'true'
+        run: npm run mutants -- --base "$PR_BASE" --incremental dist/mutants/stryker-incremental.json
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/cache/save@v4
+        if: always() && steps.scope.outputs.changed == 'true'
+        with:
+          path: dist/mutants
+          key: mutants-${{ github.event.pull_request.number }}-${{ steps.scope.outputs.tree }}-${{ github.sha }}

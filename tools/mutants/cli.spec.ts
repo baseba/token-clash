@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -8,7 +8,21 @@ import { fileURLToPath } from 'node:url';
 import type { MutantResult } from '@stryker-mutator/api/core';
 import { determineHitLimitReached } from '@stryker-mutator/api/test-runner';
 import { z } from 'zod';
-import { UsageError, exactRange, parseTargets, sandboxIgnores, strykerOptions, timedOutByTheClock, toMutant, withRechecks } from './cli.js';
+import {
+  OverBudget,
+  UsageError,
+  exactRange,
+  parseRequest,
+  parseTargets,
+  run,
+  sandboxIgnores,
+  strykerOptions,
+  summaryMarkdown,
+  timedOutByTheClock,
+  toMutant,
+  withRechecks,
+  withinBudget,
+} from './cli.js';
 
 const FIXTURE = fileURLToPath(new URL('../../../tools/stryker-node-test/fixtures/stryker/', import.meta.url));
 const DRIVER = fileURLToPath(new URL('../stryker-node-test/testing/stryker-fixture.js', import.meta.url));
@@ -113,4 +127,81 @@ test('the exact range of a mutant makes Stryker mutate that same mutant again', 
     assert.equal(same?.status, mutant.status, mutant.replacement);
   }
   assert.deepEqual(withRechecks(first, again).map((mutant) => mutant.status), first.map((mutant) => mutant.status));
+});
+
+test('--base asks for the domain lines changed since a git ref, anything else is the --mutate form, and both take one --incremental file', () => {
+  const whole = [{ file: 'src/a/domain/b.ts', from: 1, to: Number.MAX_SAFE_INTEGER }];
+  assert.deepEqual(parseRequest(['--base', 'origin/main']), { kind: 'diff', base: 'origin/main', incrementalFile: undefined });
+  assert.deepEqual(parseRequest(['--base', 'origin/main', '--incremental', 'dist/mutants/a.json']), { kind: 'diff', base: 'origin/main', incrementalFile: 'dist/mutants/a.json' });
+  assert.deepEqual(parseRequest(['--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, incrementalFile: undefined });
+  assert.deepEqual(parseRequest(['--incremental', 'dist/mutants/a.json', '--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, incrementalFile: 'dist/mutants/a.json' });
+  const invalid = [
+    ['--base'],
+    ['--base', '--mutate'],
+    ['--base', 'origin/main', '--mutate', 'src/a/domain/b.ts'],
+    ['--base', 'origin/main', '--incremental'],
+    ['--base', 'origin/main', '--incremental', '--mutate'],
+    ['--base', 'origin/main', '--incremental', 'a.json', '--incremental', 'b.json'],
+  ];
+  for (const args of invalid) assert.throws(() => parseRequest(args), UsageError, args.join(' '));
+});
+
+test('work that outlasts its budget fails with the message, and work that ends in time keeps its result', async () => {
+  await assert.rejects(withinBudget(new Promise(() => undefined), 10, 'split the pull request'), new OverBudget('split the pull request'));
+  assert.equal(await withinBudget(Promise.resolve(7), 1_000, 'unused'), 7);
+});
+
+test('Stryker keeps results between runs only when given an incremental file', () => {
+  const targets = [{ file: 'src/a/domain/b.ts', from: 3, to: 9 }];
+  assert.equal(strykerOptions(targets, [], []).incremental, false);
+  const incremental = strykerOptions(targets, [], [], 'dist/mutants/a.json');
+  assert.equal(incremental.incremental, true);
+  assert.equal(incremental.incrementalFile, 'dist/mutants/a.json');
+});
+
+test('the step summary fences the report with more backticks than any line holds', () => {
+  assert.equal(summaryMarkdown(['a', 'b']), ['### mutants', '', '```text', 'a', 'b', '```', ''].join('\n'));
+  assert.equal(summaryMarkdown(['const quote = ```x```']).split('\n')[2], '````text');
+});
+
+function committedRepository(base: Readonly<Record<string, string>>, change: Readonly<Record<string, string>>): string {
+  const directory = mkdtempSync(join(tmpdir(), 'mutants-base-'));
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=mutants', '-c', 'user.email=mutants@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: directory, stdio: 'ignore' });
+  const write = (files: Readonly<Record<string, string>>) => {
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(join(directory, file, '..'), { recursive: true });
+      writeFileSync(join(directory, file), text);
+    }
+  };
+  write(base);
+  git('init', '--quiet');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'base');
+  write(change);
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'change');
+  return directory;
+}
+
+async function runOnLastCommit(base: Readonly<Record<string, string>>, change: Readonly<Record<string, string>>): Promise<{ code: number; summary: string }> {
+  const directory = committedRepository(base, change);
+  try {
+    const summary = join(directory, 'summary.md');
+    const code = await run(['--base', 'HEAD~1'], directory, summary);
+    return { code, summary: readFileSync(summary, 'utf8') };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('with no production line changed under domain/, the --base form passes without starting Stryker', async () => {
+  const { code, summary } = await runOnLastCommit({ 'src/a/domain/rule.ts': 'export const one = 1;\n', 'src/a/domain/rule.spec.ts': 'export const spec = 1;\n' }, { 'src/a/domain/rule.spec.ts': 'export const spec = 2;\n' });
+  assert.equal(code, 0);
+  assert.match(summary, /no production line under a domain\/ folder changed since HEAD~1/);
+});
+
+test('a change to a file that only declares types passes without starting Stryker, even though no spec loads it', async () => {
+  const { code, summary } = await runOnLastCommit({ 'src/a/domain/types.ts': 'export type One = 1;\n' }, { 'src/a/domain/types.ts': "import type { Two } from './two.js';\nexport type One = 1;\nexport interface Pair { one: One; two: Two }\n" });
+  assert.equal(code, 0);
+  assert.match(summary, /src\/a\/domain\/types\.ts only declares types, so there is nothing to mutate/);
 });

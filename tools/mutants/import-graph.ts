@@ -4,6 +4,9 @@ import ts from 'typescript';
 
 const SPEC = /\.spec\.ts$/;
 
+export const hasRuntimeCode = (source: string): boolean =>
+  ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, moduleDetection: ts.ModuleDetectionKind.Force } }).outputText.replace(/^export \{\};$/m, '').trim() !== '';
+
 function loadsAtRuntime(clause: ts.ImportClause | undefined): boolean {
   if (clause === undefined) return true;
   if (clause.isTypeOnly) return false;
