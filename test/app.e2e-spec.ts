@@ -799,7 +799,7 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
 });
 
 test('a tournament lobby: anyone reads it, a guest joins and leaves, a wrong method gets a 405 and only the host closes it', async () => {
-  const [host, guest] = await Promise.all(['Organizadora', 'Visita'].map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.3.${i + 1}` })));
+  const [host, guest] = await Promise.all(['Organizadora', 'Invitada'].map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.3.${i + 1}` })));
   const { id } = (await call('/api/tournaments', { method: 'POST', token: host.data.token, body: { size: 4, mode: 'random', visibility: 'private' } })).data.tournament;
   const seatNames = async () => {
     const reply = await call(`/api/tournaments/${id}`);
@@ -810,7 +810,7 @@ test('a tournament lobby: anyone reads it, a guest joins and leaves, a wrong met
   assert.equal((await call('/api/tournaments/nadie')).status, 404);
 
   assert.equal((await call(`/api/tournaments/${id}/join`, { method: 'POST', token: guest.data.token })).status, 200);
-  assert.deepEqual(await seatNames(), ['Organizadora', 'Visita']);
+  assert.deepEqual(await seatNames(), ['Organizadora', 'Invitada']);
   const left = await call(`/api/tournaments/${id}/leave`, { method: 'POST', token: guest.data.token });
   assert.equal(left.status, 200);
   assert.deepEqual(left.data.tournament.seats.map((seat: { name: string }) => seat.name), ['Organizadora']);
