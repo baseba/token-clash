@@ -92,6 +92,16 @@ test('Último Recurso no se puede elegir hasta usar los demás movimientos', () 
   assert.deepEqual(moveOptions(b, 0), ['last-resort', 'tackle']);
 });
 
+test('Monotema deja elegir solo el primer movimiento usado, hasta que se queda sin PP', () => {
+  const b = battle(mon(133, 'run-away', ['tackle', 'quick-attack']), mon(143, 'thick-fat', ['splash']));
+  active(b, 0).ability = 'gorilla-tactics';
+  assert.deepEqual(moveOptions(b, 0), ['tackle', 'quick-attack']);
+  turn(b, 'quick-attack', 'splash');
+  assert.deepEqual(moveOptions(b, 0), ['quick-attack']);
+  active(b, 0).pp['quick-attack'] = 0;
+  assert.deepEqual(moveOptions(b, 0), ['tackle']);
+});
+
 test('Ronquido solo se puede elegir dormido', () => {
   const b = battle(mon(143, 'thick-fat', ['snore', 'tackle']), mon(133, 'run-away', ['splash']));
   assert.deepEqual(moveOptions(b, 0), ['tackle']);
