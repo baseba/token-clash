@@ -92,6 +92,8 @@ function lines(picture: Picture, paint: Paint): string[] {
       );
     case 'bar':
       return bars([{ name: picture.label, length: picture.length, judged: true }], picture.most, paint);
+    case 'blank':
+      return [];
   }
 }
 

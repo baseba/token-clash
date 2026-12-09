@@ -1,0 +1,92 @@
+import ts from 'typescript';
+import type { Export, FileId, Import, ItemId } from '../model.js';
+import type { Catalog } from './items.js';
+import type { Source } from './load.js';
+
+const STARTS_A_PROGRAM = /^(main|[\w-]+\.main)\.[cm]?[jt]sx?$/;
+const LOADED_BY_PATH = /\.schema\.ts$/;
+
+export function isEntry(path: string): boolean {
+  const parts = path.split('/');
+  return (parts.length === 2 && STARTS_A_PROGRAM.test(parts[1])) || LOADED_BY_PATH.test(path);
+}
+
+export interface Modules {
+  entries: FileId[];
+  imports: Import[];
+  exports: Export[];
+}
+
+function specifiers(node: ts.Node): ts.Expression[] {
+  if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier !== undefined) return [node.moduleSpecifier];
+  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) return [node.moduleReference.expression];
+  const loads = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
+  return loads && node.arguments.length > 0 ? [node.arguments[0]] : [];
+}
+
+function importsOf(checker: ts.TypeChecker, sources: Source[]): Import[] {
+  const fileOf = new Map(sources.map((source, index) => [source.syntax, index as FileId]));
+  const imports: Import[] = [];
+  sources.forEach((source, index) => {
+    const file = index as FileId;
+    const targets = new Set<FileId>();
+    const visit = (node: ts.Node): void => {
+      for (const specifier of specifiers(node)) {
+        const declared = checker.getSymbolAtLocation(specifier)?.valueDeclaration;
+        const target = declared !== undefined && ts.isSourceFile(declared) ? fileOf.get(declared) : undefined;
+        if (target !== undefined && target !== file) targets.add(target);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source.syntax);
+    for (const target of [...targets].sort((a, b) => a - b)) imports.push({ file, target });
+  });
+  return imports;
+}
+
+function aliasesPassed(checker: ts.TypeChecker, sources: Source[]): Set<ts.Symbol> {
+  const passed = new Set<ts.Symbol>();
+  const visitIn = (entry: boolean) => {
+    const visit = (node: ts.Node): void => {
+      if (ts.isIdentifier(node) && (entry || !ts.isExportSpecifier(node.parent))) {
+        let symbol = checker.getSymbolAtLocation(node);
+        while (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
+          const next: ts.Symbol | undefined = checker.getImmediateAliasedSymbol(symbol);
+          symbol = next === undefined || passed.has(next) ? undefined : next;
+          if (symbol !== undefined) passed.add(symbol);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    return visit;
+  };
+  for (const source of sources) visitIn(isEntry(source.path))(source.syntax);
+  return passed;
+}
+
+function exportsOf(checker: ts.TypeChecker, sources: Source[], catalog: Catalog): Export[] {
+  const passed = aliasesPassed(checker, sources);
+  const exports: Export[] = [];
+  sources.forEach((source, index) => {
+    const module = checker.getSymbolAtLocation(source.syntax);
+    const lineOf = (node: ts.Node) => source.syntax.getLineAndCharacterOfPosition(node.getStart(source.syntax)).line + 1;
+    for (const exported of module === undefined ? [] : checker.getExportsOfModule(module)) {
+      const written = (exported.declarations ?? []).filter((declaration) => declaration.getSourceFile() === source.syntax);
+      if (written.length === 0) continue;
+      const symbol = (exported.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(exported) : exported;
+      const items = new Set<ItemId>();
+      for (const declaration of symbol.declarations ?? []) {
+        const item = catalog.itemOfDeclaration.get(declaration);
+        if (item !== undefined && declaration.getSourceFile() === source.syntax) items.add(item);
+      }
+      const imported = passed.has(exported) || (items.size > 0 && passed.has(symbol));
+      exports.push({ name: exported.name, file: index as FileId, line: lineOf(written[0]), items: [...items], imported });
+    }
+  });
+  return exports;
+}
+
+export function collectModules(checker: ts.TypeChecker, sources: Source[], catalog: Catalog): Modules {
+  const entries = sources.flatMap((source, index) => (isEntry(source.path) ? [index as FileId] : []));
+  return { entries, imports: importsOf(checker, sources), exports: exportsOf(checker, sources, catalog) };
+}

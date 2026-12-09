@@ -95,6 +95,14 @@ Vitest.
 | `shallow-module` | Una carpeta que muestra más de siete funciones, con una lista de más de siete, y no esconde más de las que muestra. Un dominio con módulo de Nest se juzga entero, no capa por capa. |
 | `wide-directory` | Una carpeta con más de 15 archivos y carpetas. |
 | `long-file` | Un archivo con más de 2.000 líneas. |
+| `unused-export` | Un export que ningún código de producción usa, ni en su propio archivo, y un re-export (`export { x } from`) por el que nadie importa. |
+| `unreachable-file` | Un archivo al que ningún punto de entrada llega por sus imports, con `import type` e `import()` incluidos. |
+
+Los puntos de entrada de las dos últimas son `main.ts(x)` y `*.main.ts` en la raíz del paquete (`src/main.ts`,
+`src/jev-proxy.main.ts` y `web/main.tsx`, el script de `web/index.html`) y los `*.schema.ts`, que drizzle-kit carga
+por su ruta: lo que exportan cuenta como usado. Un paquete sin punto de entrada no se juzga. Un spec no cuenta como
+uso: un export que solo usa su spec es código muerto, y el spec prueba el original o se borra con él. Todavía no ven
+un `export *` fuera de un punto de entrada ni los miembros de una clase o de un tipo.
 
 Hay una sola excepción, en `tools/deslop/debt.allow`: `shallow-module` en `src::catalog::domain`, una biblioteca
 de consulta que usan cinco dominios y `web`, cada uno para algo distinto. El día que el catálogo deje de mostrar

@@ -175,7 +175,7 @@ test('a layered context in a project is reported as one module', () => {
     'src/arena/arena.module.ts': 'export class ArenaModule {}\n',
     'src/arena/domain/rules.ts': indexes.map((index) => `export function rule${index}(): number {\n  return ${index};\n}\n`).join('\n'),
     'src/arena/application/service.ts': `import { ${indexes.map((index) => `rule${index}`).join(', ')} } from '../domain/rules.js';\n\n${indexes.map((index) => `export function useCase${index}(): number {\n  return rule${index}() + 1;\n}\n`).join('\n')}`,
-    'src/main.ts': `import { ${indexes.map((index) => `useCase${index}`).join(', ')} } from './arena/application/service.js';\n\nexport function run(): number {\n  return ${indexes.map((index) => `useCase${index}()`).join(' + ')};\n}\n`,
+    'src/main.ts': `import { ArenaModule } from './arena/arena.module.js';\nimport { ${indexes.map((index) => `useCase${index}`).join(', ')} } from './arena/application/service.js';\n\nexport const ROOT = ArenaModule;\n\nexport function run(): number {\n  return ${indexes.map((index) => `useCase${index}()`).join(' + ')};\n}\n`,
   });
   assert.deepEqual(keysIn(directory), ['shallow-module src::arena']);
 });

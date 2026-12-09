@@ -35,7 +35,8 @@ export function usage(): string {
   return `usage: ${TOOL} [crate_or_mod] [--allow <path>] [--update-allow <path>] [--project <path>] [--package <directory>]
 
 Runs architectural lints (module-cycle, tangle, field-leak, shallow-module,
-wide-directory, long-file) on the TypeScript project.
+wide-directory, long-file, unused-export, unreachable-file) on the TypeScript
+project.
 
 options:
   <crate_or_mod>               check only one crate or module (e.g. src::arena)

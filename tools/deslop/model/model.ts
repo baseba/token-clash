@@ -49,11 +49,27 @@ export interface Accessor {
 
 export type Wrapper = Forwarder | Accessor;
 
+export interface Import {
+  file: FileId;
+  target: FileId;
+}
+
+export interface Export {
+  name: string;
+  file: FileId;
+  line: number;
+  items: ItemId[];
+  imported: boolean;
+}
+
 export interface Model {
   tree: Tree;
   files: CodeFile[];
   items: Item[];
   references: Reference[];
+  entries: FileId[];
+  imports: Import[];
+  exports: Export[];
   wrappers: Map<ItemId, Wrapper>;
   implementations: Map<ItemId, ItemId[]>;
   subclasses: Map<ItemId, ItemId[]>;
