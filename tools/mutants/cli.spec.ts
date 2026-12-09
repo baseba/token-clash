@@ -68,7 +68,7 @@ test('Stryker mutates the same ranges and runs the compiled specs under their so
 
 test('the sandbox skips what git ignores at the root, but never part of src/', () => {
   assert.deepEqual(sandboxIgnores(['node_modules', 'data/', '', 'assets/cache', 'src/trainers/data/contributors.json', '/dist'].join('\n')), [
-      '/node_modules',
+    '/node_modules',
     '/data/',
     '/assets/cache',
     '/dist',
@@ -92,12 +92,12 @@ test('only a timeout the clock measured is checked again: a reached hit limit co
   assert.deepEqual(withRechecks([result({ statusReason: 'Hit limit reached (501/500)' })], [result({ status: 'Survived' })]).map((mutant) => mutant.status), ['Timeout']);
 });
 
-test('a timed-out mutant takes the status of its second run, and every other mutant keeps its first', () => {
+test('a timed-out mutant takes the status of its second run, fails when that run missed it, and every other mutant keeps its first', () => {
   const loop = result({});
-  const elsewhere = result({ id: '2', location: { start: { line: 3, column: 7 }, end: { line: 3, column: 12 } } });
+  const missed = result({ id: '2', location: { start: { line: 3, column: 7 }, end: { line: 3, column: 12 } } });
   const killed = result({ id: '3', replacement: 'a >= b', status: 'Killed' });
-  const rechecked = withRechecks([loop, elsewhere, killed], [result({ id: '9', status: 'Survived' }), result({ id: '8', replacement: 'a >= b', status: 'Survived' })]);
-  assert.deepEqual(rechecked.map((mutant) => mutant.status), ['Survived', 'Timeout', 'Killed']);
+  const rechecked = withRechecks([loop, missed, killed], [result({ id: '9', status: 'Survived' }), result({ id: '8', replacement: 'a >= b', status: 'Survived' })]);
+  assert.deepEqual(rechecked.map((mutant) => mutant.status), ['Survived', 'Pending', 'Killed']);
 });
 
 test('the exact range of a mutant makes Stryker mutate that same mutant again', () => {
