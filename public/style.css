@@ -3227,12 +3227,14 @@ html[data-retro] .battle-screen { --arena-w: min(880px, calc(60vh * 320 / 180));
   html[data-retro] .battle-layout.wide .fixed-slot { grid-column: 3; max-width: 240px; }
 }
 @media (min-width: 641px) {
-  html[data-retro] .battle-controls:has(> .moves) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); grid-template-areas: "note note" "steps steps" "ask moves" "foot moves"; align-items: start; gap: 0 1.2rem; }
+  html[data-retro] .battle-controls:has(> .moves) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); grid-template-areas: "note note" "steps steps" "ask moves" "foot moves" "back moves"; align-items: start; gap: 0 1.2rem; }
   html[data-retro] .battle-controls > .duo-note { grid-area: note; }
   html[data-retro] .battle-controls > .slot-steps { grid-area: steps; }
+  html[data-retro] .battle-controls > .aim-hint { grid-area: foot; margin: .4rem 0 0; }
+  html[data-retro] .battle-controls > .btn { grid-area: back; justify-self: start; margin-top: .6rem; }
   html[data-retro] .battle-controls > h2 { grid-area: ask; margin: .2rem 0 0; font-size: .78rem; line-height: 1.8; color: var(--text); text-transform: none; }
   html[data-retro] .battle-controls > .moves { grid-area: moves; }
-  html[data-retro] .battle-controls > .controls-foot { grid-area: foot; align-self: end; margin: 0; }
+  html[data-retro] .battle-controls > .controls-foot { grid-area: back; align-self: end; margin: 0; }
 }
 html[data-retro] .battle-controls > h2 { color: var(--text); text-transform: none; letter-spacing: 0; }
 
