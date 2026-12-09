@@ -1,6 +1,6 @@
 import { For } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
-import { chooseRetro, chooseTheme, currentTheme, retroMode, THEMES } from '../../state/theme.ts';
+import { chooseRetro, chooseTheme, currentTheme, retroMode, THEMES } from '../../theme/theme.ts';
 
 const STEP_KEYS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 

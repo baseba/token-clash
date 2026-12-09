@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { storage } from './storage.ts';
+import { storage } from '../state/storage.ts';
 
 export const THEMES = [
   { id: 'classic', region: 'Clásico', games: 'Token Clash' },
