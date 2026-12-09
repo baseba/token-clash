@@ -153,3 +153,10 @@ test('a duo plays the AI only with every member connected, and names who is miss
   assert.equal(blocked?.message, 'Beto no está conectado: espera a que vuelva para jugar contra la IA.');
   assert.equal(party.aiBlocker('ana', () => true), null);
 });
+
+test('a party knows since when it searches, and nothing while it gathers', () => {
+  const party = solo();
+  assert.equal(party.searchingSince, null);
+  party.search('ana', 10);
+  assert.equal(party.searchingSince, 10);
+});
