@@ -30,3 +30,11 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      - name: Every schema change has its migration
+        run: |
+          npx drizzle-kit generate
+          if [ -n "$(git status --porcelain --untracked-files=all -- drizzle)" ]; then
+            git status --short --untracked-files=all -- drizzle
+            echo "::error::drizzle-kit generate wrote a migration this PR lacks: a *.schema.ts changed without its migration. Run npm run db:generate, commit the new folder under drizzle/ and push."
+            exit 1
+          fi

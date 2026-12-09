@@ -56,8 +56,7 @@ cambia de `drizzle/` y `deploy/`. Si un chequeo falla, arregla el código.
 
 ## Datos y migraciones
 
-- Al cambiar un `*.schema.ts`: actualiza el mapper, corre `npm run db:generate` y commitea la migración de
-  `drizzle/`.
+- Al cambiar un `*.schema.ts`, actualiza su mapper.
 - Un deploy que falla vuelve a la imagen anterior, y esa imagen tiene que funcionar con la base nueva. Para volver
   obligatoria una columna o borrarla: dos PRs, expand (rellenar y seguir aceptando NULL) y contract.
 - Una migración que reescribe datos se prueba sobre una copia de la base de producción antes del merge.
