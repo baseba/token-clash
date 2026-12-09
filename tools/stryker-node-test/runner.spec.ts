@@ -38,6 +38,8 @@ const steps = [
   { kind: 'mutant', mutant: 'sign', disableBail: false },
   { kind: 'mutant', mutant: 'table', filter: [LOOKS_UP], disableBail: false },
   { kind: 'mutant', mutant: 'add', filter: [ANONYMOUS], disableBail: false },
+  { kind: 'mutant', mutant: 'add', filter: [ADDS, ADDS_NEGATIVES], disableBail: false },
+  { kind: 'mutant', mutant: 'add', filter: [ADDS, ADDS_NEGATIVES], disableBail: true },
   ...Array.from({ length: EXTRA_ROUNDS }, () => ({ kind: 'mutant', mutant: 'none', disableBail: false })),
 ];
 
@@ -90,6 +92,13 @@ test('a mutant run imports only the spec files of the tests it runs', () => {
 test('bail stops at the first killing test unless the run disables it', () => {
   assert.deepEqual(report(3).result.killedBy, [ADDS_NEGATIVES]);
   assert.deepEqual(report(4).result.killedBy, [ADDS_NEGATIVES, ADDS_ZERO]);
+});
+
+test('with bail, a spec file after the one that killed the mutant is never imported', () => {
+  assert.deepEqual(report(8).result.killedBy, [ADDS]);
+  assert.equal(report(8).loads['other.spec.js'], report(7).loads['other.spec.js']);
+  assert.deepEqual(report(9).result.killedBy, [ADDS, ADDS_NEGATIVES]);
+  assert.equal(report(9).loads['other.spec.js'], (report(8).loads['other.spec.js'] ?? 0) + 1);
 });
 
 test('every round loads the code again, so a mutant in module code or behind a lazy cache is active', () => {

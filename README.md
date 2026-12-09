@@ -159,7 +159,7 @@ rango muta el archivo entero, y `--mutate` se repite. Cada mutante termina en un
 | Estado | Qué pasó | ¿Pasa? |
 | --- | --- | --- |
 | `Killed` | un test falló con el cambio | sí |
-| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito: se corre otra vez, solo, y vale el segundo resultado | sí |
+| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito: si lo cortó el reloj y no el contador de vueltas, se corre otra vez, solo, y vale el segundo resultado | sí |
 | `Survived` | todos los tests que pasan por esa línea siguieron en verde | no |
 | `NoCoverage` | ningún test pasa por esa línea | no |
 
@@ -178,7 +178,8 @@ string de JSON y por qué no cambia nada. La salida trae la línea lista para co
 un mutante vivo en las líneas revisadas hace fallar la revisión. Nunca con un comentario `// Stryker disable`.
 
 `tools/stryker-node-test/` es el test runner de Stryker para `node:test`: corre los specs compilados del sandbox en el
-mismo proceso con `run({ isolation: 'none' })` y, en cada mutante, vuelve a importar todo el código del sandbox, así
+mismo proceso con `run({ isolation: 'none' })`, un archivo a la vez y del más cercano al archivo mutado al más lejano,
+y para en el primero que mata al mutante. En cada mutante vuelve a importar todo el código del sandbox, así
 que un mutante en el código de un módulo también se prueba. Detrás de un caché perezoso, el mutante queda cubierto
 solo por el primer test que llena el caché, y puede salir vivo aunque otro test lo mataría. Los hooks de nivel superior
 de un spec (`before`, `beforeEach`…) corren solo alrededor de sus propios tests y `mock` se resetea al terminar cada

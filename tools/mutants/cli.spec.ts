@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { MutantResult } from '@stryker-mutator/api/core';
 import { z } from 'zod';
-import { UsageError, exactRange, parseTargets, sandboxIgnores, strykerOptions, toMutant, withRechecks } from './cli.js';
+import { UsageError, exactRange, parseTargets, sandboxIgnores, strykerOptions, timedOutByTheClock, toMutant, withRechecks } from './cli.js';
 
 const FIXTURE = fileURLToPath(new URL('../../../tools/stryker-node-test/fixtures/stryker/', import.meta.url));
 const DRIVER = fileURLToPath(new URL('../stryker-node-test/testing/stryker-fixture.js', import.meta.url));
@@ -83,6 +83,13 @@ test('a Stryker result becomes a mutant with its one-based line, its span and th
     lines,
   );
   assert.deepEqual(mutant, { file: 'src/a/domain/b.ts', line: 2, span: '2:7-2:19', mutator: 'EqualityOperator', original: 'lock != null', replacement: 'lock == null', status: 'Survived', coveredBy: ['t'] });
+});
+
+test('only a timeout the clock measured is checked again: a reached hit limit counted the loop itself', () => {
+  assert.equal(timedOutByTheClock(result({})), true);
+  assert.equal(timedOutByTheClock(result({ statusReason: 'Hit limit reached (501/500)' })), false);
+  assert.equal(timedOutByTheClock(result({ status: 'Killed' })), false);
+  assert.deepEqual(withRechecks([result({ statusReason: 'Hit limit reached (501/500)' })], [result({ status: 'Survived' })]).map((mutant) => mutant.status), ['Timeout']);
 });
 
 test('a timed-out mutant takes the status of its second run, and every other mutant keeps its first', () => {
