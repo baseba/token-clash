@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle, submit, validActions, needsAction } from './battle.js';
-import { speciesData } from '../../catalog/domain/creatures.js';
+import { PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
-import { buildFighter } from './fighter.js';
+import { buildFighter, usableMovepool } from './fighter.js';
+import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { AI_LEVELS, AI_POOL_SHARE, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, chooseAction } from './ai.js';
+import { AI_LEVELS, AI_POOL_SHARE, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, pickMoveset } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
 const fullyEvolved = (id) => {
@@ -234,4 +235,87 @@ test('a move that cannot do anything scores under the base, a knock out over it'
   const scores = Object.fromEntries(scoreMoves(b, 0, activeOf(b, 0), activeOf(b, 1), AI_PROFILES.mid, () => 0).map((x) => [moveKey(b, 0, x.action), x.score]));
   assert.ok(scores['thunder-wave'] < 100);
   assert.ok(scores.thunderbolt > 100 + 30);
+});
+
+const UNKNOWN_SPECIES = 2000;
+const rosterEntry = (finalID: number, learned: string[] = []): any => ({ id: `entry-${finalID}`, finalID, baseID: finalID, rarity: 'rare', shiny: false, level: 100, ivs: PERFECT_IVS, learned });
+
+test('an easy AI takes four moves of a big movepool, and any AI keeps a movepool of four or fewer whole', () => {
+  const charizard = rosterEntry(6);
+  const pool = usableMovepool(charizard);
+  const easy = pickMoveset(charizard, 'easy', rng('easy moves'));
+  assert.equal(easy.length, 4);
+  assert.equal(new Set(easy).size, 4);
+  assert.ok(easy.every((move) => pool.includes(move)));
+  const learned = ['thunderbolt', 'surf', 'ice-beam'];
+  for (const difficulty of AI_LEVELS) assert.deepEqual(pickMoveset(rosterEntry(UNKNOWN_SPECIES, learned), difficulty, rng(difficulty)).sort(), [...learned].sort(), difficulty);
+});
+
+test('a mid AI takes the four strongest moves, and its dice never push out a move far stronger than the rest', () => {
+  const alakazam = rosterEntry(65);
+  const pool = usableMovepool(alakazam);
+  const steady = pickMoveset(alakazam, 'mid', () => 0.5);
+  assert.deepEqual(steady, ['future-sight', 'dream-eater', 'psychic', 'psyshock']);
+  const strongest = pool.indexOf('future-sight');
+  const rolls = (strongestRoll: number, otherRoll: number) => {
+    let call = 0;
+    return () => (call++ === strongest ? strongestRoll : otherRoll);
+  };
+  assert.ok(pickMoveset(alakazam, 'mid', rolls(0, 0.999)).includes('future-sight'), 'its worst roll against the best roll of every other move');
+  assert.ok(pickMoveset(alakazam, 'mid', rolls(0.999, 0)).includes('future-sight'), 'its best roll against the worst roll of every other move');
+});
+
+test('a hard AI rerolls and leaves out the Pokémon it knows nothing about, as the weakest', () => {
+  const own = [rosterEntry(6), rosterEntry(UNKNOWN_SPECIES), rosterEntry(25)];
+  assert.equal(aiRerollIndex({ difficulty: 'hard', own, random: () => 0 }), 1);
+  assert.deepEqual(aiPicks({ difficulty: 'hard', own, random: () => 0, count: 2 }), [0, 2]);
+});
+
+test('the AI believes a transformed rival has the stats it copied', () => {
+  const battle = duel([mon('ditto', 132, ['transform'])], [mon('snorlax', 143, ['tackle'])]);
+  const ditto = battle.sides[0].team[0];
+  ditto.seen = true;
+  ditto.volatiles.transformed = { types: ['normal'], stats: { ...ditto.stats }, moves: ditto.moves, sprite: ditto.sprite, floats: false, pp: { ...ditto.pp } };
+  ditto.stats = { ...ditto.stats, atk: 321 };
+  assert.deepEqual(beliefOf(battle, 1).sides[0].team[0].stats, ditto.stats);
+});
+
+test('a damage estimate counts on the abilities of the target unless told otherwise', () => {
+  const battle = duel([mon('rhydon', 112, ['earthquake'])], [mon('weezing', 110, ['tackle'])]);
+  const rhydon = activeOf(battle, 0);
+  const weezing = activeOf(battle, 1);
+  weezing.ability = 'levitate';
+  const earthquake = moveData('earthquake');
+  assert.equal(estimateDamage(battle, rhydon, weezing, earthquake), 0);
+  assert.ok(estimateDamage(battle, rhydon, weezing, earthquake, false) > 0);
+});
+
+test('from medium up, the AI does not set a terrain that is already up', () => {
+  const battle = duel([mon('pikachu', 25, ['electric-terrain'])], [mon('snorlax', 143, ['tackle'])]);
+  const score = () => scoreMoves(battle, 0, activeOf(battle, 0), activeOf(battle, 1), AI_PROFILES.mid, () => 0)[0].score;
+  const fresh = score();
+  battle.field.terrain = 'electric';
+  assert.ok(score() < fresh - 50);
+});
+
+test('with no foe standing, every move is as good as another', () => {
+  const battle = duel([mon('machamp', 68, ['cross-chop', 'bulk-up'])], [mon('snorlax', 143, ['tackle'])]);
+  activeOf(battle, 1).hp = 0;
+  const scores = scoreMoves(battle, 0, activeOf(battle, 0), activeOf(battle, 1), AI_PROFILES.veryhard, () => 0.5).map((scored) => scored.score);
+  assert.deepEqual(scores, [100, 100]);
+});
+
+test('a hard AI about to faint likes Explosion more than when it is healthy', () => {
+  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide'])], [mon('snorlax', 143, ['tackle'])]);
+  const golem = activeOf(battle, 0);
+  const explosion = () => scoreMoves(battle, 0, golem, activeOf(battle, 1), AI_PROFILES.hard, () => 0)[0].score;
+  const healthy = explosion();
+  golem.hp = Math.floor(golem.stats.hp * 0.2);
+  assert.ok(explosion() > healthy);
+});
+
+test('a seat with nothing left to choose this turn gets an empty order', () => {
+  const battle = duel([mon('machamp', 68, ['cross-chop'])], [mon('snorlax', 143, ['tackle'])]);
+  submit(battle, 0, { type: 'move', move: 0 });
+  assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0), []);
 });
