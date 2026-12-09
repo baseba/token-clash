@@ -138,14 +138,14 @@ test('Atadura traps the rival and hurts it 1/8 each turn', () => {
 });
 
 test('Mal de Ojo keeps the rival from switching only while its user stays on the field', () => {
-  const b = battle([mon('s', 123, ['swords-dance']), mon('z', 41, ['bite'])], [mon('u', 197, ['mean-look', 'growl']), wall()]);
-  const canSwitch = () => validActions(b, 0).some((a) => a.type === 'switch');
+  const battleState = battle([mon('s', 123, ['swords-dance']), mon('z', 41, ['bite'])], [mon('u', 197, ['mean-look', 'growl']), wall()]);
+  const canSwitch = () => validActions(battleState, 0).some((a) => a.type === 'switch');
   assert.ok(canSwitch());
-  turn(b, 'swords-dance', 'mean-look');
+  turn(battleState, 'swords-dance', 'mean-look');
   assert.ok(!canSwitch());
-  turn(b, 'swords-dance', 'growl');
+  turn(battleState, 'swords-dance', 'growl');
   assert.ok(!canSwitch());
-  turn(b, 'swords-dance', { type: 'switch', to: 1 });
+  turn(battleState, 'swords-dance', { type: 'switch', to: 1 });
   assert.ok(canSwitch());
 });
 

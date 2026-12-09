@@ -137,9 +137,9 @@ test('Filetear and Alma Estruendo only cost HP when a stat goes up', () => {
 
 test('Filetear and Alma Estruendo can only be chosen with more HP than they cost', () => {
   for (const [move, share] of [['fillet-away', 1 / 2], ['clangorous-soul', 33 / 100]] as const) {
-    const b = battle(mon(978, [move, 'splash']), snorlax());
-    const user = active(b, 0);
-    const choosable = () => validActions(b, 0).some((a) => a.type === 'move' && a.move === idx(b, 0, move));
+    const battleState = battle(mon(978, [move, 'splash']), snorlax());
+    const user = active(battleState, 0);
+    const choosable = () => validActions(battleState, 0).some((a) => a.type === 'move' && a.move === idx(battleState, 0, move));
     const cost = Math.floor(user.stats.hp * share);
     user.hp = cost;
     assert.ok(!choosable(), `${move} at exactly its cost`);
