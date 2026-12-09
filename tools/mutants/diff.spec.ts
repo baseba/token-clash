@@ -55,20 +55,23 @@ test('a diff the parser cannot read is an error, not an empty check', () => {
   assert.throws(() => changedDomainLines(patch('src/arena/domain/party.ts', '@@ -1 +1 @@', ' context')), UnreadableDiff);
 });
 
-test('git reports the changed domain lines of a real repository, with odd content and a path with a space', () => {
+test('git reports the changed domain lines of a real repository, with odd content, a space and a non-ASCII letter in a path', () => {
   const directory = mkdtempSync(join(tmpdir(), 'mutants-diff-'));
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=mutants', '-c', 'user.email=mutants@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: directory, stdio: 'ignore' });
   try {
     mkdirSync(join(directory, 'src/a/domain'), { recursive: true });
     writeFileSync(join(directory, 'src/a/domain/rule.ts'), ['one', 'two', 'three', 'four'].join('\n') + '\n');
     writeFileSync(join(directory, 'src/a/domain/two words.ts'), 'one\n');
+    writeFileSync(join(directory, 'src/a/domain/año.ts'), 'one\n');
     git('init', '--quiet');
     git('add', '.');
     git('commit', '--quiet', '-m', 'base');
     writeFileSync(join(directory, 'src/a/domain/rule.ts'), ['one', '++ two', 'three', 'four', 'five'].join('\n') + '\n');
     writeFileSync(join(directory, 'src/a/domain/two words.ts'), 'one\nmore\n');
+    writeFileSync(join(directory, 'src/a/domain/año.ts'), 'one\nmore\n');
     git('commit', '--quiet', '-am', 'change');
     assert.deepEqual(changedLinesSince(directory, 'HEAD~1'), [
+      { file: 'src/a/domain/año.ts', from: 2, to: 2 },
       { file: 'src/a/domain/rule.ts', from: 2, to: 2 },
       { file: 'src/a/domain/rule.ts', from: 5, to: 5 },
       { file: 'src/a/domain/two words.ts', from: 2, to: 2 },

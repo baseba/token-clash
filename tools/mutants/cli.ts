@@ -14,14 +14,13 @@ export const TOOL = 'mutants';
 
 export class UsageError extends Error {}
 
-const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …]
-       npm run mutants -- --base <git ref>`;
+const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …] [--incremental <file>]
+       npm run mutants -- --base <git ref> [--incremental <file>]`;
 
 export const BUDGET_MINUTES = 24;
 
 export class OverBudget extends Error {}
 
-export const INCREMENTAL_FILE = 'dist/mutants/stryker-incremental.json';
 const RANGE = /^(?<file>[^:]+)(?::(?<from>\d+)-(?<to>\d+))?$/;
 
 export function parseTargets(args: readonly string[]): LineRange[] {
@@ -41,13 +40,19 @@ export function parseTargets(args: readonly string[]): LineRange[] {
   return targets;
 }
 
-export type Request = { readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string };
+export type Request = ({ readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string }) & {
+  readonly incrementalFile: string | undefined;
+};
 
 export function parseRequest(args: readonly string[]): Request {
-  if (args[0] !== '--base') return { kind: 'targets', targets: parseTargets(args) };
-  const base = args[1];
-  if (args.length !== 2 || base === undefined || base.startsWith('-')) throw new UsageError(USAGE);
-  return { kind: 'diff', base };
+  const at = args.indexOf('--incremental');
+  const incrementalFile = at === -1 ? undefined : args[at + 1];
+  if (at !== -1 && (incrementalFile === undefined || incrementalFile.startsWith('-'))) throw new UsageError(USAGE);
+  const rest = at === -1 ? args : args.toSpliced(at, 2);
+  if (rest[0] !== '--base') return { kind: 'targets', targets: parseTargets(rest), incrementalFile };
+  const base = rest[1];
+  if (rest.length !== 2 || base === undefined || base.startsWith('-')) throw new UsageError(USAGE);
+  return { kind: 'diff', base, incrementalFile };
 }
 
 export function withinBudget<T>(work: Promise<T>, milliseconds: number, message: string): Promise<T> {
@@ -156,7 +161,7 @@ export async function run(args: readonly string[], directory: string, summaryPat
     const equivalents = parseEquivalents(readFileSync(join(directory, EQUIVALENTS_PATH), 'utf8'), EQUIVALENTS_PATH);
     process.stdout.write(`${TOOL}: ${scope.map(strykerPattern).join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
     const ignores = sandboxIgnores(readFileSync(join(directory, '.gitignore'), 'utf8'));
-    const options = strykerOptions(scope, specs, ignores, request.kind === 'diff' ? INCREMENTAL_FILE : undefined);
+    const options = strykerOptions(scope, specs, ignores, request.incrementalFile);
     const sourceOf = (result: MutantResult): string => relative(directory, resolve(directory, result.fileName));
     const mutate = async (): Promise<MutantResult[]> => {
       const first = await new Stryker(options).runMutationTest();

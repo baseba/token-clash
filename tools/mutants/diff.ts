@@ -54,7 +54,7 @@ export function changedDomainLines(unifiedDiff: string): LineRange[] {
 
 export const changedLinesSince = (directory: string, base: string): LineRange[] =>
   changedDomainLines(
-    execFileSync('git', ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--find-renames', '--src-prefix=a/', '--dst-prefix=b/', `${base}...HEAD`, '--', ':(glob)src/**/domain/**/*.ts'], {
+    execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--find-renames', '--src-prefix=a/', '--dst-prefix=b/', `${base}...HEAD`, '--', ':(glob)src/**/domain/**/*.ts'], {
       cwd: directory,
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,

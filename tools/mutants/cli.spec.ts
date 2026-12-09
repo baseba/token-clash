@@ -9,7 +9,6 @@ import type { MutantResult } from '@stryker-mutator/api/core';
 import { determineHitLimitReached } from '@stryker-mutator/api/test-runner';
 import { z } from 'zod';
 import {
-  INCREMENTAL_FILE,
   OverBudget,
   UsageError,
   exactRange,
@@ -130,10 +129,21 @@ test('the exact range of a mutant makes Stryker mutate that same mutant again', 
   assert.deepEqual(withRechecks(first, again).map((mutant) => mutant.status), first.map((mutant) => mutant.status));
 });
 
-test('--base alone asks for the domain lines changed since a git ref, and anything else is the --mutate form', () => {
-  assert.deepEqual(parseRequest(['--base', 'origin/main']), { kind: 'diff', base: 'origin/main' });
-  assert.deepEqual(parseRequest(['--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: [{ file: 'src/a/domain/b.ts', from: 1, to: Number.MAX_SAFE_INTEGER }] });
-  for (const args of [['--base'], ['--base', '--mutate'], ['--base', 'origin/main', '--mutate', 'src/a/domain/b.ts']]) assert.throws(() => parseRequest(args), UsageError, args.join(' '));
+test('--base asks for the domain lines changed since a git ref, anything else is the --mutate form, and both take one --incremental file', () => {
+  const whole = [{ file: 'src/a/domain/b.ts', from: 1, to: Number.MAX_SAFE_INTEGER }];
+  assert.deepEqual(parseRequest(['--base', 'origin/main']), { kind: 'diff', base: 'origin/main', incrementalFile: undefined });
+  assert.deepEqual(parseRequest(['--base', 'origin/main', '--incremental', 'dist/mutants/a.json']), { kind: 'diff', base: 'origin/main', incrementalFile: 'dist/mutants/a.json' });
+  assert.deepEqual(parseRequest(['--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, incrementalFile: undefined });
+  assert.deepEqual(parseRequest(['--incremental', 'dist/mutants/a.json', '--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, incrementalFile: 'dist/mutants/a.json' });
+  const invalid = [
+    ['--base'],
+    ['--base', '--mutate'],
+    ['--base', 'origin/main', '--mutate', 'src/a/domain/b.ts'],
+    ['--base', 'origin/main', '--incremental'],
+    ['--base', 'origin/main', '--incremental', '--mutate'],
+    ['--base', 'origin/main', '--incremental', 'a.json', '--incremental', 'b.json'],
+  ];
+  for (const args of invalid) assert.throws(() => parseRequest(args), UsageError, args.join(' '));
 });
 
 test('work that outlasts its budget fails with the message, and work that ends in time keeps its result', async () => {
@@ -141,12 +151,12 @@ test('work that outlasts its budget fails with the message, and work that ends i
   assert.equal(await withinBudget(Promise.resolve(7), 1_000, 'unused'), 7);
 });
 
-test('only the --base form keeps incremental results between runs', () => {
+test('Stryker keeps results between runs only when given an incremental file', () => {
   const targets = [{ file: 'src/a/domain/b.ts', from: 3, to: 9 }];
   assert.equal(strykerOptions(targets, [], []).incremental, false);
-  const incremental = strykerOptions(targets, [], [], INCREMENTAL_FILE);
+  const incremental = strykerOptions(targets, [], [], 'dist/mutants/a.json');
   assert.equal(incremental.incremental, true);
-  assert.equal(incremental.incrementalFile, INCREMENTAL_FILE);
+  assert.equal(incremental.incrementalFile, 'dist/mutants/a.json');
 });
 
 test('the step summary fences the report with more backticks than any line holds', () => {

@@ -33,7 +33,9 @@ test('a type-only import loads nothing, so it does not select the spec', () => {
 
 test('a file has runtime code unless every statement in it is a type, an interface or a type-only import or export', () => {
   assert.equal(hasRuntimeCode("import type { A } from './a.js';\nexport type B = A;\nexport interface C { b: B }\nexport type { A };\n"), false);
+  assert.equal(hasRuntimeCode('type A = 1;\ninterface B { a: A }\ndeclare const c: B;\n'), false);
   assert.equal(hasRuntimeCode('export type B = 1;\nexport const one = 1;\n'), true);
+  assert.equal(hasRuntimeCode('const one = 1;\n'), true);
   assert.equal(hasRuntimeCode("import './side-effect.js';\n"), true);
   assert.equal(hasRuntimeCode('export enum Side { Left }\n'), true);
 });
