@@ -4,7 +4,7 @@ import type { NodeId, Tree } from '../model/tree.js';
 
 export const HELD_IN_MIND = 7;
 
-export const LINTS = ['module-cycle', 'tangle', 'field-leak', 'shallow-module', 'wide-directory', 'long-file'] as const;
+export const LINTS = ['module-cycle', 'tangle', 'field-leak', 'shallow-module', 'wide-directory', 'long-file', 'unused-export', 'unreachable-file'] as const;
 
 export type Lint = (typeof LINTS)[number];
 
@@ -57,7 +57,11 @@ export interface Bar {
   most: number;
 }
 
-export type Picture = Circle | Spread | Lists | Bar;
+export interface Blank {
+  kind: 'blank';
+}
+
+export type Picture = Circle | Spread | Lists | Bar | Blank;
 
 export interface Diagnostic {
   lint: Lint;

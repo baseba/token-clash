@@ -2,6 +2,7 @@ import { type CodeFile, type Model, SOURCE_EXTENSION } from '../model.js';
 import { type NodeId, Tree } from '../tree.js';
 import { collectItems } from './items.js';
 import type { Project } from './load.js';
+import { collectModules } from './modules.js';
 import { collectReferences } from './references.js';
 import { Wrappers } from './wrappers.js';
 
@@ -26,6 +27,7 @@ export function buildModel(project: Project): Model {
   const occurrences = collectReferences(project.checker, project.sources, modules, catalog);
   const wrappers = Wrappers.findAndMarkReads(project, catalog, occurrences);
   const references = occurrences.map((occurrence) => occurrence.reference);
+  const { entries, imports, exports } = collectModules(project.checker, project.sources, catalog);
   const { items, implementations, subclasses } = catalog;
-  return { tree, files, items, references, wrappers, implementations, subclasses };
+  return { tree, files, items, references, entries, imports, exports, wrappers, implementations, subclasses };
 }
