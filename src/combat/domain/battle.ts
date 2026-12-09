@@ -124,40 +124,40 @@ export function needsAction(battle: BattleState, seat: number): boolean {
   return owed(battle, seat).length > 0;
 }
 
-function trapped(battle: BattleState, me: BattleFighter): boolean {
-  const foes = foesOf(battle, me);
-  if (!foes.length || me.types.includes('ghost')) return false;
-  if (me.volatiles.noRetreat || me.volatiles.bound || me.volatiles.ingrain || battle.field.rooms.fairylock) return true;
-  if (me.volatiles.trappedBy && onField(battle, me.volatiles.trappedBy)) return true;
-  return foes.some((foe) => run(battle, foe, 'onTrapFoe', me) === true);
-}
+function trapped(battle: BattleState, me: BattleFighter): boolean { 
+  const foes = foesOf(battle, me); 
+  if (!foes.length || me.types.includes('ghost')) return false; 
+  if (me.volatiles.noRetreat || me.volatiles.bound || me.volatiles.ingrain || battle.field.rooms.fairylock) return true; 
+  if (me.volatiles.trappedBy && onField(battle, me.volatiles.trappedBy)) return true; 
+  return foes.some((foe) => run(battle, foe, 'onTrapFoe', me) === true); 
+} 
 
-function userCantUse(battle: BattleState, fighter: BattleFighter, move: AnyMove): boolean {
-  if (move.id === 'last-resort') return !lastResortReady(fighter);
-  if (move.id === 'snore' || move.id === 'sleep-talk') return !asleep(battle, fighter);
-  if (move.id === 'spit-up' || move.id === 'swallow') return !fighter.volatiles.stockpile?.count;
-  if (move.firstTurnOnly) return !!fighter.volatiles.acted;
-  if (move.losesType) return !fighter.types.includes(move.losesType);
-  if (move.selfCost) return fighter.hp <= Math.floor(fighter.stats.hp * move.selfCost);
-  return false;
-}
+function userCantUse(battle: BattleState, fighter: BattleFighter, move: AnyMove): boolean { 
+  if (move.id === 'last-resort') return !lastResortReady(fighter); 
+  if (move.id === 'snore' || move.id === 'sleep-talk') return !asleep(battle, fighter); 
+  if (move.id === 'spit-up' || move.id === 'swallow') return !fighter.volatiles.stockpile?.count; 
+  if (move.firstTurnOnly) return !!fighter.volatiles.acted; 
+  if (move.losesType) return !fighter.types.includes(move.losesType); 
+  if (move.selfCost) return fighter.hp <= Math.floor(fighter.stats.hp * move.selfCost); 
+  return false; 
+} 
 
-function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveData; slot: number }[] {
-  const ok = fighter.moves
-    .map((move, slot) => ({ move, slot }))
-    .filter(({ move }) =>
-      (battle.slots === 1 || worksInDoubles(move))
-        && (fighter.pp[move.key] ?? 0) > 0
-        && fighter.volatiles.disabled?.key !== move.key
-        && !moveBlocked(battle, fighter, move)
-        && !userCantUse(battle, fighter, move));
-  const lock = fighter.volatiles.lockedMove;
-  if (lock != null && abilityKey(battle, fighter) === 'gorilla-tactics') {
-    const locked = ok.filter(({ move }) => move.key === lock);
-    if (locked.length) return locked;
-  }
-  return ok;
-}
+function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveData; slot: number }[] { 
+  const ok = fighter.moves 
+    .map((move, slot) => ({ move, slot })) 
+    .filter(({ move }) => 
+      (battle.slots === 1 || worksInDoubles(move)) 
+        && (fighter.pp[move.key] ?? 0) > 0 
+        && fighter.volatiles.disabled?.key !== move.key 
+        && !moveBlocked(battle, fighter, move) 
+        && !userCantUse(battle, fighter, move)); 
+  const lock = fighter.volatiles.lockedMove; 
+  if (lock != null && abilityKey(battle, fighter) === 'gorilla-tactics') { 
+    const locked = ok.filter(({ move }) => move.key === lock); 
+    if (locked.length) return locked; 
+  } 
+  return ok; 
+} 
 
 function encoreMove(fighter: BattleFighter): number | undefined {
   const { encore } = fighter.volatiles;
