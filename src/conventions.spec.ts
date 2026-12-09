@@ -127,3 +127,10 @@ test('web/ never imports from src/: the browser gets the server only through HTT
   const bad = webFiles.flatMap((file) => specifiersOf(readFileSync(join(PROJECT_ROOT, file), 'utf8')).filter((specifier) => specifier.startsWith('.') && relative(PROJECT_ROOT, resolve(PROJECT_ROOT, dirname(file), specifier)).split(sep)[0] === 'src').map((specifier) => `${file} → ${specifier}`));
   assert.deepEqual(bad, []);
 });
+
+test('every *.schema.ts of src/ is listed in drizzle.config.ts: drizzle-kit generate skips a schema it is not given', () => {
+  const listed = [...readFileSync(join(PROJECT_ROOT, 'drizzle.config.ts'), 'utf8').matchAll(/'\.\/(src\/[^']+\.schema\.ts)'/g)].map((m) => m[1]).sort();
+  const schemas = sources.filter(({ file }) => file.endsWith('.schema.ts')).map(({ file }) => `src/${file}`).sort();
+  assert.ok(schemas.includes('src/trainers/infrastructure/trainer.schema.ts'));
+  assert.deepEqual(listed, schemas, 'add the missing schema to the schema list of drizzle.config.ts, or remove the one that no longer exists');
+});

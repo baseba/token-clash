@@ -7,7 +7,8 @@ el deploy y tu primer PR.
 ## Qué correr
 
 `npm test` tiene que pasar antes de abrir el PR. Las reglas del código son chequeos, y cada falla dice qué está mal.
-Si un chequeo falla, arregla el código.
+En cada PR, el job `pr-rules` del CI (`tools/pr-rules/`) revisa además el PR mismo: su título, sus commits y lo que
+cambia de `drizzle/` y `deploy/`. Si un chequeo falla, arregla el código.
 
 ## Pregunta antes
 
@@ -50,13 +51,12 @@ Si un chequeo falla, arregla el código.
   misma: un script nuevo de `postinstall` también va en `deploy/Containerfile`.
 - El merge a `main` despliega solo cuando el CI pasa y no hay peleas en curso. Cada PR tiene que poder salir a
   producción por sí mismo, y lo que no está commiteado no llega.
-- Un cambio en `deploy/*.container`, `*.network`, `*.service`, `*.timer` o `deploy/deploy.sh` no se aplica solo y
-  frena el deploy automático hasta que alguien lo instale a mano (README, Deploy): va en un PR propio y se avisa.
+- Un PR que cambia un archivo del host en `deploy/` frena el deploy automático hasta que alguien lo instale a mano
+  (README, Deploy): se avisa en el PR.
 
 ## Datos y migraciones
 
-- Al cambiar un `*.schema.ts`: actualiza el mapper, corre `npm run db:generate` y commitea la migración de
-  `drizzle/`. Una migración publicada no se edita.
+- Al cambiar un `*.schema.ts`, actualiza su mapper.
 - Un deploy que falla vuelve a la imagen anterior, y esa imagen tiene que funcionar con la base nueva. Para volver
   obligatoria una columna o borrarla: dos PRs, expand (rellenar y seguir aceptando NULL) y contract.
 - Una migración que reescribe datos se prueba sobre una copia de la base de producción antes del merge.
@@ -64,10 +64,9 @@ Si un chequeo falla, arregla el código.
 ## Tests
 
 - Cada endpoint nuevo trae su paso en `test/app.e2e-spec.ts`.
-- Si el motor mueve a propósito un snapshot de `src/combat/domain/*.snapshot.txt`, actualízalo en un commit propio y
-  explica el cambio en el PR.
+- Si el motor mueve a propósito un snapshot de `src/combat/domain/*.snapshot.txt`, explica el cambio en el PR.
 
 ## PRs
 
 - Un PR hace una cosa. Un refactor no cambia comportamiento: un bug que encuentres va en su propio commit.
-- Título `type(scope): subject`. Cuerpo en español, corto, con `## Why` primero.
+- Cuerpo en español, corto, con `## Why` primero.

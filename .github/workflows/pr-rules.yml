@@ -1,0 +1,44 @@
+name: PR rules
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-rules-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: The pull request follows the rules of AGENTS.md
+        run: npm run pr-rules
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      - name: Every schema change has its migration
+        if: ${{ !cancelled() }}
+        run: |
+          if ! npx drizzle-kit generate < /dev/null; then
+            echo "::error::drizzle-kit generate stopped to ask about a schema change that has no migration, like a renamed column. Run npm run db:generate, answer its questions, commit the new folder under drizzle/ and push."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain --untracked-files=all -- drizzle)" ]; then
+            git status --short --untracked-files=all -- drizzle
+            echo "::error::drizzle-kit generate wrote a migration this PR lacks: a *.schema.ts changed without its migration. Run npm run db:generate, commit the new folder under drizzle/ and push."
+            exit 1
+          fi
