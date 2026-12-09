@@ -1,9 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ChangedFile, Commit, PullRequestChanges } from './changes.js';
-import { deployAlone, publishedMigration } from './rules.js';
+import { deployAlone, publishedMigration, snapshotCommit } from './rules.js';
 
 const changes = ({ title = 'feat(arena): a change', files = [], commits = [] }: { title?: string; files?: ChangedFile[]; commits?: Commit[] }): PullRequestChanges => ({ title, files, commits });
+
+const commit = (sha: string, files: string[]): Commit => ({ sha, subject: `subject of ${sha}`, files });
+
+const REPLAYS = 'src/combat/domain/battle.replays.snapshot.txt';
+const DOUBLES_REPLAYS = 'src/combat/domain/battle.doubles-replays.snapshot.txt';
+const DOUBLES_CUT = 'src/combat/domain/doubles-cut.snapshot.txt';
 
 test('published-migration: a new migration passes, and editing, deleting or renaming one that exists fails', () => {
   const added = changes({ files: [{ status: 'added', path: 'drizzle/20261208000000_new/migration.sql' }, { status: 'modified', path: 'src/arena/infrastructure/arena.schema.ts' }] });
@@ -35,4 +41,13 @@ test('deploy-alone: host files may change together, but nothing else rides along
   ]);
   const renamedOut = changes({ files: [{ status: 'renamed', from: 'deploy/token-clash.network', path: 'notes/token-clash.network' }] });
   assert.match(deployAlone.check(renamedOut)[0], /^`deploy\/token-clash\.network` change .* Move `notes\/token-clash\.network` to another PR/);
+});
+
+test('snapshot-commit: a commit that re-records a replay snapshot changes only snapshot files; other commits are free', () => {
+  const clean = changes({ commits: [commit('a1b2c3d4e5', ['src/combat/domain/moves.ts', 'src/combat/domain/moves.spec.ts']), commit('f6e5d4c3b2', [REPLAYS, DOUBLES_REPLAYS, DOUBLES_CUT]), commit('0011223344', [DOUBLES_CUT, 'src/combat/domain/doubles.spec.ts'])] });
+  assert.deepEqual(snapshotCommit.check(clean), []);
+  const mixed = changes({ commits: [commit('a1b2c3d4e5', [DOUBLES_REPLAYS, 'src/combat/domain/moves.ts']), commit('f6e5d4c3b2', [REPLAYS])] });
+  assert.deepEqual(snapshotCommit.check(mixed), [
+    'commit a1b2c3d "subject of a1b2c3d4e5" re-records the replay snapshot together with `src/combat/domain/moves.ts`: split it so the snapshot update (`UPDATE_SNAPSHOTS=1`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves the battles.',
+  ]);
 });

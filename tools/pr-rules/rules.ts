@@ -46,4 +46,17 @@ export const deployAlone = {
   },
 } as const satisfies Rule;
 
-export const RULES = [publishedMigration, deployAlone] as const satisfies readonly Rule[];
+const REPLAY_SNAPSHOTS = new Set(['src/combat/domain/battle.replays.snapshot.txt', 'src/combat/domain/battle.doubles-replays.snapshot.txt']);
+const SNAPSHOT = /\.snapshot\.txt$/;
+
+export const snapshotCommit = {
+  name: 'snapshot-commit',
+  check: (changes) =>
+    changes.commits.flatMap((commit) => {
+      const others = commit.files.filter((path) => !SNAPSHOT.test(path));
+      if (!commit.files.some((path) => REPLAY_SNAPSHOTS.has(path)) || others.length === 0) return [];
+      return [`commit ${commit.sha.slice(0, 7)} "${commit.subject}" re-records the replay snapshot together with ${quoted(others)}: split it so the snapshot update (\`UPDATE_SNAPSHOTS=1\`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves the battles.`];
+    }),
+} as const satisfies Rule;
+
+export const RULES = [publishedMigration, deployAlone, snapshotCommit] as const satisfies readonly Rule[];
