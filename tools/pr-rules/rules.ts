@@ -52,9 +52,10 @@ export const snapshotCommit = {
   name: 'snapshot-commit',
   check: (changes) =>
     changes.commits.flatMap((commit) => {
-      const others = commit.files.filter((path) => !SNAPSHOT.test(path));
-      if (others.length === commit.files.length || others.length === 0) return [];
-      return [`commit ${commit.sha.slice(0, 7)} "${commit.subject}" re-records a battle snapshot together with ${quoted(others)}: split it so the snapshot update (\`UPDATE_SNAPSHOTS=1\`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves the battles.`];
+      const rerecords = commit.files.some((file) => file.status !== 'added' && SNAPSHOT.test(file.path));
+      const others = commit.files.flatMap(pathsOf).filter((path) => !SNAPSHOT.test(path));
+      if (!rerecords || others.length === 0) return [];
+      return [`commit ${commit.sha.slice(0, 7)} "${commit.subject}" re-records a snapshot together with ${quoted(others)}: split it so the snapshot update (\`UPDATE_SNAPSHOTS=1\`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves it. A new snapshot may come with its new spec.`];
     }),
 } as const satisfies Rule;
 

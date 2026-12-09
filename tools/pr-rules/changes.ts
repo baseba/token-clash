@@ -3,7 +3,7 @@ export type ChangedFile = { readonly status: 'added' | 'modified' | 'deleted'; r
 export interface Commit {
   readonly sha: string;
   readonly subject: string;
-  readonly files: readonly string[];
+  readonly files: readonly ChangedFile[];
 }
 
 export interface PullRequestChanges {
@@ -45,10 +45,12 @@ function parseFiles(nameStatus: string): ChangedFile[] {
 }
 
 function parseCommit(record: string): Commit {
-  const [header, ...files] = record.split('\0');
+  const headerEnd = record.indexOf('\0');
+  const header = headerEnd === -1 ? record : record.slice(0, headerEnd);
   const subjectAt = header.indexOf(SUBJECT_START);
   if (subjectAt === -1) throw new UnreadableGitOutput(`unexpected \`git log\` record '${header}'`);
-  return { sha: header.slice(0, subjectAt), subject: header.slice(subjectAt + 1), files: files.map((file) => file.replace(/^\n/, '')).filter((file) => file !== '') };
+  const files = headerEnd === -1 ? '' : record.slice(headerEnd + 1).replace(/^\n/, '');
+  return { sha: header.slice(0, subjectAt), subject: header.slice(subjectAt + 1), files: parseFiles(files) };
 }
 
 export function parseChanges(output: GitOutput): PullRequestChanges {

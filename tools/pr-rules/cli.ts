@@ -38,7 +38,7 @@ function readChanges(environment: Environment, directory: string): PullRequestCh
   return parseChanges({
     title: required(environment, 'PR_TITLE'),
     nameStatus: git(['diff', '--name-status', '-z', '-M', `${base}...${head}`]),
-    log: git(['log', '--no-merges', '--no-renames', '--reverse', '-z', '--name-only', `--format=${COMMIT_START}%H${SUBJECT_START}%s`, `${base}..${head}`]),
+    log: git(['log', '--no-merges', '--no-renames', '--reverse', '-z', '--name-status', `--format=${COMMIT_START}%H${SUBJECT_START}%s`, `${base}..${head}`]),
   });
 }
 

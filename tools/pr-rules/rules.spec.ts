@@ -5,7 +5,11 @@ import { deployAlone, prTitle, publishedMigration, snapshotCommit } from './rule
 
 const changes = ({ title = 'feat(arena): a change', files = [], commits = [] }: { title?: string; files?: ChangedFile[]; commits?: Commit[] }): PullRequestChanges => ({ title, files, commits });
 
-const commit = (sha: string, files: string[]): Commit => ({ sha, subject: `subject of ${sha}`, files });
+const commit = (sha: string, files: ChangedFile[]): Commit => ({ sha, subject: `subject of ${sha}`, files });
+
+const modified = (path: string): ChangedFile => ({ status: 'modified', path });
+
+const added = (path: string): ChangedFile => ({ status: 'added', path });
 
 const REPLAYS = 'src/combat/domain/battle.replays.snapshot.txt';
 const DOUBLES_REPLAYS = 'src/combat/domain/battle.doubles-replays.snapshot.txt';
@@ -43,13 +47,26 @@ test('deploy-alone: host files may change together, but nothing else rides along
   assert.match(deployAlone.check(renamedOut)[0], /^`deploy\/token-clash\.network` change .* Move `notes\/token-clash\.network` to another PR/);
 });
 
-test('snapshot-commit: a commit that re-records a battle snapshot changes only snapshot files; other commits are free', () => {
-  const clean = changes({ commits: [commit('a1b2c3d4e5', ['src/combat/domain/moves.ts', 'src/combat/domain/moves.spec.ts', 'docs/notes.snapshot.txt']), commit('f6e5d4c3b2', [REPLAYS, DOUBLES_REPLAYS, DOUBLES_CUT])] });
+test('snapshot-commit: a commit that re-records a snapshot of src/combat/domain/ changes only snapshot files; a new snapshot may come with its spec', () => {
+  const clean = changes({
+    commits: [
+      commit('a1b2c3d4e5', [modified('src/combat/domain/moves.ts'), modified('src/combat/domain/moves.spec.ts'), modified('docs/notes.snapshot.txt')]),
+      commit('f6e5d4c3b2', [modified(REPLAYS), modified(DOUBLES_REPLAYS), modified(DOUBLES_CUT)]),
+      commit('5566778899', [added('src/combat/domain/triples.snapshot.txt'), added('src/combat/domain/triples.spec.ts'), modified('src/combat/domain/battle.ts')]),
+    ],
+  });
   assert.deepEqual(snapshotCommit.check(clean), []);
-  const mixed = changes({ commits: [commit('a1b2c3d4e5', [DOUBLES_REPLAYS, 'src/combat/domain/moves.ts']), commit('f6e5d4c3b2', [REPLAYS]), commit('0011223344', [DOUBLES_CUT, 'src/combat/domain/doubles.spec.ts'])] });
+  const mixed = changes({
+    commits: [
+      commit('a1b2c3d4e5', [modified(DOUBLES_REPLAYS), modified('src/combat/domain/moves.ts')]),
+      commit('f6e5d4c3b2', [modified(REPLAYS)]),
+      commit('0011223344', [{ status: 'deleted', path: DOUBLES_CUT }, added('src/combat/domain/doubles.spec.ts')]),
+    ],
+  });
+  const remedy = 'split it so the snapshot update (`UPDATE_SNAPSHOTS=1`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves it. A new snapshot may come with its new spec.';
   assert.deepEqual(snapshotCommit.check(mixed), [
-    'commit a1b2c3d "subject of a1b2c3d4e5" re-records a battle snapshot together with `src/combat/domain/moves.ts`: split it so the snapshot update (`UPDATE_SNAPSHOTS=1`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves the battles.',
-    'commit 0011223 "subject of 0011223344" re-records a battle snapshot together with `src/combat/domain/doubles.spec.ts`: split it so the snapshot update (`UPDATE_SNAPSHOTS=1`) is a commit of its own that changes only snapshot files, and explain in the PR why the engine moves the battles.',
+    `commit a1b2c3d "subject of a1b2c3d4e5" re-records a snapshot together with \`src/combat/domain/moves.ts\`: ${remedy}`,
+    `commit 0011223 "subject of 0011223344" re-records a snapshot together with \`src/combat/domain/doubles.spec.ts\`: ${remedy}`,
   ]);
 });
 
