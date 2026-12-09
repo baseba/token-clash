@@ -4,7 +4,7 @@ import { doublesCut } from './rules/doubles.js';
 import { hiddenPowerType } from '../../../shared/natures.js';
 import type { MoveData, MoveTarget } from './battle-types.js';
 
-export type { MoveData, MoveTarget };
+export type { MoveData };
 
 const SUPPORTED_VOLATILES = new Set(['confusion', 'attract', 'leechseed']);
 const IGNORES_ABILITY = new Set(['sunsteel-strike', 'moongeist-beam', 'photon-geyser']);
