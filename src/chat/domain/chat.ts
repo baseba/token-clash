@@ -38,5 +38,3 @@ export function createChatStore({ channels = CHAT_CHANNELS, history = CHAT_HISTO
     },
   };
 }
-
-export type ChatStore = ReturnType<typeof createChatStore>;
