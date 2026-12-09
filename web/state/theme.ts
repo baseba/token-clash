@@ -19,10 +19,12 @@ export type ThemeId = Theme['id'];
 
 export const DEFAULT_THEME: ThemeId = 'classic';
 export const THEME_KEY = 'tc_theme';
+export const RETRO_KEY = 'tc_retro';
 
 const [currentTheme, setCurrentTheme] = createSignal<ThemeId>(DEFAULT_THEME);
+const [retroMode, setRetroMode] = createSignal(false);
 
-export { currentTheme };
+export { currentTheme, retroMode };
 
 export function parseThemeId(stored: string | null): ThemeId {
   return THEMES.find((theme) => theme.id === stored)?.id ?? DEFAULT_THEME;
@@ -37,11 +39,24 @@ function paint(id: ThemeId): void {
   setCurrentTheme(id);
 }
 
+function paintRetro(on: boolean): void {
+  const root = document.documentElement;
+  if (on) root.dataset.retro = '';
+  else delete root.dataset.retro;
+  setRetroMode(on);
+}
+
 export function restoreTheme(): void {
   paint(parseThemeId(storage.getItem(THEME_KEY)));
+  paintRetro(storage.getItem(RETRO_KEY) === '1');
 }
 
 export function chooseTheme(id: ThemeId): void {
   storage.setItem(THEME_KEY, id === DEFAULT_THEME ? null : id);
   paint(id);
+}
+
+export function chooseRetro(on: boolean): void {
+  storage.setItem(RETRO_KEY, on ? '1' : null);
+  paintRetro(on);
 }

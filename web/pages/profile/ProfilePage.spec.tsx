@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { CONTRIBUTOR_TIP } from '../../trainer/ContributorBadge.tsx';
 import { forgetSession, me } from '../../auth/session.ts';
-import { restoreTheme, THEME_KEY } from '../../state/theme.ts';
+import { restoreTheme, RETRO_KEY, THEME_KEY } from '../../state/theme.ts';
 import { toastState } from '../../state/toast.ts';
 import { settle } from '../home/home.setup.tsx';
 import { ashWithShop, fakeDialogs, item, mountPages, profileServer, SHOP, signInAs, stopFollowingLinks, stubMotion } from './profile.setup.tsx';
@@ -163,6 +163,35 @@ test('arrow keys, Home and End move the theme choice and the focus around the gr
   fireEvent.keyDown(radio('classic'), { key: 'Enter' });
   await settle();
   expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+});
+
+test('the retro switch under the themes turns retro mode on and off at once and remembers it on this device', async () => {
+  profileServer();
+  signInAs(ashWithShop());
+  const { main } = await mountPages('/perfil');
+  const retro = main.querySelector<HTMLInputElement>('.theme-section input[role="switch"]')!;
+  expect(text(retro.closest('label'))).toBe('Modo retro');
+  expect(retro.checked).toBe(false);
+  fireEvent.click(retro);
+  await settle();
+  expect(retro.checked).toBe(true);
+  expect(document.documentElement.hasAttribute('data-retro')).toBe(true);
+  expect(localStorage.getItem(RETRO_KEY)).toBe('1');
+  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  fireEvent.click(retro);
+  await settle();
+  expect(retro.checked).toBe(false);
+  expect(document.documentElement.hasAttribute('data-retro')).toBe(false);
+  expect(localStorage.getItem(RETRO_KEY)).toBeNull();
+});
+
+test('the retro switch starts on when this device already chose retro mode', async () => {
+  localStorage.setItem(RETRO_KEY, '1');
+  restoreTheme();
+  profileServer();
+  signInAs(ashWithShop());
+  const { main } = await mountPages('/perfil');
+  expect(main.querySelector<HTMLInputElement>('.theme-section input[role="switch"]')?.checked).toBe(true);
 });
 
 test('the shop opens on Poké Balls with the free one first, the balance with its ledger and a link to recycling', async () => {

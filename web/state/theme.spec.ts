@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { chooseTheme, currentTheme, parseThemeId, restoreTheme, THEME_KEY, THEMES } from './theme.ts';
+import { chooseRetro, chooseTheme, currentTheme, parseThemeId, restoreTheme, RETRO_KEY, retroMode, THEME_KEY, THEMES } from './theme.ts';
 
 const root = document.documentElement;
 let themeColor: HTMLMetaElement;
@@ -12,6 +12,7 @@ let sheet: HTMLStyleElement;
 beforeEach(() => {
   localStorage.clear();
   delete root.dataset.theme;
+  delete root.dataset.retro;
   themeColor = document.createElement('meta');
   themeColor.name = 'theme-color';
   themeColor.content = '#15122a';
@@ -67,6 +68,50 @@ test('choosing a region persists it and choosing classic drops both the key and 
   expect(currentTheme()).toBe('classic');
 });
 
+test('restoring with retro stored as 1 turns retro mode on', () => {
+  localStorage.setItem(RETRO_KEY, '1');
+  restoreTheme();
+  flush();
+  expect(root.dataset.retro).toBe('');
+  expect(retroMode()).toBe(true);
+});
+
+test('restoring with any other stored retro value leaves retro mode off', () => {
+  for (const stored of ['true', '0', 'on', '']) {
+    root.dataset.retro = '';
+    localStorage.setItem(RETRO_KEY, stored);
+    restoreTheme();
+    flush();
+    expect(root.hasAttribute('data-retro')).toBe(false);
+    expect(retroMode()).toBe(false);
+  }
+});
+
+test('turning retro mode on persists it and turning it off drops both the key and the attribute', () => {
+  chooseRetro(true);
+  flush();
+  expect(localStorage.getItem(RETRO_KEY)).toBe('1');
+  expect(root.dataset.retro).toBe('');
+  expect(retroMode()).toBe(true);
+  chooseRetro(false);
+  flush();
+  expect(localStorage.getItem(RETRO_KEY)).toBeNull();
+  expect(root.hasAttribute('data-retro')).toBe(false);
+  expect(retroMode()).toBe(false);
+});
+
+test('retro mode and the theme are kept apart', () => {
+  chooseTheme('johto');
+  chooseRetro(true);
+  chooseTheme('classic');
+  expect(root.dataset.retro).toBe('');
+  expect(localStorage.getItem(RETRO_KEY)).toBe('1');
+  chooseRetro(false);
+  chooseTheme('kanto');
+  expect(root.dataset.theme).toBe('kanto');
+  expect(localStorage.getItem(THEME_KEY)).toBe('kanto');
+});
+
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 const publicFile = (name: string) => readFileSync(resolve(PUBLIC, name), 'utf8');
 
@@ -82,6 +127,16 @@ test('the boot script paints the stored theme before the bundle runs, under the 
   new Function(publicFile('theme-boot.js'))();
   expect(root.dataset.theme).toBe('kanto');
   expect(themeColor.content).toBe('#1a0b0e');
+});
+
+test('the boot script paints retro mode before the bundle runs, under the same storage key', () => {
+  localStorage.setItem(RETRO_KEY, '1');
+  new Function(publicFile('theme-boot.js'))();
+  expect(root.dataset.retro).toBe('');
+  delete root.dataset.retro;
+  localStorage.setItem(RETRO_KEY, 'true');
+  new Function(publicFile('theme-boot.js'))();
+  expect(root.hasAttribute('data-retro')).toBe(false);
 });
 
 test('every font the stylesheet declares is served from public/fonts', () => {
