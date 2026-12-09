@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { ImportGraph } from './import-graph.js';
+import { ImportGraph, hasRuntimeCode } from './import-graph.js';
 
 const root = mkdtempSync(join(tmpdir(), 'import-graph-'));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -29,4 +29,11 @@ test('the specs of a file are those whose runtime imports reach it, the closest 
 
 test('a type-only import loads nothing, so it does not select the spec', () => {
   assert.deepEqual(ImportGraph.read(root, 'src').specsReaching(['src/a/domain/service.ts']), ['src/a/far.spec.ts']);
+});
+
+test('a file has runtime code unless every statement in it is a type, an interface or a type-only import or export', () => {
+  assert.equal(hasRuntimeCode("import type { A } from './a.js';\nexport type B = A;\nexport interface C { b: B }\nexport type { A };\n"), false);
+  assert.equal(hasRuntimeCode('export type B = 1;\nexport const one = 1;\n'), true);
+  assert.equal(hasRuntimeCode("import './side-effect.js';\n"), true);
+  assert.equal(hasRuntimeCode('export enum Side { Left }\n'), true);
 });

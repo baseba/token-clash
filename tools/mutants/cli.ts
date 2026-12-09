@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -6,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 import type { MutantResult, PartialStrykerOptions } from '@stryker-mutator/api/core';
 import { Stryker } from '@stryker-mutator/core';
 import { RUNNER_NAME } from '../stryker-node-test/runner.js';
-import { UnreadableDiff, changedDomainLines } from './diff.js';
+import { UnreadableDiff, changedLinesSince } from './diff.js';
 import { FORMAT, UnreadableEquivalents, parseEquivalents } from './equivalent.js';
-import { ImportGraph } from './import-graph.js';
-import { EQUIVALENTS_PATH, type LineRange, type Mutant, type Status, describeVerdict, judge } from './verdict.js';
+import { ImportGraph, hasRuntimeCode } from './import-graph.js';
+import { EQUIVALENTS_PATH, type LineRange, type Mutant, type Status, describeVerdict, inScope, judge } from './verdict.js';
 
 export const TOOL = 'mutants';
 
@@ -50,15 +49,6 @@ export function parseRequest(args: readonly string[]): Request {
   if (args.length !== 2 || base === undefined || base.startsWith('-')) throw new UsageError(USAGE);
   return { kind: 'diff', base };
 }
-
-const changedLinesSince = (directory: string, base: string): LineRange[] =>
-  changedDomainLines(
-    execFileSync('git', ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--find-renames', '--src-prefix=a/', '--dst-prefix=b/', `${base}...HEAD`, '--', ':(glob)src/**/domain/**/*.ts'], {
-      cwd: directory,
-      encoding: 'utf8',
-      maxBuffer: 256 * 1024 * 1024,
-    }),
-  );
 
 export function withinBudget<T>(work: Promise<T>, milliseconds: number, message: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -154,23 +144,29 @@ export async function run(args: readonly string[], directory: string, summaryPat
       return 0;
     }
     for (const target of targets) if (!existsSync(join(directory, target.file))) throw new UsageError(`${target.file}: no such file`);
-    const files = [...new Set(targets.map((target) => target.file))];
+    const touched = [...new Set(targets.map((target) => target.file))];
+    const files = touched.filter((file) => hasRuntimeCode(readFileSync(join(directory, file), 'utf8')));
+    if (files.length === 0) {
+      report([`${TOOL}: ${touched.join(', ')} only ${touched.length === 1 ? 'declares' : 'declare'} types, so there is nothing to mutate`]);
+      return 0;
+    }
+    const scope = targets.filter((target) => files.includes(target.file));
     const specs = ImportGraph.read(directory, 'src').specsReaching(files);
     if (specs.length === 0) throw new UsageError(`no spec imports ${files.join(', ')}, so no test can kill a mutant there: add a spec`);
     const equivalents = parseEquivalents(readFileSync(join(directory, EQUIVALENTS_PATH), 'utf8'), EQUIVALENTS_PATH);
-    process.stdout.write(`${TOOL}: ${targets.map(strykerPattern).join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
+    process.stdout.write(`${TOOL}: ${scope.map(strykerPattern).join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
     const ignores = sandboxIgnores(readFileSync(join(directory, '.gitignore'), 'utf8'));
-    const options = strykerOptions(targets, specs, ignores, request.kind === 'diff' ? INCREMENTAL_FILE : undefined);
+    const options = strykerOptions(scope, specs, ignores, request.kind === 'diff' ? INCREMENTAL_FILE : undefined);
     const sourceOf = (result: MutantResult): string => relative(directory, resolve(directory, result.fileName));
     const mutate = async (): Promise<MutantResult[]> => {
       const first = await new Stryker(options).runMutationTest();
-      const timedOut = first.filter(timedOutByTheClock);
+      const timedOut = first.filter((result) => timedOutByTheClock(result) && inScope(scope, sourceOf(result), result.location.start.line));
       if (timedOut.length === 0) return first;
       process.stdout.write(`\n${TOOL}: ${timedOut.length} timed out, running them again one at a time so a busy machine does not pass for an endless loop\n`);
       const recheck = { ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1, incremental: false };
       return withRechecks(first, await new Stryker(recheck).runMutationTest());
     };
-    const overBudget = `${targets.map(strykerPattern).join(', ')} took more than the ${BUDGET_MINUTES} minutes one run of the job has: split the pull request`;
+    const overBudget = `${scope.map(strykerPattern).join(', ')} took more than the ${BUDGET_MINUTES} minutes one run of the job has: split the pull request`;
     const results = request.kind === 'diff' ? await withinBudget(mutate(), BUDGET_MINUTES * 60_000, overBudget) : await mutate();
     const sources = new Map<string, string[]>();
     const linesOf = (file: string): string[] => {
@@ -179,7 +175,7 @@ export async function run(args: readonly string[], directory: string, summaryPat
       return lines;
     };
     const mutants = results.map((result) => toMutant(result, sourceOf(result), linesOf(sourceOf(result))));
-    const verdict = judge(mutants, targets, equivalents);
+    const verdict = judge(mutants, scope, equivalents);
     process.stdout.write('\n');
     report(describeVerdict(verdict));
     return verdict.failures.length + verdict.staleEquivalents.length === 0 ? 0 : 1;

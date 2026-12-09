@@ -179,11 +179,12 @@ la línea lista para copiar, y una entrada que ya no calza con un mutante vivo e
 revisión. Nunca con un comentario `// Stryker disable`.
 
 En cada PR, el job `mutants` del CI corre `npm run mutants -- --base <base del PR>`: muta solo las líneas de
-producción que el PR cambia dentro de una carpeta `domain/` (los specs no) y falla igual, con el mismo informe en el
-resumen del job. Si el PR no cambia esas líneas, pasa en segundos. Entre pushes del mismo PR guarda lo que ya probó
-(el modo incremental de Stryker): un mutante muerto vuelve a correr solo si cambió su código o el spec del test que lo
-mató. Stryker tiene 24 de los 30 minutos del job: si no le alcanzan, falla y pide partir el PR. Como referencia, en el
-CI las 34 líneas de `battle.ts:127-160` (111 mutantes) toman 8 minutos, y los 5 mutantes de un getter de `party.ts`, 3 segundos.
+producción que el PR cambia dentro de una carpeta `domain/` (los specs no; un archivo que solo declara tipos, tampoco)
+y falla igual, con el mismo informe en el resumen del job. Si el PR no agrega ni cambia esas líneas, pasa en segundos.
+Si entre un push y el siguiente solo cambiaron specs, reusa lo que ya probó (el modo incremental de Stryker) y vuelve a
+correr los mutantes de los tests nuevos o cambiados: el caso de agregar el test que faltaba. Stryker tiene 24 de los 30
+minutos del job: si no le alcanzan, falla y pide partir el PR. Como referencia, en el CI las 34 líneas de
+`battle.ts:127-160` (111 mutantes) toman 8 minutos, y los 5 mutantes de un getter de `party.ts`, 3 segundos.
 
 `tools/stryker-node-test/` es el test runner de Stryker para `node:test`: corre los specs compilados del sandbox en el
 mismo proceso con `run({ isolation: 'none' })`, un archivo a la vez y del más cercano al archivo mutado al más lejano,

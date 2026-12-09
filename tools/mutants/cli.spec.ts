@@ -154,30 +154,44 @@ test('the step summary fences the report with more backticks than any line holds
   assert.equal(summaryMarkdown(['const quote = ```x```']).split('\n')[2], '````text');
 });
 
-function repositoryWithDomainChange(): string {
+function committedRepository(base: Readonly<Record<string, string>>, change: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), 'mutants-base-'));
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=mutants', '-c', 'user.email=mutants@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: directory, stdio: 'ignore' });
-  mkdirSync(join(directory, 'src/a/domain'), { recursive: true });
-  writeFileSync(join(directory, 'src/a/domain/rule.ts'), 'export const one = 1;\n');
-  writeFileSync(join(directory, 'src/a/domain/rule.spec.ts'), 'export const spec = 1;\n');
+  const write = (files: Readonly<Record<string, string>>) => {
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(join(directory, file, '..'), { recursive: true });
+      writeFileSync(join(directory, file), text);
+    }
+  };
+  write(base);
   git('init', '--quiet');
   git('add', '.');
   git('commit', '--quiet', '-m', 'base');
-  writeFileSync(join(directory, 'src/a/domain/rule.spec.ts'), 'export const spec = 2;\n');
-  writeFileSync(join(directory, 'src/a/domain/rule.ts'), 'export const one = 2;\n');
-  git('commit', '--quiet', '-am', 'change');
+  write(change);
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'change');
   return directory;
 }
 
-test('with no production line changed under domain/, the --base form passes without starting Stryker', async () => {
-  const directory = repositoryWithDomainChange();
+async function runOnLastCommit(base: Readonly<Record<string, string>>, change: Readonly<Record<string, string>>): Promise<{ code: number; summary: string }> {
+  const directory = committedRepository(base, change);
   try {
-    writeFileSync(join(directory, 'src/a/domain/rule.ts'), 'export const one = 1;\n');
-    execFileSync('git', ['-c', 'user.name=mutants', '-c', 'user.email=mutants@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-am', 'only the spec changes'], { cwd: directory, stdio: 'ignore' });
     const summary = join(directory, 'summary.md');
-    assert.equal(await run(['--base', 'HEAD~2'], directory, summary), 0);
-    assert.match(readFileSync(summary, 'utf8'), /no production line under a domain\/ folder changed since HEAD~2/);
+    const code = await run(['--base', 'HEAD~1'], directory, summary);
+    return { code, summary: readFileSync(summary, 'utf8') };
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+test('with no production line changed under domain/, the --base form passes without starting Stryker', async () => {
+  const { code, summary } = await runOnLastCommit({ 'src/a/domain/rule.ts': 'export const one = 1;\n', 'src/a/domain/rule.spec.ts': 'export const spec = 1;\n' }, { 'src/a/domain/rule.spec.ts': 'export const spec = 2;\n' });
+  assert.equal(code, 0);
+  assert.match(summary, /no production line under a domain\/ folder changed since HEAD~1/);
+});
+
+test('a change to a file that only declares types passes without starting Stryker, even though no spec loads it', async () => {
+  const { code, summary } = await runOnLastCommit({ 'src/a/domain/types.ts': 'export type One = 1;\n' }, { 'src/a/domain/types.ts': "import type { Two } from './two.js';\nexport type One = 1;\nexport interface Pair { one: One; two: Two }\n" });
+  assert.equal(code, 0);
+  assert.match(summary, /src\/a\/domain\/types\.ts only declares types, so there is nothing to mutate/);
 });

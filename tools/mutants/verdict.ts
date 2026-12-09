@@ -24,7 +24,7 @@ export interface Verdict {
 const PASSING: ReadonlySet<Status> = new Set(['Killed', 'Timeout']);
 const EXCUSABLE: ReadonlySet<Status> = new Set(['Survived', 'NoCoverage']);
 
-const inScope = (scope: readonly LineRange[], file: string, line: number): boolean =>
+export const inScope = (scope: readonly LineRange[], file: string, line: number): boolean =>
   scope.some((range) => range.file === file && range.from <= line && line <= range.to);
 
 export function judge(mutants: readonly Mutant[], scope: readonly LineRange[], declared: readonly Equivalent[]): Verdict {
