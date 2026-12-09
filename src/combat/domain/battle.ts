@@ -16,8 +16,7 @@ import { abilityKey } from './engine/abilities.js';
 export type * from './battle-types.js';
 export { STRUGGLE_MOVE } from './moves.js';
 export { forfeit, TURN_LIMIT } from './engine/turn.js';
-export { type EventView, viewEvents, publicState } from './battle-view.js';
-export { shownTarget } from './engine/fighter-view.js';
+export { viewEvents, publicState } from './battle-view.js';
 export { actionsOf, captainOf } from './engine/state.js';
 
 export const BATTLE_SIZE = 3;
@@ -169,13 +168,6 @@ function encoreMove(fighter: BattleFighter): number | undefined {
 
 function lockedInMove(fighter: BattleFighter): number | null | undefined {
   return fighter.volatiles.mustRecharge ?? fighter.volatiles.charging ?? fighter.volatiles.rampage?.move ?? fighter.volatiles.locked?.move;
-}
-
-export function forcedAction(battle: BattleState, seat: number): Action | null {
-  const at = owed(battle, seat).at(0);
-  if (!at || battle.phase !== 'choose') return null;
-  const forced = lockedInMove(fighterAt(battle, at));
-  return forced == null ? null : { type: 'move', move: forced };
 }
 
 export function forcedOrder(battle: BattleState, seat: number): Action[] | null {

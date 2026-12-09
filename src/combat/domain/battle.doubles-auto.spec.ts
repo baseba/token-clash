@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoAction, autoOrder, choices, createBattle, forcedAction, forcedOrder, needsAction, submit, timeOut } from './battle.js';
+import { autoAction, autoOrder, choices, createBattle, forcedOrder, needsAction, submit, timeOut } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
 
@@ -73,12 +73,10 @@ test('with one slot, the automatic order is the automatic action, drawing the sa
   }
 });
 
-test('with one slot, the forced order is the forced action', () => {
+test('with one slot, the forced order is the move its slot is locked into', () => {
   const battle = single(rng('forced'));
   assert.equal(forcedOrder(battle, 0), null);
-  assert.equal(forcedAction(battle, 0), null);
   fighterAt(battle, { side: 0, slot: 0 }).volatiles.mustRecharge = 1;
-  assert.deepEqual(forcedOrder(battle, 0), [forcedAction(battle, 0)]);
   assert.deepEqual(forcedOrder(battle, 0), [{ type: 'move', move: 1 }]);
 });
 
