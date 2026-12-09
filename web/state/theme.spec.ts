@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { chooseTheme, currentTheme, parseThemeId, restoreTheme, THEME_KEY, THEMES } from './theme.ts';
@@ -62,4 +65,21 @@ test('choosing a region persists it and choosing classic drops both the key and 
   expect(root.hasAttribute('data-theme')).toBe(false);
   expect(themeColor.content).toBe('#15122a');
   expect(currentTheme()).toBe('classic');
+});
+
+const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+const publicFile = (name: string) => readFileSync(resolve(PUBLIC, name), 'utf8');
+
+test('every region in the registry has its own block of colors in the stylesheet', () => {
+  const stylesheet = publicFile('style.css');
+  for (const theme of THEMES.filter((entry) => entry.id !== 'classic')) {
+    expect(stylesheet).toMatch(new RegExp(`\\[data-theme="${theme.id}"\\] \\{[^}]*--bg: #[0-9a-f]{6};`));
+  }
+});
+
+test('the boot script paints the stored theme before the bundle runs, under the same storage key', () => {
+  localStorage.setItem(THEME_KEY, 'kanto');
+  new Function(publicFile('theme-boot.js'))();
+  expect(root.dataset.theme).toBe('kanto');
+  expect(themeColor.content).toBe('#1a0b0e');
 });

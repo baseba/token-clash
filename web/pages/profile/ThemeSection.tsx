@@ -5,6 +5,7 @@ import { chooseTheme, currentTheme, THEMES } from '../../state/theme.ts';
 const STEP_KEYS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 function stepTo(event: KeyboardEvent, index: number) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
   const step = STEP_KEYS[event.key];
   const target = event.key === 'Home' ? 0 : event.key === 'End' ? THEMES.length - 1 : step === undefined ? null : (index + step + THEMES.length) % THEMES.length;
   if (target === null) return;
