@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flush } from 'solid-js';
@@ -82,4 +82,13 @@ test('the boot script paints the stored theme before the bundle runs, under the 
   new Function(publicFile('theme-boot.js'))();
   expect(root.dataset.theme).toBe('kanto');
   expect(themeColor.content).toBe('#1a0b0e');
+});
+
+test('every font the stylesheet declares is served from public/fonts', () => {
+  const sources = [...publicFile('style.css').matchAll(/@font-face \{[^}]*url\("([^"]+)"\)/g)].map((match) => match[1]);
+  expect(sources.length).toBeGreaterThan(0);
+  for (const source of sources) {
+    expect(source).toMatch(/^\/fonts\/[^/]+\.woff2$/);
+    expect(existsSync(resolve(PUBLIC, source.slice(1)))).toBe(true);
+  }
 });
