@@ -46,7 +46,7 @@ const stop = (event: Event) => event.stopPropagation();
 
 export function ShinySwitch(props: { entry: PokedexEntry; shiny: ShinyView }) {
   return (
-    <label class={`dex-switch${props.entry.shiny ? '' : ' is-off'}`} data-tip={props.entry.shiny ? 'Ver shiny' : 'Aún no tienes este shiny'} onClick={stop}>
+    <label class={`toggle-switch${props.entry.shiny ? '' : ' is-off'}`} data-tip={props.entry.shiny ? 'Ver shiny' : 'Aún no tienes este shiny'} onClick={stop}>
       <input
         type="checkbox"
         role="switch"
@@ -56,10 +56,10 @@ export function ShinySwitch(props: { entry: PokedexEntry; shiny: ShinyView }) {
         onClick={stop}
         onChange={(event) => props.shiny.toggle(props.entry.id, event.currentTarget.checked)}
       />
-      <span class="dex-track" aria-hidden="true">
+      <span class="toggle-track" aria-hidden="true">
         <i />
       </span>
-      <span class="dex-switch-label">
+      <span class="toggle-switch-label">
         <Glyph name="sparkle" />
       </span>
     </label>

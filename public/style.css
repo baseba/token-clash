@@ -1300,15 +1300,15 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 .dex-ball.small { width: 2.2rem; height: 2.2rem; margin: .3rem 0; border-width: 2px; }
 .dex-ball.small::after { width: .55rem; height: .55rem; border-width: 2px; }
 
-.dex-switch { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; font-size: .8rem; }
-.dex-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.dex-track { position: relative; width: 2.1rem; height: 1.15rem; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); transition: background .2s, border-color .2s; }
-.dex-track i { position: absolute; top: 50%; left: .15rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--muted); transform: translateY(-50%); transition: left .2s, background .2s; }
-.dex-switch input:checked + .dex-track { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent); }
-.dex-switch input:checked + .dex-track i { left: calc(100% - .95rem); background: var(--accent); }
-.dex-switch input:focus-visible + .dex-track { outline: 3px solid var(--accent); outline-offset: 2px; }
-.dex-switch.is-off { opacity: .35; cursor: not-allowed; }
-.dex-switch-label { line-height: 1; }
+.toggle-switch { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; font-size: .8rem; }
+.toggle-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggle-track { position: relative; width: 2.1rem; height: 1.15rem; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); transition: background .2s, border-color .2s; }
+.toggle-track i { position: absolute; top: 50%; left: .15rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--muted); transform: translateY(-50%); transition: left .2s, background .2s; }
+.toggle-switch input:checked + .toggle-track { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent); }
+.toggle-switch input:checked + .toggle-track i { left: calc(100% - .95rem); background: var(--accent); }
+.toggle-switch input:focus-visible + .toggle-track { outline: 3px solid var(--accent); outline-offset: 2px; }
+.toggle-switch.is-off { opacity: .35; cursor: not-allowed; }
+.toggle-switch-label { line-height: 1; }
 
 .dex-dlg { width: min(30rem, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border-radius: 22px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .dex-dlg::backdrop { background: color-mix(in srgb, var(--scrim) 70%, transparent); }
