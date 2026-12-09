@@ -3,7 +3,6 @@ import { conflict, forbidden } from '../../shared/domain/errors.js';
 import { aiName, type BattleMode, type Visibility } from './challenge.js';
 
 export const TOURNAMENT_SIZES = [4, 8, 16] as const;
-export type TournamentSize = (typeof TOURNAMENT_SIZES)[number];
 export type TournamentStatus = 'open' | 'running' | 'finished' | 'cancelled' | 'abandoned';
 
 const ROUND_NAMES: Record<number, string> = { 1: 'Final', 2: 'Semifinal', 4: 'Cuartos de final', 8: 'Octavos de final' };
