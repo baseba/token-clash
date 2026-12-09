@@ -54,6 +54,8 @@ function strykerOnFixture(patterns: readonly string[]): MutantResult[] {
 
 const HIT_LIMIT_REASON = determineHitLimitReached(501, 500)?.reason;
 
+const NO_OUTPUTS = { incrementalFile: undefined, htmlReport: undefined, jsonSummary: undefined };
+
 const result = (overrides: Partial<MutantResult>): MutantResult => ({
   id: '1',
   fileName: 'src/a/domain/b.ts',
@@ -78,7 +80,7 @@ test('a spec, a file outside src/, a backwards range or a stray argument is a us
 });
 
 test('Stryker mutates the same ranges and runs the compiled specs under their source names', () => {
-  const options = strykerOptions([{ file: 'src/a/domain/b.ts', from: 3, to: 9 }, { file: 'src/a/domain/c.ts', from: 1, to: Number.MAX_SAFE_INTEGER }], ['src/a/domain/b.spec.ts'], []);
+  const options = strykerOptions([{ file: 'src/a/domain/b.ts', from: 3, to: 9 }, { file: 'src/a/domain/c.ts', from: 1, to: Number.MAX_SAFE_INTEGER }], ['src/a/domain/b.spec.ts'], [], NO_OUTPUTS);
   assert.deepEqual(options.mutate, ['src/a/domain/b.ts:3-9', 'src/a/domain/c.ts']);
   assert.deepEqual(options.nodeTest, { testFiles: [{ compiled: 'dist/src/a/domain/b.spec.js', source: 'src/a/domain/b.spec.ts' }] });
 });
@@ -129,12 +131,18 @@ test('the exact range of a mutant makes Stryker mutate that same mutant again', 
   assert.deepEqual(withRechecks(first, again).map((mutant) => mutant.status), first.map((mutant) => mutant.status));
 });
 
-test('--base asks for the domain lines changed since a git ref, anything else is the --mutate form, and both take one --incremental file', () => {
+test('--base asks for the domain lines changed since a git ref, anything else is the --mutate form, and both take one --incremental file, one --html report and one --json summary', () => {
   const whole = [{ file: 'src/a/domain/b.ts', from: 1, to: Number.MAX_SAFE_INTEGER }];
-  assert.deepEqual(parseRequest(['--base', 'origin/main']), { kind: 'diff', base: 'origin/main', incrementalFile: undefined });
-  assert.deepEqual(parseRequest(['--base', 'origin/main', '--incremental', 'dist/mutants/a.json']), { kind: 'diff', base: 'origin/main', incrementalFile: 'dist/mutants/a.json' });
-  assert.deepEqual(parseRequest(['--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, incrementalFile: undefined });
-  assert.deepEqual(parseRequest(['--incremental', 'dist/mutants/a.json', '--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, incrementalFile: 'dist/mutants/a.json' });
+  assert.deepEqual(parseRequest(['--base', 'origin/main']), { kind: 'diff', base: 'origin/main', ...NO_OUTPUTS });
+  assert.deepEqual(parseRequest(['--base', 'origin/main', '--incremental', 'dist/mutants/a.json']), { kind: 'diff', base: 'origin/main', ...NO_OUTPUTS, incrementalFile: 'dist/mutants/a.json' });
+  assert.deepEqual(parseRequest(['--mutate', 'src/a/domain/b.ts']), { kind: 'targets', targets: whole, ...NO_OUTPUTS });
+  assert.deepEqual(parseRequest(['--incremental', 'dist/mutants/a.json', '--mutate', 'src/a/domain/b.ts', '--html', 'reports/b.html', '--json', 'reports/b.json']), {
+    kind: 'targets',
+    targets: whole,
+    incrementalFile: 'dist/mutants/a.json',
+    htmlReport: 'reports/b.html',
+    jsonSummary: 'reports/b.json',
+  });
   const invalid = [
     ['--base'],
     ['--base', '--mutate'],
@@ -142,6 +150,8 @@ test('--base asks for the domain lines changed since a git ref, anything else is
     ['--base', 'origin/main', '--incremental'],
     ['--base', 'origin/main', '--incremental', '--mutate'],
     ['--base', 'origin/main', '--incremental', 'a.json', '--incremental', 'b.json'],
+    ['--mutate', 'src/a/domain/b.ts', '--html'],
+    ['--mutate', 'src/a/domain/b.ts', '--json', '--html', 'b.html'],
   ];
   for (const args of invalid) assert.throws(() => parseRequest(args), UsageError, args.join(' '));
 });
@@ -153,10 +163,19 @@ test('work that outlasts its budget fails with the message, and work that ends i
 
 test('Stryker keeps results between runs only when given an incremental file', () => {
   const targets = [{ file: 'src/a/domain/b.ts', from: 3, to: 9 }];
-  assert.equal(strykerOptions(targets, [], []).incremental, false);
-  const incremental = strykerOptions(targets, [], [], 'dist/mutants/a.json');
+  assert.equal(strykerOptions(targets, [], [], NO_OUTPUTS).incremental, false);
+  const incremental = strykerOptions(targets, [], [], { ...NO_OUTPUTS, incrementalFile: 'dist/mutants/a.json' });
   assert.equal(incremental.incremental, true);
   assert.equal(incremental.incrementalFile, 'dist/mutants/a.json');
+});
+
+test('Stryker writes an HTML report only when given a file for it', () => {
+  const targets = [{ file: 'src/a/domain/b.ts', from: 3, to: 9 }];
+  assert.deepEqual(strykerOptions(targets, [], [], NO_OUTPUTS).reporters, ['progress-append-only']);
+  assert.equal(strykerOptions(targets, [], [], NO_OUTPUTS).htmlReporter, undefined);
+  const html = strykerOptions(targets, [], [], { ...NO_OUTPUTS, htmlReport: 'reports/b.html' });
+  assert.deepEqual(html.reporters, ['progress-append-only', 'html']);
+  assert.deepEqual(html.htmlReporter, { fileName: 'reports/b.html' });
 });
 
 test('the step summary fences the report with more backticks than any line holds', () => {

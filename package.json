@@ -19,6 +19,8 @@
     "checks": "tsc -p tsconfig.tools.json && node dist/tools/checks/main.js",
     "pr-rules": "tsc -p tsconfig.tools.json && node dist/tools/pr-rules/main.js",
     "mutants": "tsc -p tsconfig.tools.json && node dist/tools/mutants/main.js",
+    "mutants:plan": "tsc -p tsconfig.tools.json && node dist/tools/mutants/plan-main.js",
+    "mutants:summary": "tsc -p tsconfig.tools.json && node dist/tools/mutants/summary-main.js",
     "db:generate": "drizzle-kit generate",
     "sprites": "node scripts/sprites.mjs",
     "cries": "node scripts/sync-cries.js",

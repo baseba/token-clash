@@ -1,6 +1,6 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { MutantResult, PartialStrykerOptions } from '@stryker-mutator/api/core';
 import { Stryker } from '@stryker-mutator/core';
@@ -8,14 +8,15 @@ import { RUNNER_NAME } from '../stryker-node-test/runner.js';
 import { UnreadableDiff, changedLinesSince } from './diff.js';
 import { FORMAT, UnreadableEquivalents, parseEquivalents } from './equivalent.js';
 import { ImportGraph, hasRuntimeCode } from './import-graph.js';
-import { EQUIVALENTS_PATH, type LineRange, type Mutant, type Status, describeVerdict, inScope, judge } from './verdict.js';
+import { summarize } from './summary.js';
+import { EQUIVALENTS_PATH, type LineRange, type Mutant, STATUSES, type Status, describeVerdict, inScope, judge } from './verdict.js';
 
 export const TOOL = 'mutants';
 
 export class UsageError extends Error {}
 
-const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …] [--incremental <file>]
-       npm run mutants -- --base <git ref> [--incremental <file>]`;
+const USAGE = `usage: npm run mutants -- --mutate <src/**/*.ts>[:<from>-<to>] [--mutate …] [--incremental <file>] [--html <file>] [--json <file>]
+       npm run mutants -- --base <git ref> [--incremental <file>] [--html <file>] [--json <file>]`;
 
 const BUDGET_MINUTES = 24;
 
@@ -40,19 +41,28 @@ export function parseTargets(args: readonly string[]): LineRange[] {
   return targets;
 }
 
-type Request = ({ readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string }) & {
-  readonly incrementalFile: string | undefined;
-};
+type Outputs = { readonly incrementalFile: string | undefined; readonly htmlReport: string | undefined; readonly jsonSummary: string | undefined };
+
+type Request = ({ readonly kind: 'targets'; readonly targets: LineRange[] } | { readonly kind: 'diff'; readonly base: string }) & Outputs;
+
+function takeValue(args: readonly string[], flag: string): { readonly value: string | undefined; readonly rest: readonly string[] } {
+  const at = args.indexOf(flag);
+  if (at === -1) return { value: undefined, rest: args };
+  const value = args[at + 1];
+  if (value === undefined || value.startsWith('-')) throw new UsageError(USAGE);
+  return { value, rest: args.toSpliced(at, 2) };
+}
 
 export function parseRequest(args: readonly string[]): Request {
-  const at = args.indexOf('--incremental');
-  const incrementalFile = at === -1 ? undefined : args[at + 1];
-  if (at !== -1 && (incrementalFile === undefined || incrementalFile.startsWith('-'))) throw new UsageError(USAGE);
-  const rest = at === -1 ? args : args.toSpliced(at, 2);
-  if (rest[0] !== '--base') return { kind: 'targets', targets: parseTargets(rest), incrementalFile };
+  const incremental = takeValue(args, '--incremental');
+  const html = takeValue(incremental.rest, '--html');
+  const json = takeValue(html.rest, '--json');
+  const outputs = { incrementalFile: incremental.value, htmlReport: html.value, jsonSummary: json.value };
+  const rest = json.rest;
+  if (rest[0] !== '--base') return { kind: 'targets', targets: parseTargets(rest), ...outputs };
   const base = rest[1];
   if (rest.length !== 2 || base === undefined || base.startsWith('-')) throw new UsageError(USAGE);
-  return { kind: 'diff', base, incrementalFile };
+  return { kind: 'diff', base, ...outputs };
 }
 
 export function withinBudget<T>(work: Promise<T>, milliseconds: number, message: string): Promise<T> {
@@ -82,7 +92,7 @@ export const sandboxIgnores = (gitignore: string): string[] =>
     .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('src/'))
     .map((line) => `/${line}`);
 
-export function strykerOptions(targets: readonly LineRange[], specs: readonly string[], ignorePatterns: readonly string[], incrementalFile?: string): PartialStrykerOptions {
+export function strykerOptions(targets: readonly LineRange[], specs: readonly string[], ignorePatterns: readonly string[], { incrementalFile, htmlReport }: Outputs): PartialStrykerOptions {
   return {
     testRunner: RUNNER_NAME,
     plugins: [fileURLToPath(new URL('../stryker-node-test/runner.js', import.meta.url))],
@@ -93,7 +103,8 @@ export function strykerOptions(targets: readonly LineRange[], specs: readonly st
     nodeTest: { testFiles: specs.map((spec) => ({ compiled: compiledSpec(spec), source: spec })) },
     ignorePatterns: [...ignorePatterns],
     tempDirName: join(tmpdir(), 'token-clash-mutants'),
-    reporters: ['progress-append-only'],
+    reporters: htmlReport === undefined ? ['progress-append-only'] : ['progress-append-only', 'html'],
+    ...(htmlReport === undefined ? {} : { htmlReporter: { fileName: htmlReport } }),
     timeoutMS: 10_000,
     timeoutFactor: 3,
     maxTestRunnerReuse: 20,
@@ -117,8 +128,8 @@ export const withRechecks = (results: readonly MutantResult[], rechecked: readon
     timedOutByTheClock(result) ? (rechecked.find((again) => sameLocation(again, result)) ?? { ...result, status: 'Pending', statusReason: 'the recheck never ran this mutant' }) : result,
   );
 
-const STATUSES: ReadonlySet<string> = new Set<Status>(['Killed', 'Timeout', 'Survived', 'NoCoverage', 'CompileError', 'RuntimeError', 'Ignored', 'Pending']);
-const isStatus = (status: string): status is Status => STATUSES.has(status);
+const KNOWN_STATUSES: ReadonlySet<string> = new Set(STATUSES);
+const isStatus = (status: string): status is Status => KNOWN_STATUSES.has(status);
 
 export function toMutant(result: MutantResult, file: string, lines: readonly string[]): Mutant {
   const { start, end } = result.location;
@@ -161,14 +172,14 @@ export async function run(args: readonly string[], directory: string, summaryPat
     const equivalents = parseEquivalents(readFileSync(join(directory, EQUIVALENTS_PATH), 'utf8'), EQUIVALENTS_PATH);
     process.stdout.write(`${TOOL}: ${scope.map(strykerPattern).join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
     const ignores = sandboxIgnores(readFileSync(join(directory, '.gitignore'), 'utf8'));
-    const options = strykerOptions(scope, specs, ignores, request.incrementalFile);
+    const options = strykerOptions(scope, specs, ignores, request);
     const sourceOf = (result: MutantResult): string => relative(directory, resolve(directory, result.fileName));
     const mutate = async (): Promise<MutantResult[]> => {
       const first = await new Stryker(options).runMutationTest();
       const timedOut = first.filter((result) => timedOutByTheClock(result) && inScope(scope, sourceOf(result), result.location.start.line));
       if (timedOut.length === 0) return first;
       process.stdout.write(`\n${TOOL}: ${timedOut.length} timed out, running them again one at a time so a busy machine does not pass for an endless loop\n`);
-      const recheck = { ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1, incremental: false };
+      const recheck = { ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1, incremental: false, reporters: ['progress-append-only'] };
       return withRechecks(first, await new Stryker(recheck).runMutationTest());
     };
     const overBudget = `${scope.map(strykerPattern).join(', ')} took more than the ${BUDGET_MINUTES} minutes one run of the job has: split the pull request`;
@@ -181,6 +192,10 @@ export async function run(args: readonly string[], directory: string, summaryPat
     };
     const mutants = results.map((result) => toMutant(result, sourceOf(result), linesOf(sourceOf(result))));
     const verdict = judge(mutants, scope, equivalents);
+    if (request.jsonSummary !== undefined) {
+      mkdirSync(dirname(request.jsonSummary), { recursive: true });
+      writeFileSync(request.jsonSummary, `${JSON.stringify(summarize(mutants, scope, verdict), null, 2)}\n`);
+    }
     process.stdout.write('\n');
     report(describeVerdict(verdict));
     return verdict.failures.length + verdict.staleEquivalents.length === 0 ? 0 : 1;
