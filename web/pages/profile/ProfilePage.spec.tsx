@@ -1,7 +1,9 @@
+import { flush } from 'solid-js';
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { CONTRIBUTOR_TIP } from '../../trainer/ContributorBadge.tsx';
 import { forgetSession, me } from '../../auth/session.ts';
+import { restoreTheme, THEME_KEY } from '../../state/theme.ts';
 import { toastState } from '../../state/toast.ts';
 import { settle } from '../home/home.setup.tsx';
 import { ashWithShop, fakeDialogs, item, mountPages, profileServer, SHOP, signInAs, stopFollowingLinks, stubMotion } from './profile.setup.tsx';
@@ -21,6 +23,8 @@ beforeAll(fakeDialogs);
 beforeEach(() => {
   forgetSession();
   localStorage.clear();
+  restoreTheme();
+  flush();
   stubMotion(false);
 });
 afterEach(() => {
@@ -90,6 +94,75 @@ test('your own profile shows the contributor badge next to your name when you co
   const badge = main.querySelector('.profile-head .profile-name-line .chip.contributor');
   expect(text(badge)).toBe('Contributor');
   expect(badge?.getAttribute('data-tip')).toBe(CONTRIBUTOR_TIP);
+});
+
+test('the theme picker offers classic and the nine regions as radios, each painted in its own theme, with classic checked', async () => {
+  profileServer();
+  signInAs(ashWithShop());
+  const { main } = await mountPages('/perfil');
+  const picker = main.querySelector('.theme-section [role="radiogroup"]')!;
+  expect(picker.getAttribute('aria-label')).toBe('Tema');
+  const radios = [...picker.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  expect(radios.map((radio) => [radio.dataset.theme, text(radio.querySelector('.theme-region')), text(radio.querySelector('.theme-games'))])).toEqual([
+    ['classic', 'Clásico', 'Token Clash'],
+    ['kanto', 'Kanto', 'Rojo y Azul'],
+    ['johto', 'Johto', 'Oro y Plata'],
+    ['hoenn', 'Hoenn', 'Rubí y Zafiro'],
+    ['sinnoh', 'Sinnoh', 'Diamante y Perla'],
+    ['unova', 'Teselia', 'Negro y Blanco'],
+    ['kalos', 'Kalos', 'X e Y'],
+    ['alola', 'Alola', 'Sol y Luna'],
+    ['galar', 'Galar', 'Espada y Escudo'],
+    ['paldea', 'Paldea', 'Escarlata y Púrpura'],
+  ]);
+  expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['true', ...Array(9).fill('false')]);
+  expect(radios.map((radio) => radio.tabIndex)).toEqual([0, ...Array(9).fill(-1)]);
+  expect(radios[3].querySelectorAll('.theme-swatches i')).toHaveLength(4);
+});
+
+test('clicking a theme paints the page with it at once, checks it and remembers it on this device', async () => {
+  profileServer();
+  signInAs(ashWithShop());
+  const { main } = await mountPages('/perfil');
+  const kalos = main.querySelector<HTMLButtonElement>('.theme-card[data-theme="kalos"]')!;
+  fireEvent.click(kalos);
+  await settle();
+  expect(document.documentElement.dataset.theme).toBe('kalos');
+  expect(localStorage.getItem(THEME_KEY)).toBe('kalos');
+  expect(kalos.getAttribute('aria-checked')).toBe('true');
+  expect(kalos.tabIndex).toBe(0);
+  expect(main.querySelector('.theme-card[data-theme="classic"]')?.getAttribute('aria-checked')).toBe('false');
+  fireEvent.click(main.querySelector('.theme-card[data-theme="classic"]')!);
+  await settle();
+  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  expect(localStorage.getItem(THEME_KEY)).toBeNull();
+});
+
+test('arrow keys, Home and End move the theme choice and the focus around the group, wrapping at the ends', async () => {
+  profileServer();
+  signInAs(ashWithShop());
+  const { main } = await mountPages('/perfil');
+  const radio = (theme: string) => main.querySelector<HTMLButtonElement>(`.theme-card[data-theme="${theme}"]`)!;
+  fireEvent.keyDown(radio('classic'), { key: 'ArrowLeft' });
+  await settle();
+  expect(document.documentElement.dataset.theme).toBe('paldea');
+  expect(document.activeElement).toBe(radio('paldea'));
+  fireEvent.keyDown(radio('paldea'), { key: 'ArrowRight' });
+  await settle();
+  expect(document.activeElement).toBe(radio('classic'));
+  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  fireEvent.keyDown(radio('classic'), { key: 'ArrowDown' });
+  await settle();
+  expect(radio('kanto').getAttribute('aria-checked')).toBe('true');
+  fireEvent.keyDown(radio('kanto'), { key: 'End' });
+  await settle();
+  expect(localStorage.getItem(THEME_KEY)).toBe('paldea');
+  fireEvent.keyDown(radio('paldea'), { key: 'Home' });
+  await settle();
+  expect(document.activeElement).toBe(radio('classic'));
+  fireEvent.keyDown(radio('classic'), { key: 'Enter' });
+  await settle();
+  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
 });
 
 test('the shop opens on Poké Balls with the free one first, the balance with its ledger and a link to recycling', async () => {

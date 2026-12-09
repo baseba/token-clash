@@ -166,7 +166,7 @@ shell (`web/shell/Shell.tsx`) dibuja la cabecera, el sonido, la radio, los toast
 origen, con `target="_blank"` o `download` queda para el navegador, y solo un link sube la página al inicio, nunca
 Atrás ni Adelante. Solid también es dueño de la sesión y de los manifests de sprites. Las rutas viven en
 `web/pages/`: `/`, en `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y
-el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en
+el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta, el tema de colores y la tienda), en
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
@@ -174,7 +174,7 @@ los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` 
 con el botón para jugar contra la IA desde el primer segundo y, en pareja, los dos asientos y la invitación), en `web/pages/queue/`, y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
-(señales, almacenamiento, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
+(señales, almacenamiento, el tema de colores, toasts, sonido y manifests de sprites), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
 buscador, globo de diálogo y portapapeles), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y
 récord), `mon/` (sprite, tipos, género y habilidad), `details/` (naturaleza, stats y movimientos) y `roster/` (la
 tarjeta y la fila del equipo). Una ruta también le presta piezas suyas a otra, como `SignedIn` y los logros (`achievements.ts`) de `home/` o

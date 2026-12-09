@@ -13,6 +13,7 @@ import { ProfileShopContext, type ProfileShop, type ShopModal } from './profile.
 import { familyMembers, itemLabel, versionState, type Shop, type ShopContext, type ShopItem } from './shop.ts';
 import { ShopDialog } from './ShopDialog.tsx';
 import { ShopSection } from './ShopSection.tsx';
+import { ThemeSection } from './ThemeSection.tsx';
 
 const PROFILE_TITLE = 'Perfil · Token Clash';
 const LOADING_TEXT = loadingTextFor('/perfil');
@@ -104,6 +105,7 @@ function Profile(props: { shop: Shop }) {
   return (
     <ProfileShopContext value={dialogs.profile}>
       <ProfileHead needsPassword={needsPassword()} onAccount={() => accountDialog?.showModal()} />
+      <ThemeSection />
       <ShopSection />
       <ShopDialog modal={dialogs.modal()} ref={dialogs.bindDialog} onClose={dialogs.forget} />
       <AccountDialog ref={(dialog) => (accountDialog = dialog)} onClose={() => setNeedsPassword(!canSignInElsewhere(me()))} />

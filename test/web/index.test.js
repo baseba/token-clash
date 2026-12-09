@@ -28,9 +28,15 @@ function importGraph(entry) {
   return [...seen].map((href) => href.slice(PAGE.length - 1));
 }
 
-test('the built page loads its Solid bundle as an external module and keeps no inline script or style, so the CSP holds', () => {
+test('the built page loads the theme boot script before its Solid bundle, both external, and keeps no inline script or style, so the CSP holds', () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  assert.deepEqual(scripts.map(([, attributes, body]) => ({ external: /\bsrc="\/assets\/[\w-]+\.js"/.test(attributes), body: body.trim() })), [{ external: true, body: '' }]);
+  assert.deepEqual(
+    scripts.map(([, attributes, body]) => ({ src: /\bsrc="([^"]+)"/.exec(attributes)?.[1].replace(/^\/assets\/[\w-]+\.js$/, 'bundle'), module: /\btype="module"/.test(attributes), body: body.trim() })),
+    [
+      { src: '/theme-boot.js?v=dev', module: false, body: '' },
+      { src: 'bundle', module: true, body: '' },
+    ],
+  );
   assert.doesNotMatch(html, /<style\b|\sstyle="/);
 });
 
