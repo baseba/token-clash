@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_MOVE_IDS, finalForms, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, REGIONAL_FORM_EVOLUTIONS, speciesData, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { abilityOptions, ALL_MOVE_IDS, finalForms, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, REGIONAL_FORM_EVOLUTIONS, speciesData, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 
 test('a species carries its whole pre-evolution line', () => {
   assert.deepEqual(lineage(26), [26, 25, 172]);
@@ -80,4 +80,12 @@ test('a move reaches what Showdown says, and Struggle hits a random foe', () => 
   assert.equal(moveReach('helping-hand'), 'adjacentAlly');
   assert.equal(moveReach('struggle'), 'randomNormal');
   assert.equal(moveReach('not-a-move'), null);
+});
+
+const UNKNOWN_SPECIES = 2000;
+
+test('a species the catalog does not know offers no ability and keeps the gender its save had', () => {
+  assert.deepEqual(abilityOptions({ finalID: UNKNOWN_SPECIES }), []);
+  assert.equal(genderFor({ finalID: UNKNOWN_SPECIES, gender: 'female' }), 'female');
+  assert.equal(genderFor({ finalID: UNKNOWN_SPECIES }), null);
 });

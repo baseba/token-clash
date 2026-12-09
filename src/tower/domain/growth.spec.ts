@@ -5,12 +5,17 @@ import { alwaysDamages } from '../../combat/domain/random-party.js';
 import { evolutionLevel, expForLevel, expYield, formAtLevel, levelForExp, levelMovesUpTo, movesAtLevel } from './growth.js';
 
 const id = (name: string) => speciesIdByName(name) as number;
+const UNKNOWN_SPECIES = 2000;
 
 test('experience follows the medium-fast curve, level³', () => {
   assert.equal(expForLevel(10), 1000);
   assert.equal(levelForExp(999), 9);
   assert.equal(levelForExp(1000), 10);
   assert.equal(levelForExp(expForLevel(100) * 2), 100);
+});
+
+test('experience a hair short of a level³ stays at the level below, even where the cube root rounds up', () => {
+  assert.equal(levelForExp(124.99999999999997), 4);
 });
 
 test('a Pokémon below its rival learns faster than one above it, and a boss gives more', () => {
@@ -44,4 +49,8 @@ test('it knows the latest moves learned by level, keeps the chosen ones it has, 
   assert.equal(moves[0], 'scratch');
   assert.ok(moves.length <= 4 && moves.every((move) => learned.includes(move)));
   assert.ok(movesAtLevel(id('Magikarp'), 5).some(alwaysDamages));
+});
+
+test('a species the catalog does not know still has Tackle to fight with', () => {
+  assert.deepEqual(movesAtLevel(UNKNOWN_SPECIES, 50), ['tackle']);
 });
