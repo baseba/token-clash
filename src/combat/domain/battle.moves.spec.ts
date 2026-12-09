@@ -137,6 +137,18 @@ test('Atadura traps the rival and hurts it 1/8 each turn', () => {
   assert.ok(publicState(b).sides[1].team[0].volatiles.bound);
 });
 
+test('Mal de Ojo keeps the rival from switching only while its user stays on the field', () => {
+  const battleState = battle([mon('s', 123, ['swords-dance']), mon('z', 41, ['bite'])], [mon('u', 197, ['mean-look', 'growl']), wall()]);
+  const canSwitch = () => validActions(battleState, 0).some((a) => a.type === 'switch');
+  assert.ok(canSwitch());
+  turn(battleState, 'swords-dance', 'mean-look');
+  assert.ok(!canSwitch());
+  turn(battleState, 'swords-dance', 'growl');
+  assert.ok(!canSwitch());
+  turn(battleState, 'swords-dance', { type: 'switch', to: 1 });
+  assert.ok(canSwitch());
+});
+
 test('Ida y Vuelta switches the user out, and Cola Dragón drags the rival out', () => {
   const b = battle([mon('s', 123, ['u-turn']), mon('z', 41, ['bite'])], [wall(), mon('w2', 25, ['growl'])]);
   const ev = turn(b, 'u-turn', 'growl');

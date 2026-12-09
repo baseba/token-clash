@@ -144,3 +144,12 @@ test('a duo search needs every member connected', () => {
   party.search('ana', 10, () => true);
   assert.equal(party.state.kind, 'searching');
 });
+
+test('a duo plays the AI only with every member connected, and names who is missing', () => {
+  const party = duo();
+  party.join(beto);
+  const blocked = party.aiBlocker('ana', (memberId) => memberId !== 'beto');
+  assert.equal(blocked?.kind, 'conflict');
+  assert.equal(blocked?.message, 'Beto no está conectado: espera a que vuelva para jugar contra la IA.');
+  assert.equal(party.aiBlocker('ana', () => true), null);
+});

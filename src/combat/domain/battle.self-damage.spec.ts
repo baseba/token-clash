@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, submit, STRUGGLE_MOVE } from './battle.js';
+import { createBattle, submit, validActions, STRUGGLE_MOVE } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -133,6 +133,19 @@ test('Filetear and Alma Estruendo only cost HP when a stat goes up', () => {
   const ev = turn(soul, 'clangorous-soul', 'splash');
   assert.deepEqual(selfHurt(ev), [['cost', Math.floor((max * 33) / 100)]]);
   assert.ok(ev.findIndex((e) => e.type === 'boost' && e.side === 0) < ev.findIndex((e) => e.type === 'hurt' && e.side === 0));
+});
+
+test('Filetear and Alma Estruendo can only be chosen with more HP than they cost', () => {
+  for (const [move, share] of [['fillet-away', 1 / 2], ['clangorous-soul', 33 / 100]] as const) {
+    const battleState = battle(mon(978, [move, 'splash']), snorlax());
+    const user = active(battleState, 0);
+    const choosable = () => validActions(battleState, 0).some((a) => a.type === 'move' && a.move === idx(battleState, 0, move));
+    const cost = Math.floor(user.stats.hp * share);
+    user.hp = cost;
+    assert.ok(!choosable(), `${move} at exactly its cost`);
+    user.hp = cost + 1;
+    assert.ok(choosable(), `${move} with one HP more than its cost`);
+  }
 });
 
 test('Forcejeo costs a quarter of the max HP, through Cabeza Roca but not Muro Mágico', () => {
