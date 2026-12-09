@@ -100,10 +100,11 @@ Vitest.
 
 Los puntos de entrada de las dos últimas son `main.ts(x)` y `*.main.ts` en la raíz del paquete (`src/main.ts`,
 `src/jev-proxy.main.ts` y `web/main.tsx`, el script de `web/index.html`) y los `*.schema.ts`, que drizzle-kit carga
-por su ruta: lo que exportan cuenta como usado. Un paquete sin punto de entrada no se juzga. Un spec no cuenta como
-uso: un export que solo usa su spec es código muerto, y el spec prueba el original o se borra con él. Todavía no ven
-un `export *` fuera de un punto de entrada ni los miembros de una clase o de un tipo, y un archivo que solo
-declara globales (`declare global`) sale como inalcanzable.
+por su ruta: lo que exportan cuenta como usado. Un paquete sin punto de entrada hace fallar `npm test` con un error
+que pide nombrar el archivo que arranca el programa, porque renombrarlo apagaría estas dos reglas sin avisar. Un spec
+no cuenta como uso: un export que solo usa su spec es código muerto, y el spec prueba el original o se borra con él.
+Todavía no ven un `export *` fuera de un punto de entrada ni los miembros de una clase o de un tipo, y un archivo
+que solo declara globales (`declare global`) sale como inalcanzable.
 
 Hay una sola excepción, en `tools/deslop/debt.allow`: `shallow-module` en `src::catalog::domain`, una biblioteca
 de consulta que usan cinco dominios y `web`, cada uno para algo distinto. El día que el catálogo deje de mostrar

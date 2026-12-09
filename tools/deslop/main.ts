@@ -7,7 +7,7 @@ function stdoutHasColor(): boolean {
   return (refused === undefined || refused === '') && process.stdout.isTTY === true;
 }
 
-const result = run(process.argv.slice(2), process.cwd(), stdoutHasColor());
+const result = run(process.argv.slice(2), process.cwd(), stdoutHasColor(), 'required');
 process.stdout.write(result.stdout);
 process.stderr.write(result.stderr);
 process.exitCode = result.code;
