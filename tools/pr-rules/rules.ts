@@ -29,7 +29,7 @@ export const publishedMigration = {
     changes.files.flatMap((file) => {
       const path = publishedPath(file);
       if (path === undefined) return [];
-      return [`\`${path}\` is ${file.status}, but a published migration is never edited: production already ran it. Restore it with \`git checkout origin/main -- ${path}\` and put the change in a new migration with \`npm run db:generate\`.`];
+      return [`\`${path}\` is ${file.status}, but a published migration is never edited: production already ran it. Restore it as it is on main with \`git checkout upstream/main -- ${path}\` (\`origin/main\` if you did not fork) and put the change in a new migration with \`npm run db:generate\`.`];
     }),
 } as const satisfies Rule;
 

@@ -31,8 +31,12 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
       - name: Every schema change has its migration
+        if: ${{ !cancelled() }}
         run: |
-          npx drizzle-kit generate
+          if ! npx drizzle-kit generate < /dev/null; then
+            echo "::error::drizzle-kit generate stopped to ask about a schema change that has no migration, like a renamed column. Run npm run db:generate, answer its questions, commit the new folder under drizzle/ and push."
+            exit 1
+          fi
           if [ -n "$(git status --porcelain --untracked-files=all -- drizzle)" ]; then
             git status --short --untracked-files=all -- drizzle
             echo "::error::drizzle-kit generate wrote a migration this PR lacks: a *.schema.ts changed without its migration. Run npm run db:generate, commit the new folder under drizzle/ and push."

@@ -27,7 +27,7 @@ test('published-migration: a new migration passes, and editing, deleting or rena
   assert.equal(messages.length, 3);
   assert.match(messages[0], /^`drizzle\/20261117022843_initial\/migration\.sql` is modified, but a published migration is never edited/);
   assert.match(messages[1], /`drizzle\/20261117183458_trainer_avatar\/snapshot\.json` is deleted/);
-  assert.match(messages[2], /^`drizzle\/20261118151842_trainer_shop\/migration\.sql` is renamed.*git checkout origin\/main -- drizzle\/20261118151842_trainer_shop\/migration\.sql.*npm run db:generate/);
+  assert.match(messages[2], /^`drizzle\/20261118151842_trainer_shop\/migration\.sql` is renamed.*git checkout upstream\/main -- drizzle\/20261118151842_trainer_shop\/migration\.sql.*npm run db:generate/);
 });
 
 test('deploy-alone: host files may change together, but nothing else rides along, not even the README', () => {
