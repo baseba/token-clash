@@ -166,7 +166,7 @@ shell (`web/shell/Shell.tsx`) dibuja la cabecera, el sonido, la radio, los toast
 origen, con `target="_blank"` o `download` queda para el navegador, y solo un link sube la página al inicio, nunca
 Atrás ni Adelante. Solid también es dueño de la sesión y de los manifests de sprites. Las rutas viven en
 `web/pages/`: `/`, en `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y
-el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta y la tienda), en
+el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta, el tema de colores y la tienda), en
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
