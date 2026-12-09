@@ -6,7 +6,9 @@ export interface LineRange {
   readonly to: number;
 }
 
-export type Status = 'Killed' | 'Timeout' | 'Survived' | 'NoCoverage' | 'CompileError' | 'RuntimeError' | 'Ignored' | 'Pending';
+export const STATUSES = ['Killed', 'Timeout', 'Survived', 'NoCoverage', 'CompileError', 'RuntimeError', 'Ignored', 'Pending'] as const;
+
+export type Status = (typeof STATUSES)[number];
 
 export interface Mutant extends MutantKey {
   readonly original: string;
@@ -39,7 +41,7 @@ export function judge(mutants: readonly Mutant[], scope: readonly LineRange[], d
   };
 }
 
-const SHOWN_TESTS = 5;
+export const SHOWN_TESTS = 5;
 
 const WHY: Readonly<Record<Status, string>> = {
   Survived: 'every covering test still passed with this change',

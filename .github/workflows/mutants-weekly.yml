@@ -1,0 +1,157 @@
+name: Mutants weekly
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: Run every mutant again instead of reusing the last run's results
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: mutants-weekly
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      legs: ${{ steps.plan.outputs.legs }}
+      reuse: ${{ steps.reuse.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Split domain/ into chunks of whole statements, grouped in legs by file
+        id: plan
+        run: |
+          npm run --silent mutants:plan > "$RUNNER_TEMP/legs.json"
+          echo "legs=$(cat "$RUNNER_TEMP/legs.json")" >> "$GITHUB_OUTPUT"
+      - name: Reuse the last run's results, except on the first Sunday of the month or when asked for a fresh run
+        id: reuse
+        run: |
+          if [ "$FRESH" = true ] || { [ "$EVENT" = schedule ] && [ "$(date -u +%-d)" -le 7 ]; }; then
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          FRESH: ${{ inputs.fresh }}
+          EVENT: ${{ github.event_name }}
+
+  mutants:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.legs) }}
+    name: mutants (leg ${{ matrix.leg }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Bring back this run's earlier attempt, or else this leg's newest results on main when reuse is on
+        run: |
+          artifact="mutants-incremental-leg-$LEG"
+          origin="nothing: every mutant runs"
+          if gh run download "$RUN" --name "$artifact" --dir dist/mutants 2>/dev/null; then
+            origin="an earlier attempt of this run"
+          elif [ "$REUSE" = true ]; then
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$artifact&per_page=100" --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == \"main\") | select(.workflow_run.id != $RUN)] | sort_by(.created_at) | last | .workflow_run.id // empty") || previous=""
+            if [ -n "$previous" ] && gh run download "$previous" --name "$artifact" --dir dist/mutants 2>/dev/null; then
+              origin="run $previous"
+            fi
+          fi
+          echo "Leg $LEG reuses results from $origin." | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          LEG: ${{ matrix.leg }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+      - name: Mutate each chunk of the leg and write its HTML report and JSON summary
+        timeout-minutes: 320
+        run: |
+          jq -r '.[] | [.name, .range] | @tsv' <<< "$CHUNKS" > "$RUNNER_TEMP/chunks.tsv"
+          broken=0
+          while IFS=$'\t' read -r name range; do
+            status=0
+            npm run mutants -- --mutate "$range" --incremental "dist/mutants/$name.json" --html "reports/$name.html" --json "reports/$name.json" < /dev/null || status=$?
+            if [ "$status" -gt 1 ] || [ ! -s "reports/$name.html" ] || [ ! -s "reports/$name.json" ]; then
+              echo "::error::$range: mutants ended with exit code $status or without its HTML report and JSON summary"
+              broken=1
+            fi
+          done < "$RUNNER_TEMP/chunks.tsv"
+          exit "$broken"
+        env:
+          CHUNKS: ${{ toJSON(matrix.chunks) }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-incremental-leg-${{ matrix.leg }}
+          path: dist/mutants/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-leg-${{ matrix.leg }}
+          path: reports/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
+
+  report:
+    needs: [plan, mutants]
+    if: ${{ !cancelled() && needs.mutants.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutants-leg-*
+          path: reports
+          merge-multiple: true
+      - name: Merge the chunk summaries into one per run, failing when a planned chunk has none
+        run: |
+          printf '%s' "$LEGS" > "$RUNNER_TEMP/legs.json"
+          npm run --silent mutants:summary -- "$RUNNER_TEMP/legs.json" reports mutants-summary/summary.json "$COMMIT" "$REUSE"
+        env:
+          LEGS: ${{ needs.plan.outputs.legs }}
+          COMMIT: ${{ github.sha }}
+          REUSE: ${{ needs.plan.outputs.reuse == 'true' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-summary-${{ github.run_attempt }}
+          path: mutants-summary/summary.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact/merge@v4
+        if: always()
+        with:
+          name: mutants-report-${{ github.run_attempt }}
+          pattern: mutants-leg-*
+          retention-days: 90

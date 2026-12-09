@@ -184,9 +184,32 @@ y falla igual, con el mismo informe en el resumen del job. Si el PR no agrega ni
 Si entre un push y el siguiente solo cambiaron archivos `.spec.ts`, reusa lo que ya probó (`--incremental <archivo>`,
 el modo incremental de Stryker) y vuelve a correr los mutantes de los tests nuevos o cambiados: el caso de agregar el
 test que faltaba. Cualquier otro archivo que cambie (un helper de tests, `shared/`, datos, configuración) hace correr
-todo de nuevo. Stryker tiene 24 de los 30
-minutos del job: si no le alcanzan, falla y pide partir el PR. Como referencia, en el CI las 34 líneas de
-`battle.ts:127-160` (111 mutantes) toman 8 minutos, y los 5 mutantes de un getter de `party.ts`, 3 segundos.
+todo de nuevo. Stryker tiene 24 de los 30 minutos del job: si no le alcanzan, falla y pide partir el PR. Como
+referencia, en el CI las 34 líneas de `battle.ts:127-160` (111 mutantes) toman 8 minutos, y los 5 mutantes de un getter
+de `party.ts`, 3 segundos.
+
+Cada domingo de madrugada, el workflow `Mutants weekly` (también se corre a mano desde Actions) muta todo `domain/` en
+`main`. `npm run mutants:plan` lo parte en trozos de hasta 300 líneas hechos de statements enteros, para que ningún
+mutante quede entre dos trozos (un statement más largo va solo en su trozo), y reparte los archivos en 16 jobs según un
+hash de su ruta, así que un archivo cae siempre en el mismo job. Cada job corre sus trozos uno tras otro con
+`--html <archivo>` y `--json <archivo>`. No bloquea nada: un mutante vivo deja el job en verde, con el informe en su
+resumen, y lo ponen en rojo un trozo que falla (código de salida 2) o termina sin informe, o un job que se pasa de
+tiempo. Cada corrida deja, por 90 días: `mutants-leg-<n>` con el HTML y el JSON de cada trozo de ese job;
+`mutants-report-<intento>`, que junta todos, y `mutants-summary-<intento>`, que `npm run mutants:summary` arma con
+los JSON. El resumen dice de qué commit es y si se permitía reusar corridas anteriores (de dónde trajo cada job lo que
+reusó lo dice el resumen de la corrida en Actions), y trae, por archivo, cuántos mutantes terminaron en cada estado
+(los declarados equivalentes se cuentan ahí y además aparte); la lista de los que no murieron, con archivo, span,
+estado, mutador, original, reemplazo y los primeros tests que los cubren; las entradas de `equivalent.allow` que ya no
+calzan, y los trozos que no dejaron resumen, que además ponen en rojo el job del resumen. Un `Survived` sin tests que
+lo cubran está en código que corre al cargar el módulo: lo corren todos los tests, y Stryker no los anota. El
+veredicto es el del resumen y el JSON: el HTML no ve el segundo intento de los mutantes que cortó el reloj. Cada job
+guarda lo que probó (`--incremental`) en el artefacto `mutants-incremental-leg-<n>`, y al empezar lo trae de un
+intento anterior de la misma corrida o, si no hay, del artefacto más nuevo de ese job en `main`: así un job que se
+pasó de tiempo sigue desde el último trozo que terminó, y el que cortó el reloj empieza de nuevo. Reusar vale mientras
+solo cambien el archivo mutado y sus specs, porque Stryker no ve un cambio en lo que el archivo importa: por eso el
+primer domingo de cada mes no trae corridas anteriores, y a mano se puede pedir lo mismo con `fresh` marcado. Como
+referencia, en el CI el job más pesado (`damage.ts`, `ai.ts` y `battle.ts`, 4.142 mutantes) toma 4 horas y 54 minutos
+de los 320 que tiene, y una corrida completa, unas 22 horas de runner repartidas en 6 jobs a la vez.
 
 `tools/stryker-node-test/` es el test runner de Stryker para `node:test`: corre los specs compilados del sandbox en el
 mismo proceso con `run({ isolation: 'none' })`, un archivo a la vez y del más cercano al archivo mutado al más lejano,
