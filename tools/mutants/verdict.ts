@@ -9,7 +9,6 @@ export interface LineRange {
 export type Status = 'Killed' | 'Timeout' | 'Survived' | 'NoCoverage' | 'CompileError' | 'RuntimeError' | 'Ignored' | 'Pending';
 
 export interface Mutant extends MutantKey {
-  readonly column: number;
   readonly original: string;
   readonly status: Status;
   readonly coveredBy: readonly string[];
@@ -42,8 +41,6 @@ export function judge(mutants: readonly Mutant[], scope: readonly LineRange[], d
 
 const SHOWN_TESTS = 5;
 
-const specOf = (testId: string): string => testId.replace(/^dist\/(.*)\.spec\.js > /, '$1.spec.ts > ');
-
 const WHY: Readonly<Record<Status, string>> = {
   Survived: 'every covering test still passed with this change',
   NoCoverage: 'no test runs this line',
@@ -58,11 +55,10 @@ const WHY: Readonly<Record<Status, string>> = {
 export const EQUIVALENTS_PATH = 'tools/mutants/equivalent.allow';
 
 export function describeFailure(mutant: Mutant): string[] {
-  const covering = mutant.coveredBy.map(specOf);
-  const tests = covering.length === 0 ? ['  covering tests: none'] : ['  covering tests:', ...covering.slice(0, SHOWN_TESTS).map((test) => `    ${test}`)];
-  if (covering.length > SHOWN_TESTS) tests.push(`    and ${covering.length - SHOWN_TESTS} more`);
+  const tests = mutant.coveredBy.length === 0 ? ['  covering tests: none'] : ['  covering tests:', ...mutant.coveredBy.slice(0, SHOWN_TESTS).map((test) => `    ${test}`)];
+  if (mutant.coveredBy.length > SHOWN_TESTS) tests.push(`    and ${mutant.coveredBy.length - SHOWN_TESTS} more`);
   return [
-    `${mutant.file}:${mutant.line} ${mutant.mutator} ${mutant.original} → ${mutant.replacement}`,
+    `${mutant.file}:${mutant.span} ${mutant.mutator} ${mutant.original} → ${mutant.replacement}`,
     `  ${mutant.status}: ${WHY[mutant.status]}.`,
     ...tests,
     `  fix: add a test that fails on this change, or, if no behaviour changes, declare it in ${EQUIVALENTS_PATH} with a reason:`,
@@ -72,7 +68,7 @@ export function describeFailure(mutant: Mutant): string[] {
 
 export function describeVerdict(verdict: Verdict): string[] {
   const stale = verdict.staleEquivalents.map(
-    (equivalent) => `${EQUIVALENTS_PATH}:${equivalent.declaredAt}: ${equivalent.file}:${equivalent.line} ${equivalent.mutator} ${JSON.stringify(equivalent.replacement)} no longer matches a surviving mutant: delete the entry.`,
+    (equivalent) => `${EQUIVALENTS_PATH}:${equivalent.declaredAt}: ${equivalent.file}:${equivalent.span} ${equivalent.mutator} ${JSON.stringify(equivalent.replacement)} no longer matches a surviving mutant: delete the entry.`,
   );
   const lines = [...verdict.failures.flatMap((mutant) => [...describeFailure(mutant), '']), ...stale];
   const problems = verdict.failures.length + verdict.staleEquivalents.length;

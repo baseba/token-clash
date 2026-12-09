@@ -1,4 +1,4 @@
-import { relative } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { run } from 'node:test';
 import { TestStatus, type TestResult } from '@stryker-mutator/api/test-runner';
 import { specFileOfLocation } from './loader.js';
@@ -37,7 +37,7 @@ export async function runFiles(files: readonly string[], timeout: number): Promi
     if ((event.type === 'test:pass' || event.type === 'test:fail') && event.data.nesting === 0) {
       const location = event.data.file ?? '';
       const file = specFileOfLocation(location) ?? relative(process.cwd(), location);
-      const base = { id: testId(file, event.data.name), name: testId(file, event.data.name), fileName: file, timeSpentMs: Math.round(event.data.details.duration_ms) };
+      const base = { id: testId(file, event.data.name), name: testId(file, event.data.name), fileName: resolve(file), timeSpentMs: Math.round(event.data.details.duration_ms) };
       if (event.data.skip !== undefined || event.data.todo !== undefined) results.push({ ...base, status: TestStatus.Skipped });
       else if (event.type === 'test:pass') results.push({ ...base, status: TestStatus.Success });
       else results.push({ ...base, status: TestStatus.Failed, failureMessage: errorMessage(event.data.details.error) });

@@ -25,6 +25,8 @@ const DOUBLES = 'calc.spec.js > doubles';
 const LOOKS_UP = 'calc.spec.js > looks up';
 const ADDS_NEGATIVES = 'other.spec.js > adds negatives';
 const ADDS_ZERO = 'other.spec.js > adds zero';
+const SKIPPED = 'other.spec.js > needs a downloaded folder';
+const ANONYMOUS = 'other.spec.js > <anonymous>';
 const EXTRA_ROUNDS = 10;
 
 const steps = [
@@ -35,6 +37,7 @@ const steps = [
   { kind: 'mutant', mutant: 'add', filter: [ADDS_NEGATIVES, ADDS_ZERO], disableBail: true },
   { kind: 'mutant', mutant: 'sign', disableBail: false },
   { kind: 'mutant', mutant: 'table', filter: [LOOKS_UP], disableBail: false },
+  { kind: 'mutant', mutant: 'add', filter: [ANONYMOUS], disableBail: false },
   ...Array.from({ length: EXTRA_ROUNDS }, () => ({ kind: 'mutant', mutant: 'none', disableBail: false })),
 ];
 
@@ -55,8 +58,13 @@ before(() => {
 test('a dry run reports every top-level test by its spec file and name', () => {
   const tests = report(0).result.tests ?? [];
   assert.equal(report(0).result.status, 'complete');
-  assert.deepEqual(tests.map((result) => result.id).sort(), [ADDS, DOUBLES, LOOKS_UP, ADDS_NEGATIVES, ADDS_ZERO]);
-  assert.ok(tests.every((result) => result.status === TestStatus.Success));
+  assert.deepEqual(tests.map((result) => result.id).sort(), [ADDS, DOUBLES, LOOKS_UP, ANONYMOUS, ADDS_NEGATIVES, ADDS_ZERO, SKIPPED]);
+  for (const result of tests) assert.equal(result.status, result.id === SKIPPED ? TestStatus.Skipped : TestStatus.Success, result.id);
+});
+
+test('a test without a name is known as <anonymous>, in its coverage and in the filter', () => {
+  assert.deepEqual(Object.keys(report(0).result.mutantCoverage?.perTest[ANONYMOUS] ?? {}), ['add']);
+  assert.deepEqual(report(7).result.killedBy, [ANONYMOUS]);
 });
 
 test('coverage goes to the running test, a spec body to every test of its file and module loading to static', () => {
@@ -95,7 +103,7 @@ test('the top-level hooks of a spec file run only around its own tests', () => {
   assert.deepEqual(report(0).hooks, ['calc before', ...each, ...each, ...each, 'calc after', 'other before']);
 });
 
-test('the mocks a spec file leaves on are reset before the next round', () => {
+test('the mocks a spec file leaves on are reset before the next round, also when it skips a test', () => {
   for (const { result } of driven.reports.slice(-EXTRA_ROUNDS)) assert.equal(result.status, 'survived');
 });
 

@@ -1,4 +1,4 @@
-import { relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import type { MutantCoverage } from '@stryker-mutator/api/core';
 import { PluginKind, commonTokens, declareClassPlugin, tokens } from '@stryker-mutator/api/plugin';
 import {
@@ -20,7 +20,7 @@ import { FILE_SCOPE, session, stryker, testId } from './session.js';
 
 export const RUNNER_NAME = 'node-test';
 
-const NodeTestOptions = z.object({ nodeTest: z.object({ testFiles: z.array(z.string()) }) });
+const NodeTestOptions = z.object({ nodeTest: z.object({ testFiles: z.array(z.object({ compiled: z.string(), source: z.string() })) }) });
 
 export const strykerValidationSchema = {
   $schema: 'http://json-schema.org/draft-07/schema#',
@@ -28,7 +28,13 @@ export const strykerValidationSchema = {
   properties: {
     nodeTest: {
       type: 'object',
-      properties: { testFiles: { type: 'array', items: { type: 'string' }, description: 'The compiled node:test spec files to run, relative to the sandbox.' } },
+      properties: {
+        testFiles: {
+          type: 'array',
+          items: { type: 'object', properties: { compiled: { type: 'string' }, source: { type: 'string' } }, required: ['compiled', 'source'], additionalProperties: false },
+          description: 'The node:test spec files to run, compiled, and the source each one names its tests after, both relative to the sandbox.',
+        },
+      },
       required: ['testFiles'],
       additionalProperties: false,
     },
@@ -43,19 +49,19 @@ function withFileScopeSpread(coverage: MutantCoverage, tests: readonly TestResul
   for (const [key, hits] of Object.entries(coverage.perTest)) {
     if (!key.startsWith(FILE_SCOPE)) continue;
     const file = key.slice(FILE_SCOPE.length);
-    for (const test of tests) if (test.fileName === file) perTest[test.id] = { ...hits, ...perTest[test.id] };
+    for (const test of tests) if (test.id.startsWith(testId(file, ''))) perTest[test.id] = { ...hits, ...perTest[test.id] };
   }
   return { static: coverage.static, perTest };
 }
 
 export class NodeTestRunner implements TestRunner {
   static inject = tokens(commonTokens.options);
-  private readonly files: readonly string[];
+  private readonly specs: ReadonlyMap<string, string>;
   private readonly rounds: ModuleRounds;
 
   constructor(options: Readonly<Record<string, unknown>>) {
-    this.files = NodeTestOptions.parse(options).nodeTest.testFiles.map((file) => resolve(file));
-    this.rounds = new ModuleRounds(process.cwd(), this.files);
+    this.specs = new Map(NodeTestOptions.parse(options).nodeTest.testFiles.map(({ compiled, source }) => [resolve(compiled), source]));
+    this.rounds = new ModuleRounds(this.specs);
   }
 
   capabilities(): TestRunnerCapabilities {
@@ -74,7 +80,7 @@ export class NodeTestRunner implements TestRunner {
     global.hitLimit = undefined;
     global.mutantCoverage = coverage;
     try {
-      const tests = await this.round(this.files, undefined, false, options.timeout);
+      const tests = await this.round([...this.specs.keys()], undefined, false, options.timeout);
       return { status: DryRunStatus.Complete, tests, mutantCoverage: options.coverageAnalysis === 'off' ? undefined : withFileScopeSpread(coverage, tests) };
     } catch (error) {
       return { status: DryRunStatus.Error, errorMessage: error instanceof Error ? error.message : String(error) };
@@ -88,7 +94,7 @@ export class NodeTestRunner implements TestRunner {
     global.hitCount = options.hitLimit === undefined ? undefined : 0;
     global.mutantCoverage = emptyCoverage();
     const selected = options.testFilter === undefined ? undefined : new Set(options.testFilter);
-    const files = selected === undefined ? this.files : this.files.filter((file) => [...selected].some((id) => id.startsWith(testId(relative(process.cwd(), file), ''))));
+    const files = [...this.specs].filter(([, source]) => selected === undefined || [...selected].some((id) => id.startsWith(testId(source, '')))).map(([compiled]) => compiled);
     try {
       const tests = await this.round(files, selected, !options.disableBail, options.timeout);
       return toMutantRunResult(determineHitLimitReached(global.hitCount, global.hitLimit) ?? { status: DryRunStatus.Complete, tests }, options.disableBail);

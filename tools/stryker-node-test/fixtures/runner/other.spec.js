@@ -13,3 +13,7 @@ before(() => {
 test('adds negatives', () => assert.equal(add(-1, -1), -2));
 
 test('adds zero', () => assert.equal(add(0, 5), 5));
+
+test('needs a downloaded folder', { skip: 'the folder is not downloaded' }, () => assert.fail('a skipped test ran'));
+
+test(() => assert.equal(add(1, 1), 2));

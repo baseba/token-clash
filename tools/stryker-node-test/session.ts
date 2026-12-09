@@ -26,6 +26,8 @@ type Body = (this: unknown, context: TestContext, ...rest: unknown[]) => unknown
 
 const isBody = (value: unknown): value is Body => typeof value === 'function';
 
+const skipsTheTest = (value: unknown): boolean => typeof value === 'object' && value !== null && 'skip' in value && Boolean(value.skip);
+
 class SpecFile {
   readonly hooks: Record<HookKind, Body[]> = { before: [], after: [], beforeEach: [], afterEach: [] };
   registered = 0;
@@ -63,13 +65,14 @@ class Session {
     if (isBody(body)) this.file(name).hooks[kind].push(body);
   }
 
-  testArguments(name: string, args: unknown[]): unknown[] {
-    const index = args.findLastIndex(isBody);
-    const body = args[index];
-    if (!isBody(body)) return args;
+  testArguments(name: string, given: unknown[]): unknown[] {
+    const index = given.findLastIndex(isBody);
+    const body = given[index];
+    if (!isBody(body) || given.some(skipsTheTest)) return given;
+    const args = typeof given[0] === 'string' ? given : [body.name || '<anonymous>', ...given];
     const file = this.file(name);
     file.registered += 1;
-    const id = testId(name, typeof args[0] === 'string' ? args[0] : body.name);
+    const id = testId(name, String(args[0]));
     const session = this;
     const wrapped = async function (this: unknown, context: TestContext, ...rest: unknown[]): Promise<void> {
       try {
@@ -78,7 +81,7 @@ class Session {
         await session.finish(file, context);
       }
     };
-    return args.with(index, wrapped);
+    return args.with(args.indexOf(body), wrapped);
   }
 
   private file(name: string): SpecFile {

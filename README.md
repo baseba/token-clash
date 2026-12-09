@@ -159,27 +159,28 @@ rango muta el archivo entero, y `--mutate` se repite. Cada mutante termina en un
 | Estado | Qué pasó | ¿Pasa? |
 | --- | --- | --- |
 | `Killed` | un test falló con el cambio | sí |
-| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito | sí |
+| `Timeout` | los tests no terminaron, casi siempre un ciclo infinito: se corre otra vez, solo, y vale el segundo resultado | sí |
 | `Survived` | todos los tests que pasan por esa línea siguieron en verde | no |
 | `NoCoverage` | ningún test pasa por esa línea | no |
 
 Un mutante que no muere sale así, con los tests que pasan por la línea:
 
 ```
-src/combat/domain/battle.ts:155 EqualityOperator lock != null → lock == null
+src/combat/domain/battle.ts:155:7-155:19 EqualityOperator lock != null → lock == null
   Survived: every covering test still passed with this change.
   covering tests:
     src/combat/domain/battle.spec.ts > …
 ```
 
 Se arregla con un test que falle con ese cambio. Si el cambio no cambia lo que hace el programa (un mutante
-equivalente), se declara en `tools/mutants/equivalent.allow`: el archivo y la línea, el mutador, el reemplazo como
+equivalente), se declara en `tools/mutants/equivalent.allow`: el archivo con dónde empieza y termina el cambio (`línea:columna-línea:columna`), el mutador, el reemplazo como
 string de JSON y por qué no cambia nada. La salida trae la línea lista para copiar, y una entrada que ya no calza con
 un mutante vivo en las líneas revisadas hace fallar la revisión. Nunca con un comentario `// Stryker disable`.
 
 `tools/stryker-node-test/` es el test runner de Stryker para `node:test`: corre los specs compilados del sandbox en el
 mismo proceso con `run({ isolation: 'none' })` y, en cada mutante, vuelve a importar todo el código del sandbox, así
-que un mutante en el código de un módulo o detrás de un caché perezoso también se prueba. Los hooks de nivel superior
+que un mutante en el código de un módulo también se prueba. Detrás de un caché perezoso, el mutante queda cubierto
+solo por el primer test que llena el caché, y puede salir vivo aunque otro test lo mataría. Los hooks de nivel superior
 de un spec (`before`, `beforeEach`…) corren solo alrededor de sus propios tests y `mock` se resetea al terminar cada
 archivo, como si cada uno tuviera su proceso. `run-files.spec.ts` se cae si una versión nueva de Node cambia cómo
 termina `run()`. Solo conoce los `test()` de nivel superior: un spec con `describe` hace fallar la corrida inicial.

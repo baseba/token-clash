@@ -38,7 +38,7 @@ async function perform(runner: NodeTestRunner, step: Step): Promise<DryRunResult
 }
 
 const steps = z.array(Step).parse(JSON.parse(process.argv[2] ?? '[]'));
-const runner = new NodeTestRunner({ nodeTest: { testFiles: ['calc.spec.js', 'other.spec.js'] } });
+const runner = new NodeTestRunner({ nodeTest: { testFiles: ['calc.spec.js', 'other.spec.js'].map((file) => ({ compiled: file, source: file })) } });
 await runner.init();
 const keepAlive = setInterval(() => undefined, 60_000);
 const baseline = listenerCounts();

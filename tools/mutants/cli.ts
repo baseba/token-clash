@@ -39,14 +39,12 @@ const compiledSpec = (spec: string): string => `dist/${spec.replace(/\.ts$/, '.j
 
 const escapeSpaces = (path: string): string => path.replaceAll(' ', '\\ ');
 
-export const sandboxIgnores = (gitignore: string): string[] => [
-  '/.audit',
-  ...gitignore
+export const sandboxIgnores = (gitignore: string): string[] =>
+  gitignore
     .split('\n')
     .map((line) => line.trim().replace(/^\//, ''))
     .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('src/'))
-    .map((line) => `/${line}`),
-];
+    .map((line) => `/${line}`);
 
 export function strykerOptions(targets: readonly LineRange[], specs: readonly string[], ignorePatterns: readonly string[]): PartialStrykerOptions {
   return {
@@ -56,7 +54,7 @@ export function strykerOptions(targets: readonly LineRange[], specs: readonly st
     symlinkNodeModules: false,
     coverageAnalysis: 'perTest',
     mutate: targets.map(strykerPattern),
-    nodeTest: { testFiles: specs.map(compiledSpec) },
+    nodeTest: { testFiles: specs.map((spec) => ({ compiled: compiledSpec(spec), source: spec })) },
     ignorePatterns: [...ignorePatterns],
     tempDirName: join(tmpdir(), 'token-clash-mutants'),
     reporters: ['progress-append-only'],
@@ -66,6 +64,17 @@ export function strykerOptions(targets: readonly LineRange[], specs: readonly st
     incremental: false,
   };
 }
+
+export const exactRange = (file: string, { location: { start, end } }: MutantResult): string => `${file}:${start.line}:${start.column - 1}-${end.line}:${end.column - 1}`;
+
+const sameLocation = (first: MutantResult, second: MutantResult): boolean =>
+  first.fileName === second.fileName &&
+  first.mutatorName === second.mutatorName &&
+  first.replacement === second.replacement &&
+  JSON.stringify(first.location) === JSON.stringify(second.location);
+
+export const withRechecks = (results: readonly MutantResult[], rechecked: readonly MutantResult[]): MutantResult[] =>
+  results.map((result) => (result.status === 'Timeout' ? (rechecked.find((again) => sameLocation(again, result)) ?? result) : result));
 
 const STATUSES: ReadonlySet<string> = new Set<Status>(['Killed', 'Timeout', 'Survived', 'NoCoverage', 'CompileError', 'RuntimeError', 'Ignored', 'Pending']);
 const isStatus = (status: string): status is Status => STATUSES.has(status);
@@ -77,7 +86,7 @@ export function toMutant(result: MutantResult, file: string, lines: readonly str
   return {
     file,
     line: start.line,
-    column: start.column,
+    span: `${start.line}:${start.column}-${end.line}:${end.column}`,
     mutator: result.mutatorName,
     original,
     replacement: result.replacement,
@@ -96,17 +105,19 @@ export async function run(args: readonly string[], directory: string): Promise<n
     const equivalents = parseEquivalents(readFileSync(join(directory, EQUIVALENTS_PATH), 'utf8'), EQUIVALENTS_PATH);
     process.stdout.write(`${TOOL}: ${files.join(', ')} against ${specs.length} spec ${specs.length === 1 ? 'file' : 'files'}\n`);
     const ignores = sandboxIgnores(readFileSync(join(directory, '.gitignore'), 'utf8'));
-    const results = await new Stryker(strykerOptions(targets, specs, ignores)).runMutationTest();
+    const options = strykerOptions(targets, specs, ignores);
+    const sourceOf = (result: MutantResult): string => relative(directory, resolve(directory, result.fileName));
+    const first = await new Stryker(options).runMutationTest();
+    const timedOut = first.filter((result) => result.status === 'Timeout');
+    if (timedOut.length > 0) process.stdout.write(`\n${TOOL}: ${timedOut.length} timed out, running them again one at a time so a busy machine does not pass for an endless loop\n`);
+    const results = timedOut.length === 0 ? first : withRechecks(first, await new Stryker({ ...options, mutate: timedOut.map((result) => exactRange(sourceOf(result), result)), concurrency: 1 }).runMutationTest());
     const sources = new Map<string, string[]>();
     const linesOf = (file: string): string[] => {
       const lines = sources.get(file) ?? readFileSync(join(directory, file), 'utf8').split('\n');
       sources.set(file, lines);
       return lines;
     };
-    const mutants = results.map((result) => {
-      const file = relative(directory, resolve(directory, result.fileName));
-      return toMutant(result, file, linesOf(file));
-    });
+    const mutants = results.map((result) => toMutant(result, sourceOf(result), linesOf(sourceOf(result))));
     const verdict = judge(mutants, targets, equivalents);
     process.stdout.write(`\n${describeVerdict(verdict).join('\n')}\n`);
     return verdict.failures.length + verdict.staleEquivalents.length === 0 ? 0 : 1;
