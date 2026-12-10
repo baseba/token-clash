@@ -266,3 +266,11 @@ test('a duo partner wins and loses with their captain', () => {
   assert.equal(record({ challenges: [duoVsAi('ally')] }).aiWinsAtLeast.hard, 1);
   assert.equal(record({ challenges: [duoVsAi('ai:hard')] }).aiWinsAtLeast.hard, 0);
 });
+
+test('a species the Pokédex does not know counts in the collection but for no type', () => {
+  const unknown = record({ roster: [entry(4000), entry(4000, { shiny: true })] });
+  assert.deepEqual(unknown.species, [4000]);
+  assert.deepEqual(unknown.shinySpecies, [4000]);
+  assert.deepEqual(unknown.speciesByType, {});
+  assert.deepEqual(unknown.shinyByType, {});
+});
