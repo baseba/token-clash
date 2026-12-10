@@ -245,7 +245,7 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; instructed?: boolean; aim?: Position | null } = {}): void {
+function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   const base = moveData(key);
   if (!base || me.hp <= 0) return;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
