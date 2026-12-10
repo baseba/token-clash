@@ -128,3 +128,64 @@ test('a slot whose only moves need a fainted ally still gets an order from every
     assert.ok(submit(battle, 0, ...order) !== undefined, level);
   }
 });
+
+function healerPair(healerMoves: string[]) {
+  return createBattle({
+    id: 'healer',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(113, healerMoves), mon(143, ['splash'])] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['splash']), mon(143, ['splash'])] },
+    ],
+  });
+}
+
+const ALLY = { side: 0, slot: 1 };
+
+function healerMoveAt(allyShare: number, healerMoves: string[]): string {
+  const battle = healerPair(healerMoves);
+  const ally = fighterAt(battle, ALLY);
+  ally.stats = { ...ally.stats, hp: 200 };
+  ally.hp = 200 * allyShare;
+  const [healerAction] = chooseOrder(battle, 0, 'hard', () => 0);
+  if (healerAction.type !== 'move') return 'switch';
+  const move = fighterAt(battle, { side: 0, slot: 0 }).moves[healerAction.move].id;
+  const onAlly = healerAction.aim?.side === ALLY.side && healerAction.aim.slot === ALLY.slot;
+  return onAlly ? `${move} on the ally` : move;
+}
+
+test('a hard AI heals an ally under half its HP before it attacks, and from half up it attacks', () => {
+  assert.equal(healerMoveAt(0.4, ['heal-pulse', 'tackle']), 'heal-pulse on the ally');
+  assert.equal(healerMoveAt(0.5, ['heal-pulse', 'tackle']), 'tackle');
+  assert.equal(healerMoveAt(0.6, ['heal-pulse', 'tackle']), 'tackle');
+});
+
+test('a hard AI with nothing better to do heals an ally under 70% of its HP, and leaves a healthier one alone', () => {
+  assert.equal(healerMoveAt(0.6, ['heal-pulse', 'splash']), 'heal-pulse on the ally');
+  assert.notEqual(healerMoveAt(0.7, ['heal-pulse', 'splash']), 'heal-pulse on the ally');
+  assert.notEqual(healerMoveAt(0.8, ['heal-pulse', 'splash']), 'heal-pulse on the ally');
+});
+
+test('an AI encored into Counter in a two-slot battle still gives its order', () => {
+  const battle = createBattle({
+    id: 'counter',
+    slots: 2,
+    random: rng(5),
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(68, ['counter', 'cross-chop']), mon(143, ['splash'])] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143, ['body-slam']), mon(131, ['ice-beam'])] },
+    ],
+  });
+  fighterAt(battle, { side: 0, slot: 0 }).volatiles.encore = { key: 'counter', turns: 3 };
+  const [first] = chooseOrder(battle, 0, 'hard', () => 0);
+  assert.deepEqual(first, { type: 'move', move: 0 });
+});
+
+test('a two-slot seat with nothing left to choose this turn gets an empty order', () => {
+  for (const level of AI_LEVELS) {
+    const battle = pair(rng(6));
+    submit(battle, 0, ...chooseOrder(battle, 0, level, rng(level)));
+    assert.deepEqual(chooseOrder(battle, 0, level, rng(level)), [], level);
+  }
+});

@@ -1,4 +1,4 @@
-import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { moveAt, moveData, type MoveData } from './moves.js';
@@ -34,7 +34,7 @@ const IMMUNE_BY_ABILITY: Record<string, string> = {
   levitate: 'ground', 'volt-absorb': 'electric', 'lightning-rod': 'electric', 'motor-drive': 'electric', 'water-absorb': 'water',
   'storm-drain': 'water', 'dry-skin': 'water', 'flash-fire': 'fire', 'sap-sipper': 'grass',
 };
-const STATUS_IMMUNE_TYPES: Record<string, string[]> = { par: ['electric'], brn: ['fire'], psn: ['poison', 'steel'], tox: ['poison', 'steel'], frz: ['ice'], slp: [] };
+const STATUS_IMMUNE_TYPES: Record<MajorStatus, string[]> = { par: ['electric'], brn: ['fire'], psn: ['poison', 'steel'], tox: ['poison', 'steel'], frz: ['ice'], slp: [] };
 const STATUS_VALUE: Record<string, number> = { slp: 70, par: 55, tox: 52, psn: 35, brn: 48, frz: 40 };
 
 const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.floor(random() * list.length)];
@@ -311,9 +311,9 @@ function bestDamage(battle: BattleState, attacker: BattleFighter, target: Battle
   return best;
 }
 
-function statusImmune(target: BattleFighter, status: string): boolean {
+function statusImmune(target: BattleFighter, status: MajorStatus): boolean {
   if (target.status) return true;
-  return (STATUS_IMMUNE_TYPES[status] ?? []).some((t) => target.types.includes(t));
+  return STATUS_IMMUNE_TYPES[status].some((t) => target.types.includes(t));
 }
 
 export const AI_MODULES = ['checkBadMove', 'tryToFaint', 'checkViability', 'preferHighestDamage', 'hpAware', 'setupFirstTurn', 'smartSwitching', 'smartMonChoices', 'tryTo2hko', 'speedRace', 'lookahead'] as const;
@@ -348,6 +348,8 @@ const DOOMED_PENALTY = 25;
 
 const has = (profile: AiProfile, module: AiModule): boolean => profile.modules.includes(module);
 
+const rivalHasScreens = (battle: BattleState, sideIndex: number): boolean => Object.keys(battle.sides[1 - sideIndex].screens).length > 0;
+
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);
   const side = battle.sides[sideIndex];
@@ -358,6 +360,7 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
   if (move.screen) return !!side.screens?.[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
   if (move.weather && battle.field.weather === move.weather) return true;
   if (move.terrain && battle.field.terrain === move.terrain) return true;
+  if (move.clearsScreens && rivalHasScreens(battle, sideIndex)) return false;
   if (move.boosts && move.target === 'self') {
     const ups = (Object.entries(move.boosts) as [keyof BattleFighter['boosts'], number][]).filter(([, v]) => v > 0);
     return !ups.length || ups.every(([k]) => (me.boosts[k] ?? 0) >= 6);
@@ -380,10 +383,10 @@ function viability(battle: BattleState, sideIndex: number, move: MoveData, me: B
   if (move.heal) return hpShare(me) < 0.5 ? 25 : hpShare(me) < 0.7 ? 5 : -20;
   if (move.screen) return threat > 0.25 ? 12 : 0;
   if (move.weather || move.terrain) return (move.weather === 'rain' && me.types.includes('water')) || (move.weather === 'sun' && me.types.includes('fire')) ? 10 : -10;
+  if (move.clearsScreens) return rivalHasScreens(battle, sideIndex) ? 12 : -15;
   if (move.boosts && move.target === 'self') return hpShare(me) >= 0.6 && threat < 0.5 ? 12 : -12;
   if (move.boosts) return -8;
   if (move.volatile === 'leechseed') return 6;
-  if (move.clearsScreens) return Object.keys(battle.sides[1 - sideIndex].screens ?? {}).length ? 12 : -15;
   return -15;
 }
 
