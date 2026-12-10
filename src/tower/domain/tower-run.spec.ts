@@ -9,6 +9,7 @@ import { DETOURS, levelCap } from './floors.js';
 import { expForLevel } from './growth.js';
 import { FEATHER_EVS, lockedAbilities, VITAMIN_EVS } from './rewards.js';
 import { TowerRun } from './tower-run.js';
+import { BATTLE_SIZE } from '../../combat/domain/battle.js';
 
 const entry = (name: string, index: number): RosterEntry => {
   const finalID = speciesIdByName(name) as number;
@@ -526,4 +527,94 @@ test('in a breeze a calm route may reward a rare offer; otherwise it only gives 
   };
   assert.deepEqual([...tiers(null)], ['common']);
   assert.ok(tiers('breeze').has('rare'));
+});
+
+test('a rival picks its battle three from its team, the same three each time it is asked, also in a climb saved before rivals remembered their lines', () => {
+  const run = climbing();
+  win(run);
+  run.moveOn(4);
+  run.log = run.log.map(({ lines: _, ...score }) => score);
+  if (run.mustChooseRoom) run.chooseRoom('trainer', { at: 5, roster });
+  const team = run.foeTeam();
+  const picks = run.foePicks();
+  assert.equal(picks.length, Math.min(BATTLE_SIZE, team.length));
+  assert.equal(new Set(picks).size, picks.length);
+  assert.ok(picks.every((index) => index >= 0 && index < team.length));
+  assert.deepEqual(run.foePicks(), picks);
+});
+
+test('an Egg brings recruits a bit below the party\'s average level and grows no one', () => {
+  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 50, roster, at: 0, random: rng(1) });
+  run.draft(run.offers.slice(0, run.starters).map((offer) => offer.id), 1);
+  win(run);
+  run.floor = 10;
+  run.party.forEach((mon, index) => {
+    mon.level = [12, 8, 4][index];
+    mon.exp = expForLevel(mon.level);
+  });
+  run.rewards = [{ id: 'e', kind: 'egg', tier: 'common', fits: [], reasons: {} }];
+  run.picks = 1;
+  assert.deepEqual(run.takeReward('e', { uid: run.party[0].uid }, { at: 5, roster }), []);
+  assert.ok(run.offers.length && run.offers.every((offer) => offer.level === 6));
+});
+
+test('a Linking Cord evolves now a Pokémon a few levels short of its evolution', () => {
+  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster: [entry('Charizard', 1)], at: 0, random: rng(1) });
+  run.draft([run.offers[0].id], 1);
+  const mon = run.party[0];
+  win(run);
+  mon.level = 12;
+  mon.exp = expForLevel(12);
+  run.rewards = [{ id: 'l', kind: 'linkingCord', tier: 'rare', fits: [mon.uid], reasons: {} }];
+  run.picks = 1;
+  const [growth] = run.takeReward('l', { uid: mon.uid }, { at: 5, roster });
+  assert.equal(mon.speciesId, speciesIdByName('Charmeleon'));
+  assert.deepEqual([growth.fromSpecies, growth.toSpecies, growth.toLevel], [speciesIdByName('Charmander'), speciesIdByName('Charmeleon'), 12]);
+});
+
+test('an evolution stone does nothing for a Pokémon that evolves by level', () => {
+  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster: [entry('Charizard', 1)], at: 0, random: rng(1) });
+  run.draft([run.offers[0].id], 1);
+  const mon = run.party[0];
+  win(run);
+  run.rewards = [{ id: 's', kind: 'stone', tier: 'epic', fits: [mon.uid], reasons: {} }];
+  run.picks = 1;
+  assert.throws(() => run.takeReward('s', { uid: mon.uid }, { at: 5, roster }), /no puede evolucionar con esto ahora/);
+  assert.equal(mon.speciesId, speciesIdByName('Charmander'));
+});
+
+test('a Pokémon none of whose abilities work in Token Clash climbs without one, also after it evolves into such a form', () => {
+  const dedenne = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster: [entry('Dedenne', 1)], at: 0, random: rng(1) });
+  dedenne.draft([dedenne.offers[0].id], 1);
+  assert.deepEqual([dedenne.party[0].ability, dedenne.party[0].abilities], [null, []]);
+  const run = TowerRun.start({ id: 'r2', trainerId: 't1', difficulty: 'mid', length: 50, roster: [entry('Vikavolt', 1)], at: 0, random: rng(1) });
+  run.draft([run.offers[0].id], 1);
+  const grubbin = run.party[0];
+  assert.equal(grubbin.speciesId, speciesIdByName('Grubbin'));
+  assert.ok(grubbin.ability);
+  win(run);
+  run.floor = 10;
+  grubbin.level = 19;
+  grubbin.exp = expForLevel(19);
+  run.rewards = [{ id: 'c', kind: 'candy', tier: 'common', levels: 1, fits: [grubbin.uid], reasons: {} }];
+  run.picks = 1;
+  run.takeReward('c', { uid: grubbin.uid }, { at: 5, roster });
+  assert.equal(grubbin.speciesId, speciesIdByName('Charjabug'));
+  assert.deepEqual([grubbin.ability, grubbin.abilities], [null, []]);
+});
+
+test('an evolution that changed since cannot be stopped', () => {
+  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster: [entry('Charizard', 1)], at: 0, random: rng(1) });
+  run.draft([run.offers[0].id], 1);
+  const mon = run.party[0];
+  win(run);
+  run.floor = 8;
+  mon.level = 15;
+  mon.exp = expForLevel(15);
+  run.rewards = [{ id: 'c', kind: 'candy', tier: 'common', levels: 1, fits: [mon.uid], reasons: {} }];
+  run.picks = 1;
+  run.takeReward('c', { uid: mon.uid }, { at: 5, roster });
+  mon.speciesId = speciesIdByName('Charizard') as number;
+  assert.throws(() => run.holdEvolution(mon.uid, 6), /Su evolución ya cambió/);
+  assert.equal(mon.speciesId, speciesIdByName('Charizard'));
 });
