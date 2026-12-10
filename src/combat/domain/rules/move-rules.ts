@@ -73,7 +73,7 @@ export interface MoveRuleApi {
   dropStockpile(fighter: BattleFighter): void;
   copyMove(me: BattleFighter, target: BattleFighter, move: BattleMove, options: { permanent?: boolean }): boolean;
   moveData(key: string): MoveData | null;
-  callMove(fighter: BattleFighter, key: string, opts?: { powerMult?: number; instructed?: boolean }): void;
+  callMove(fighter: BattleFighter, key: string, opts?: { powerMult?: number }): void;
   metronomePool(): string[];
 }
 
@@ -798,7 +798,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
         || last.flags.includes('charge')
         || !target.moves.some((m) => m.key === last.key))
         return api.nothing(me);
-      api.callMove(target, last.key, { instructed: true });
+      api.callMove(target, last.key);
       return true;
     },
   },
