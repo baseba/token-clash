@@ -226,3 +226,39 @@ test('a held item reward suits the party: a type booster only for who attacks wi
   if (sash) assert.match(sash.reasons.a, /deja Restos/);
   assert.ok(items.every((reward) => !['mystic-water', 'magnet'].includes(reward.item)));
 });
+
+test('a reward that leaves the battle stats as they are still says what it changes', () => {
+  const machop = target('a', 'Machop', [], 1);
+  const mint = offered([{ ...machop, nature: 'jolly' }], { ...plain, ...TWIST_REWARDS.training }).find((offer) => offer.kind === 'idealMint');
+  assert.equal(mint?.reasons.a, 'Firme: mismos stats');
+  const caps = offered([machop], { ...plain, ...TWIST_REWARDS.caps, minTier: 'rare' });
+  assert.equal(caps.find((offer) => offer.kind === 'bottleCap' && offer.stat === 'atk')?.reasons.a, 'IV de Ataque: 10 → 31');
+  assert.equal(caps.find((offer) => offer.kind === 'goldCap')?.reasons.a, '1 IVs suben a 31');
+});
+
+test('a vitamin says why it does not fit who already has the most EVs in its stat', () => {
+  const full = { ...target('b', 'Machop'), evs: { ...NO_EVS, hp: 252, spd: 252 } };
+  const vitamins = offered([target('a', 'Machop'), full], { ...plain, ...TWIST_REWARDS.training }).filter((offer) => offer.kind === 'vitamin' && 'stat' in offer && (offer.stat === 'hp' || offer.stat === 'spd'));
+  assert.ok(vitamins.length);
+  for (const vitamin of vitamins) {
+    assert.deepEqual(vitamin.fits, ['a']);
+    assert.match(vitamin.reasons.b, /^(PS|Velocidad) ya tiene 252 EVs$/);
+  }
+});
+
+test('an Ability Patch fits only who still has a hidden ability to unlock', () => {
+  const opened = { ...target('b', 'Pikachu'), abilities: ['lightning-rod'] };
+  const patches = offered([target('a', 'Pikachu'), opened], { ...plain, minTier: 'epic' }).filter((offer) => offer.kind === 'patch');
+  assert.ok(patches.length);
+  for (const patch of patches) assert.deepEqual([patch.fits, patch.reasons], [['a'], { a: 'Desbloquea 1 habilidad', b: 'No tiene habilidad oculta por abrir' }]);
+});
+
+test('an evolution stone is offered to who it evolves now, and says into what', () => {
+  const party = [target('a', 'Kadabra', [], 34, 'Alakazam'), target('b', 'Charmander', [], 10, 'Charizard')];
+  const stones = offered(party, { ...plain, cap: 40, ...TWIST_REWARDS.meteor, minTier: 'epic' }).filter((offer) => offer.kind === 'stone');
+  assert.ok(stones.length);
+  for (const stone of stones) {
+    assert.deepEqual([stone.id.endsWith(':stone'), stone.tier, stone.fits], [true, 'epic', ['a']]);
+    assert.deepEqual(stone.reasons, { a: 'Evoluciona en Alakazam ya (normalmente Nv 33)', b: 'No evoluciona así o aún le falta' });
+  }
+});

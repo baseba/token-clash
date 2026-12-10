@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreview, pick, previewView, chosenEntries } from './team-preview.js';
+import { createPreview, pick, previewView, chosenEntries, fillMissing, previewReady } from './team-preview.js';
 import { DomainError } from '../../shared/domain/errors.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -98,4 +98,40 @@ test('a preview with one seat per side shows the same keys whether or not it kno
   const plain = preview();
   const sided = createPreview({ sides: [{ trainerId: 'a', name: 'Ana', entries: party(6), side: 0 }, { trainerId: 'b', name: 'Beto', entries: party(6), side: 1 }] });
   for (const viewer of [0, 1, null]) assert.deepEqual(previewView(sided, viewer), previewView(plain, viewer));
+});
+
+const scripted = (values: number[]) => {
+  let next = 0;
+  return () => values[next++ % values.length];
+};
+
+test('the sides that did not pick in time get a random draw each, and a side that picked keeps its team', () => {
+  const both = preview();
+  fillMissing(both, scripted([0, 0.5, 0.99, 0.25, 0.75, 0.4]));
+  assert.deepEqual(both.sides.map((side) => side.picks), [[4, 1, 5], [1, 4, 3]]);
+  const late = preview();
+  pick(late, 0, [0, 1, 2]);
+  fillMissing(late, scripted([0, 0.5, 0.99, 0.25, 0.75, 0.4]));
+  assert.deepEqual(late.sides.map((side) => side.picks), [[0, 1, 2], [4, 1, 5]]);
+});
+
+test('the preview is ready only once every side has picked', () => {
+  const teamPreview = preview();
+  assert.equal(previewReady(teamPreview), false);
+  pick(teamPreview, 0, [0, 1, 2]);
+  assert.equal(previewReady(teamPreview), false);
+  pick(teamPreview, 1, [3, 4, 5]);
+  assert.equal(previewReady(teamPreview), true);
+});
+
+test('a side that already picked cannot pick again', () => {
+  const teamPreview = preview();
+  pick(teamPreview, 0, [0, 1, 2]);
+  assert.throws(() => pick(teamPreview, 0, [3, 4, 5]), (error) => error instanceof DomainError && error.kind === 'conflict' && error.message === 'Ya elegiste tu equipo.');
+  assert.deepEqual(teamPreview.sides[0].picks, [0, 1, 2]);
+});
+
+test('each side shows its trainer avatar and frame when it has them', () => {
+  const teamPreview = createPreview({ sides: [{ trainerId: 'a', name: 'Ana', avatar: 'red', frame: 'gold', entries: party(6) }, { trainerId: 'b', name: 'Beto', entries: party(6) }] });
+  assert.deepEqual(previewView(teamPreview, null).sides.map((side) => [side.avatar, side.frame]), [['red', 'gold'], [null, null]]);
 });

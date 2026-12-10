@@ -151,7 +151,7 @@ export function previewView(preview: PreviewState, viewer: number | null = null)
   const partners = viewer === null ? [] : partnersIn(preview, viewer);
   const seated = preview.sides.length > 2;
   return {
-    mode: preview.mode ?? 'team',
+    mode: preview.mode,
     sides: preview.sides.map((side, sideIndex) => {
       const fighters = side.entries.map((e) => buildFighter(e));
       const own = viewer === sideIndex;
