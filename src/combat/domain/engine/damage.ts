@@ -26,12 +26,6 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
     (guards.has('craftyshield') && status) ||
     (guards.has('matblock') && !status && move.flags.includes('protect'));
   if (!shielded && !guarded) return false;
-  if (move.breaksProtect) {
-    delete target.volatiles.protect;
-    guards.clear();
-    emit(battle, { type: 'protectBroken', ...where(battle, target), name: nameOf(target) });
-    return false;
-  }
   emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
   if (shielded && move.flags.includes('contact') && me.hp > 0) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
@@ -43,6 +37,15 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   }
   if (move.crashes && me.hp > 0) hurt(battle, me, me.stats.hp / 2, 'crash');
   return true;
+}
+
+function liftProtection(battle: BattleState, target: BattleFighter): void {
+  const guards = battle.sides[sideIndexOf(battle, target)].guards;
+  if (target.volatiles.protect?.turn !== battle.turn && !guards.size) return;
+  delete target.volatiles.protect;
+  delete target.volatiles.stall;
+  guards.clear();
+  emit(battle, { type: 'protectBroken', ...where(battle, target), name: nameOf(target) });
 }
 
 export function targetRefusal(me: BattleFighter, target: BattleFighter, move: AnyMove): string | null {
@@ -463,6 +466,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
+  if (move.breaksProtect) liftProtection(battle, target);
   if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
   const power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
   const powered = { ...move, power };
