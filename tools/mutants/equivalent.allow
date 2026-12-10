@@ -1,6 +1,8 @@
 # Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
+src/combat/domain/engine/move-rule-api.ts:190:14-190:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a revive always emits
+src/combat/domain/engine/move-rule-api.ts:203:11-203:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change is skipped right after, so Mist deleting it changes nothing
 src/combat/domain/engine/effects.ts:136:144-136:191 ObjectLiteral "{}" Leech Seed only lands on a fighter on the field, so its position is never missing
 src/combat/domain/engine/effects.ts:145:35-145:37 StringLiteral "\"Stryker was here!\"" no direct damage cause has that name, so a missing cause still counts as indirect
