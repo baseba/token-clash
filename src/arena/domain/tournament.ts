@@ -39,7 +39,7 @@ export const humanCount = (tournament: Pick<Seated, 'seats'>) => tournament.seat
 
 const isAiSeat = (seat: Partial<Seat> | null | undefined) => !!seat?.ai;
 
-export function pendingArrivals({ players = [], followers = [], present = [] }: { players?: string[]; followers?: string[]; present?: (string | null)[] }): string[] {
+export function pendingArrivals({ players, followers, present }: { players: string[]; followers: string[]; present: (string | null)[] }): string[] {
   const here = new Set(present);
   return [...new Set([...players, ...followers])].filter((id) => !here.has(id));
 }

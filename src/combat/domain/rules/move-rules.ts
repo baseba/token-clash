@@ -201,7 +201,6 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'quick-guard': { use: (api, me) => api.guard(me, 'quickguard') },
   'wide-guard': { use: (api, me) => api.guard(me, 'wideguard') },
   'crafty-shield': { use: (api, me) => api.guard(me, 'craftyshield') },
-  'mat-block': { use: (api, me) => api.guard(me, 'matblock') },
 
   substitute: {
     use(api, me) {
