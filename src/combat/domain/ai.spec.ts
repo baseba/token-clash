@@ -298,6 +298,28 @@ test('from medium up, the AI does not set a terrain that is already up', () => {
   assert.ok(score() < fresh - 50);
 });
 
+test('from medium up, the AI does not throw a status at a type immune to it, and puts any type to sleep', () => {
+  const species = { mew: 151, electabuzz: 125, magmar: 126, arbok: 24, registeel: 379, machamp: 68 };
+  const statusScore = (move: string, targetSpecies: number): number => {
+    const battle = duel([mon('mew', species.mew, [move])], [mon('target', targetSpecies, ['tackle'])]);
+    return scoreMoves(battle, 0, activeOf(battle, 0), activeOf(battle, 1), AI_PROFILES.mid, () => 0)[0].score;
+  };
+  const immuneTargets: Record<string, number[]> = {
+    'thunder-wave': [species.electabuzz],
+    'will-o-wisp': [species.magmar],
+    'poison-gas': [species.arbok, species.registeel],
+    toxic: [species.arbok, species.registeel],
+  };
+  for (const [move, targets] of Object.entries(immuneTargets)) {
+    const open = statusScore(move, species.machamp);
+    assert.ok(open > 90, move);
+    for (const target of targets) assert.ok(statusScore(move, target) < open - 50, `${move} against ${target}`);
+  }
+  const sleepScores = Object.values(species).filter((target) => target !== species.mew).map((target) => statusScore('hypnosis', target));
+  assert.ok(sleepScores[0] > 100);
+  assert.deepEqual(sleepScores, sleepScores.map(() => sleepScores[0]));
+});
+
 test('the AI only blows away screens with Defog when the rival has them up, whatever the rival evasion', () => {
   const battle = duel([mon('snorlax', 143, ['tackle'])], [mon('pidgeot', 18, ['defog'])]);
   const score = () => scoreMoves(battle, 1, activeOf(battle, 1), activeOf(battle, 0), AI_PROFILES.mid, () => 0)[0].score;
