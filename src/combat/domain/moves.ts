@@ -13,7 +13,7 @@ const SPECIAL_STATUS_MOVES = new Set(['rest', 'synthesis', 'morning-sun', 'moonl
 const GRASSY_HALVED = new Set(['earthquake', 'bulldoze', 'magnitude']);
 const SCREEN_MOVES: Record<string, string> = { reflect: 'reflect', 'light-screen': 'lightscreen', 'aurora-veil': 'auroraveil' };
 const SCREEN_BREAKERS = new Set(['brick-break', 'psychic-fangs', 'raging-bull']);
-const FIRST_TURN_ONLY = new Set(['fake-out', 'first-impression', 'mat-block']);
+const FIRST_TURN_ONLY = new Set(['fake-out', 'first-impression']);
 const RAMPAGE = new Set(['outrage', 'thrash', 'petal-dance', 'raging-fury']);
 const BINDING = new Set(['bind', 'wrap', 'fire-spin', 'whirlpool', 'sand-tomb', 'clamp', 'infestation', 'magma-storm', 'thunder-cage', 'snap-trap']);
 const TRAPPING = new Set(['jaw-lock', 'anchor-shot', 'spirit-shackle', 'thousand-waves']);
@@ -57,7 +57,6 @@ export const worksInDoubles = (move: MoveData): boolean => move.supported && dou
 function supportedMove(move: MoveData): boolean {
   if (move.category !== 'status') return move.power > 0 || !!move.fixedDamage || !!move.ohko;
   return !!(move.boosts
-    || move.self
     || move.status
     || move.screen
     || SUPPORTED_VOLATILES.has(move.volatile as string)
