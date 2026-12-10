@@ -246,3 +246,24 @@ test('restore keeps every field of the state, the optional ones included', () =>
   assert.deepEqual(Tournament.restore(state).state, state);
   assert.deepEqual(JSON.parse(JSON.stringify(Tournament.restore(state))), state);
 });
+
+test('a round with no name of its own is numbered', () => {
+  assert.equal(roundName(32, 0), 'Ronda 1');
+  assert.equal(roundName(64, 1), 'Ronda 2');
+  assert.equal(roundName(32, 1), 'Octavos de final');
+});
+
+test('a match label names its round and the next one, its number and the total', () => {
+  const fourAis = fullOfAis(4);
+  assert.equal(fourAis.label({ round: 0, index: 0 }), null, 'no bracket before it starts');
+  fourAis.startIfReady(startNow());
+  assert.deepEqual(fourAis.label({ round: 0, index: 1 }), { id: 't', size: 4, round: 'Semifinal', next: 'Final', final: false, number: 2, total: 3 });
+  assert.deepEqual(fourAis.label({ round: 1, index: 0 }), { id: 't', size: 4, round: 'Final', next: null, final: true, number: 3, total: 3 });
+});
+
+test('only a running tournament records results, and a coin flip needs both seats of the match', () => {
+  const fourAis = fullOfAis(4);
+  assert.deepEqual(refusal(() => fourAis.matchFinished({ round: 0, index: 0 }, 'h', { now: 0, nextMatchAt: 0 })), ['conflict', 'El torneo no está en curso.']);
+  fourAis.startIfReady(startNow());
+  assert.deepEqual(refusal(() => fourAis.matchFinished({ round: 1, index: 0 }, null, { now: 0, nextMatchAt: 0 })), ['conflict', 'Esa pelea todavía no tiene a sus dos asientos.']);
+});
