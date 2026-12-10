@@ -79,11 +79,13 @@ export function nameKey(name: string): string {
   return cleanName(name).normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('es');
 }
 
-export function defaultTeam(roster: RosterEntry[]): string[] {
+function defaultParty(roster: RosterEntry[]): RosterEntry[] {
   const best = [...roster].sort((a, b) => b.level - a.level || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (b.shiny ? 1 : 0) - (a.shiny ? 1 : 0));
-  return uniqueSpecies(best)
-    .slice(0, PARTY_SIZE)
-    .map((e) => e.id);
+  return uniqueSpecies(best).slice(0, PARTY_SIZE);
+}
+
+function defaultTeam(roster: RosterEntry[]): string[] {
+  return defaultParty(roster).map((e) => e.id);
 }
 
 export class Trainer implements TrainerState {
@@ -295,7 +297,7 @@ export class Trainer implements TrainerState {
   teamEntries(): RosterEntry[] {
     const byId = new Map(this.roster.map((e) => [e.id, e]));
     const team = uniqueSpecies(this.team.map((id) => byId.get(id)).filter((e): e is RosterEntry => !!e));
-    return team.length ? team : defaultTeam(this.roster).flatMap((id) => byId.get(id) ?? []);
+    return team.length ? team : defaultParty(this.roster);
   }
 
   teamSnapshot(): RosterEntry[] {
@@ -377,20 +379,20 @@ export class Trainer implements TrainerState {
   }
 
   revertRegionalEvolutions(): boolean {
-    const roster = (this.roster ?? []).map((entry) => {
+    const roster = this.roster.map((entry) => {
       const reverted = withoutRegionalEvolution(entry);
       return reverted === entry ? entry : withValidChoices(reverted);
     });
     if (roster.every((entry, i) => entry === this.roster[i])) return false;
     this.roster = roster;
-    this.team = carryTeam(this.team ?? [], roster, roster);
+    this.team = carryTeam(this.team, roster, roster);
     return true;
   }
 
   dropRepeatedSpecies(): boolean {
-    const roster = uniqueVariants(this.roster ?? []);
-    const team = carryTeam(this.team ?? [], this.roster, roster);
-    if (roster.length === this.roster.length && team.join() === (this.team ?? []).join()) return false;
+    const roster = uniqueVariants(this.roster);
+    const team = carryTeam(this.team, this.roster, roster);
+    if (roster.length === this.roster.length && team.join() === this.team.join()) return false;
     this.team = team;
     this.roster = roster;
     if (!this.team.length) this.team = defaultTeam(roster);
