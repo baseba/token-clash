@@ -1,3 +1,6 @@
 # Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
+src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change is skipped right after, so Mist deleting it changes nothing
+src/combat/domain/engine/effects.ts:136:144-136:191 ObjectLiteral "{}" Leech Seed only lands on a fighter on the field, so its position is never missing
+src/combat/domain/engine/effects.ts:145:35-145:37 StringLiteral "\"Stryker was here!\"" no direct damage cause has that name, so a missing cause still counts as indirect
