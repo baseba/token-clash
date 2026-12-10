@@ -11,13 +11,13 @@ type HostWaiting<T> = (listing: T) => boolean;
 const hostPresent = <T extends Listing>(listing: T, now: number, hostWaiting: HostWaiting<T>) =>
   now - listing.createdAt < HOST_GRACE_MS || hostWaiting(listing);
 
-export function openRooms<T extends RoomLike>(challenges: Record<string, T> | T[], { now, hostWaiting = () => false }: { now: number; hostWaiting?: HostWaiting<T> }): T[] {
+export function openRooms<T extends RoomLike>(challenges: Record<string, T> | T[], { now, hostWaiting }: { now: number; hostWaiting: HostWaiting<T> }): T[] {
   return Object.values(challenges)
     .filter((c) => c.status === 'open' && !c.ai && c.visibility === 'public' && hostPresent(c, now, hostWaiting))
     .sort((a, b) => a.createdAt - b.createdAt);
 }
 
-export function openTournaments(tournaments: Tournament[], { now, hostWaiting = () => false }: { now: number; hostWaiting?: HostWaiting<Tournament> }): Tournament[] {
+export function openTournaments(tournaments: Tournament[], { now, hostWaiting }: { now: number; hostWaiting: HostWaiting<Tournament> }): Tournament[] {
   return tournaments
     .filter((t) => t.status === 'open' && t.visibility === 'public' && !isFull(t) && hostPresent(t, now, hostWaiting))
     .sort((a, b) => a.createdAt - b.createdAt);
