@@ -237,11 +237,10 @@ const setsWeather = (weather: Weather): AbilityEffect => ({ onStart: (engine, me
 const setsTerrain = (terrain: string): AbilityEffect => ({ onStart: (engine, me) => engine.setTerrain(terrain, me) });
 const announce = (note: string): AbilityEffect => ({ onStart: (engine, me) => engine.show(me, note) });
 
-const blockDrops = (stats: BoostKey[] | null, { breakable = true, effects = null }: { breakable?: boolean; effects?: string[] | null } = {}): AbilityEffect => ({
+const blockDrops = (stats: BoostKey[] | null, { breakable = true }: { breakable?: boolean } = {}): AbilityEffect => ({
   breakable,
-  onTryBoost(engine, me, changes, source, effect) {
+  onTryBoost(engine, me, changes, source) {
     if (!source || source === me) return;
-    if (effects && !effects.includes(effect as string)) return;
     let blocked = false;
     for (const key of Object.keys(changes)) {
       if (changes[key] < 0 && (!stats || stats.includes(key as BoostKey))) {
@@ -262,26 +261,7 @@ const ignoresIntimidate: AbilityEffect = {
   },
 };
 
-type AnyHook = (...args: unknown[]) => unknown;
-const merge = (...parts: AbilityEffect[]): AbilityEffect => {
-  const out: Record<string, unknown> = {};
-  for (const part of parts) {
-    for (const [hook, next] of Object.entries(part) as [string, unknown][]) {
-      const prev = out[hook];
-      if (typeof next === 'function' && typeof prev === 'function') {
-        out[hook] = (...args: unknown[]) => {
-          const previousResult = (prev as AnyHook)(...args);
-          const nextResult = (next as AnyHook)(...args);
-          if (typeof previousResult === 'number' && typeof nextResult === 'number') return previousResult * nextResult;
-          if (typeof previousResult === 'boolean' || typeof nextResult === 'boolean')
-            return hook === 'onSetStatus' ? previousResult !== false && nextResult !== false : previousResult || nextResult;
-          return nextResult ?? previousResult;
-        };
-      } else out[hook] = next;
-    }
-  }
-  return out as AbilityEffect;
-};
+const merge = (...parts: AbilityEffect[]): AbilityEffect => Object.assign({}, ...parts);
 
 const formChanger = (decide: (engine: AbilityEngine, me: BattleFighter) => void): AbilityEffect => ({
   unsuppressable: true,
