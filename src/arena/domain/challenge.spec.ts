@@ -321,3 +321,10 @@ test('a seat that commands both slots of its side gets half again as long to cho
   assert.equal(turnLimitFor('doubles', 1_001), 1_502);
   assert.equal(turnLimitFor('doubles', 333), 500);
 });
+
+test('a battle against the AI keeps how it is staged, and one without staging has none', () => {
+  const staging = { scene: 'cave-2', music: 'tower', guestAvatar: 'brock', returnTo: '/torre', label: 'Torre · Piso 3', aiPicks: [0, 2, 1] };
+  const versusAi = (extra = {}) => Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard' }, aiTeam: [], mode: 'team', lineup: SINGLES, at: 1, ...extra });
+  assert.deepEqual(versusAi({ staging }).staging, staging);
+  assert.ok(!('staging' in versusAi().state));
+});

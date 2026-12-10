@@ -67,3 +67,12 @@ test('every move with a rule that doubles allows plays a turn of a two-slot batt
     for (const side of battle.sides) for (const fighter of side.team) assert.ok(fighter.hp >= 0 && fighter.hp <= fighter.stats.hp, id);
   }
 });
+
+test('a move whose rule hooks into the move and that nobody checked for doubles is cut as unaudited', () => {
+  MOVE_RULES['unchecked-move'] = { fail: () => null };
+  try {
+    assert.equal(doublesCut('unchecked-move', null), 'unaudited');
+  } finally {
+    delete MOVE_RULES['unchecked-move'];
+  }
+});

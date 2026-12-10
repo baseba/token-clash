@@ -4,3 +4,48 @@
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change is skipped right after, so Mist deleting it changes nothing
 src/combat/domain/engine/effects.ts:136:144-136:191 ObjectLiteral "{}" Leech Seed only lands on a fighter on the field, so its position is never missing
 src/combat/domain/engine/effects.ts:145:35-145:37 StringLiteral "\"Stryker was here!\"" no direct damage cause has that name, so a missing cause still counts as indirect
+src/combat/domain/engine/use-move.ts:92:37-92:45 StringLiteral "\"\"" every status move that targets its user raises at least one stat, so this label is never picked
+src/combat/domain/engine/use-move.ts:243:105-243:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
+src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
+src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
+src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:181:166-181:238 ObjectLiteral "{}" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
+src/stats/domain/achievements.ts:181:174-181:236 StringLiteral "``" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
+src/stats/domain/achievements.ts:181:229-181:233 StringLiteral "\"\"" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
+src/stats/domain/achievements.ts:199:161-199:201 StringLiteral "``" unreachable with the catalog: no class with a team of Pokémon needs more than one but fewer than all of them
+src/stats/domain/achievements.ts:223:36-223:81 StringLiteral "``" unreachable with the catalog: every trainer unlockOf is asked about has an unlock
+src/stats/domain/achievements.ts:287:181-287:185 BooleanLiteral "false" unreachable with the catalog: every variant names a trainer that has an unlock
+src/stats/domain/achievements.ts:340:36-340:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:343:164-343:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
+src/stats/domain/achievements.ts:348:112-348:114 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:122-348:124 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:25-348:126 ObjectLiteral "{}" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:39-348:46 StringLiteral "\"\"" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:99-348:103 BooleanLiteral "false" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
+src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null
+src/tower/domain/floors.ts:263:121-263:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
+src/tower/domain/floors.ts:279:42-279:44 ArrayDeclaration "[\"Stryker was here\"]" unreachable: rolled() already checked that the room has mixed classes
+src/tower/domain/floors.ts:328:59-328:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/tower/domain/floors.ts:328:67-328:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/tower/domain/foe-team.ts:46:104-46:106 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/foe-team.ts:126:50-126:52 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/rewards.ts:154:21-154:26 BooleanLiteral "true" unreachable: useful only sees moves the catalog knows
+src/tower/domain/rewards.ts:167:60-167:62 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/rewards.ts:169:77-169:79 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/rewards.ts:194:81-194:99 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:201:72-201:84 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:249:52-249:70 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:271:100-271:103 StringLiteral "\"\"" unreachable: the form a level brings is a species in the catalog
+src/tower/domain/rewards.ts:277:57-277:59 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/rewards.ts:279:44-279:46 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/rewards.ts:289:130-289:132 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/rewards.ts:402:69-402:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:453:84-453:86 StringLiteral "\"Stryker was here!\"" unreachable: a Mint fits everyone, so no reason why not is ever asked
+src/tower/domain/tower-run.ts:287:92-287:94 StringLiteral "\"Stryker was here!\"" unreachable: rivals are drawn only for the floor being climbed and its room options, rolled when the climb reached it
+src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"" unreachable: a rival picks only on the floor being climbed, which was rolled when reached
+src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog

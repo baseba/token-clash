@@ -1,4 +1,3 @@
-import { HELD_ITEMS } from '../../../catalog/domain/held-items.js';
 import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import type { BattleFighter, BattleState, FighterView, MoveData, PublicMove, PublicVolatiles } from '../battle-types.js';
 import { onField } from './state.js';
@@ -91,8 +90,6 @@ function publicVolatiles(fighter: BattleFighter): PublicVolatiles {
 
 export const percentOf = (hp: number, max: number): number => (hp <= 0 ? 0 : Math.max(1, Math.round((hp / max) * 100)));
 
-const heldItemView = (key: string) => ({ key, name: HELD_ITEMS[key]?.name ?? key, desc: HELD_ITEMS[key]?.desc ?? '' });
-
 export function fighterView(battle: BattleState, sideIndex: number, index: number, own: boolean, spectator = false): FighterView {
   const fighter = battle.sides[sideIndex].team[index];
   if (!own && !spectator && !fighter.seen) return { uid: `hidden-${sideIndex}-${index}`, hidden: true };
@@ -119,7 +116,6 @@ export function fighterView(battle: BattleState, sideIndex: number, index: numbe
     abilityInfo: abilityKnown ? abilityInfo(fighter.ability) : null,
     moves: publicMoves(fighter, own ? null : fighter.revealedMoves),
     ...(own && !fighter.volatiles.transformed ? { speciesBase: fighter.speciesBase, evs: fighter.evs, natureInfo: fighter.natureInfo } : {}),
-    ...(own && fighter.item ? { itemInfo: heldItemView(fighter.item) } : {}),
     ...(disguise ?? {}),
   };
 }
