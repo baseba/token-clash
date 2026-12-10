@@ -349,7 +349,7 @@ export interface Hazards {
 }
 
 export type SideCondition = 'tailwind' | 'safeguard' | 'mist' | 'luckychant';
-export type Guard = 'quickguard' | 'wideguard' | 'craftyshield' | 'matblock';
+export type Guard = 'quickguard' | 'wideguard' | 'craftyshield';
 
 export type SlotCount = 1 | 2;
 

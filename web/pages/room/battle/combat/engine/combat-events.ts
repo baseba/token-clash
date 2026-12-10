@@ -75,7 +75,7 @@ export interface CombatScene {
 export type Played = number | Promise<unknown>;
 
 const HIDDEN_HAZARDS = ['spikes', 'stealthrock', 'stickyweb'];
-const ONE_TURN_GUARDS = ['quickguard', 'wideguard', 'craftyshield', 'matblock'];
+const ONE_TURN_GUARDS = ['quickguard', 'wideguard', 'craftyshield'];
 const FUTURE_SIGHT = { kind: 'attack', moveType: 'psychic', key: 'future-sight', flags: [] };
 
 export const glyphNode = (name: string): Node => glyphs.glyph(name) as Node;

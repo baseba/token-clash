@@ -173,7 +173,6 @@ export const SIDE_COND: Record<string, SideCondition> = {
   quickguard: { icon: 'bolt', name: 'Anticipo', start: (team) => `El equipo de ${team} se protege de los ataques con prioridad.` },
   wideguard: { icon: 'wall', name: 'Vasta Guardia', start: (team) => `El equipo de ${team} se protege de los ataques en área.` },
   craftyshield: { icon: 'shield', name: 'Truco Defensa', start: (team) => `El equipo de ${team} se protege de los movimientos de estado.` },
-  matblock: { icon: 'wall', name: 'Escudo Tatami', start: (team) => `El equipo de ${team} levanta un tatami.` },
   wish: { icon: 'star', name: 'Deseo', start: (_team, event) => `${event.name} pide un deseo.` },
 };
 

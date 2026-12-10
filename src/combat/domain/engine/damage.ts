@@ -23,8 +23,7 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
   const guarded =
     (guards.has('quickguard') && move.effectivePriority > 0 && move.flags.includes('protect')) ||
     (guards.has('wideguard') && move.spread) ||
-    (guards.has('craftyshield') && status) ||
-    (guards.has('matblock') && !status && move.flags.includes('protect'));
+    (guards.has('craftyshield') && status);
   if (!shielded && !guarded) return false;
   emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
   if (shielded && move.flags.includes('contact') && me.hp > 0) {
