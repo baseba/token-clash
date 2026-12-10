@@ -47,6 +47,15 @@ test('a fighter is never blocked by its own Protect, and a move with no target i
   assert.ok(!battle.events.some((event) => event.type === 'protected'));
 });
 
+test('Crafty Shield stops status moves but lets attacks through', () => {
+  const glared = duel(mon(23, ['glare']), snorlax(['crafty-shield']));
+  const events = playTurn(glared, 'glare', 'crafty-shield');
+  assert.ok(events.some((event) => event.type === 'protected' && event.side === 1));
+  assert.equal(activeOf(glared, 1).status, null);
+  const tackled = duel(mon(68, ['tackle']), snorlax(['crafty-shield']));
+  assert.ok(damageTo(playTurn(tackled, 'tackle', 'crafty-shield'), 1) > 0);
+});
+
 test("touching King's Shield lowers the attacker's Attack by one stage", () => {
   const battle = duel(mon(68, ['tackle']), mon(681, ['kings-shield']));
   playTurn(battle, 'tackle', 'kings-shield');
