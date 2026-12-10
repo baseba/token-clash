@@ -114,9 +114,9 @@ const lastMoveOf = (api: MoveRuleApi, fighter: BattleFighter | null | undefined)
   (fighter?.volatiles.lastMove ? api.moveData(fighter.volatiles.lastMove) : null);
 const stockpiled = (fighter: BattleFighter): number => fighter.volatiles.stockpile?.count ?? 0;
 
-function fixedRatio(ratio: number, table: readonly (readonly [number, number])[]): number {
+function fixedRatio(ratio: number, table: readonly (readonly [number, number])[], floor: number): number {
   for (const [min, power] of table) if (ratio >= min) return power;
-  return table[table.length - 1][1];
+  return floor;
 }
 
 function weightPower(kg: number): number {
@@ -666,16 +666,16 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'hard-press': { power: (_api, _me, target) => Math.max(1, Math.floor((100 * target.hp) / target.stats.hp)) },
   'triple-axel': { hitPower: (_api, _me, hit) => 20 * (hit + 1) },
   'wring-out': { power: (_api, _me, target) => Math.max(1, Math.floor((120 * target.hp) / target.stats.hp)) },
-  flail: { power: (_api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150], [0, 200]]) },
-  reversal: { power: (_api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150], [0, 200]]) },
+  flail: { power: (_api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150]], 200) },
+  reversal: { power: (_api, me) => fixedRatio(Math.floor((48 * me.hp) / me.stats.hp), [[33, 20], [17, 40], [10, 80], [5, 100], [2, 150]], 200) },
   'electro-ball': {
-    power: (api, me, target) => fixedRatio(api.speed(me) / Math.max(1, api.speed(target)), [[4, 150], [3, 120], [2, 80], [1, 60], [0, 40]]),
+    power: (api, me, target) => fixedRatio(api.speed(me) / Math.max(1, api.speed(target)), [[4, 150], [3, 120], [2, 80], [1, 60]], 40),
   },
   'gyro-ball': { power: (api, me, target) => Math.min(150, Math.floor((25 * api.speed(target)) / Math.max(1, api.speed(me))) + 1) },
   'low-kick': { power: (api, _me, target) => weightPower(api.weight(target)) },
   'grass-knot': { power: (api, _me, target) => weightPower(api.weight(target)) },
-  'heavy-slam': { power: (api, me, target) => fixedRatio(api.weight(me) / api.weight(target), [[5, 120], [4, 100], [3, 80], [2, 60], [0, 40]]) },
-  'heat-crash': { power: (api, me, target) => fixedRatio(api.weight(me) / api.weight(target), [[5, 120], [4, 100], [3, 80], [2, 60], [0, 40]]) },
+  'heavy-slam': { power: (api, me, target) => fixedRatio(api.weight(me) / api.weight(target), [[5, 120], [4, 100], [3, 80], [2, 60]], 40) },
+  'heat-crash': { power: (api, me, target) => fixedRatio(api.weight(me) / api.weight(target), [[5, 120], [4, 100], [3, 80], [2, 60]], 40) },
   return: { power: () => FULL_FRIENDSHIP_POWER },
   frustration: { power: () => FULL_FRIENDSHIP_POWER },
   'trump-card': { power: (_api, me, _target, move) => [200, 80, 60, 50][me.pp[move.key] ?? 4] ?? 40 },
