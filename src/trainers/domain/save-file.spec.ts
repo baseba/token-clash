@@ -157,3 +157,31 @@ test('repeated copies of a species and variant are kept aside as duplicates, not
 test('a save with no repeats has no duplicates', () => {
   assert.deepEqual(parseSave(text).duplicates, []);
 });
+
+test('a save that is not an object, or has no collection, says what is wrong', () => {
+  const rejected = (message: RegExp) => (error: unknown) => error instanceof DomainError && error.kind === 'invalid' && message.test(error.message);
+  assert.throws(() => parseSave('42'), rejected(/El archivo no es un save de PokeTokenBar/));
+  assert.throws(() => parseSave('null'), rejected(/no es un save de PokeTokenBar/));
+  assert.throws(() => parseSave('{"format":"poketokenbar.save","state":{}}'), rejected(/No encontré tu colección/));
+  assert.throws(() => parseSave('{"settings":{"sound":true}}'), rejected(/No encontré tu colección/));
+});
+
+test('a save with only the Pokémon being raised has a roster of one', () => {
+  const active = { baseID: 25, pathIDs: [172, 25, 26], stageIndex: 1, profile: { level: 40 } };
+  const { roster } = parseSave(JSON.stringify({ format: 'poketokenbar.save', state: { active } }));
+  assert.deepEqual(roster.map((entry) => [entry.finalID, entry.level, entry.active]), [[25, 40, true]]);
+});
+
+test('the moves set in the save become the moveset: distinct valid move keys, at most four', () => {
+  const pikachu = (profile: object) => ({ id: 'aaaaaaaa-0000-0000-0000-000000000025', baseID: 25, finalID: 25, caughtAt: '2026-11-01T00:00:00Z', profile });
+  const currentMoves = ['thunderbolt', 7, 'Bad Key', 'thunderbolt', 'quick-attack', 'tail-whip', 'growl', 'thunder-wave'];
+  const [withMoves] = parseSave(JSON.stringify({ format: 'poketokenbar.save', state: { dex: [pikachu({ level: 50, currentMoves })] } })).roster;
+  assert.deepEqual(withMoves.moveset, ['thunderbolt', 'quick-attack', 'tail-whip', 'growl']);
+  const [withoutMoves] = parseSave(JSON.stringify({ format: 'poketokenbar.save', state: { dex: [pikachu({ level: 50, currentMoves: [7, 'Bad Key'] })] } })).roster;
+  assert.ok(!('moveset' in withoutMoves));
+});
+
+test('a team slot of a Pokémon the old roster never had is dropped', () => {
+  const roster: any[] = [{ id: 'bulba', finalID: 1 }];
+  assert.deepEqual(carryTeam(['unknown', 'bulba'], roster, roster), ['bulba']);
+});

@@ -500,7 +500,6 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
   if (move.volatile === 'attract') did = addVolatile(battle, target, 'attract', source) || did;
   if (move.volatile === 'leechseed') did = addVolatile(battle, target, 'leechseed', source) || did;
   if (move.volatile === 'tarshot') did = addVolatile(battle, target, 'tarshot', source) || did;
-  if (move.self) did = Object.keys(boost(battle, source, move.self, source)).length > 0 || did;
   if (!did && move.volatile === 'attract' && (!target.gender || !source.gender || target.gender === source.gender)) {
     emit(battle, { type: 'nothing', ...where(battle, me), reason: !target.gender || !source.gender ? 'genderless' : 'sameGender' });
     return true;
