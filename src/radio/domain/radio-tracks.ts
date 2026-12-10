@@ -23,10 +23,13 @@ export function durationsIn(json: unknown): Record<RadioTrackId, number> {
 
 const MEASURED = durationsIn(JSON.parse(readFileSync(join(PROJECT_ROOT, DURATIONS_FILE), 'utf8')));
 
-const unmeasured = RADIO_TRACK_IDS.filter((id) => !(MEASURED[id] > 0));
-if (unmeasured.length) throw unavailable(`Faltan las duraciones de ${unmeasured.join(', ')} en ${DURATIONS_FILE}: corre npm run radio.`);
+export function trackDurations(ids: readonly RadioTrackId[], measured: Record<RadioTrackId, number>): Map<RadioTrackId, number> {
+  const unmeasured = ids.filter((id) => !(measured[id] > 0));
+  if (unmeasured.length) throw unavailable(`Faltan las duraciones de ${unmeasured.join(', ')} en ${DURATIONS_FILE}: corre npm run radio.`);
+  return new Map(ids.map((id) => [id, measured[id]]));
+}
 
-const DURATIONS = new Map(RADIO_TRACK_IDS.map((id) => [id, MEASURED[id]]));
+const DURATIONS = trackDurations(RADIO_TRACK_IDS, MEASURED);
 
 export const isRadioTrack = (id: RadioTrackId): boolean => DURATIONS.has(id);
 
