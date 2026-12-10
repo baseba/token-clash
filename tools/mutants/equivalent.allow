@@ -1,3 +1,19 @@
 # Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
+src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
+src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
+src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:181:166-181:238 ObjectLiteral "{}" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
+src/stats/domain/achievements.ts:181:174-181:236 StringLiteral "``" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
+src/stats/domain/achievements.ts:181:229-181:233 StringLiteral "\"\"" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
+src/stats/domain/achievements.ts:199:161-199:201 StringLiteral "``" unreachable with the catalog: no class with a team of Pokémon needs more than one but fewer than all of them
+src/stats/domain/achievements.ts:223:36-223:81 StringLiteral "``" unreachable with the catalog: every trainer unlockOf is asked about has an unlock
+src/stats/domain/achievements.ts:287:181-287:185 BooleanLiteral "false" unreachable with the catalog: every variant names a trainer that has an unlock
+src/stats/domain/achievements.ts:340:36-340:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:343:164-343:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
+src/stats/domain/achievements.ts:348:112-348:114 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:122-348:124 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:25-348:126 ObjectLiteral "{}" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:39-348:46 StringLiteral "\"\"" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
+src/stats/domain/achievements.ts:348:99-348:103 BooleanLiteral "false" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
