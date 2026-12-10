@@ -57,7 +57,6 @@ export const worksInDoubles = (move: MoveData): boolean => move.supported && dou
 function supportedMove(move: MoveData): boolean {
   if (move.category !== 'status') return move.power > 0 || !!move.fixedDamage || !!move.ohko;
   return !!(move.boosts
-    || move.self
     || move.status
     || move.screen
     || SUPPORTED_VOLATILES.has(move.volatile as string)
