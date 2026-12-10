@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveOrigins, speciesData } from '../../catalog/domain/creatures.js';
+import { moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { moveData } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -162,4 +162,17 @@ test('the same rival on the same floor brings different teams from one climb to 
   const floor = floorAt(30, 50, 'mid', 'same');
   const teams = new Set(Array.from({ length: 30 }, (_, seed) => foeTeam(floor, 'mid', rng(seed)).map((mon) => mon.finalID).sort().join()));
   assert.ok(teams.size >= 27, `${teams.size} distinct teams of 30`);
+});
+
+test('a sharp rival sends out the Pokémon that matches up best against your party', () => {
+  const ivs = { hp: 31, atk: 31, def: 31, satk: 31, sdef: 31, spd: 31 };
+  const member = (name: string): RosterEntry => {
+    const finalID = speciesIdByName(name) as number;
+    return { id: name, finalID, baseID: finalID, rarity: 'common', shiny: false, level: 30, ivs };
+  };
+  const team = [member('Squirtle'), member('Charmander')];
+  const route = { kind: 'trainer', room: 'trainer', signature: null } as const;
+  const leads = (party: string[]) => new Set(Array.from({ length: 20 }, (_, seed) => foePicks(route, team, 'skynet', rng(seed), 1, party.map((name) => speciesIdByName(name) as number))[0]));
+  assert.deepEqual(leads(['Vulpix', 'Ponyta']), new Set([0]), 'Water against a Fire party');
+  assert.deepEqual(leads(['Oddish', 'Bellsprout']), new Set([1]), 'Fire against a Grass party');
 });
