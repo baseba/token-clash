@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_SESSIONS, nameKey, Trainer, type TrainerState } from './trainer.js';
 import { STARTER_SPRITES, TRAINER_SPRITES } from '../../catalog/domain/trainer-sprites.js';
+import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { defaultMoveset } from '../../combat/domain/fighter.js';
 
 const fresh = (id = 't1') => Trainer.register({ id, name: 'Ana', tokenHash: 'h', passwordHash: 'p', at: 0 });
 
@@ -234,4 +236,147 @@ test('restore keeps every field of the state, the optional ones included', () =>
     recycled: [],
   };
   assert.deepEqual({ ...Trainer.restore(state) }, state);
+});
+
+const ivs = { hp: 31, atk: 31, def: 31, satk: 31, sdef: 31, spd: 31 };
+const mon = (id: string, finalID: number, fields: Partial<RosterEntry> = {}): RosterEntry => ({ id, finalID, baseID: finalID, rarity: 'common', shiny: false, level: 50, ivs, ...fields });
+const holding = (roster: RosterEntry[], team: string[] = [], fields: Partial<TrainerState> = {}) =>
+  Trainer.restore({ id: 't20', name: 'Ana', tokenHash: 'h', passwordHash: 'p', roster, team, wins: 0, losses: 0, totalTokens: 0, createdAt: 0, ...fields });
+
+test('the default team puts the highest level first, then the rarest, then the shiny one', () => {
+  const roster = [
+    mon('plain', 16),
+    mon('uncommon', 19, { rarity: 'uncommon' }),
+    mon('shiny', 10, { shiny: true }),
+    mon('legendary', 144, { rarity: 'legendary', level: 40 }),
+    mon('rare', 25, { rarity: 'rare' }),
+    mon('strongest', 1, { level: 60 }),
+    mon('weakest', 7, { level: 5 }),
+  ];
+  assert.deepEqual(holding(roster).teamEntries().map((entry) => entry.id), ['strongest', 'rare', 'uncommon', 'shiny', 'plain', 'legendary'], 'only six fit');
+});
+
+test('without a team of their own a trainer fights with the default team, and a team keeps one Pokémon per species', () => {
+  const roster = [mon('weak', 25, { level: 10 }), mon('strong', 25, { level: 90 }), mon('other', 1, { level: 20 })];
+  assert.deepEqual(holding(roster).teamEntries().map((entry) => entry.id), ['strong', 'other']);
+  assert.deepEqual(holding(roster, ['gone']).teamEntries().map((entry) => entry.id), ['strong', 'other'], 'a team of released Pokémon falls back to the default one');
+  assert.deepEqual(holding(roster, ['weak', 'gone', 'strong', 'other']).teamEntries().map((entry) => entry.id), ['weak', 'other']);
+});
+
+test('a team snapshot is a copy: changing it leaves the roster as it was', () => {
+  const trainer = holding([mon('m1', 25, { nickname: 'Pika' })], ['m1']);
+  const [copy] = trainer.teamSnapshot();
+  assert.deepEqual(copy, trainer.roster[0]);
+  copy.nickname = 'Otro';
+  assert.equal(trainer.roster[0].nickname, 'Pika');
+});
+
+test('choosing a team keeps the order given, once per Pokémon and species, up to six, and an empty pick keeps the old team', () => {
+  const roster = [1, 4, 7, 10, 13, 16, 19].map((finalID) => mon(`m${finalID}`, finalID)).concat(mon('m1-again', 1, { shiny: true }));
+  const trainer = holding(roster, ['m1']);
+  trainer.chooseTeam(['m4', 'm4', 'nobody', 'm1-again', 'm1']);
+  assert.deepEqual(trainer.team, ['m4', 'm1-again']);
+  trainer.chooseTeam(['m19', 'm16', 'm13', 'm10', 'm7', 'm4', 'm1']);
+  assert.deepEqual(trainer.team, ['m19', 'm16', 'm13', 'm10', 'm7', 'm4']);
+  trainer.chooseTeam(['nobody']);
+  assert.deepEqual(trainer.team, ['m19', 'm16', 'm13', 'm10', 'm7', 'm4']);
+});
+
+test('a nickname is cleaned and cut to 16 characters, a blank one removes it, and an unknown Pokémon is ignored', () => {
+  const trainer = holding([mon('m1', 25), mon('m2', 1)]);
+  trainer.setNickname('m2', '  Bulbasaurio el grande  ');
+  assert.equal(trainer.entry('m2').nickname, 'Bulbasaurio el g');
+  assert.equal(trainer.entry('m1').nickname, undefined);
+  trainer.setNickname('m2', '   ');
+  assert.ok(!('nickname' in trainer.entry('m2')));
+  assert.doesNotThrow(() => trainer.setNickname('nobody', 'Nadie'));
+});
+
+test('a trainer is renamed with the name cleaned, and a blank name keeps the old one', () => {
+  const trainer = holding([]);
+  trainer.rename('  Misty‏ ');
+  assert.equal(trainer.name, 'Misty');
+  trainer.rename('  ');
+  assert.equal(trainer.name, 'Misty');
+});
+
+test('a Pokémon that is not in the collection cannot be looked up', () => {
+  assert.throws(() => holding([mon('m1', 25)]).entry('nobody'), /Ese Pokémon no está en tu colección/);
+});
+
+test('a moveset is between one and four distinct moves the Pokémon knows, and it is stored as a copy', () => {
+  const trainer = holding([mon('m1', 25)]);
+  const moves = defaultMoveset(trainer.entry('m1')).slice(0, 2);
+  trainer.chooseMoves('m1', moves);
+  assert.deepEqual(trainer.entry('m1').moveset, moves);
+  moves.push('splash');
+  assert.equal(trainer.entry('m1').moveset?.length, 2);
+  assert.throws(() => trainer.chooseMoves('m1', ['hyper-beam']), /Elige entre 1 y 4 movimientos distintos/);
+  assert.throws(() => trainer.chooseMoves('m1', []), /Elige entre 1 y 4/);
+});
+
+test('an ability must be one of its species and have an effect in Token Clash', () => {
+  const trainer = holding([mon('m1', 19)]);
+  trainer.chooseAbility('m1', 'guts');
+  assert.equal(trainer.entry('m1').abilityChoice, 'guts');
+  assert.throws(() => trainer.chooseAbility('m1', 'levitate'), /Esa habilidad no es de su especie/);
+  assert.throws(() => trainer.chooseAbility('m1', 'run-away'), /Esa habilidad no tiene efecto en Token Clash/);
+  assert.equal(trainer.entry('m1').abilityChoice, 'guts');
+});
+
+test('a trainer counts shinies, wins and losses, and remembers when it last changed', () => {
+  const trainer = holding([mon('m1', 25, { shiny: true }), mon('m2', 1), mon('m3', 4, { shiny: true })]);
+  assert.equal(trainer.shinies, 2);
+  trainer.recordWin();
+  trainer.recordWin();
+  trainer.recordLoss();
+  assert.deepEqual([trainer.wins, trainer.losses], [2, 1]);
+  trainer.touch(42);
+  assert.equal(trainer.updatedAt, 42);
+});
+
+test('a look given by the server replaces the one worn, and none goes back to the default look', () => {
+  const trainer = holding([], [], { avatar: 'cynthia' });
+  trainer.replaceLook('leon');
+  assert.equal(trainer.avatar, 'leon');
+  trainer.replaceLook(null);
+  assert.equal(trainer.avatar, undefined);
+  assert.ok(STARTER_SPRITES.includes(trainer.look));
+});
+
+test('a trainer that never bought, renamed or recycled anything has nothing to refund, move or top up', () => {
+  const trainer = holding([]);
+  assert.equal(trainer.refundRetired({ 'ball:gv': 100 }), 0);
+  assert.equal(trainer.owned, undefined);
+  assert.equal(trainer.renameTrainers({ snow_worker_f: 'worker_f' }), false);
+  assert.deepEqual(trainer.recyclable, []);
+  assert.equal(trainer.topUpRecycled(), 0);
+  assert.deepEqual(trainer.recycled, []);
+  assert.throws(() => trainer.recycle('m1', 1), /no está entre tus repetidos/);
+});
+
+test('an equipped item must exist in the shop', () => {
+  assert.throws(() => holding([]).equip('frame', 'nope'), /Ese artículo no existe/);
+});
+
+test('logging out of a device that never logged in leaves no sessions behind', () => {
+  const trainer = holding([]);
+  trainer.closeSession('phone', 'unused');
+  assert.deepEqual(trainer.sessions, []);
+  assert.deepEqual(trainer.sessionHashes, ['h']);
+});
+
+test('a repeated species is dropped from the roster, the team follows it, and an emptied team gets the default one', () => {
+  const clean = holding([mon('m1', 25), mon('m2', 1)], ['m1']);
+  assert.equal(clean.dropRepeatedSpecies(), false);
+  const repeatedOutsideTeam = holding([mon('m1', 25), mon('m2', 1), mon('m3', 1)], ['m1']);
+  assert.equal(repeatedOutsideTeam.dropRepeatedSpecies(), true);
+  assert.deepEqual(repeatedOutsideTeam.roster.map((entry) => entry.id), ['m1', 'm2']);
+  assert.deepEqual(repeatedOutsideTeam.team, ['m1']);
+  const releasedInTeam = holding([mon('m1', 25), mon('m2', 1)], ['m1', 'gone']);
+  assert.equal(releasedInTeam.dropRepeatedSpecies(), true);
+  assert.deepEqual(releasedInTeam.team, ['m1']);
+  const onlyReleased = holding([mon('m1', 25, { level: 10 }), mon('m2', 1, { level: 90 })], ['gone']);
+  assert.equal(onlyReleased.dropRepeatedSpecies(), true);
+  assert.deepEqual(onlyReleased.team, ['m2', 'm1']);
 });

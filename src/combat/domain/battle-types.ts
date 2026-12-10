@@ -324,7 +324,6 @@ interface MoveInUse {
   effectivePriority: number;
   slot: number | null;
   skinBoost?: boolean;
-  instructed?: boolean;
   powerMult?: number;
   bideDamage?: number;
 }

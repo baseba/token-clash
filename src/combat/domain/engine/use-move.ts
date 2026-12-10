@@ -245,7 +245,7 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; instructed?: boolean; aim?: Position | null } = {}): void {
+function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   const base = moveData(key);
   if (!base || me.hp <= 0) return;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
@@ -500,7 +500,6 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
   if (move.volatile === 'attract') did = addVolatile(battle, target, 'attract', source) || did;
   if (move.volatile === 'leechseed') did = addVolatile(battle, target, 'leechseed', source) || did;
   if (move.volatile === 'tarshot') did = addVolatile(battle, target, 'tarshot', source) || did;
-  if (move.self) did = Object.keys(boost(battle, source, move.self, source)).length > 0 || did;
   if (!did && move.volatile === 'attract' && (!target.gender || !source.gender || target.gender === source.gender)) {
     emit(battle, { type: 'nothing', ...where(battle, me), reason: !target.gender || !source.gender ? 'genderless' : 'sameGender' });
     return true;
