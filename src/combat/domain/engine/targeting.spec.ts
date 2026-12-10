@@ -4,7 +4,7 @@ import { createBattle } from '../battle.js';
 import { aimedTarget, moveData } from '../moves.js';
 import { rng } from '../../../shared/domain/random.js';
 import { fighterAt } from './state.js';
-import { resolveTargets, ruleTarget, targetOptions } from './targeting.js';
+import { reachOf, resolveTargets, ruleTarget, spreadTargets, targetOptions } from './targeting.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const entry = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
@@ -208,4 +208,23 @@ test('in doubles, aiming, spreading or facing one foe never draws a random numbe
   resolveTargets(battle, user, inUse('tackle'), null);
   resolveTargets(battle, user, inUse('outrage'), null);
   assert.equal(draws.count, before);
+});
+
+test('a move with no known reach hits one adjacent fighter if it attacks or aims at a foe, and nobody otherwise', () => {
+  const unknown = (id: string, kind: 'attack' | 'status', target: string): any => ({ ...moveData(id), id: 'not-in-the-reach-table', kind, target });
+  assert.equal(reachOf(unknown('tackle', 'attack', 'self')), 'one');
+  assert.equal(reachOf(unknown('growl', 'status', 'foe')), 'one');
+  assert.equal(reachOf(unknown('swords-dance', 'status', 'self')), 'nobody');
+});
+
+test('a single-target move spreads to nobody', () => {
+  const { battle, user } = doubles();
+  assert.deepEqual(spreadTargets(battle, user, moveData('tackle')), []);
+});
+
+test('Acupressure with no living ally falls back on its user, while a move only for the ally resolves to nobody', () => {
+  const { battle, user, ally } = doubles();
+  ally.hp = 0;
+  assert.deepEqual(resolveTargets(battle, user, inUse('acupressure'), null).targets, [user]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('helping-hand'), null).targets, []);
 });

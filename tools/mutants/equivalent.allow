@@ -1,3 +1,5 @@
 # Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
+src/combat/domain/engine/use-move.ts:92:37-92:45 StringLiteral "\"\"" every status move that targets its user raises at least one stat, so this label is never picked
+src/combat/domain/engine/use-move.ts:243:105-243:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
