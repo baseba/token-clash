@@ -1,4 +1,4 @@
-import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { moveAt, moveData, type MoveData } from './moves.js';
@@ -34,7 +34,7 @@ const IMMUNE_BY_ABILITY: Record<string, string> = {
   levitate: 'ground', 'volt-absorb': 'electric', 'lightning-rod': 'electric', 'motor-drive': 'electric', 'water-absorb': 'water',
   'storm-drain': 'water', 'dry-skin': 'water', 'flash-fire': 'fire', 'sap-sipper': 'grass',
 };
-const STATUS_IMMUNE_TYPES: Record<string, string[]> = { par: ['electric'], brn: ['fire'], psn: ['poison', 'steel'], tox: ['poison', 'steel'], frz: ['ice'], slp: [] };
+const STATUS_IMMUNE_TYPES: Record<MajorStatus, string[]> = { par: ['electric'], brn: ['fire'], psn: ['poison', 'steel'], tox: ['poison', 'steel'], frz: ['ice'], slp: [] };
 const STATUS_VALUE: Record<string, number> = { slp: 70, par: 55, tox: 52, psn: 35, brn: 48, frz: 40 };
 
 const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.floor(random() * list.length)];
@@ -311,9 +311,9 @@ function bestDamage(battle: BattleState, attacker: BattleFighter, target: Battle
   return best;
 }
 
-function statusImmune(target: BattleFighter, status: string): boolean {
+function statusImmune(target: BattleFighter, status: MajorStatus): boolean {
   if (target.status) return true;
-  return (STATUS_IMMUNE_TYPES[status] ?? []).some((t) => target.types.includes(t));
+  return STATUS_IMMUNE_TYPES[status].some((t) => target.types.includes(t));
 }
 
 export const AI_MODULES = ['checkBadMove', 'tryToFaint', 'checkViability', 'preferHighestDamage', 'hpAware', 'setupFirstTurn', 'smartSwitching', 'smartMonChoices', 'tryTo2hko', 'speedRace', 'lookahead'] as const;
