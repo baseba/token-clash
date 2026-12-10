@@ -100,7 +100,7 @@ const RAW_SPECIES = z.strictObject({
   stats: STAT_LINE,
   abilities: z.array(z.string()),
   hiddenAbility: z.string().nullable(),
-  learnset: z.array(LEARNED_AT).optional(),
+  learnset: z.array(LEARNED_AT),
   teachable: z.partialRecord(z.string(), z.array(z.string())).optional(),
   genderRate: z.number().optional(),
   weight: z.number().optional(),
@@ -170,7 +170,7 @@ export function floats(id: number): boolean {
   if (id <= AIRBORNE.coversUpTo) return AIRBORNE_IDS.has(id);
   const species = POKEAPI[id];
   if (!species) return false;
-  return species.types.includes('flying') || [...(species.abilities ?? []), species.hiddenAbility].some((a) => FLOATING_ABILITIES.has(a as string));
+  return species.types.includes('flying') || [...species.abilities, species.hiddenAbility].some((a) => FLOATING_ABILITIES.has(a as string));
 }
 
 export function speciesData(id: number): SpeciesData | null {
@@ -244,7 +244,7 @@ export function finalForms(id: number, maxId = Infinity): number[] {
 export function lineageLearnset(id: number): Map<string, { level: number; from: number }> {
   const best = new Map<string, { level: number; from: number }>();
   for (const speciesId of lineage(id)) {
-    for (const [move, level] of POKEAPI[speciesId].learnset ?? []) {
+    for (const [move, level] of POKEAPI[speciesId].learnset) {
       const known = best.get(move);
       if (!known) best.set(move, { level, from: speciesId });
       else if (level < known.level) known.level = level;
@@ -350,7 +350,7 @@ function savedAbility(entry: EntryLike, data: SpeciesData): string {
 
 export function abilityFor(entry: EntryLike): string | null {
   const data = speciesData(entry.finalID);
-  if (!data?.abilities?.length) return null;
+  if (!data?.abilities.length) return null;
   const saved = savedAbility(entry, data);
   if (usableAbility(saved)) return saved;
   const others = abilityOptions(entry).map((a) => a.key).filter((key) => key !== saved && usableAbility(key));

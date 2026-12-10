@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pokedexOf } from './pokedex.js';
 import { family } from './creatures.js';
+import { abilityInfo } from './abilities.js';
 
 test('owning a Raichu registers its whole line, and a shiny one makes the line shiny', () => {
   const dex = pokedexOf(<any[]>[{ finalID: 26, level: 40, shiny: true }, { finalID: 26, level: 12 }, { finalID: 133, level: 20 }]);
@@ -32,4 +33,9 @@ test('the family shows the whole tree but only names what you registered', () =>
   assert.equal(names.get(136), 'Flareon');
   assert.equal(names.get(134), null);
   assert.equal(family(25).map((f) => f.id).join(), '172,25,26');
+});
+
+test('a species without a hidden ability lists only its regular abilities', () => {
+  const metapod = pokedexOf(<any[]>[{ finalID: 11, level: 10 }]).entries.find((entry) => entry.id === 11);
+  assert.deepEqual(metapod.abilities, [{ name: abilityInfo('shed-skin').name, hidden: false }]);
 });

@@ -54,3 +54,6 @@ src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
+src/tower/domain/growth.ts:19:62-19:69 UpdateOperator "level--" Math.cbrt is exact on perfect cubes, so the floor of the cube root never lands below the level and the loop never runs
+src/tower/domain/growth.ts:56:59-56:95 ObjectLiteral "{}" evolutionStage only returns 1 or 2 and the committed species data gives LEVEL_FIT a fit for both, so the fallback fit never runs
+src/catalog/domain/pokedex.ts:63:56-63:78 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null

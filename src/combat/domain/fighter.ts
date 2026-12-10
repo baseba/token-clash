@@ -1,5 +1,5 @@
 import { abilityInfo } from '../../catalog/domain/abilities.js';
-import { abilityFor, genderFor, natureFor, PERFECT_IVS, natureInfo, learnedMoves, moveEntry, moveOrigins, species, statsFor, type EntryLike } from '../../catalog/domain/creatures.js';
+import { abilityFor, genderFor, natureFor, PERFECT_IVS, natureInfo, learnedMoves, moveOrigins, species, statsFor, type EntryLike } from '../../catalog/domain/creatures.js';
 import { rng, shuffled } from '../../shared/domain/random.js';
 import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { isHeldItem } from '../../catalog/domain/held-items.js';
@@ -30,7 +30,7 @@ export function defaultMoveset(entry: EntryLike): string[] {
   });
   if (reached.length) return reached.slice(-MOVES_PER_FIGHTER);
   if (usable.length) return usable.slice(0, MOVES_PER_FIGHTER);
-  return moveEntry('tackle') ? ['tackle'] : [];
+  return ['tackle'];
 }
 
 export function validMoveset(entry: EntryLike, ids: unknown): ids is string[] {
