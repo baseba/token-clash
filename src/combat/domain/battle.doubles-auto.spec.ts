@@ -118,3 +118,28 @@ test('with one slot, a late seat that knocks out the foe leaves the foe its own 
   assert.equal(battle.phase, 'replace');
   assert.ok(needsAction(battle, 1));
 });
+
+test('with one fighter left on the bench and both slots owed a switch, the automatic replacements send it once and give the other slot nothing', () => {
+  const battle = createBattle({
+    id: 'short-bench',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [mon(76, ['rock-slide']), mon(143, ['tackle']), mon(1)] },
+      { trainerId: 'b', name: 'Beto', entries: [mon(143), mon(143), mon(10)] },
+    ],
+  });
+  fighterAt(battle, { side: 1, slot: 0 }).hp = 1;
+  fighterAt(battle, { side: 1, slot: 1 }).hp = 1;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  submit(battle, 1, SPLASH, SPLASH);
+  assert.equal(battle.phase, 'replace');
+  battle.sides[1].slots[1].mustSwitch = true;
+  assert.deepEqual(autoOrder(battle, 1), [{ type: 'switch', to: 2 }]);
+});
+
+test('an automatic move with no living foe on the field still picks one of its moves', () => {
+  const battle = single(() => 0.5);
+  fighterAt(battle, { side: 0, slot: 0 }).hp = 0;
+  assert.deepEqual(autoAction(battle, 1), { type: 'move', move: 0 });
+});
