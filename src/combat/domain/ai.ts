@@ -39,7 +39,7 @@ const STATUS_VALUE: Record<string, number> = { slp: 70, par: 55, tox: 52, psn: 3
 
 const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.floor(random() * list.length)];
 const bst = (data: { stats: readonly number[] }): number => data.stats.reduce((a, b) => a + b, 0);
-const fullyEvolved = (data: SpeciesData): boolean => data.chainLen == null || data.stage == null || data.stage >= data.chainLen - 1;
+const fullyEvolved = (data: SpeciesData): boolean => data.stage >= data.chainLen - 1;
 const hpShare = (fighter: BattleFighter): number => fighter.hp / fighter.stats.hp;
 
 function rarityOf(data: SpeciesData): Rarity {
@@ -48,22 +48,18 @@ function rarityOf(data: SpeciesData): Rarity {
 }
 
 export function aiPool(): number[] {
-  const ids: number[] = [];
-  for (let id = 1; id <= LAST_AI_SPECIES; id++) if (speciesData(id)) ids.push(id);
-  return ids;
+  return Array.from({ length: LAST_AI_SPECIES }, (_, index) => index + 1);
 }
 
 function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number; satk: number } }): number {
-  if (!move.supported) return 0;
   if (move.kind === 'status') {
-    const ups = (Object.entries(move.boosts ?? {}) as [string, number][]).filter(([k, v]) =>
-      v > 0 && move.target === 'self' && ['atk', 'satk', 'spd'].includes(k)).length;
+    const ups = (Object.entries(move.boosts ?? {}) as [string, number][]).filter(([k]) =>
+      move.target === 'self' && ['atk', 'satk', 'spd'].includes(k)).length;
     if (ups) return 55 + ups * 12;
     if (move.heal) return 60;
     if (move.status) return STATUS_VALUE[move.status] ?? 30;
     if (move.screen) return 45;
     if (move.weather === 'rain' && mon.types.includes('water')) return 50;
-    if (move.weather === 'sun' && mon.types.includes('fire')) return 50;
     if (move.volatile === 'leechseed') return 40;
     if (move.volatile === 'confusion') return 30;
     return 12;
@@ -88,7 +84,7 @@ function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number;
 export function pickMoveset(entry: RosterEntry, difficulty: AiLevel, random: Random): string[] {
   const pool = usableMovepool(entry);
   if (difficulty === 'easy' || pool.length <= MOVES_PER_FIGHTER) return shuffled(pool, random).slice(0, MOVES_PER_FIGHTER);
-  const mon = buildFighter({ ...entry, moveset: pool.slice(0, 1) });
+  const mon = buildFighter(entry);
   const scored = pool
     .map((id) => ({ id, move: moveData(id) as MoveData }))
     .map((x) => ({ ...x, value: moveValue(x.move, mon) * (difficulty === 'mid' ? 0.75 + random() * 0.5 : 1) }));
@@ -104,7 +100,7 @@ export function pickMoveset(entry: RosterEntry, difficulty: AiLevel, random: Ran
     for (const candidate of scored) {
       if (chosen.includes(candidate)) continue;
       if (candidate.move.kind === 'status' && (statusCount >= maxStatus || attacks < GUARANTEED_ATTACKS)) continue;
-      if (attacks < GUARANTEED_ATTACKS && !alwaysDamages(candidate.id) && chosen.length >= MOVES_PER_FIGHTER - GUARANTEED_ATTACKS + attacks) continue;
+      if (!alwaysDamages(candidate.id) && chosen.length >= MOVES_PER_FIGHTER - GUARANTEED_ATTACKS + attacks) continue;
       let value = candidate.value;
       if (candidate.move.kind === 'attack') value *= types.has(candidate.move.type) ? 0.4 : types.size ? 1.3 : 1;
       if (value > bestValue) [best, bestValue] = [candidate, value];
@@ -116,7 +112,7 @@ export function pickMoveset(entry: RosterEntry, difficulty: AiLevel, random: Ran
 }
 
 export function canAttack(id: number): boolean {
-  return usableMovepool({ id: 'probe', finalID: id, level: BATTLE_LEVEL, learned: [] }).filter(alwaysDamages).length >= GUARANTEED_ATTACKS;
+  return usableMovepool({ finalID: id }).filter(alwaysDamages).length >= GUARANTEED_ATTACKS;
 }
 
 export const AI_POOL_SHARE: Record<AiLevel, number> = { easy: 1, mid: 0.8, hard: 0.6, veryhard: 0.5, skynet: 0.4 };
@@ -128,18 +124,21 @@ function diceEntry(id: number, { random, index }: { random: Random; index: numbe
   return randomize(diceBase(id, index), random);
 }
 
-const teamPools = new Map<AiLevel, number[]>();
+const attackers = new Map<number, boolean>();
+
+function attacksForSure(id: number): boolean {
+  const known = attackers.get(id);
+  if (known !== undefined) return known;
+  const attacks = canAttack(id);
+  attackers.set(id, attacks);
+  return attacks;
+}
 
 export function aiTeamPool(difficulty: AiLevel): number[] {
-  const cached = teamPools.get(difficulty);
-  if (cached) return cached;
   const ranked = aiPool()
-    .filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && canAttack(id))
-    .sort((a, b) => bst(speciesData(b) as SpeciesData) - bst(speciesData(a) as SpeciesData) || a - b);
-  const size = Math.max(PARTY_SIZE, Math.ceil(ranked.length * AI_POOL_SHARE[difficulty]));
-  const pool = ranked.slice(0, size);
-  teamPools.set(difficulty, pool);
-  return pool;
+    .filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && attacksForSure(id))
+    .sort((a, b) => bst(speciesData(b) as SpeciesData) - bst(speciesData(a) as SpeciesData));
+  return ranked.slice(0, Math.max(PARTY_SIZE, Math.ceil(ranked.length * AI_POOL_SHARE[difficulty])));
 }
 
 const TRAINED_LEVELS: readonly AiLevel[] = ['hard', 'veryhard', 'skynet'];
@@ -184,7 +183,7 @@ export function aiRerollCandidates(own: RosterEntry[], random: Random = Math.ran
 export function aiRerollIndex({ difficulty: level, own, random = Math.random }: { difficulty: AiLevel; own: RosterEntry[]; random?: Random }): number {
   const difficulty = tactics(level);
   if (difficulty === 'easy' || difficulty === 'mid') return Math.floor(random() * own.length);
-  const strength = (index: number) => bst(speciesData(own[index].finalID) ?? { stats: [0] });
+  const strength = (index: number) => bst(speciesData(own[index].finalID) ?? { stats: [] });
   return own.map((_, index) => index).reduce((weakest, index) => (strength(index) < strength(weakest) ? index : weakest), 0);
 }
 
@@ -198,7 +197,7 @@ export function aiPicks({
   const order = own.map((_, i) => i);
   const count = Math.max(0, Math.min(wanted, own.length));
   if (difficulty === 'easy' || difficulty === 'mid') return shuffled(order, random).slice(0, count);
-  const strength = (index: number) => bst(speciesData(own[index].finalID) ?? { stats: [0] }) / 150;
+  const strength = (index: number) => bst(speciesData(own[index].finalID) ?? { stats: [] }) / 150;
   return order
     .map((index) => ({ index, score: strength(index) + random() * PICK_NOISE[difficulty] }))
     .sort((a, b) => b.score - a.score)

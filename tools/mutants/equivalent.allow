@@ -127,6 +127,13 @@ src/tower/domain/rewards.ts:453:84-453:86 StringLiteral "\"Stryker was here!\"" 
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
+src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
+src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
+src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
+src/combat/domain/ai.ts:713:144-713:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
+src/combat/domain/ai.ts:724:50-724:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
+src/combat/domain/ai.ts:468:63-468:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
+src/combat/domain/ai.ts:720:34-720:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
 src/combat/domain/ai.ts:470:22-470:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:480:11-482:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
 src/combat/domain/ai.ts:620:57-620:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
