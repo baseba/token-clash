@@ -18,7 +18,7 @@ export interface AbilityTriggers {
 }
 
 const MAX_TOXIC_SPIKES = 2;
-const DIRECT_DAMAGE = new Set(['confusion', 'cost', 'painsplit']);
+const DIRECT_DAMAGE = new Set<string | null | undefined>(['confusion', 'cost', 'painsplit']);
 
 export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState, fighter: BattleFighter, changes: Boosts, source: BattleFighter | null = null, opts: BoostOptions = {}): Boosts {
   if (fighter.hp <= 0) return {};
@@ -29,9 +29,8 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
   triggers.run(fighter, 'onChangeBoost', ch);
   const applied: Boosts = {};
   for (const [stat, by] of Object.entries(ch) as [BoostKey, number][]) {
-    if (!by) continue;
     const cur = fighter.boosts[stat];
-    const next = clamp(cur + by, -STAGE_LIMIT, by > 0 ? (opts.cap ?? STAGE_LIMIT) : STAGE_LIMIT);
+    const next = clamp(cur + by, -STAGE_LIMIT, STAGE_LIMIT);
     if (next !== cur) applied[stat] = next - cur;
   }
   const changed = Object.entries(applied) as [BoostKey, number][];
@@ -42,10 +41,8 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
     else fighter.loweredOnTurn = battle.turn;
     emit(battle, { type: 'boost', ...where(battle, fighter), stat, by, stage: fighter.boosts[stat] });
   }
-  if (source && source !== fighter && ((Object.values(applied) as number[]).some((v) => v < 0) || opts.effect === 'intimidate'))
-    triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
-  const ups: Boosts = Object.fromEntries((Object.entries(applied) as [BoostKey, number][]).filter(([, v]) => v > 0));
-  if (Object.keys(ups).length) for (const foe of foesOf(battle, fighter)) triggers.run(foe, 'onFoeBoost', fighter, ups, opts.effect);
+  triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
+  for (const foe of foesOf(battle, fighter)) triggers.run(foe, 'onFoeBoost', fighter, applied, opts.effect);
   return applied;
 }
 
@@ -142,7 +139,7 @@ export function addVolatileWithTriggers(
 
 export function hurt(battle: BattleState, fighter: BattleFighter, amount: number, cause?: string | null): number {
   if (fighter.hp <= 0) return 0;
-  if (!DIRECT_DAMAGE.has(cause ?? '') && flag(battle, fighter, 'noIndirectDamage')) return 0;
+  if (!DIRECT_DAMAGE.has(cause) && flag(battle, fighter, 'noIndirectDamage')) return 0;
   const dealt = Math.min(fighter.hp, Math.max(1, Math.floor(amount)));
   fighter.hp -= dealt;
   emit(battle, { type: 'hurt', ...where(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
