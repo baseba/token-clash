@@ -37,8 +37,6 @@ interface Seated {
 
 export const humanCount = (tournament: Pick<Seated, 'seats'>) => tournament.seats.filter((s) => !s.ai).length;
 
-const isAiSeat = (seat: Partial<Seat> | null | undefined) => !!seat?.ai;
-
 export function pendingArrivals({ players, followers, present }: { players: string[]; followers: string[]; present: (string | null)[] }): string[] {
   const here = new Set(present);
   return [...new Set([...players, ...followers])].filter((id) => !here.has(id));
@@ -79,10 +77,9 @@ export function createBracket(order: number[]): Bracket {
   return rounds;
 }
 
-export function nextMatch(bracket: Bracket): MatchRef | null {
-  for (let round = 0; round < bracket.length; round++) {
-    const index = bracket[round].findIndex((m) => m.winner === null && m.seatA !== null && m.seatB !== null);
-    if (index !== -1) return { round, index };
+export function nextMatch(bracket: Bracket): (MatchRef & { seatA: number; seatB: number }) | null {
+  for (const [round, matches] of bracket.entries()) {
+    for (const [index, { seatA, seatB, winner }] of matches.entries()) if (winner === null && seatA !== null && seatB !== null) return { round, index, seatA, seatB };
   }
   return null;
 }
@@ -106,7 +103,7 @@ export function totalMatches(bracket: Bracket): number {
 
 export function tournamentMatchFor(tournaments: Tournament[], { trainerId, mode, size }: { trainerId: string; mode: BattleMode; size: number }) {
   const same = tournaments.filter((t) => t.mode === mode && t.size === size && !isFull(t));
-  return { own: same.find((t) => t.hostId === trainerId) ?? null, rival: same.find((t) => t.hostId !== trainerId && t.seatOf(trainerId) === -1) ?? null, seated: same.find((t) => t.seatOf(trainerId) > 0) ?? null };
+  return { own: same.find((t) => t.hostId === trainerId) ?? null, rival: same.find((t) => t.seatOf(trainerId) === -1) ?? null, seated: same.find((t) => t.seatOf(trainerId) > 0) ?? null };
 }
 
 interface TournamentBasics {
@@ -275,7 +272,7 @@ export class Tournament {
   private addSeat(seat: Omit<Seat, 'ready'>): void {
     if (isFull(this)) throw conflict('El torneo ya está lleno.');
     if (this.seatOf(seat.id) !== -1) throw conflict('Ya estás en este torneo.');
-    this.seats.push({ ...seat, ready: isAiSeat(seat) });
+    this.seats.push({ ...seat, ready: !!seat.ai });
   }
 
   private assertHost(trainerId: string, action: string): void {
@@ -322,11 +319,10 @@ export class Tournament {
   addAis(trainerId: string, level: AiLevel, count: number): void {
     this.assertHost(trainerId, 'agregar IAs');
     this.assertLobby();
-    if (isFull(this)) throw conflict('El torneo ya está lleno.');
     const added = Math.max(1, Math.min(this.size - this.seats.length, count));
     for (let i = 0; i < added; i++) {
       const id = nextAiId(this, level);
-      const { base, name } = aiName(level, this.seats.map((seat) => seat.aiBase).filter((b): b is string => !!b));
+      const { base, name } = aiName(level, this.seats.map((seat) => seat.aiBase));
       this.addSeat({ id, name, aiBase: base, ai: level });
     }
   }
@@ -361,20 +357,19 @@ export class Tournament {
   startNextMatch(challengeId: string): (MatchRef & { seatA: Seat; seatB: Seat; challengeId: string }) | null {
     const state = this.#state;
     if (state.status !== 'running') return null;
-    const at = nextMatch(state.bracket);
-    if (!at) return null;
-    const match = state.bracket[at.round][at.index];
-    if (match.seatA === null || match.seatB === null) return null;
-    match.challengeId = challengeId;
+    const next = nextMatch(state.bracket);
+    if (!next) return null;
+    const { seatA, seatB, ...at } = next;
+    state.bracket[at.round][at.index].challengeId = challengeId;
     this.#state = { ...state, current: { ...at, challengeId }, nextAt: null };
-    return { ...at, seatA: this.seats[match.seatA], seatB: this.seats[match.seatB], challengeId };
+    return { ...at, seatA: this.seats[seatA], seatB: this.seats[seatB], challengeId };
   }
 
   matchFinished(at: MatchRef, winnerId: string | null, { now, nextMatchAt, random = Math.random }: { now: number; nextMatchAt: number; random?: () => number }): number | null {
     const state = this.running();
     const match = state.bracket[at.round][at.index];
     let winner = this.seats.findIndex((seat) => seat.id === winnerId);
-    if (winnerId === null || winner === -1) {
+    if (winner === -1) {
       const { seatA: firstSeat, seatB: secondSeat } = match;
       if (firstSeat === null || secondSeat === null) throw conflict('Esa pelea todavía no tiene a sus dos asientos.');
       winner = random() < 0.5 ? firstSeat : secondSeat;
