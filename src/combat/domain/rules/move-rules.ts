@@ -492,7 +492,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   },
   quash: { useOn: (api, me, target) => moveTurn(api, me, target, 'last', 'quash') },
   'after-you': { useOn: (api, me, target) => moveTurn(api, me, target, 'next', 'afteryou') },
-  'helping-hand': { useOn: (api, me, target) => (target === me ? api.nothing(me) : (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true)) },
+  'helping-hand': { useOn: (api, _me, target) => (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true) },
   'follow-me': { use: (api, me) => drawAttention(api, me, false) },
   'rage-powder': { use: (api, me) => drawAttention(api, me, true) },
   'ally-switch': { use: (api, me) => api.allySwitch(me) || api.nothing(me) },
@@ -502,9 +502,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
 
   'role-play': { useOn: (api, me, target) => copyAbility(api, me, target.ability) || api.nothing(me) },
   doodle: { useOn: (api, me, target) => copyAbility(api, me, target.ability) || api.nothing(me) },
-  entrainment: {
-    useOn: (api, me, target) => (api.abilityDef(target.ability)?.unsuppressable ? api.nothing(me) : copyAbility(api, target, me.ability) || api.nothing(me)),
-  },
+  entrainment: { useOn: (api, me, target) => copyAbility(api, target, me.ability) || api.nothing(me) },
   'simple-beam': {
     useOn: (api, me, target) =>
       (api.abilityDef(target.ability)?.unsuppressable || target.ability === 'simple' ? api.nothing(me) : (api.changeAbility(target, 'simple'), true)),
@@ -537,7 +535,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'reflect-type': { useOn: (api, me, target) => (api.setTypes(me, [...target.types]), true) },
   conversion: {
     use(api, me) {
-      const type = me.moves[0]?.type;
+      const type = me.moves[0].type;
       if (!type || (me.types.length === 1 && me.types[0] === type)) return api.nothing(me);
       api.setTypes(me, [type]);
       return true;
@@ -548,7 +546,6 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       const last = lastMoveOf(api, target);
       if (!last?.type) return api.nothing(me);
       const resist = Object.keys(TYPES).filter((t) => api.effectiveness(last.type, [t]) < 1 && !(me.types.length === 1 && me.types[0] === t));
-      if (!resist.length) return api.nothing(me);
       api.setTypes(me, [pick(api, resist)]);
       return true;
     },

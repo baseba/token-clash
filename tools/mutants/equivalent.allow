@@ -91,6 +91,21 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
+src/combat/domain/rules/move-rules.ts:483:14-483:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Snatch has just announced itself
+src/combat/domain/rules/move-rules.ts:490:14-490:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Coat has just announced itself
+src/combat/domain/rules/move-rules.ts:495:131-495:135 BooleanLiteral "false" the result only matters when the move emitted nothing, and Helping Hand has just announced the partner it helps
+src/combat/domain/rules/move-rules.ts:508:144-508:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Simple Beam has just changed the target ability
+src/combat/domain/rules/move-rules.ts:515:14-515:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Worry Seed has just changed the target ability
+src/combat/domain/rules/move-rules.ts:525:14-525:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Skill Swap has just changed both abilities
+src/combat/domain/rules/move-rules.ts:529:151-529:155 BooleanLiteral "false" the result only matters when the move emitted nothing, and Soak has just changed the target types
+src/combat/domain/rules/move-rules.ts:531:149-531:153 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Powder has just changed the target types
+src/combat/domain/rules/move-rules.ts:533:153-533:157 BooleanLiteral "false" the result only matters when the move emitted nothing, and Forest's Curse has just changed the target types
+src/combat/domain/rules/move-rules.ts:534:154-534:158 BooleanLiteral "false" the result only matters when the move emitted nothing, and Trick-or-Treat has just changed the target types
+src/combat/domain/rules/move-rules.ts:535:87-535:91 BooleanLiteral "false" the result only matters when the move emitted nothing, and Reflect Type has just changed the user types
+src/combat/domain/rules/move-rules.ts:541:14-541:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion has just changed the user types
+src/combat/domain/rules/move-rules.ts:550:14-550:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion 2 has just changed the user types
+src/combat/domain/rules/move-rules.ts:558:14-558:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Camouflage has just changed the user types
+src/combat/domain/rules/move-rules.ts:563:144-563:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Transform has just announced the transformation
 src/combat/domain/rules/move-rules.ts:569:77-569:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
 src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Psycho Shift has just set and cured a status
 src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
