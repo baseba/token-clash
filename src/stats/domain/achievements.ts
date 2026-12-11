@@ -13,6 +13,7 @@ import { unavailable } from '../../shared/domain/errors.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'] as const;
 type Region = (typeof REGION_ORDER)[number];
+const REGION_NAMES: Readonly<Record<Region, string>> = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', sinnoh: 'Sinnoh', unova: 'Teselia', kalos: 'Kalos', alola: 'Alola', galar: 'Galar', paldea: 'Paldea' };
 const REGIONS = Object.fromEntries(REGION_ORDER.map((region, i) => [region, GENERATIONS[i]])) as Record<Region, [number, number]>;
 const RED_DEX = 250;
 const ULTRA_BEASTS = [793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806];
@@ -173,7 +174,7 @@ const goal = (text: string, have: number | boolean, need = 1): Goal => ({ text, 
 const ofType = (type: string, need: number): GoalRule => (r) => goal(`Pokémon tipo ${typeName(type)} en tu colección`, r.speciesByType[type] ?? 0, need);
 const shinyOfType = (type: string): GoalRule => (r) => goal(`Pokémon shiny tipo ${typeName(type)}`, r.shinyByType[type] ?? 0, 1);
 const rankedWins = (need: number): GoalRule => (r) => goal('Victorias contra otros jugadores', r.rankedWins, need);
-const dex = (region: Region, need: number): GoalRule => (r) => goal(`Especies de ${region[0].toUpperCase()}${region.slice(1)} registradas en la Pokédex`, r.dexByRegion[region], need);
+const dex = (region: Region, need: number): GoalRule => (r) => goal(`Especies de ${REGION_NAMES[region]} registradas en la Pokédex`, r.dexByRegion[region], need);
 const crowns = (need: number): GoalRule => (r) => goal('Torneos ganados', r.tournamentsWon, need);
 const beatAi = (level: AiLevel, label: string): GoalRule => (r) => goal(`Ganarle a la IA en ${label} o más difícil`, r.aiWinsAtLeast[level], 1);
 const shinies = (need: number): GoalRule => (r) => goal('Pokémon shiny en tu colección', r.shinies, need);
@@ -191,7 +192,6 @@ const ownsShinyOf = (id: number): GoalRule => {
   return (r) => goal(`Tener a ${listNames(finals)} shiny en tu colección`, r.shinySpecies.some((shiny) => finals.includes(shiny)), 1);
 };
 const ownsNamed = (name: string): GoalRule => ownsAnyOf([speciesIdByName(name) ?? 0]);
-const REGION_NAMES: Readonly<Record<string, string>> = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', sinnoh: 'Sinnoh', unova: 'Teselia', kalos: 'Kalos', alola: 'Alola', galar: 'Galar', paldea: 'Paldea' };
 
 function classRule({ rarity, goal: aim }: ClassTrainer): GoalRule {
   switch (aim.kind) {
