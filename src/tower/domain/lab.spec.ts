@@ -141,7 +141,7 @@ test('a guide without a type offers any three of your collection', () => {
 });
 
 test('an offer keeps the moves its Pokémon was given, if its form knows them', () => {
-  const [offer] = labOffers([{ ...entry('Venusaur', 1), moveset: ['tackle'] }], 5, rng(1));
+  const [offer] = labOffers([{ ...entry('Venusaur', 1), moveset: ['tackle', 'solar-beam'] }], 5, rng(1));
   assert.deepEqual(offerMoves(offer), ['tackle', 'growl']);
   const [plain] = labOffers([entry('Venusaur', 2)], 5, rng(1));
   assert.deepEqual(offerMoves(plain), ['growl', 'tackle']);
@@ -150,4 +150,23 @@ test('an offer keeps the moves its Pokémon was given, if its form knows them', 
 test('a Pokémon without a nature gets one of its own, not the same for everyone', () => {
   const natures = new Set(Array.from({ length: 10 }, (_, index) => natureOf(entry('Pikachu', index))));
   assert.ok(natures.size > 1, `${[...natures]}`);
+});
+
+test('a leader never offers a line of your party, whichever of its forms you have', () => {
+  const guide = { key: 'bill', title: 'Bill', line: '', type: null };
+  const kept = ['Charizard', 'Charmeleon', 'Pidgeot'];
+  const party = roster.filter((mon) => !kept.includes(speciesData(mon.finalID)?.name ?? '')).map((mon) => evolutionPath(mon.finalID)[0]);
+  for (let seed = 0; seed < 10; seed++) {
+    const offers = recruitOffers(roster, party, guide, 20, rng(seed));
+    assert.deepEqual(offers.map((offer) => evolutionPath(offer.entry.finalID)[0]).sort((a, b) => a - b), [speciesIdByName('Charmander'), speciesIdByName('Pidgey')], `${seed}`);
+  }
+});
+
+test('a line fits the type of a leader when any of its forms has it, not only the first', () => {
+  const guide = { key: 'falkner', title: 'Líder Pegaso', line: '', type: 'flying' };
+  const flock = ['Charizard', 'Pidgeot', 'Venusaur', 'Blastoise', 'Golem', 'Onix'].map(entry);
+  for (let seed = 0; seed < 10; seed++) {
+    const offers = recruitOffers(flock, [], guide, 20, rng(seed)).map((offer) => speciesData(offer.entry.finalID)?.name);
+    assert.ok(offers.includes('Charizard') && offers.includes('Pidgeot'), `${seed}: ${offers}`);
+  }
 });

@@ -55,7 +55,7 @@ test('a species the catalog does not know still has Tackle to fight with', () =>
   assert.deepEqual(movesAtLevel(UNKNOWN_SPECIES, 50), ['tackle']);
 });
 
-test('no experience is still level 1, and the most experience never passes the highest level', () => {
+test('no experience is still level 1, and the experience of a level is exactly that level', () => {
   assert.equal(levelForExp(0), 1);
   assert.equal(levelForExp(1), 1);
   assert.equal(levelForExp(expForLevel(100)), 100);
@@ -83,7 +83,10 @@ test('an evolution without a level comes at the level its stage and strength fit
   assert.equal(evolutionLevel(id('Alakazam')), 33, 'a second evolution, by the fit of second evolutions');
   assert.equal(evolutionLevel(id('Gengar')), 33);
   assert.equal(evolutionLevel(id('Machoke')), 28);
-  assert.equal(evolutionLevel(id('Machamp')), 34, 'six levels after Machoke, even though its strength fits earlier');
+  assert.equal(evolutionLevel(id('Machamp')), 34);
+  assert.equal(evolutionLevel(id('Magnezone')), 38, 'a strength of 535 fits level 38');
+  assert.equal(evolutionLevel(id('Rhydon')), 42);
+  assert.equal(evolutionLevel(id('Rhyperior')), 48, 'six levels after Rhydon, even though its strength of 535 fits 38');
 });
 
 test('the moves of a level are the ones learned up to it, the first learned first and same-level ones by name', () => {
