@@ -87,3 +87,10 @@ test('a disguised Zoroark looks like its disguise to its own trainer only while 
   battle.sides[0].slots[0].fighter = 1;
   assert.equal(own()['name'], 'Zoroark');
 });
+
+test("a move that only works beside a partner is marked so in its trainer's view", () => {
+  const helper: any = { ...mon('h', 25), learned: ['helping-hand', 'tackle'], moveset: ['helping-hand', 'tackle'] };
+  const battle = createBattle({ id: 'doubles-only', slots: 2, random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [helper, mon('p', 143)] }, { trainerId: 'b', name: 'B', entries: [mon('b', 143), mon('c', 143)] }] });
+  const moves = publicState(battle, 0).sides[0].team[0]['moves'];
+  assert.deepEqual(moves.map((move) => [move.key, move.doublesOnly ?? false]), [['helping-hand', true], ['tackle', false]]);
+});
