@@ -5,7 +5,7 @@ import { createBattle } from '../battle.js';
 import { moveData } from '../moves.js';
 import { rng } from '../../../shared/domain/random.js';
 import { addVolatile, boost, setStatus, setWeather } from './ability-engine.js';
-import { clearHazards, clearToxicSpikes, currentWeather, grounded, hurt, statusImmune, typeEffectiveness, weatherFor } from './effects.js';
+import { clearHazards, clearScreens, clearToxicSpikes, currentWeather, grounded, hurt, setScreen, statusImmune, typeEffectiveness, weatherFor } from './effects.js';
 import { fighterAt } from './state.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -333,4 +333,32 @@ test('a fainted fighter takes no more damage', () => {
   assert.equal(hurt(battle, rival, 10, 'sand'), 0);
   assert.equal(rival.hp, 0);
   assert.deepEqual(battle.events, []);
+});
+
+test('Delta Stream only gives way to another primal weather', () => {
+  const { battle } = duel();
+  assert.equal(setWeather(battle, 'winds', null), true);
+  assert.equal(battle.field.weatherTurns, Infinity);
+  assert.equal(setWeather(battle, 'rain', null), false);
+  assert.equal(battle.field.weather, 'winds');
+});
+
+test('Aurora Veil goes up only in hail or snow, and clearing screens takes it down', () => {
+  for (const weather of ['hail', 'snow'] as const) {
+    const { battle } = duel();
+    battle.field.weather = weather;
+    assert.equal(setScreen(battle, 0, 'auroraveil'), true, weather);
+    battle.events = [];
+    assert.equal(clearScreens(battle, 0, 'defog'), true, weather);
+    assert.deepEqual(battle.events, [{ type: 'screenEnd', side: 0, screen: 'auroraveil', cause: 'defog' }], weather);
+  }
+  const { battle } = duel();
+  assert.equal(setScreen(battle, 0, 'auroraveil'), false);
+});
+
+test('Magic Guard blocks indirect damage but not a confused fighter hitting itself', () => {
+  const { battle, rival } = duel();
+  rival.ability = 'magic-guard';
+  assert.equal(hurt(battle, rival, 10, 'sand'), 0);
+  assert.equal(hurt(battle, rival, 10, 'confusion'), 10);
 });
