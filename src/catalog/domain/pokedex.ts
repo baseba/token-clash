@@ -41,6 +41,8 @@ export interface Pokedex {
   entries: PokedexEntry[];
 }
 
+const abilityName = (key: string) => abilityInfo(key)?.name ?? key;
+
 export function pokedexOf(roster: RosterEntry[]): Pokedex {
   const rows = new Map<number, Omit<PokedexEntry, 'family'>>();
   for (const entry of roster) {
@@ -60,9 +62,9 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
           weight: species.weight ?? null,
           genderRate: species.genderRate ?? null,
           abilities: [
-            ...species.abilities.map((key) => ({ name: abilityInfo(key)?.name ?? key, hidden: false })),
+            ...species.abilities.map((key) => ({ name: abilityName(key), hidden: false })),
             ...(species.hiddenAbility && !species.abilities.includes(species.hiddenAbility)
-              ? [{ name: abilityInfo(species.hiddenAbility)?.name ?? species.hiddenAbility, hidden: true }]
+              ? [{ name: abilityName(species.hiddenAbility), hidden: true }]
               : []),
           ],
           owned: 0,
