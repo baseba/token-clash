@@ -126,12 +126,19 @@ test('random battles never roll a move or ability without effect', () => {
 });
 
 test('attacks that depend on the state of the battle are not sure damage', () => {
-  for (const id of ['dream-eater', 'snore', 'fake-out', 'sucker-punch', 'counter', 'last-resort', 'fissure', 'burn-up'])
+  const situational = ['thunderclap', 'focus-punch', 'shell-trap', 'synchronoise', 'spit-up', 'endeavor', 'metal-burst', 'bide'];
+  for (const id of ['dream-eater', 'snore', 'fake-out', 'sucker-punch', 'counter', 'last-resort', 'fissure', 'burn-up', ...situational])
     assert.equal(alwaysDamages(id), false, id);
   for (const id of ['thunderbolt', 'tackle', 'seismic-toss', 'super-fang', 'low-kick'])
     assert.equal(alwaysDamages(id), true, id);
   for (const id of ['swords-dance', 'toxic'])
     assert.equal(alwaysDamages(id), false, id);
+});
+
+test('a move Token Clash cannot play, or one it does not know, is not sure damage', () => {
+  assert.equal(moveData('belch').supported, false);
+  assert.equal(alwaysDamages('belch'), false);
+  assert.equal(alwaysDamages('not-a-move'), false);
 });
 
 const sureAttacks = (entry) => entry.moveset.filter(alwaysDamages).length;
@@ -181,7 +188,7 @@ test('no reroll in a team battle, after confirming the picks or out of the party
   assert.equal(canReroll(team, 0), false);
   assert.throws(() => reroll(team, 0, 0, bigRoster), /aleatorias/);
   const preview = randomPreview();
-  assert.throws(() => reroll(preview, 0, 9, bigRoster), /no está/);
+  for (const index of [9, 6, -1, 1.5]) assert.throws(() => reroll(preview, 0, index, bigRoster), /no está/, `${index}`);
   pick(preview, 0, [0, 1, 2]);
   assert.equal(canReroll(preview, 0), false);
   assert.throws(() => reroll(preview, 0, 3, bigRoster), /Ya elegiste/);
@@ -255,6 +262,10 @@ test('the dice spend every EV, never more than 252 on one stat', () => {
     assert.ok(Object.values(evs).every((value) => value >= 0 && value <= 252));
   }
   for (const entry of randomParty(bigRoster, rng('party-evs'))) assert.equal(Object.values(entry.evs).reduce((sum, value) => sum + value, 0), 510);
+});
+
+test('the dice fill a stat up to 252 and pour the rest into the next one', () => {
+  assert.deepEqual(randomEvs(() => 0), { hp: 252, atk: 252, def: 6, satk: 0, sdef: 0, spd: 0 });
 });
 
 test('every Pokémon fights with perfect IVs, whatever its save says', () => {
