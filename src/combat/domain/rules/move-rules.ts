@@ -91,14 +91,12 @@ export interface MoveRule {
 }
 
 
-export const IMPOSSIBLE_MOVES = new Set([
-  'belch', 'bestow', 'fling', 'natural-gift', 'recycle', 'stuff-cheeks', 'switcheroo', 'trick', 'teatime', 'embargo', 'magic-room', 'magnetic-flux',
-]);
+export const IMPOSSIBLE_MOVES = new Set(['belch']);
 
 const SIDE_TURNS: Record<string, number> = { tailwind: 4, safeguard: 5, mist: 5, 'lucky-chant': 5 };
 const ROOM_TURNS: Record<string, number> = { gravity: 5, 'trick-room': 5, 'wonder-room': 5, 'mud-sport': 5, 'water-sport': 5 };
 const NO_COPY_ABILITY = new Set<string | null>(['wonder-guard', 'multitype', 'illusion', 'stance-change', 'schooling', 'comatose', 'shields-down', 'disguise', 'rks-system', 'battle-bond', 'power-construct', 'ice-face', 'gulp-missile', 'zen-mode', 'imposter', 'trace', 'receiver', 'power-of-alchemy', 'neutralizing-gas', 'as-one-glastrier', 'as-one-spectrier', 'commander', 'zero-to-hero', 'tera-shift', 'protosynthesis', 'quark-drive']);
-const NO_ENCORE = new Set(['encore', 'transform', 'mimic', 'sketch', 'struggle', 'sleep-talk', 'metronome', 'assist', 'copycat', 'mirror-move', 'me-first', 'instruct']);
+const NO_ENCORE = new Set(['encore', 'transform', 'mimic', 'sketch', 'sleep-talk', 'metronome', 'assist', 'copycat', 'mirror-move', 'me-first', 'instruct']);
 const STATS: BoostKey[] = ['atk', 'def', 'satk', 'sdef', 'spd', 'acc', 'eva'];
 const NATURE_POWER: Record<string, string> = { electric: 'thunderbolt', grassy: 'energy-ball', misty: 'moonblast', psychic: 'psychic' };
 const CAMOUFLAGE: Record<string, string> = { electric: 'electric', grassy: 'grass', misty: 'fairy', psychic: 'psychic' };
@@ -126,8 +124,8 @@ function weightPower(kg: number): number {
   return 120;
 }
 
-function setSide(api: MoveRuleApi, me: BattleFighter, key: SideCondition, turns: number, target: BattleFighter = me): boolean {
-  const sideIndex = api.sideOf(target);
+function setSide(api: MoveRuleApi, me: BattleFighter, key: SideCondition, turns: number): boolean {
+  const sideIndex = api.sideOf(me);
   const conds = api.side(sideIndex).conds;
   if (conds[key]) return false;
   conds[key] = turns;
@@ -174,7 +172,7 @@ function setVol<K extends keyof Volatiles>(
 }
 
 function moveTurn(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, order: 'next' | 'last', kind: string): boolean {
-  if (target === me || api.moved(target) || !api.chosen(target)) return api.nothing(me);
+  if (api.moved(target) || !api.chosen(target)) return api.nothing(me);
   target.volatiles.turnOrder = order;
   api.volatile(target, kind);
   return true;
@@ -247,14 +245,14 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       }
       api.clearHazards(0);
       api.clearHazards(1);
-      api.boost(me, { atk: 1, spd: 1 }, me);
-      return true;
+      const raised = api.boost(me, { atk: 1, spd: 1 }, me);
+      return Object.keys(raised).length > 0;
     },
   },
 
   haze: {
     use: (api) => {
-      for (const fighter of api.actives()) setBoosts(api, fighter, Object.fromEntries(STATS.map((k) => [k, 0])));
+      for (const fighter of api.actives()) setBoosts(api, fighter, {});
       return true;
     },
   },
