@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buyBlocker, isUnlocked, lookBlocker, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
+import { buyBlocker, isUnlocked, lookBlocker, originalOf, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
 import { isShopTrainer, STARTER_SPRITES, TRAINER_SPRITES, VARIANT_KEYS } from '../../catalog/domain/trainer-sprites.js';
 import { DOWNLOADED_SPRITES } from '../../../shared/trainer-sprites.js';
 
@@ -229,6 +229,12 @@ test('the shop sells a color variant only once its original trainer is unlocked'
   assert.equal(buyBlocker(record({ tournaments: [IRIS_CROWN] }), 'trainer:iris__sapphire'), null);
   assert.equal(buyBlocker(record(), 'ball:gb'), null, 'an item with no original is never blocked here');
   assert.equal(buyBlocker(record(), 'ball:nope'), null, 'an unknown item is left for the purchase itself to reject as not found');
+});
+
+test('the shop names the original a color variant needs, in Spanish for a class trainer, and says if it is unlocked', () => {
+  assert.deepEqual(originalOf(record(), 'mysterious_sisters'), { available: false, requiresName: 'Hermanas misteriosas' });
+  assert.deepEqual(originalOf(record(), 'iris'), { available: false, requiresName: 'Iris' });
+  assert.deepEqual(originalOf(record({ tournaments: [IRIS_CROWN] }), 'iris'), { available: true, requiresName: 'Iris' });
 });
 
 test('a look is blocked while locked, with a message that says how to get it', () => {

@@ -12,8 +12,8 @@ export class AchievementsController {
 
   private shop(trainer: Trainer) {
     const view = shopView(trainer);
-    const unlocked = this.achievements.available(trainer);
-    return { ...view, items: view.items.map((item) => (item.requires ? { ...item, available: unlocked(item.requires) } : item)) };
+    const original = this.achievements.original(trainer);
+    return { ...view, items: view.items.map((item) => (item.requires ? { ...item, ...original(item.requires) } : item)) };
   }
 
   @Get('me/achievements')

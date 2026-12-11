@@ -39,8 +39,8 @@ export const SHOP: Shop = {
     item('window', '5', 'Ventana Grafito', 'common', 100_000_000),
     item('frame', 'bronze', 'Marco de bronce', 'common', 100_000_000, { owned: true }),
     item('frame', 'gold', 'Marco de oro', 'epic', 800_000_000),
-    item('trainer', 'leon_shadow', 'leon_shadow', 'mythic', 5_000_000_000, { requires: 'leon', available: false }),
-    item('trainer', 'youngster_m__violet', 'youngster_m__violet', 'common', 20_000_000, { requires: 'youngster_m', available: true }),
+    item('trainer', 'leon_shadow', 'leon_shadow', 'mythic', 5_000_000_000, { requiresName: 'Leon', available: false }),
+    item('trainer', 'youngster_m__violet', 'youngster_m__violet', 'common', 20_000_000, { requiresName: 'Principiante', available: true }),
   ],
 };
 

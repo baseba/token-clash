@@ -369,6 +369,8 @@ export const isUnlocked = (record: PlayerRecord, key: string): boolean => {
   return !unlock || unlock.ways.some((way) => done(way.map((rule) => rule(record))));
 };
 
+export const originalOf = (record: PlayerRecord, key: string): { available: boolean; requiresName: string } => ({ available: isUnlocked(record, key), requiresName: trainerName(key) });
+
 export function buyBlocker(record: PlayerRecord, itemId: string): string | null {
   const requires = shopItem(itemId)?.requires;
   if (requires && !isUnlocked(record, requires)) return 'Primero desbloquea al entrenador original.';
