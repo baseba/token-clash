@@ -545,10 +545,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'quick-feet': { ignoresParalysisSpeed: true, onSpeed: (_engine, me, spd) => (me.status ? spd * 1.5 : spd) },
   normalize: {
     onModifyMove(_engine, _me, move) {
-      if (isAttack(move)) {
-        move.type = 'normal';
-        move.skinBoost = true;
-      }
+      move.type = 'normal';
+      move.skinBoost = true;
     },
     onBasePower: (_engine, _me, move) => (move.skinBoost ? 1.2 : 1),
   },
