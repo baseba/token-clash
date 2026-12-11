@@ -144,8 +144,8 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
     },
     allySwitch: (fighter: BattleFighter): boolean => {
       const sideIndex = sideOf(fighter);
-      const { slots, team } = battle.sides[sideIndex];
-      if (slots.length < 2 || !slots.some((slot) => team[slot.fighter] === fighter)) return false;
+      const { slots } = battle.sides[sideIndex];
+      if (slots.length < 2) return false;
       [slots[0], slots[1]] = [slots[1], slots[0]];
       emit(battle, { type: 'allySwitch', team: sideIndex });
       return true;
