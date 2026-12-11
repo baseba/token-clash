@@ -96,3 +96,5 @@ src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
 src/combat/domain/rules/move-rules.ts:611:14-611:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
 src/combat/domain/rules/move-rules.ts:614:133-614:137 BooleanLiteral "false" the result only matters when the move emitted nothing, and Refresh has just cured the user
+src/combat/domain/rules/ability-effects.ts:733:15-733:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
+src/combat/domain/rules/ability-effects.ts:755:73-755:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
