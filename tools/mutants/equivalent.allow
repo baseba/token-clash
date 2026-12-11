@@ -30,10 +30,8 @@ src/combat/domain/rules/move-rules.ts:327:14-327:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:342:14-342:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Roost only gets here after showing the HP it healed
 src/combat/domain/rules/move-rules.ts:357:14-357:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Stockpile always announces the new count
 src/combat/domain/rules/move-rules.ts:366:14-366:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Swallow always shows the stockpile ending
-src/combat/domain/rules/move-rules.ts:805:145-805:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
 src/combat/domain/engine/use-move.ts:325:7-325:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
 src/combat/domain/engine/use-move.ts:442:9-442:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
-src/combat/domain/rules/move-rules.ts:806:145-806:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
