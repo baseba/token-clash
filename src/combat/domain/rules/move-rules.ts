@@ -813,8 +813,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       if (!last
         || !last.supported
         || last.flags.includes('failinstruct')
-        || last.flags.includes('charge')
-        || !target.moves.some((m) => m.key === last.key))
+        || last.flags.includes('charge'))
         return api.nothing(me);
       api.callMove(target, last.key);
       return true;
