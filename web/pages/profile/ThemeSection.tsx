@@ -57,7 +57,7 @@ export function ThemeSection() {
         </span>
         <span class="toggle-switch-label">Modo retro</span>
       </label>
-      <p id="retro-hint" class="muted small retro-hint">Ventanas con marco pixel y letras de juego retro. Se guarda en este dispositivo.</p>
+      <p id="retro-hint" class="muted small retro-hint">Letras y ventanas de 16 bits, pantalla de tubo y contadores LCD. Se guarda en este dispositivo.</p>
     </section>
   );
 }
