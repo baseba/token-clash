@@ -18,7 +18,7 @@ export interface AbilityTriggers {
 }
 
 const MAX_TOXIC_SPIKES = 2;
-const DIRECT_DAMAGE = new Set(['confusion', 'cost', 'painsplit']);
+const DIRECT_DAMAGE = new Set<string | null | undefined>(['confusion', 'cost', 'painsplit']);
 
 export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState, fighter: BattleFighter, changes: Boosts, source: BattleFighter | null = null, opts: BoostOptions = {}): Boosts {
   if (fighter.hp <= 0) return {};
@@ -139,7 +139,7 @@ export function addVolatileWithTriggers(
 
 export function hurt(battle: BattleState, fighter: BattleFighter, amount: number, cause?: string | null): number {
   if (fighter.hp <= 0) return 0;
-  if (!DIRECT_DAMAGE.has(cause ?? '') && flag(battle, fighter, 'noIndirectDamage')) return 0;
+  if (!DIRECT_DAMAGE.has(cause) && flag(battle, fighter, 'noIndirectDamage')) return 0;
   const dealt = Math.min(fighter.hp, Math.max(1, Math.floor(amount)));
   fighter.hp -= dealt;
   emit(battle, { type: 'hurt', ...where(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
