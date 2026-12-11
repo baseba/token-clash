@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { speciesIdByName } from '../../catalog/domain/creatures.js';
 import { HELD_ITEMS } from '../../catalog/domain/held-items.js';
-import { rng } from '../../shared/domain/random.js';
+import { rng, type Random } from '../../shared/domain/random.js';
 import { cordEvolution, restRewards, stoneEvolution, type RestContext, type Reward, type RewardKind, type RewardTarget, type RewardTier } from './rewards.js';
 
 const NO_EVS = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
@@ -147,4 +147,13 @@ test('a held item comes from its own tier, suits who can use it, and says what i
   assert.deepEqual(eviolite && [eviolite.fits, eviolite.reasons.b], [['a', 'c'], 'Ya no evoluciona']);
   const evolved = [member('a', 'Charizard', 40, 'Charizard', ['ember']), member('b', 'Tauros', 40)];
   assert.ok(offers(evolved, 'rareItem', 'rare').every((reward) => 'item' in reward && reward.item !== 'eviolite'));
+});
+
+test('an item nobody in the party can use is never drawn, so the item reward stays on offer', () => {
+  const always = (value: number): Random => () => value;
+  const rest = (tier: RewardTier, favored: RewardKind[]): RestContext => ({ floor: 20, boss: false, cap: 40, recruitable: true, minTier: tier, maxTier: tier, count: 1, favored });
+  const statusOnly = restRewards([member('b', 'Tauros', 20, 'Tauros', ['thunder-wave'])], rest('common', ['commonItem']), always(0.1));
+  assert.deepEqual(statusOnly.map((reward) => reward.kind), ['commonItem']);
+  const evolved = restRewards([member('a', 'Charizard', 40, 'Charizard', ['ember']), member('b', 'Tauros', 40)], rest('rare', []), always(0.95));
+  assert.deepEqual(evolved.map((reward) => reward.kind), ['rareItem']);
 });
