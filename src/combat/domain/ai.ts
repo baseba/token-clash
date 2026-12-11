@@ -208,17 +208,12 @@ export function aiPicks({
 
 const guesses = new Map<string, MoveData[]>();
 
-function expectedMoves(speciesId: number, level: number): MoveData[] {
-  const key = `${speciesId}:${level}`;
+function expectedMoves(fighter: BattleFighter): MoveData[] {
+  const key = `${fighter.speciesId}:${fighter.level}`;
   const known = guesses.get(key);
   if (known) return known;
-  let moves: MoveData[] = [];
-  try {
-    const probe: RosterEntry = { id: `guess-${speciesId}`, finalID: speciesId, baseID: speciesId, rarity: 'common', shiny: false, level, ivs: PERFECT_IVS, learned: [] };
-    moves = pickMoveset(probe, 'hard', () => 0.5).map(moveData) as MoveData[];
-  } catch {
-    moves = [];
-  }
+  const probe: RosterEntry = { id: fighter.uid, finalID: fighter.speciesId, baseID: fighter.speciesId, rarity: fighter.rarity, shiny: fighter.shiny, level: fighter.level, ivs: PERFECT_IVS };
+  const moves = pickMoveset(probe, 'hard', () => 0.5).map(moveData) as MoveData[];
   guesses.set(key, moves);
   return moves;
 }
@@ -230,12 +225,11 @@ function believedFoe(fighter: BattleFighter): BattleFighter {
   let volatiles = fighter.volatiles;
   if (!fighter.volatiles.transformed) {
     const known = (move: MoveData) => fighter.revealedMoves.has(move.key);
-    const extra = expectedMoves(fighter.speciesId, fighter.level).filter((g) => !fighter.moves.some((m) => known(m) && m.key === g.key));
+    const extra = expectedMoves(fighter).filter((g) => !fighter.moves.some((m) => known(m) && m.key === g.key));
     const slots = fighter.moves.map((m) => (known(m) ? m : extra.shift()));
     moves = slots.filter(Boolean) as MoveData[];
     const slotOf = (slot: number | null | undefined) => (slot == null || !slots[slot] ? undefined : moves.indexOf(slots[slot]));
     volatiles = { ...fighter.volatiles, charging: slotOf(fighter.volatiles.charging), mustRecharge: slotOf(fighter.volatiles.mustRecharge) };
-    for (const key of ['charging', 'mustRecharge'] as const) if (volatiles[key] === undefined) delete volatiles[key];
   }
   const base = fighter.form ? formData(fighter.form)?.base : speciesData(fighter.speciesId)?.stats;
   const stats = fighter.volatiles.transformed || !base ? { ...fighter.stats } : statsFor(base, PERFECT_IVS, fighter.level);
@@ -266,7 +260,6 @@ export function beliefOf(battle: BattleState, sideIndex: number): BattleState {
 }
 
 function typeEffect(move: MoveData, target: BattleFighter, knowsAbilities: boolean): number {
-  if (!move.type) return 1;
   let multiplier = effectiveness(move.type, target.types);
   if (knowsAbilities && IMMUNE_BY_ABILITY[target.ability as string] === move.type) multiplier = 0;
   return multiplier;
@@ -296,7 +289,7 @@ export function estimateDamage(
   let dmg = (((2 * attacker.level) / 5 + 2) * power * (attack / Math.max(1, defense))) / 50 + 2;
   if (move.type && attacker.types.includes(move.type)) dmg *= attacker.ability === 'adaptability' ? 2 : 1.5;
   dmg *= eff * 0.925 * ((move.accuracy ?? 100) / 100);
-  const weather = battle.field?.weather;
+  const weather = battle.field.weather;
   if (isSun(weather)) dmg *= move.type === 'fire' ? 1.5 : move.type === 'water' ? 0.5 : 1;
   if (isRain(weather)) dmg *= move.type === 'water' ? 1.5 : move.type === 'fire' ? 0.5 : 1;
   if (attacker.status?.kind === 'brn' && physical && attacker.ability !== 'guts') dmg *= 0.5;
