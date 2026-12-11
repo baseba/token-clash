@@ -1,0 +1,57 @@
+name: Mutants range
+
+on:
+  workflow_dispatch:
+    inputs:
+      mutate:
+        description: 'Space-separated ranges, one job each: src/<path>.ts or src/<path>.ts:<from>-<to>'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      ranges: ${{ steps.split.outputs.ranges }}
+    steps:
+      - id: split
+        run: echo "ranges=$(printf '%s\n' $MUTATE | jq -Rnc '[inputs | select(length > 0)]')" >> "$GITHUB_OUTPUT"
+        env:
+          MUTATE: ${{ inputs.mutate }}
+
+  mutants:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        range: ${{ fromJSON(needs.plan.outputs.ranges) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: artifact
+        run: echo "name=mutants-$(printf '%s' "$RANGE" | tr -c 'A-Za-z0-9.-' '_')" >> "$GITHUB_OUTPUT"
+        env:
+          RANGE: ${{ matrix.range }}
+      - name: Every mutant in the range is killed or declared equivalent
+        run: |
+          set -o pipefail
+          npm run mutants -- --mutate "$RANGE" --json "$RUNNER_TEMP/mutants.json" 2>&1 | tee "$RUNNER_TEMP/mutants.log"
+        env:
+          RANGE: ${{ matrix.range }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            ${{ runner.temp }}/mutants.json
+            ${{ runner.temp }}/mutants.log
+          if-no-files-found: ignore
