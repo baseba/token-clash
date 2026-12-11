@@ -467,3 +467,6 @@ Los datos y recursos de terceros son de sus autores, con sus licencias; aquí so
   (CC BY-NC-SA 4.0). El navegador carga las hojas y los audios de jsDelivr; no se versionan.
 - Fuente de la miniatura de los links: [Nunito](https://github.com/googlefonts/nunito), de The Nunito Project Authors
   (SIL Open Font License 1.1, en `assets/fonts/OFL.txt`).
+- Fuentes del modo retro: [Jersey 15](https://github.com/scfried/soft-type-jersey), de The Soft Type Project Authors,
+  y [VT323](https://github.com/google/fonts/tree/main/ofl/vt323), de The VT323 Project Authors (SIL Open Font License
+  1.1, en `public/fonts/jersey-15-OFL.txt` y `public/fonts/vt323-OFL.txt`).
