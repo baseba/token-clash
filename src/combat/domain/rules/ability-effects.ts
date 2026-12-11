@@ -469,7 +469,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   steadfast: { onFlinch: (engine, me) => engine.boost(me, { spd: 1 }, me, { ability: me }) },
   'snow-cloak': {
     breakable: true,
-    weatherImmune: ['snow', 'hail'],
+    weatherImmune: ['hail'],
     onEvasion: (engine, _me, _move, _attacker, acc) => (isIcy(engine.weather()) ? acc * 0.8 : acc),
   },
   'anger-point': {
@@ -544,10 +544,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'quick-feet': { ignoresParalysisSpeed: true, onSpeed: (_engine, me, spd) => (me.status ? spd * 1.5 : spd) },
   normalize: {
     onModifyMove(_engine, _me, move) {
-      if (isAttack(move)) {
-        move.type = 'normal';
-        move.skinBoost = true;
-      }
+      move.type = 'normal';
+      move.skinBoost = true;
     },
     onBasePower: (_engine, _me, move) => (move.skinBoost ? 1.2 : 1),
   },
