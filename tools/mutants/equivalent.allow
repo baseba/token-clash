@@ -32,6 +32,9 @@ src/combat/domain/rules/move-rules.ts:342:14-342:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:357:14-357:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Stockpile always announces the new count
 src/combat/domain/rules/move-rules.ts:366:14-366:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Swallow always shows the stockpile ending
 src/combat/domain/rules/move-rules.ts:805:145-805:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
+src/combat/domain/engine/use-move.ts:325:7-325:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
+src/combat/domain/engine/use-move.ts:442:9-442:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
+src/combat/domain/rules/move-rules.ts:806:145-806:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
@@ -51,10 +54,48 @@ src/stats/domain/achievements.ts:348:99-348:103 BooleanLiteral "false" unreachab
 src/trainers/domain/contributors.ts:17:157-17:163 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
 src/trainers/domain/trainer.ts:202:33-202:35 ArrayDeclaration "[\"Stryker was here\"]" unreachable: retired is empty, and the method returned, unless owned is set
 src/trainers/domain/save-file.ts:136:91-136:93 StringLiteral "\"Stryker was here!\"" no variant key is that string, so the lookup misses either way
+src/tower/domain/floors.ts:214:120-214:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/floors.ts:364:108-364:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
+src/tower/domain/floors.ts:321:45-321:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
+src/tower/domain/floors.ts:322:66-322:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
+src/tower/domain/floors.ts:335:136-335:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
+src/tower/domain/floors.ts:166:46-166:56 EqualityOperator "roll <= 0.5" rng() lands on exactly 0.5 once in 2^32 draws, and only then would a floor offer three ways instead of four
+src/tower/domain/floors.ts:166:63-166:73 EqualityOperator "roll <= 0.8" the roll is a float from rng(), so it never lands exactly on 0.8
+src/tower/domain/floors.ts:188:45-188:76 EqualityOperator "roll <= BOTH_ROUTES_AFTER_DETOUR" the roll is a float from rng(), so it never lands exactly on 0.45
+src/tower/domain/floors.ts:192:50-192:71 EqualityOperator "(roll -= weight) < 0" rng() lands exactly on a running total of the weights about once in 2^32 draws, and then only the next room in the pool is drawn instead
+src/tower/domain/floors.ts:223:56-223:78 Regex "/_(m|f)(_\\d)?$|_\\d+$/" no class key ends in a gender and a number of two digits
+src/tower/domain/floors.ts:223:56-223:78 Regex "/_(m|f)(_\\d+)?$|_\\d+/" no class key has an underscore and a number before its end
+src/tower/domain/floors.ts:223:56-223:78 Regex "/_(m|f)(_\\d+)?$|_\\d$/" no class key ends in a number of two digits
+src/tower/domain/floors.ts:207:59-207:136 MethodExpression "names.map(name => speciesIdByName(name))" every species a class or a hideout ace names is in the Pokédex, so no lookup returns null
+src/tower/domain/floors.ts:214:94-214:116 OptionalChaining "speciesData(id).types" every species id in a theme comes from the Pokédex
+src/tower/domain/floors.ts:217:47-217:130 MethodExpression "goal.kind === 'type' ? [goal.type] : typesOfSpecies(speciesOf(goal.names))" no two themed classes in the catalog list the same types in a different order
+src/tower/domain/floors.ts:229:21-229:56 ConditionalExpression "true" ROOM_LINES only has tough and calm, so any other room finds no lines either way
+src/tower/domain/floors.ts:232:112-232:134 ArithmeticOperator "hash(`${at}:mood`) * 2" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
+src/tower/domain/floors.ts:232:117-232:129 StringLiteral "``" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
+src/tower/domain/floors.ts:272:56-272:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
+src/tower/domain/floors.ts:255:121-255:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
+src/tower/domain/floors.ts:320:59-320:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/tower/domain/floors.ts:320:66-320:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/tower/domain/floors.ts:320:67-320:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/trainers/domain/contributors.ts:18:74-18:80 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
+src/trainers/domain/save-file.ts:7:27-7:35 StringLiteral "\"\"" a rarity missing from the set falls back to common, so dropping common from it reads the same rarity
+src/trainers/domain/save-file.ts:25:54-25:79 ConditionalExpression "true" NATURE_NAMES only holds strings, and Set.has never matches a value of another type
+src/trainers/domain/save-file.ts:76:121-76:123 ArrayDeclaration "[\"Stryker was here\"]" the move-key filter on learned drops a name with capitals and spaces
+src/trainers/domain/save-file.ts:103:38-103:52 OptionalChaining "species.stage" unreachable with the catalog: finalForms only returns species the catalog has
+src/trainers/domain/save-file.ts:103:64-103:81 OptionalChaining "species.chainLen" unreachable with the catalog: finalForms only returns species the catalog has
+src/trainers/domain/save-file.ts:107:62-107:101 OptionalChaining "speciesData(entry.finalID).evolvesFrom" unreachable with the catalog: every regional-form evolution is in the catalog
+src/stats/domain/achievements.ts:182:56-182:67 ConditionalExpression "true" unreachable with the catalog: every species name in CLASS_TRAINERS and SIGNATURE is in the Pokédex
+src/stats/domain/achievements.ts:183:32-183:53 OptionalChaining "speciesData(id).name" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:183:57-183:65 StringLiteral "``" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:205:28-205:76 MethodExpression "aim.names.map(speciesIdByName)" unreachable with the catalog: every species name in CLASS_TRAINERS is in the Pokédex
+src/stats/domain/achievements.ts:230:7-230:14 ConditionalExpression "false" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:230:34-230:79 StringLiteral "``" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:350:36-350:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:350:11-350:16 ConditionalExpression "false" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:353:164-353:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
 src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
 src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null
-src/tower/domain/floors.ts:263:121-263:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
 src/tower/domain/floors.ts:279:42-279:44 ArrayDeclaration "[\"Stryker was here\"]" unreachable: rolled() already checked that the room has mixed classes
 src/tower/domain/floors.ts:328:59-328:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
@@ -78,12 +119,15 @@ src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
-src/combat/domain/ai.ts:219:11-221:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
-src/combat/domain/ai.ts:220:13-220:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
-src/combat/domain/ai.ts:714:144-714:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
-src/combat/domain/ai.ts:725:50-725:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
-src/combat/domain/ai.ts:469:63-469:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
-src/combat/domain/ai.ts:721:34-721:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
+src/combat/domain/ai.ts:214:7-214:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
+src/combat/domain/ai.ts:217:3-217:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
+src/combat/domain/ai.ts:231:58-231:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
+src/combat/domain/ai.ts:234:31-234:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
+src/combat/domain/ai.ts:282:75-282:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
+src/combat/domain/ai.ts:707:144-707:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
+src/combat/domain/ai.ts:718:50-718:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
+src/combat/domain/ai.ts:462:63-462:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
+src/combat/domain/ai.ts:714:34-714:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
 src/tower/domain/growth.ts:19:62-19:69 UpdateOperator "level--" Math.cbrt is exact on perfect cubes, so the floor of the cube root never lands below the level and the loop never runs
 src/tower/domain/growth.ts:56:59-56:95 ObjectLiteral "{}" evolutionStage only returns 1 or 2 and the committed species data gives LEVEL_FIT a fit for both, so the fallback fit never runs
 src/catalog/domain/pokedex.ts:63:56-63:78 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
@@ -96,3 +140,30 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
+src/combat/domain/rules/ability-effects.ts:359:47-359:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:359:47-359:63 EqualityOperator "attacker.hp < 0" a fainted attacker takes no status, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:198:9-198:21 ConditionalExpression "true" an absorber that only heals boosts by nothing, which moves no stage, shows nothing and gives Opportunist nothing to copy
+src/combat/domain/rules/ability-effects.ts:245:11-245:27 EqualityOperator "changes[key] <= 0" no move or ability changes a stat by zero stages, so no zero change reaches a stat guard
+src/combat/domain/rules/ability-effects.ts:256:36-256:51 EqualityOperator "changes.atk <= 0" Intimidate always lowers Attack by one, and Mist deletes that change instead of setting it to zero
+src/combat/domain/rules/ability-effects.ts:279:11-279:24 ConditionalExpression "true" a fainted target takes no flinch, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:279:11-279:24 EqualityOperator "target.hp >= 0" a fainted target takes no flinch, so the check only spares the roll
+src/combat/domain/rules/move-rules.ts:483:14-483:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Snatch has just announced itself
+src/combat/domain/rules/move-rules.ts:490:14-490:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Coat has just announced itself
+src/combat/domain/rules/move-rules.ts:495:131-495:135 BooleanLiteral "false" the result only matters when the move emitted nothing, and Helping Hand has just announced the partner it helps
+src/combat/domain/rules/move-rules.ts:508:144-508:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Simple Beam has just changed the target ability
+src/combat/domain/rules/move-rules.ts:515:14-515:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Worry Seed has just changed the target ability
+src/combat/domain/rules/move-rules.ts:525:14-525:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Skill Swap has just changed both abilities
+src/combat/domain/rules/move-rules.ts:529:151-529:155 BooleanLiteral "false" the result only matters when the move emitted nothing, and Soak has just changed the target types
+src/combat/domain/rules/move-rules.ts:531:149-531:153 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Powder has just changed the target types
+src/combat/domain/rules/move-rules.ts:533:153-533:157 BooleanLiteral "false" the result only matters when the move emitted nothing, and Forest's Curse has just changed the target types
+src/combat/domain/rules/move-rules.ts:534:154-534:158 BooleanLiteral "false" the result only matters when the move emitted nothing, and Trick-or-Treat has just changed the target types
+src/combat/domain/rules/move-rules.ts:535:87-535:91 BooleanLiteral "false" the result only matters when the move emitted nothing, and Reflect Type has just changed the user types
+src/combat/domain/rules/move-rules.ts:541:14-541:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion has just changed the user types
+src/combat/domain/rules/move-rules.ts:550:14-550:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion 2 has just changed the user types
+src/combat/domain/rules/move-rules.ts:558:14-558:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Camouflage has just changed the user types
+src/combat/domain/rules/move-rules.ts:563:144-563:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Transform has just announced the transformation
+src/combat/domain/rules/move-rules.ts:569:77-569:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
+src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Psycho Shift has just set and cured a status
+src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
+src/combat/domain/rules/move-rules.ts:611:14-611:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
+src/combat/domain/rules/move-rules.ts:614:133-614:137 BooleanLiteral "false" the result only matters when the move emitted nothing, and Refresh has just cured the user
