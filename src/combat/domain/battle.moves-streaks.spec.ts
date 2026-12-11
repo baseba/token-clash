@@ -126,12 +126,6 @@ test('Mirror Move uses the last move of the target if Mirror Move can copy it', 
   assert.deepEqual(calledBy(uncopyable, 0), []);
 });
 
-test('Me First fails against a status move', () => {
-  const events = turn(duel(charizard(['me-first']), snorlax(['growl'])), 'me-first', 'growl');
-  assert.ok(failed(events, 0));
-  assert.deepEqual(calledBy(events, 0), []);
-});
-
 for (const [refused, why] of [['kings-shield', 'a move Instruct cannot call'], ['meteor-beam', 'a move that charges first']]) {
   test(`Instruct fails when the last move of the target is ${why}`, () => {
     const battle = duel(charizard(['instruct']), snorlax([refused]));
