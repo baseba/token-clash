@@ -586,7 +586,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       const avg = Math.floor((me.hp + target.hp) / 2);
       for (const fighter of [me, target]) {
         if (avg > fighter.hp) api.heal(fighter, avg - fighter.hp);
-        else if (avg < fighter.hp) api.hurt(fighter, fighter.hp - Math.min(avg, fighter.stats.hp), 'painsplit');
+        else if (avg < fighter.hp) api.hurt(fighter, fighter.hp - avg, 'painsplit');
       }
       return true;
     },
