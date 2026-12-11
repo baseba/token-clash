@@ -4,6 +4,8 @@ import { MAX_SESSIONS, nameKey, Trainer, type TrainerState } from './trainer.js'
 import { STARTER_SPRITES, TRAINER_SPRITES } from '../../catalog/domain/trainer-sprites.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { defaultMoveset } from '../../combat/domain/fighter.js';
+import { shopItem } from '../../catalog/domain/shop.js';
+import { DomainError } from '../../shared/domain/errors.js';
 
 const fresh = (id = 't1') => Trainer.register({ id, name: 'Ana', tokenHash: 'h', passwordHash: 'p', at: 0 });
 
@@ -379,4 +381,111 @@ test('a repeated species is dropped from the roster, the team follows it, and an
   const onlyReleased = holding([mon('m1', 25, { level: 10 }), mon('m2', 1, { level: 90 })], ['gone']);
   assert.equal(onlyReleased.dropRepeatedSpecies(), true);
   assert.deepEqual(onlyReleased.team, ['m2', 'm1']);
+});
+
+test('a new trainer starts with no Pokémon and no team', () => {
+  const ana = fresh();
+  assert.deepEqual([ana.roster, ana.team, ana.wins, ana.losses, ana.totalTokens], [[], [], 0, 0, 0]);
+});
+
+test('two names that differ inside are different names, even when they shout the same', () => {
+  assert.notEqual(nameKey('Ana María'), nameKey('AnaMaría'));
+  assert.equal(nameKey('Ana \t María'), nameKey('ana maría'));
+  assert.notEqual(nameKey('Strauß'), nameKey('Strauss'));
+});
+
+test('logging out of one device leaves the other devices logged in', () => {
+  const ana = fresh();
+  ana.openSession('phone', 1);
+  ana.openSession('laptop', 2);
+  ana.closeSession('phone', 'unused');
+  assert.deepEqual(ana.sessionHashes, ['h', 'laptop']);
+});
+
+test('a shop trainer worn without buying it can be picked again', () => {
+  const worn = holding([], [], { avatar: 'leon_shadow' });
+  worn.chooseAvatar('leon_shadow');
+  assert.equal(worn.look, 'leon_shadow');
+});
+
+test('a look outside the shop is never swapped, and a swapped one depends on the trainer', () => {
+  const starter = holding([], [], { avatar: 'cynthia' });
+  assert.equal(starter.releaseShopLook(), false);
+  assert.equal(starter.avatar, 'cynthia');
+  const looks = new Set(Array.from({ length: 30 }, (_, i) => {
+    const trainer = Trainer.restore({ id: `shop-${i}`, name: 'Beto', tokenHash: 'h', roster: [], team: [], wins: 0, losses: 0, totalTokens: 0, createdAt: 0, avatar: 'leon_shadow' });
+    trainer.releaseShopLook();
+    return trainer.look;
+  }));
+  assert.ok(looks.size > 1);
+});
+
+test('a refund takes off only what left the shop, and a trainer that owns nothing gets nothing back', () => {
+  const caro = Trainer.restore({ id: 'c2', name: 'Caro', tokenHash: 'h', roster: [], team: [], wins: 0, losses: 0, totalTokens: 1_000_000_000, createdAt: 0, shopSpent: 200_000_000, owned: ['ball:gv', 'ball:gb'], equipped: { ball: 'gb' } });
+  assert.equal(caro.refundRetired({ 'ball:gv': 100_000_000 }), 100_000_000);
+  assert.deepEqual([caro.ball, caro.owned, caro.shopSpent], ['gb', ['ball:gb'], 100_000_000]);
+  const empty = holding([]);
+  assert.equal(empty.refundRetired({ 'ball:gv': 100_000_000 }), 0);
+  assert.deepEqual([empty.owned, empty.shopSpent], [undefined, undefined]);
+});
+
+test('a rename that merges, swaps or renames what is owned, or only moves the look, counts as a change', () => {
+  const merged = holding([], [], { owned: ['trainer:b', 'trainer:a'] });
+  assert.equal(merged.renameTrainers({ a: 'b' }), true);
+  assert.deepEqual(merged.owned, ['trainer:b']);
+  const swapped = holding([], [], { owned: ['trainer:a', 'trainer:b'] });
+  assert.equal(swapped.renameTrainers({ a: 'b', b: 'a' }), true);
+  assert.deepEqual(swapped.owned, ['trainer:b', 'trainer:a']);
+  const renamed = holding([], [], { owned: ['trainer:a'] });
+  assert.equal(renamed.renameTrainers({ a: 'c' }), true);
+  assert.deepEqual(renamed.owned, ['trainer:c']);
+  const lookOnly = holding([], [], { avatar: 'a' });
+  assert.equal(lookOnly.renameTrainers({ a: 'c' }), true);
+  assert.deepEqual([lookOnly.avatar, lookOnly.owned], ['c', undefined]);
+});
+
+test('a record recycled above the current rate keeps what it got', () => {
+  const trainer = holding([], [], { recycled: [{ id: 'a', finalID: 25, rarity: 'common', shiny: false, tokens: 999_000_000, at: 1 }] });
+  assert.equal(trainer.topUpRecycled(), 0);
+  assert.equal(trainer.recycled![0].tokens, 999_000_000);
+});
+
+test('recycling the same repeat twice says it already went through the shredder', () => {
+  const trainer = holding([], [], { duplicates: [{ id: 'a', finalID: 25, rarity: 'common', shiny: false, level: 50 }] });
+  trainer.recycle('a', 1);
+  assert.throws(() => trainer.recycle('a', 2), (error: unknown) => error instanceof DomainError && error.kind === 'conflict' && error.message === 'Ese Pokémon ya pasó por la trituradora.');
+});
+
+test('an item that costs the whole balance can be bought, and the first purchase is all that is owned', () => {
+  const price = shopItem('ball:gb')!.price;
+  const exact = withTokens(price);
+  exact.buy('ball:gb');
+  assert.deepEqual([exact.owned, exact.balance], [['ball:gb'], 0]);
+});
+
+test('a first import picks the default team, and a later one keeps the team chosen', () => {
+  const trainer = fresh();
+  trainer.importSave({ roster: [mon('m1', 25, { level: 10 }), mon('m2', 1, { level: 90 })], duplicates: [], totalTokens: 0 }, 1);
+  assert.deepEqual(trainer.team, ['m2', 'm1']);
+  trainer.chooseTeam(['m1']);
+  trainer.importSave({ roster: [mon('m1', 25, { level: 10 }), mon('m2', 1, { level: 90 })], duplicates: [], totalTokens: 0 }, 2);
+  assert.deepEqual(trainer.team, ['m1']);
+});
+
+test('importing a save with the same tokens leaves the shop baseline untouched', () => {
+  const unset = holding([], [], { totalTokens: 500 });
+  unset.importSave({ roster: [], duplicates: [], totalTokens: 500 }, 1);
+  assert.equal(unset.shopBaseline, undefined);
+});
+
+test('updating the save keeps no empty choices for a Pokémon that never had one', () => {
+  const trainer = holding([mon('m1', 25)], ['m1']);
+  trainer.importSave({ roster: [mon('m1', 25, { level: 60 })], duplicates: [], totalTokens: 0 }, 1);
+  assert.deepEqual(trainer.roster, [mon('m1', 25, { level: 60 })]);
+});
+
+test('only the Pokémon in a regional-form evolution go back, the rest of the roster stays', () => {
+  const trainer = holding([mon('m1', 25), zigzagoonLine(862, 2)], ['m1']);
+  assert.equal(trainer.revertRegionalEvolutions(), true);
+  assert.deepEqual(trainer.roster.map((entry) => entry.finalID), [25, 264]);
 });
