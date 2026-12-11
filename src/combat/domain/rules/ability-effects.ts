@@ -470,7 +470,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   steadfast: { onFlinch: (engine, me) => engine.boost(me, { spd: 1 }, me, { ability: me }) },
   'snow-cloak': {
     breakable: true,
-    weatherImmune: ['snow', 'hail'],
+    weatherImmune: ['hail'],
     onEvasion: (engine, _me, _move, _attacker, acc) => (isIcy(engine.weather()) ? acc * 0.8 : acc),
   },
   'anger-point': {
