@@ -73,10 +73,15 @@ src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
-src/combat/domain/ai.ts:714:144-714:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
-src/combat/domain/ai.ts:725:50-725:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
-src/combat/domain/ai.ts:469:63-469:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
-src/combat/domain/ai.ts:721:34-721:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
+src/combat/domain/ai.ts:214:7-214:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
+src/combat/domain/ai.ts:217:3-217:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
+src/combat/domain/ai.ts:231:58-231:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
+src/combat/domain/ai.ts:234:31-234:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
+src/combat/domain/ai.ts:282:75-282:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
+src/combat/domain/ai.ts:707:144-707:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
+src/combat/domain/ai.ts:718:50-718:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
+src/combat/domain/ai.ts:462:63-462:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
+src/combat/domain/ai.ts:714:34-714:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
 src/tower/domain/growth.ts:19:62-19:69 UpdateOperator "level--" Math.cbrt is exact on perfect cubes, so the floor of the cube root never lands below the level and the loop never runs
 src/tower/domain/growth.ts:56:59-56:95 ObjectLiteral "{}" evolutionStage only returns 1 or 2 and the committed species data gives LEVEL_FIT a fit for both, so the fallback fit never runs
 src/catalog/domain/pokedex.ts:63:56-63:78 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
