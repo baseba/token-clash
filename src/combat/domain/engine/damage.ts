@@ -26,7 +26,7 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
     (guards.has('craftyshield') && status);
   if (!shielded && !guarded) return false;
   emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
-  if (shielded && move.flags.includes('contact') && me.hp > 0) {
+  if (shielded && move.flags.includes('contact')) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
     if (prot === 'kings-shield') boost(battle, me, { atk: -1 }, target);
     if (prot === 'obstruct') boost(battle, me, { def: -2 }, target);
@@ -34,7 +34,7 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
     if (prot === 'baneful-bunker') setStatus(battle, me, 'psn', target);
     if (prot === 'burning-bulwark') setStatus(battle, me, 'brn', target);
   }
-  if (move.crashes && me.hp > 0) hurt(battle, me, me.stats.hp / 2, 'crash');
+  if (move.crashes) hurt(battle, me, me.stats.hp / 2, 'crash');
   return true;
 }
 
@@ -161,7 +161,7 @@ function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter,
     afterHitOnTarget(battle, me, target, move);
   }
   if (move.id === 'stone-axe') setStealthRock(battle, 1 - sideIndexOf(battle, me));
-  if (move.id === 'fell-stinger' && target.hp <= 0 && me.hp > 0) boost(battle, me, { atk: 3 }, me);
+  if (move.id === 'fell-stinger' && target.hp <= 0) boost(battle, me, { atk: 3 }, me);
 }
 
 const DIRE_CLAW_CHANCE = 0.5;
