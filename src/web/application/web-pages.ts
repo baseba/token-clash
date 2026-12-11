@@ -8,7 +8,7 @@ import { PreviewImages } from '../preview-images.js';
 import { WebAssets, type Asset } from '../web-assets.js';
 
 const APP_PAGES = new Set(['/', '/equipo', '/coleccion', '/pokedex', '/stats', '/perfil', '/tienda', '/reciclaje', '/torre', '/auth/github/callback']);
-const SHARE_LINK = /^\/([bt]|entrenador)\/[A-Za-z0-9_-]{4,20}$/;
+const SHARE_LINK = /^\/([bt]|entrenador|cola)\/[A-Za-z0-9_-]{4,20}$/;
 const PREVIEWED_LINK = /^\/([bt])\/([A-Za-z0-9_-]{4,20})$/;
 const PREVIEW_IMAGE_FILE = /^([A-Za-z0-9_-]{4,20})\.png$/;
 const FALLBACK_IMAGE = { path: '/icons/token-ball-512.png', type: 'image/png', width: 512, height: 512 };
