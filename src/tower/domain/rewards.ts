@@ -287,7 +287,7 @@ const canStillEvolve = (target: Pick<RewardTarget, 'speciesId' | 'finalId'>): bo
 
 function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string {
   const attackTypes = [...new Set(party.flatMap((target) => target.known.filter(alwaysDamages).map((id) => moveData(id)?.type ?? '')))];
-  const boosters = new Set(attackTypes.map((type) => boosterOf(type)).filter((key): key is string => !!key));
+  const boosters = new Set(attackTypes.map((type) => boosterOf(type)));
   const options = Object.values(HELD_ITEMS).filter((item) => item.tier === tier && (!item.boosts || boosters.has(item.key)) && (!item.unevolved || party.some(canStillEvolve)));
   return options[Math.floor(random() * options.length)].key;
 }
