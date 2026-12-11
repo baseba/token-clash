@@ -33,7 +33,7 @@ function playTurn(battle: BattleState, mine: string, theirs: string): BattleEven
 const damageTo = (events: BattleEvent[], side: number): number =>
   events.reduce((sum, event) => sum + (event.type === 'damage' && event.side === side ? event.amount : 0), 0);
 
-const hitsOn = (events: BattleEvent[], side: number): number => events.filter((event) => event.type === 'damage' && event.side === side).length;
+const hitCount = (events: BattleEvent[], side: number): number => events.filter((event) => event.type === 'damage' && event.side === side).length;
 
 const snorlax = (moves: string[] = ['splash']) => mon(143, moves);
 const avalugg = (moves: string[] = ['splash']) => mon(713, moves);
@@ -105,7 +105,7 @@ test('a two-to-five hit move strikes two, three, four or five times by the odds 
   const strikes = (roll: number, ability: string | null = null) => {
     const battle = duel(mon(3, ['bullet-seed']), avalugg(), roll);
     activeOf(battle, 0).ability = ability;
-    return hitsOn(playTurn(battle, 'bullet-seed', 'splash'), 1);
+    return hitCount(playTurn(battle, 'bullet-seed', 'splash'), 1);
   };
   assert.deepEqual([0.34, 0.35, 0.69, 0.7, 0.84, 0.85].map((roll) => strikes(roll)), [2, 3, 3, 4, 4, 5]);
   assert.equal(strikes(0, 'skill-link'), 5);
@@ -113,13 +113,13 @@ test('a two-to-five hit move strikes two, three, four or five times by the odds 
 
 test('a move with a fixed number of hits always strikes that many times', () => {
   const battle = duel(mon(68, ['double-kick']), avalugg(), 0.99);
-  assert.equal(hitsOn(playTurn(battle, 'double-kick', 'splash'), 1), 2);
+  assert.equal(hitCount(playTurn(battle, 'double-kick', 'splash'), 1), 2);
 });
 
 const struckWhileHidden = (hiding: string, attack: string, abilities: { mine?: string; theirs?: string } = {}) => {
   const battle = duel(mon(68, [attack]), snorlax([hiding]), 0.1);
-  activeOf(battle, 0).ability = abilities.mine ?? null;
-  activeOf(battle, 1).ability = abilities.theirs ?? null;
+  if (abilities.mine) activeOf(battle, 0).ability = abilities.mine;
+  if (abilities.theirs) activeOf(battle, 1).ability = abilities.theirs;
   activeOf(battle, 0).stats.spd = 1;
   return damageTo(playTurn(battle, attack, hiding), 1) > 0;
 };
@@ -150,9 +150,9 @@ test('No Guard on either side lands a hit on a hidden target', () => {
 });
 
 const lands = (move: string, roll: number, setUp: (battle: BattleState) => void = () => {}) => {
-  const battle = duel(mon(68, [move]), snorlax(['splash', 'harden']), roll);
+  const battle = duel(mon(68, [move]), snorlax(['harden']), roll);
   setUp(battle);
-  return damageTo(playTurn(battle, move, battle.field.rooms.gravity ? 'harden' : 'splash'), 1) > 0;
+  return damageTo(playTurn(battle, move, 'harden'), 1) > 0;
 };
 
 test('a one-hit knock out lands with a chance of 30 percent plus the level gap', () => {
@@ -216,7 +216,8 @@ test("Unaware, Keen Eye, Foresight and Miracle Eye ignore the target's raised ev
   ];
   const throughRaised = ways.map(([name, setUp]) => [name, evasive(1, 0.45, setUp)]);
   assert.deepEqual(throughRaised, [['nothing', false], ['unaware', true], ['keen eye', true], ['foresight', true], ['miracle eye', true]]);
-  assert.equal(evasive(-1, 0.6, ways[2][1]), true);
+  const throughLowered = ways.map(([name, setUp]) => [name, evasive(-1, 0.6, setUp)]);
+  assert.deepEqual(throughLowered, ways.map(([name]) => [name, true]));
 });
 
 test('gravity makes moves five thirds as accurate', () => {
