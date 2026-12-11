@@ -78,7 +78,7 @@ export function reroll(preview: PreviewState, sideIndex: number, index: number, 
   if (!Number.isInteger(index) || index < 0 || index >= side.entries.length) throw invalid('Ese Pokémon no está en tu equipo.');
   const taken = new Set(side.entries.map((entry) => entry.finalID));
   const [fresh] = uniqueSpecies(shuffled(candidates.filter((entry) => !taken.has(entry.finalID)), random));
-  side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots ?? 1) : entry));
+  side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots) : entry));
   side.draft = side.draft?.filter((i) => i !== index);
   side.rerolled = index;
 }
