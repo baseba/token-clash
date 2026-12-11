@@ -158,8 +158,6 @@ src/combat/domain/ai.ts:217:3-217:27 CallExpression ";" the guessed moves are a 
 src/combat/domain/ai.ts:231:58-231:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
 src/combat/domain/ai.ts:234:31-234:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
 src/combat/domain/ai.ts:282:75-282:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
-src/tower/domain/growth.ts:19:62-19:69 UpdateOperator "level--" Math.cbrt is exact on perfect cubes, so the floor of the cube root never lands below the level and the loop never runs
-src/tower/domain/growth.ts:56:59-56:95 ObjectLiteral "{}" evolutionStage only returns 1 or 2 and the committed species data gives LEVEL_FIT a fit for both, so the fallback fit never runs
 src/catalog/domain/pokedex.ts:44:38-44:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
 src/catalog/domain/pokedex.ts:51:11-51:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
 src/combat/domain/ai.ts:37:153-37:160 ArrayDeclaration "[]" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
@@ -229,3 +227,8 @@ src/combat/domain/rules/move-rules.ts:468:14-468:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:475:50-475:95 LogicalOperator "api.addVolatile(fighter, 'perish', me) && did" the result only matters when the move emitted nothing, and every Perish Song count that lands is announced; when none lands both read false
 src/combat/domain/rules/ability-effects.ts:733:15-733:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
 src/combat/domain/rules/ability-effects.ts:755:73-755:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
+src/tower/domain/growth.ts:41:64-41:80 EqualityOperator "data.stage !== 2" evolutionStage both sorts the evolutions into fits and picks the fit, so swapping its two stages picks the same fit
+src/tower/domain/growth.ts:52:20-52:41 EqualityOperator "id < HIGHEST_SPECIES" the last species of the catalog evolves from nothing, so leaving it out adds no point to any fit
+src/tower/domain/growth.ts:54:9-54:26 OptionalChaining "data.evolvesFrom" unreachable: the catalog has every species from 1 to the highest
+src/tower/domain/lab.ts:32:103-32:125 OptionalChaining "speciesData(id).types" unreachable: every form of a line in the collection is a species in the catalog
+src/tower/domain/lab.ts:58:23-58:35 EqualityOperator "round <= size" no third has more than size entries, so after size rounds an extra one finds none left to pick
