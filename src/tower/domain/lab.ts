@@ -29,8 +29,7 @@ export function collectionLines(roster: readonly RosterEntry[], random: Random):
   return [...byLine.values()];
 }
 
-const fits = (entry: RosterEntry, types: readonly string[]): boolean =>
-  !types.length || evolutionPath(entry.finalID).some((id) => speciesData(id)?.types.some((type) => types.includes(type)));
+const fits = (entry: RosterEntry, type: string): boolean => evolutionPath(entry.finalID).some((id) => speciesData(id)?.types.includes(type));
 
 
 export const natureOf = (entry: RosterEntry): string => entry.natureChoice ?? entry.nature ?? NATURE_KEYS[hash(`nature:${entry.id}`) % NATURE_KEYS.length];
@@ -43,7 +42,7 @@ const offerOf = (guide: OfferGuide, entry: RosterEntry, level: number): Offer =>
   level,
 });
 
-export const offerMoves = (offer: Offer): string[] => movesAtLevel(offer.speciesId, offer.level, offer.entry.moveset ?? []);
+export const offerMoves = (offer: Offer): string[] => movesAtLevel(offer.speciesId, offer.level, offer.entry.moveset);
 
 const isLegendary = (entry: RosterEntry): boolean => baseStatTotal(entry.finalID) >= LEGENDARY_TOTAL;
 const STRENGTH_TIERS = 3;
@@ -56,7 +55,7 @@ export function labOffers(roster: readonly RosterEntry[], level: number, random:
   const tiers = Array.from({ length: STRENGTH_TIERS }, (_, tier) => shuffled(lines.slice(tier * size, (tier + 1) * size), random));
   const picked: RosterEntry[] = [];
   let legendaryTaken = false;
-  for (let round = 0; picked.length < LAB_OFFERS && round < size; round++) {
+  for (let round = 0; round < size; round++) {
     for (const tier of tiers) {
       const entry = tier.find((candidate) => !picked.includes(candidate) && !(legendaryTaken && isLegendary(candidate)));
       if (!entry || picked.length >= LAB_OFFERS) continue;
@@ -69,7 +68,8 @@ export function labOffers(roster: readonly RosterEntry[], level: number, random:
 
 export function recruitOffers(roster: readonly RosterEntry[], partyLines: readonly number[], guide: OfferGuide & { type: string | null }, level: number, random: Random): Offer[] {
   const lines = collectionLines(roster, random).filter((entry) => !partyLines.includes(lineOf(entry)));
-  const themed = guide.type ? lines.filter((entry) => fits(entry, [guide.type as string])) : [];
+  const { type } = guide;
+  const themed = type ? lines.filter((entry) => fits(entry, type)) : [];
   const picked = [...shuffled(themed, random), ...shuffled(lines.filter((entry) => !themed.includes(entry)), random)].slice(0, RECRUIT_OFFERS);
   return picked.map((entry) => offerOf({ key: guide.key, title: guide.title, line: guide.line }, entry, level));
 }

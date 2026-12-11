@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { speciesIdByName } from '../../catalog/domain/creatures.js';
+import { speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { PROFESSOR } from '../../catalog/domain/tower-cast.js';
 import { rng } from '../../shared/domain/random.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { baseStatTotal, evolutionPath, levelMovesUpTo } from './growth.js';
-import { collectionLines, labOffers, natureOf, offerMoves, recruitOffers } from './lab.js';
+import { collectionLines, labOffers, natureOf, offerMoves, recruitOffers, type Offer } from './lab.js';
 
 const entry = (name: string, index: number): RosterEntry => {
   const finalID = speciesIdByName(name) as number;
@@ -62,4 +63,110 @@ test('an offer comes with the moves its form knows at its level and always a nat
   assert.ok(natureOf(bulbasaur));
   assert.equal(natureOf(bulbasaur), natureOf(bulbasaur));
   assert.equal(natureOf({ ...bulbasaur, nature: 'bold' }), 'bold');
+});
+
+const collection = (names: string[]) => names.map(entry);
+const isLegendaryOffer = (offer: Offer) => baseStatTotal(offer.entry.finalID) >= 580;
+
+test('the professor offers two of each third of your collection, sometimes a legendary but never two', () => {
+  const thirds = [['Onix', 'Butterfree', 'Beedrill', 'Raticate'], ['Fearow', 'Arbok', 'Pidgeot', 'Golem'], ['Gengar', 'Charizard', 'Mewtwo', 'Lugia']];
+  const roster = collection(thirds.flat());
+  const legendaries = new Set<number>();
+  for (let seed = 0; seed < 20; seed++) {
+    const offers = labOffers(roster, 5, rng(seed));
+    const names = offers.map((offer) => speciesData(offer.entry.finalID)?.name);
+    for (const third of thirds) assert.equal(names.filter((name) => third.includes(name as string)).length, 2, `${seed}: ${names}`);
+    assert.ok(offers.filter(isLegendaryOffer).length <= 1, `${seed}: ${names}`);
+    for (const offer of offers.filter(isLegendaryOffer)) legendaries.add(offer.entry.finalID);
+  }
+  assert.equal(legendaries.size, 2, 'either legendary can come');
+});
+
+test('a Pokémon of 580 is a legendary: with the three birds as the stronger third, only one of them comes', () => {
+  const roster = collection(['Butterfree', 'Beedrill', 'Raticate', 'Fearow', 'Arbok', 'Pidgeot', 'Articuno', 'Zapdos', 'Moltres']);
+  for (let seed = 0; seed < 10; seed++) {
+    const offers = labOffers(roster, 5, rng(seed));
+    assert.equal(offers.length, 6, `${seed}`);
+    assert.equal(offers.filter(isLegendaryOffer).length, 1, `${seed}`);
+  }
+});
+
+test('a collection of six is offered whole, legendaries and all', () => {
+  const roster = collection(['Butterfree', 'Beedrill', 'Raticate', 'Pidgeot', 'Articuno', 'Zapdos']);
+  const offers = labOffers(roster, 5, rng(1));
+  assert.deepEqual(offers.map((offer) => offer.entry.id).sort(), roster.map((mon) => mon.id).sort());
+});
+
+test('when legendaries leave fewer than six to choose, the professor offers what is left', () => {
+  const roster = collection(['Butterfree', 'Beedrill', 'Raticate', 'Pidgeot', 'Articuno', 'Zapdos', 'Moltres']);
+  for (let seed = 0; seed < 5; seed++) {
+    const offers = labOffers(roster, 5, rng(seed));
+    assert.equal(offers.length, 5, `${seed}`);
+    assert.equal(offers.filter(isLegendaryOffer).length, 1, `${seed}`);
+  }
+});
+
+test('the professor\'s offers come under his name', () => {
+  const [offer] = labOffers(roster, 5, rng(1));
+  assert.deepEqual(offer.guide, { key: PROFESSOR.key, title: PROFESSOR.name, line: '' });
+  assert.equal(offer.id, `${PROFESSOR.key}:${offer.entry.id}`);
+});
+
+test('a Pokémon the catalog no longer knows is left out of the collection', () => {
+  const unknown = { ...entry('Pikachu', 1), finalID: 2000, baseID: 2000 };
+  assert.deepEqual(collectionLines([unknown], rng(1)), []);
+  assert.deepEqual(collectionLines([unknown, entry('Pikachu', 2)], rng(1)).map((mon) => mon.id), ['e2']);
+});
+
+test('a leader of a type offers its type first, each Pokémon once, and comes under its own name', () => {
+  const guide = { key: 'brock', title: 'Líder Brock', line: 'Rocas.', type: 'rock' };
+  const rocks = new Set(['Golem', 'Onix'].map((name) => speciesIdByName(name)));
+  for (let seed = 0; seed < 20; seed++) {
+    const offers = recruitOffers(roster, [], guide, 20, rng(seed));
+    assert.equal(offers.length, 3, `${seed}`);
+    assert.equal(offers.filter((offer) => rocks.has(offer.entry.finalID)).length, 2, `${seed}`);
+    assert.equal(new Set(offers.map((offer) => offer.entry.id)).size, 3, `${seed}`);
+    assert.deepEqual(offers[0].guide, { key: 'brock', title: 'Líder Brock', line: 'Rocas.' });
+  }
+});
+
+test('a guide without a type offers any three of your collection', () => {
+  const guide = { key: 'bill', title: 'Bill', line: '', type: null };
+  const ids = new Set(roster.map((mon) => mon.id));
+  for (let seed = 0; seed < 5; seed++) {
+    const offers = recruitOffers(roster, [], guide, 20, rng(seed));
+    assert.equal(offers.length, 3);
+    assert.ok(offers.every((offer) => ids.has(offer.entry.id)), `${seed}`);
+  }
+});
+
+test('an offer keeps the moves its Pokémon was given, if its form knows them', () => {
+  const [offer] = labOffers([{ ...entry('Venusaur', 1), moveset: ['tackle', 'solar-beam'] }], 5, rng(1));
+  assert.deepEqual(offerMoves(offer), ['tackle', 'growl']);
+  const [plain] = labOffers([entry('Venusaur', 2)], 5, rng(1));
+  assert.deepEqual(offerMoves(plain), ['growl', 'tackle']);
+});
+
+test('a Pokémon without a nature gets one of its own, not the same for everyone', () => {
+  const natures = new Set(Array.from({ length: 10 }, (_, index) => natureOf(entry('Pikachu', index))));
+  assert.ok(natures.size > 1, `${[...natures]}`);
+});
+
+test('a leader never offers a line of your party, whichever of its forms you have', () => {
+  const guide = { key: 'bill', title: 'Bill', line: '', type: null };
+  const kept = ['Charizard', 'Charmeleon', 'Pidgeot'];
+  const party = roster.filter((mon) => !kept.includes(speciesData(mon.finalID)?.name ?? '')).map((mon) => evolutionPath(mon.finalID)[0]);
+  for (let seed = 0; seed < 10; seed++) {
+    const offers = recruitOffers(roster, party, guide, 20, rng(seed));
+    assert.deepEqual(offers.map((offer) => evolutionPath(offer.entry.finalID)[0]).sort((a, b) => a - b), [speciesIdByName('Charmander'), speciesIdByName('Pidgey')], `${seed}`);
+  }
+});
+
+test('a line fits the type of a leader when any of its forms has it, not only the first', () => {
+  const guide = { key: 'falkner', title: 'Líder Pegaso', line: '', type: 'flying' };
+  const flock = ['Charizard', 'Pidgeot', 'Venusaur', 'Blastoise', 'Golem', 'Onix'].map(entry);
+  for (let seed = 0; seed < 10; seed++) {
+    const offers = recruitOffers(flock, [], guide, 20, rng(seed)).map((offer) => speciesData(offer.entry.finalID)?.name);
+    assert.ok(offers.includes('Charizard') && offers.includes('Pidgeot'), `${seed}: ${offers}`);
+  }
 });

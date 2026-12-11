@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pokedexOf } from './pokedex.js';
+import { DEX_LIMIT, GENERATIONS, pokedexOf } from './pokedex.js';
 import { family } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 
@@ -38,4 +38,27 @@ test('the family shows the whole tree but only names what you registered', () =>
 test('a species without a hidden ability lists only its regular abilities', () => {
   const metapod = pokedexOf(<any[]>[{ finalID: 11, level: 10 }]).entries.find((entry) => entry.id === 11);
   assert.deepEqual(metapod.abilities, [{ name: abilityInfo('shed-skin').name, hidden: false }]);
+});
+
+test('the generations cover the whole Pokédex in order, each one starting right after the last', () => {
+  let next = 1;
+  for (const [first, last] of GENERATIONS) {
+    assert.equal(first, next);
+    assert.ok(last >= first);
+    next = last + 1;
+  }
+  assert.equal(next, DEX_LIMIT + 1);
+});
+
+test('an entry shows weight, gender ratio and the hidden ability by its name', () => {
+  const raichu = pokedexOf(<any[]>[{ finalID: 26, level: 30 }]).entries.find((entry) => entry.id === 26);
+  assert.equal(raichu.weight, 30);
+  assert.equal(raichu.genderRate, 4);
+  assert.deepEqual(raichu.abilities.at(-1), { name: abilityInfo('lightning-rod').name, hidden: true });
+  assert.notEqual(abilityInfo('lightning-rod').name, 'lightning-rod');
+});
+
+test('the levels of the copies you own go from highest to lowest', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: 25, level: 12 }, { finalID: 25, level: 40 }, { finalID: 25, level: 25 }]);
+  assert.deepEqual(dex.entries.find((entry) => entry.id === 25).levels, [40, 25, 12]);
 });
