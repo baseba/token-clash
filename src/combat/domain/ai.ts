@@ -208,17 +208,12 @@ export function aiPicks({
 
 const guesses = new Map<string, MoveData[]>();
 
-function expectedMoves(speciesId: number, level: number): MoveData[] {
-  const key = `${speciesId}:${level}`;
+function expectedMoves(fighter: BattleFighter): MoveData[] {
+  const key = `${fighter.speciesId}:${fighter.level}`;
   const known = guesses.get(key);
   if (known) return known;
-  let moves: MoveData[] = [];
-  try {
-    const probe: RosterEntry = { id: `guess-${speciesId}`, finalID: speciesId, baseID: speciesId, rarity: 'common', shiny: false, level, ivs: PERFECT_IVS, learned: [] };
-    moves = pickMoveset(probe, 'hard', () => 0.5).map(moveData) as MoveData[];
-  } catch {
-    moves = [];
-  }
+  const probe: RosterEntry = { id: fighter.uid, finalID: fighter.speciesId, baseID: fighter.speciesId, rarity: fighter.rarity, shiny: fighter.shiny, level: fighter.level, ivs: PERFECT_IVS };
+  const moves = pickMoveset(probe, 'hard', () => 0.5).map(moveData) as MoveData[];
   guesses.set(key, moves);
   return moves;
 }
@@ -230,12 +225,11 @@ function believedFoe(fighter: BattleFighter): BattleFighter {
   let volatiles = fighter.volatiles;
   if (!fighter.volatiles.transformed) {
     const known = (move: MoveData) => fighter.revealedMoves.has(move.key);
-    const extra = expectedMoves(fighter.speciesId, fighter.level).filter((g) => !fighter.moves.some((m) => known(m) && m.key === g.key));
+    const extra = expectedMoves(fighter).filter((g) => !fighter.moves.some((m) => known(m) && m.key === g.key));
     const slots = fighter.moves.map((m) => (known(m) ? m : extra.shift()));
     moves = slots.filter(Boolean) as MoveData[];
     const slotOf = (slot: number | null | undefined) => (slot == null || !slots[slot] ? undefined : moves.indexOf(slots[slot]));
     volatiles = { ...fighter.volatiles, charging: slotOf(fighter.volatiles.charging), mustRecharge: slotOf(fighter.volatiles.mustRecharge) };
-    for (const key of ['charging', 'mustRecharge'] as const) if (volatiles[key] === undefined) delete volatiles[key];
   }
   const base = fighter.form ? formData(fighter.form)?.base : speciesData(fighter.speciesId)?.stats;
   const stats = fighter.volatiles.transformed || !base ? { ...fighter.stats } : statsFor(base, PERFECT_IVS, fighter.level);
@@ -266,7 +260,6 @@ export function beliefOf(battle: BattleState, sideIndex: number): BattleState {
 }
 
 function typeEffect(move: MoveData, target: BattleFighter, knowsAbilities: boolean): number {
-  if (!move.type) return 1;
   let multiplier = effectiveness(move.type, target.types);
   if (knowsAbilities && IMMUNE_BY_ABILITY[target.ability as string] === move.type) multiplier = 0;
   return multiplier;
@@ -296,11 +289,11 @@ export function estimateDamage(
   let dmg = (((2 * attacker.level) / 5 + 2) * power * (attack / Math.max(1, defense))) / 50 + 2;
   if (move.type && attacker.types.includes(move.type)) dmg *= attacker.ability === 'adaptability' ? 2 : 1.5;
   dmg *= eff * 0.925 * ((move.accuracy ?? 100) / 100);
-  const weather = battle.field?.weather;
+  const weather = battle.field.weather;
   if (isSun(weather)) dmg *= move.type === 'fire' ? 1.5 : move.type === 'water' ? 0.5 : 1;
   if (isRain(weather)) dmg *= move.type === 'water' ? 1.5 : move.type === 'fire' ? 0.5 : 1;
   if (attacker.status?.kind === 'brn' && physical && attacker.ability !== 'guts') dmg *= 0.5;
-  const screens: Record<string, number> = battle.sides[battle.sides.findIndex((s) => s.team.includes(target))]?.screens ?? {};
+  const { screens } = battle.sides[sideIndexOf(battle, target)];
   if (screens.auroraveil || (physical ? screens.reflect : screens.lightscreen)) dmg *= 0.5;
   return dmg;
 }
@@ -357,7 +350,7 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
   if (move.kind !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
   if (move.status) return statusImmune(foe, move.status);
   if (move.heal) return hpShare(me) >= 1;
-  if (move.screen) return !!side.screens?.[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
+  if (move.screen) return !!side.screens[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
   if (move.weather && battle.field.weather === move.weather) return true;
   if (move.terrain && battle.field.terrain === move.terrain) return true;
   if (move.clearsScreens && rivalHasScreens(battle, sideIndex)) return false;
@@ -366,9 +359,9 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
     return !ups.length || ups.every(([k]) => (me.boosts[k] ?? 0) >= 6);
   }
   if (move.boosts) return (Object.keys(move.boosts) as (keyof BattleFighter['boosts'])[]).every((k) => (foe.boosts[k] ?? 0) <= -6);
-  if (move.volatile === 'leechseed') return foe.types.includes('grass') || !!foe.volatiles?.leechSeed;
-  if (move.volatile === 'confusion') return !!foe.volatiles?.confusion;
-  if (move.volatile === 'attract') return !!foe.volatiles?.attract;
+  if (move.volatile === 'leechseed') return foe.types.includes('grass') || !!foe.volatiles.leechSeed;
+  if (move.volatile === 'confusion') return !!foe.volatiles.confusion;
+  if (move.volatile === 'attract') return !!foe.volatiles.attract;
   return false;
 }
 
@@ -400,9 +393,8 @@ export function scoreMoves(
   legal: Action[] = validActions(battle, sideIndex),
 ): { action: MoveAction; score: number }[] {
   const actions = legal.filter((o): o is MoveAction => o.type === 'move');
-  const smart = has(profile, 'tryToFaint') || has(profile, 'checkViability');
   if (!foe || foe.hp <= 0) return actions.map((action) => ({ action, score: BASE_SCORE }));
-  const threat = smart ? bestDamage(battle, foe, me, true) / Math.max(1, me.hp) : 0;
+  const threat = bestDamage(battle, foe, me, true) / Math.max(1, me.hp);
   const damages = actions.map((action) => estimateDamage(battle, me, foe, moveAt(me, action.move), true));
   const strongest = Math.max(...damages);
   const firstTurn = !me.volatiles.acted;

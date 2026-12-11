@@ -18,13 +18,12 @@ const ROCKY_HELMET = 6;
 const full = (me: BattleFighter): boolean => me.hp >= me.stats.hp;
 const canEvolve = (me: BattleFighter): boolean => {
   const data = speciesData(me.speciesId);
-  return data?.chainLen != null && data.stage != null && data.stage < data.chainLen - 1;
+  return (data?.stage ?? 0) < (data?.chainLen ?? 0) - 1;
 };
-const damaging = (category: string): boolean => category !== 'status';
 
 export type ItemEffect = Partial<AbilityEffect>;
 
-const typeBooster = (type: string): ItemEffect => ({ onBasePower: (_engine, _me, move) => (move.type === type && damaging(move.category) ? TYPE_BOOST : 1) });
+const typeBooster = (type: string): ItemEffect => ({ onBasePower: (_engine, _me, move) => (move.type === type ? TYPE_BOOST : 1) });
 
 const RULES: Record<string, ItemEffect> = {
   'muscle-band': { onBasePower: (_engine, _me, move) => (move.category === 'physical' ? BAND : 1) },
@@ -33,9 +32,9 @@ const RULES: Record<string, ItemEffect> = {
   'wide-lens': { onAccuracy: (_engine, _me, _move, _target, acc) => acc * WIDE_LENS },
   'expert-belt': { onAttackerFinal: (_engine, _me, _move, _target, { eff }) => (eff > 1 ? EXPERT_BELT : 1) },
   'life-orb': {
-    onBasePower: (_engine, _me, move) => (damaging(move.category) ? LIFE_ORB : 1),
+    onBasePower: () => LIFE_ORB,
     onAfterMoveHit(engine, me, _move, _target, total) {
-      if (total <= 0 || me.hp <= 0) return;
+      if (total <= 0) return;
       engine.showItem(me);
       engine.damage(me, me.stats.hp / LIFE_ORB_COST, 'item');
     },
@@ -49,7 +48,7 @@ const RULES: Record<string, ItemEffect> = {
   },
   'shell-bell': {
     onAfterMoveHit(engine, me, _move, _target, total) {
-      if (total <= 0 || me.hp <= 0 || full(me)) return;
+      if (total <= 0 || full(me)) return;
       engine.showItem(me);
       engine.heal(me, total / SHELL_BELL);
     },
@@ -63,7 +62,6 @@ const RULES: Record<string, ItemEffect> = {
   },
   'lum-berry': {
     onAfterSetStatus(engine, me) {
-      if (me.hp <= 0 || !me.status) return;
       engine.useUpItem(me);
       engine.cure(me, true);
     },
