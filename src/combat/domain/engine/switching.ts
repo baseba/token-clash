@@ -59,13 +59,11 @@ function leave(battle: BattleState, fighter: BattleFighter): boolean {
   fighter.volatiles = {};
   fighter.types = [...fighter.baseTypes];
   fighter.ability = fighter.baseAbility;
-  if (fighter.form !== (fighter.permanentForm ?? null)) {
-    const max = fighter.stats.hp;
-    fighter.stats = { ...fighter.baseStats };
-    fighter.sprite = fighter.baseSprite;
-    if (fighter.hp > 0) fighter.hp = clamp(fighter.hp + fighter.stats.hp - max, 1, fighter.stats.hp);
-    fighter.form = fighter.permanentForm ?? null;
-  }
+  const max = fighter.stats.hp;
+  fighter.stats = { ...fighter.baseStats };
+  fighter.sprite = fighter.baseSprite;
+  if (fighter.hp > 0) fighter.hp = clamp(fighter.hp + fighter.stats.hp - max, 1, fighter.stats.hp);
+  fighter.form = fighter.permanentForm ?? null;
   if (battle.field.weatherSetter === fighter) clearWeather(battle);
   return hadGas;
 }
