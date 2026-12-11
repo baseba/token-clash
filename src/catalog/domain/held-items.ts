@@ -7,7 +7,6 @@ export interface HeldItemInfo {
   tier: ItemTier;
   boosts?: string;
   unevolved?: boolean;
-  consumable?: boolean;
 }
 
 export const TYPE_BOOST = 1.2;
@@ -44,14 +43,14 @@ const LIST: readonly HeldItemInfo[] = [
   { key: 'wide-lens', name: 'Lupa', desc: 'Sus movimientos aciertan un 10 % más.', tier: 'common' },
   { key: 'leftovers', name: 'Restos', desc: 'Recupera 1/16 de sus PS al final de cada turno.', tier: 'rare' },
   { key: 'shell-bell', name: 'Campana Concha', desc: 'Recupera 1/8 del daño que hace con cada ataque.', tier: 'rare' },
-  { key: 'sitrus-berry', name: 'Baya Zidra', desc: 'Una vez, cuando sus PS bajan a la mitad, recupera 1/4.', tier: 'rare', consumable: true },
-  { key: 'lum-berry', name: 'Baya Ziuela', desc: 'Una vez, se cura del primer problema de estado que sufra.', tier: 'rare', consumable: true },
+  { key: 'sitrus-berry', name: 'Baya Zidra', desc: 'Una vez, cuando sus PS bajan a la mitad, recupera 1/4.', tier: 'rare' },
+  { key: 'lum-berry', name: 'Baya Ziuela', desc: 'Una vez, se cura del primer problema de estado que sufra.', tier: 'rare' },
   { key: 'focus-band', name: 'Cinta Focus', desc: 'Un 10 % de las veces aguanta con 1 PS un golpe que lo debilitaría.', tier: 'rare' },
   { key: 'rocky-helmet', name: 'Casco Dentado', desc: 'Quien lo golpea con contacto pierde 1/6 de sus PS.', tier: 'rare' },
   { key: 'eviolite', name: 'Mineral Evolutivo', desc: 'Si aún puede evolucionar, su Defensa y su Defensa Especial suben un 50 %.', tier: 'rare', unevolved: true },
   { key: 'life-orb', name: 'Vidasfera', desc: 'Sus ataques pegan un 30 % más fuerte, pero cada uno le cuesta 1/10 de sus PS.', tier: 'epic' },
   { key: 'expert-belt', name: 'Cinta Experto', desc: 'Sus ataques supereficaces pegan un 20 % más fuerte.', tier: 'epic' },
-  { key: 'focus-sash', name: 'Banda Focus', desc: 'Una vez, con los PS llenos, aguanta con 1 PS un golpe que lo debilitaría.', tier: 'epic', consumable: true },
+  { key: 'focus-sash', name: 'Banda Focus', desc: 'Una vez, con los PS llenos, aguanta con 1 PS un golpe que lo debilitaría.', tier: 'epic' },
 ];
 
 export const HELD_ITEMS: Readonly<Record<string, HeldItemInfo>> = Object.fromEntries(LIST.map((item) => [item.key, item]));
