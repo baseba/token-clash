@@ -138,7 +138,6 @@ export const MAX_IV = 31;
 const CANDY_LEVELS = 2;
 const BOSS_CANDY_LEVELS = 3;
 const USEFUL_POWER = 60;
-const MAX_ATTEMPTS = 40;
 const tierWeights = (floor: number): Record<RewardTier, number> => ({ common: Math.max(30, 55 - floor * 0.6), rare: 35, epic: Math.min(25, 10 + floor * 0.3) });
 export const TIER_ORDER: readonly RewardTier[] = ['common', 'rare', 'epic'];
 export const STATS: readonly StatKey[] = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -146,12 +145,12 @@ const STAT_NAMES: Record<StatKey, string> = { hp: 'PS', atk: 'Ataque', def: 'Def
 
 const teachable = (target: RewardTarget, origins: readonly string[]): string[] =>
   [...moveOrigins({ finalID: target.speciesId })]
-    .filter(([id, origin]) => origins.includes(origin.origin) && !target.known.includes(id) && moveData(id)?.supported)
+    .filter(([id, origin]) => origins.includes(origin.origin) && !target.known.includes(id))
     .map(([id]) => id);
 
 const useful = (id: string): boolean => {
   const move = moveData(id);
-  if (!move) return false;
+  if (!move?.supported) return false;
   if (alwaysDamages(id)) return move.power >= USEFUL_POWER;
   const raisesOwnStats = move.target === 'self' && Object.values(move.boosts ?? {}).some((stages) => stages > 0);
   return raisesOwnStats || !!(move.heal || move.status || move.screen);
@@ -175,7 +174,7 @@ function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
     case 'supportTm':
       return moves.filter((id) => !alwaysDamages(id));
     case 'memory':
-      return attacks.filter((id) => !ofOwnType(id) && power(id) >= USEFUL_POWER);
+      return attacks.filter((id) => !ofOwnType(id));
     case 'gem':
       return attacks.filter((id) => !ofOwnType(id) && power(id) > 0 && power(id) <= LIGHT_MOVE);
     case 'quickClaw':
@@ -188,7 +187,7 @@ function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
   }
 }
 
-const worthTeaching = (kind: RewardKind, id: string): boolean => (kind === 'gem' || kind === 'quickClaw' ? alwaysDamages(id) : useful(id));
+const worthTeaching = (kind: RewardKind, id: string): boolean => kind === 'gem' || kind === 'quickClaw' || useful(id);
 
 export function idealNature(speciesId: number): string {
   const [, attack, , specialAttack, , speed] = speciesData(speciesId)?.stats ?? [0, 0, 0, 0, 0, 0];
@@ -240,8 +239,8 @@ export function train(change: TrainingChange, target: TrainingTarget): Training 
   }
 }
 
-const TRAINING_KINDS: Readonly<Record<TrainingKind, true>> = { vitamin: true, feather: true, machoBrace: true, vitaminBag: true, weights: true, bottleCap: true, goldCap: true, idealMint: true };
-const isTraining = (effect: RewardEffect): effect is TrainingChange => Object.hasOwn(TRAINING_KINDS, effect.kind);
+const TRAINING_KINDS: ReadonlySet<RewardKind> = new Set<TrainingKind>(['vitamin', 'feather', 'machoBrace', 'vitaminBag', 'weights', 'bottleCap', 'goldCap', 'idealMint']);
+const isTraining = (effect: RewardEffect): effect is TrainingChange => TRAINING_KINDS.has(effect.kind);
 
 export const trainingAfter = (effect: RewardEffect, target: TrainingTarget): Training | null => (isTraining(effect) ? train(effect, target) : null);
 
@@ -285,11 +284,11 @@ const canStillEvolve = (target: Pick<RewardTarget, 'speciesId' | 'finalId'>): bo
   return path.indexOf(target.speciesId) < path.length - 1;
 };
 
-function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string | null {
+function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string {
   const attackTypes = [...new Set(party.flatMap((target) => target.known.filter(alwaysDamages).map((id) => moveData(id)?.type ?? '')))];
-  const boosters = new Set(attackTypes.map((type) => boosterOf(type)).filter((key): key is string => !!key));
+  const boosters = new Set(attackTypes.map((type) => boosterOf(type)));
   const options = Object.values(HELD_ITEMS).filter((item) => item.tier === tier && (!item.boosts || boosters.has(item.key)) && (!item.unevolved || party.some(canStillEvolve)));
-  return options.length ? options[Math.floor(random() * options.length)].key : null;
+  return options[Math.floor(random() * options.length)].key;
 }
 
 function itemFit(key: string, target: RewardTarget): string | null {
@@ -320,8 +319,7 @@ export function stoneEvolution(target: Pick<RewardTarget, 'speciesId' | 'finalId
   const path = evolutionPath(target.finalId);
   const next = path[path.indexOf(target.speciesId) + 1];
   if (!next || speciesData(next)?.evolvesAt) return null;
-  const level = evolutionLevel(next);
-  return level !== null && target.level >= level - STONE_REACH ? next : null;
+  return target.level >= (evolutionLevel(next) ?? Infinity) - STONE_REACH ? next : null;
 }
 
 export const lockedAbilities = (target: Pick<RewardTarget, 'speciesId' | 'abilities'>, hidden: boolean): string[] =>
@@ -450,7 +448,7 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       return { ...base(kind, `:${move}`), move, ...judgement };
     }
     case 'mint':
-      return { ...base(kind), ...judged(party, () => 'Cambia su naturaleza', () => '') };
+      return { ...base(kind), fits: party.map((target) => target.uid), reasons: Object.fromEntries(party.map((target) => [target.uid, 'Cambia su naturaleza'])) };
     case 'capsule':
     case 'patch': {
       const hidden = kind === 'patch';
@@ -482,7 +480,6 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     case 'rareItem':
     case 'epicItem': {
       const item = heldItemFor(ITEM_REWARDS[kind], party, random);
-      if (!item) return null;
       const judgement = judged(party, (target) => itemFit(item, target), (target) => (target.item === item ? 'Ya lo lleva' : HELD_ITEMS[item].unevolved ? 'Ya no evoluciona' : 'No tiene ataques de ese tipo'));
       return judgement.fits.length ? { ...base(kind, `:${item}`), item, ...judgement } : null;
     }
@@ -492,22 +489,21 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
 export function restRewards(party: readonly RewardTarget[], context: RestContext, random: Random): Reward[] {
   const count = (context.count ?? REWARDS_PER_REST + (context.floor >= MORE_REWARDS_FROM ? 1 : 0)) + (context.extra ?? 0);
   const weights = tierWeights(context.floor);
-  const favored = context.favored ?? [];
   const maxIndex = TIER_ORDER.indexOf(context.maxTier ?? 'epic');
   const minIndex = Math.min(TIER_ORDER.indexOf(context.minTier), maxIndex);
   const rewards: Reward[] = [];
   const tried = new Set<RewardKind>();
-  for (let attempt = 0; rewards.length < count && attempt < MAX_ATTEMPTS; attempt++) {
+  while (rewards.length < count) {
     const lastSlot = rewards.length === count - 1;
     const promised = rewards.some((reward) => TIER_ORDER.indexOf(reward.tier) >= minIndex);
     const tiers = TIER_ORDER.filter((_, i) => i <= maxIndex && (promised || !lastSlot || i >= minIndex));
     const open = tiers.filter((tier) => REWARD_KINDS.some((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind)));
     if (!open.length) break;
-    const weight = (tier: RewardTier) => weights[tier] * (favored.some((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind)) ? 2 : 1);
+    const weight = (tier: RewardTier) => weights[tier] * (context.favored?.some((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind)) ? 2 : 1);
     let roll = random() * open.reduce((sum, tier) => sum + weight(tier), 0);
     const tier = open.find((option) => (roll -= weight(option)) <= 0) ?? open[0];
     const kinds = REWARD_KINDS.filter((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind));
-    const liked = kinds.filter((kind) => favored.includes(kind));
+    const liked = kinds.filter((kind) => context.favored?.includes(kind));
     const pool = liked.length && random() < FAVORED_CHANCE ? liked : kinds;
     const kind = pool[Math.floor(random() * pool.length)];
     tried.add(kind);
