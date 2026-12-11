@@ -55,7 +55,7 @@ const struck = (attacker: RosterEntry, move: string, target: RosterEntry, setUp:
 };
 
 test('Laser Focus makes the next turn hit a critical one, and only that turn', () => {
-  const battle = duel(mon(68, ['laser-focus', 'tackle']), [snorlax(), snorlax()]);
+  const battle = duel(mon(68, ['laser-focus', 'tackle']), snorlax());
   playTurn(battle, 'laser-focus', 'splash');
   const crits = [0, 1].map(() => playTurn(battle, 'tackle', 'splash').some((event) => event.type === 'damage' && event.side === 1 && event.crit));
   assert.deepEqual(crits, [true, false]);
@@ -73,8 +73,8 @@ test('Dark Aura and Fairy Aura power up their type by a third, and Aura Break tu
 });
 
 test('Charge doubles the next Electric move only, and the move after it is back to normal', () => {
-  const battle = duel(mon(26, ['charge', 'thunderbolt', 'tackle']), [avalugg(), avalugg()]);
-  const fresh = duel(mon(26, ['thunderbolt', 'tackle']), [avalugg(), avalugg()]);
+  const battle = duel(mon(26, ['charge', 'thunderbolt', 'tackle']), avalugg());
+  const fresh = duel(mon(26, ['thunderbolt', 'tackle']), avalugg());
   const plainBolt = damageTo(playTurn(fresh, 'thunderbolt', 'splash'), 1);
   const plainTackle = damageTo(playTurn(fresh, 'tackle', 'splash'), 1);
   playTurn(battle, 'charge', 'splash');
@@ -94,7 +94,7 @@ test('Mud Sport cuts Electric moves to a third and Water Sport does the same to 
   assert.equal(sport(mon(6, ['tackle']), 'tackle', 'watersport'), sport(mon(6, ['tackle']), 'tackle', null));
 });
 
-test('a critical hit ignores a lowered attack and a raised defense, and keeps a raised attack', () => {
+test('a critical hit ignores a lowered attack and a raised defense, and keeps a raised attack and a lowered defense', () => {
   const hit = (crit: boolean, boosts: { atk?: number; def?: number }) =>
     struck(mon(68, ['tackle']), 'tackle', snorlax(), (battle) => {
       Object.assign(activeOf(battle, 0).boosts, { atk: boosts.atk ?? 0 });
@@ -148,7 +148,7 @@ test('after Glaive Rush its user takes double damage for the rest of that turn a
   near(ratio(taken[1], taken[2]), 2);
 });
 
-test('Guts keeps a burned attacker at full physical power', () => {
+test('a burned attacker with Guts hits half again as hard instead of being halved', () => {
   const gutsy = (burned: boolean) => struck(mon(68, ['tackle']), 'tackle', snorlax(), (battle) => {
     activeOf(battle, 0).ability = 'guts';
     if (burned) activeOf(battle, 0).status = { kind: 'brn', turns: 0 };
@@ -188,13 +188,12 @@ test('a crashing move that misses or meets an ability that stops it costs its us
   assert.equal(crash(0.5, null), 0);
 });
 
-const TURN_ORDER_ROLLS = 2;
-
 test('Skill Link lands every hit of a move that rolls each one', () => {
   const bomb = (ability: string | null) => {
-    let calls = 0;
-    const firstHitThenMisses = () => (calls++ <= TURN_ORDER_ROLLS ? 0 : 0.95);
+    let target: BattleFighter | null = null;
+    const firstHitThenMisses = () => (target && target.hp < TANK_HP ? 0.95 : 0);
     const battle = duel(mon(68, ['population-bomb']), avalugg(), firstHitThenMisses);
+    target = activeOf(battle, 1);
     activeOf(battle, 0).ability = ability;
     return playTurn(battle, 'population-bomb', 'splash').filter((event) => event.type === 'damage' && event.side === 1).length;
   };
@@ -228,18 +227,15 @@ test('a hit that breaks a substitute ends it with a message and spares the fight
 test('every hit of a multi-hit move on a substitute counts, and an added effect does not reach past it', () => {
   const kicked = behindSubstitute('double-kick', 500);
   assert.ok(kicked.events.some((event) => event.type === 'hits' && event.side === 1 && event.count === 2));
-  const nuzzled = behindSubstitute('nuzzle', 500);
-  assert.equal(nuzzled.target.status, null);
-});
-
-test('False Swipe hurts a healthy foe like any other move', () => {
-  const battle = duel(mon(68, ['false-swipe']), snorlax());
-  const dealt = damageTo(playTurn(battle, 'false-swipe', 'splash'), 1);
-  assert.ok(dealt > 0);
-  assert.equal(activeOf(battle, 1).hp, activeOf(battle, 1).stats.hp - dealt);
+  assert.equal(behindSubstitute('nuzzle', 500).target.status, null);
+  assert.equal(behindSubstitute('nuzzle', 0).target.status?.kind, 'par');
 });
 
 const knockOutDamage = (move: string) => damageTo(playTurn(duel(mon(68, [move]), snorlax()), move, 'splash'), 1);
+
+test('False Swipe hurts a healthy foe exactly like Tackle', () => {
+  assert.equal(knockOutDamage('false-swipe'), knockOutDamage('tackle'));
+});
 
 const intoEndure = (move: string, foeHp: number, userHp: number | null = null) => {
   const battle = duel(mon(68, [move]), [snorlax(['endure']), snorlax()]);
@@ -277,7 +273,7 @@ test('Dragon Tail drags out a foe it hurts but not one it knocks out', () => {
   assert.deepEqual([tail(null), tail(1)], [true, false]);
 });
 
-test('Rage raises its user Attack each time a foe hits it', () => {
+test('Rage raises its user Attack when a foe hits it', () => {
   const battle = duel(mon(68, ['rage']), avalugg(['tackle']));
   activeOf(battle, 1).stats.spd = 1;
   playTurn(battle, 'rage', 'tackle');
