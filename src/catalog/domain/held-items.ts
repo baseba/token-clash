@@ -56,5 +56,5 @@ const LIST: readonly HeldItemInfo[] = [
 ];
 
 export const HELD_ITEMS: Readonly<Record<string, HeldItemInfo>> = Object.fromEntries(LIST.map((item) => [item.key, item]));
-export const isHeldItem = (key: string | null | undefined): key is string => !!key && key in HELD_ITEMS;
+export const isHeldItem = (key: string | null | undefined): key is string => !!key && Object.hasOwn(HELD_ITEMS, key);
 export const boosterOf = (type: string): string | null => LIST.find((item) => item.boosts === type)?.key ?? null;
