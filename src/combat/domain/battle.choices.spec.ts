@@ -60,7 +60,7 @@ test('a Castform whose rain ends goes back to its own Normal type', () => {
   const castform = lead(battle, 0);
   turn(battle, use(battle, 0, 'rain-dance'), use(battle, 1, 'splash'));
   assert.deepEqual(castform.types, ['water']);
-  while (battle.field.weather) turn(battle, use(battle, 0, 'splash'), use(battle, 1, 'splash'));
+  for (let turns = 0; battle.field.weather && turns < 8; turns++) turn(battle, use(battle, 0, 'splash'), use(battle, 1, 'splash'));
   assert.deepEqual(castform.types, ['normal']);
 });
 

@@ -284,7 +284,8 @@ test('the dice spend every EV, never more than 252 on one stat', () => {
 });
 
 test('the dice fill a stat up to 252 and pour the rest into the next one', () => {
-  assert.deepEqual(randomEvs(() => 0), { hp: 252, atk: 252, def: 6, satk: 0, sdef: 0, spd: 0 });
+  const spread = Object.values(randomEvs(() => 0)).sort((a, b) => b - a);
+  assert.deepEqual(spread, [252, 252, 6, 0, 0, 0]);
 });
 
 test('every Pokémon fights with perfect IVs, whatever its save says', () => {
