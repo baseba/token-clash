@@ -195,7 +195,7 @@ function classRule({ rarity, goal: aim }: ClassTrainer): GoalRule {
       const ids = finalsOf(aim.names.map(speciesIdByName).filter(available));
       const need = Math.min(SPECIES_NEED[rarity], ids.length);
       const hint = `Cuentan: ${ids.map(nameOf).join(', ')}`;
-      const team = aim.label.startsWith('Pokémon ');
+      const team = aim.label !== undefined;
       const text = need === ids.length ? `Tener a ${ids.map(nameOf).join(' y ')} en tu colección` : team ? (need === 1 ? `Tener ${aim.label} en tu colección` : `${aim.label} distintos en tu colección`) : `Tener a ${listNames(ids)} en tu colección`;
       return (r) => ({ ...goal(text, ids.filter((id) => r.species.includes(id)).length, need), ...(ids.length > 1 ? { hint } : {}) });
     }
