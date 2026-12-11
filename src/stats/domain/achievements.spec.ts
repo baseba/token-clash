@@ -376,8 +376,13 @@ test('a random battle won against a person is no win against the AI', () => {
 
 test('only finished tournaments the player won count as crowns', () => {
   const tournament = (extra: any): any => ({ id: 't', size: 4, seats: [{ id: 'me' }, { id: 'ana' }], ...extra });
-  const tournaments = [tournament({ status: 'running' }), tournament({ status: 'finished', champion: 1 }), tournament({ status: 'finished', champion: 0 })];
+  const tournaments = [tournament({ status: 'running', champion: 0 }), tournament({ status: 'finished', champion: 1 }), tournament({ status: 'finished', champion: 0 })];
   assert.equal(record({ tournaments }).tournamentsWon, 1);
+});
+
+test('a finished tournament whose champion has no seat counts for nobody', () => {
+  const seatless: any = { id: 't', status: 'finished', size: 4, champion: 2, seats: [{ id: 'me' }, { id: 'ana' }] };
+  assert.equal(record({ tournaments: [seatless, IRIS_CROWN] }).tournamentsWon, 1);
 });
 
 test('flawless and low-level wins look at the player\'s own side and Pokémon in the result', () => {
