@@ -7,7 +7,7 @@ import {
   BOSS_LINES,
   CLASS_LINES,
   ELITE_FLOORS,
-  FEMALE_CLASSES,
+  FEMALE_TRAINERS,
   GYM_EVERY,
   LEAGUE_BLOCK,
   MAX_LEVEL,
@@ -88,8 +88,7 @@ export interface FloorLines {
 
 const LEVELS_PER_FLOOR = 1.9;
 const BOSS_LEVELS: Record<FloorKind, number> = { trainer: 0, gym: 0, elite: 0, champion: 1 };
-const ROUTE_LEVELS_BELOW = 2;
-const LEVELS_BELOW: Partial<Record<RoomKind, number>> = { calm: 4, tough: 0, hideout: 0 };
+const LEVELS_BELOW: Record<RoomKind, number> = { trainer: 2, tough: 0, calm: 4, rest: 2, den: 2, hideout: 0, deal: 2 };
 const LEADER_LEVELS = 1;
 const LEGENDS_IN_HIDEOUT_FROM = 30;
 const MIXED_CHANCE: Partial<Record<RoomKind, number>> = { trainer: 0.2, calm: 0.4, tough: 0.35 };
@@ -105,20 +104,13 @@ const TWIST_WEIGHTS: Partial<Record<TwistKey, Partial<Record<RoomKind, number>>>
 const NIGHT_SCENES = ['beach', 'cave', 'desert', 'lake', 'mountain', 'ocean', 'path', 'snow', 'tall-grass'];
 const WAY_ORDER: readonly RoomKind[] = ['trainer', 'tough', 'calm', 'hideout'];
 const EARLY_ROOMS: readonly RoomKind[] = ['tough', 'calm', 'rest', 'den'];
-const FEMALE = new Set([
-  'misty', 'erika', 'janine', 'sabrina', 'lorelei', 'agatha', 'whitney', 'jasmine', 'clair', 'karen', 'roxanne', 'flannery', 'winona', 'liza', 'phoebe', 'glacia',
-  'gardenia', 'maylene', 'fantina', 'candice', 'bertha', 'cynthia', 'lenora', 'elesa', 'skyla', 'iris', 'roxie', 'shauntal', 'caitlin', 'viola', 'korrina', 'valerie',
-  'olympia', 'malva', 'drasna', 'diantha', 'olivia', 'acerola', 'kahili', 'nessa', 'bea', 'opal', 'melony', 'katy', 'iono', 'tulip', 'rika', 'poppy', 'geeta',
-  'nemona', 'amarys', 'lacey', 'courtney', 'shelly', 'tabitha', 'mars', 'jupiter', 'ariana', 'bryony', 'aliana', 'celosia', 'mable', 'plumeria', 'lusamine', 'oleana',
-  'penny', 'mela', 'eri', 'cheryl', 'mira', 'marley', 'mysterious_sisters', 'twins', 'sis_and_bro',
-]);
+const FEMALE = new Set(FEMALE_TRAINERS);
 
-const REGION_OF = new Map<string, Region>(Object.entries(REGIONS).flatMap(([region, keys]) => keys.map((key) => [key, region as Region] as const)));
-const regionOf = (key: string): Region => REGION_OF.get(key) ?? 'kanto';
-const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key) || FEMALE_CLASSES.includes(key);
+const REGION_OF: Readonly<Record<string, Region>> = Object.fromEntries(Object.entries(REGIONS).flatMap(([region, keys]) => keys.map((key) => [key, region as Region] as const)));
+const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key);
 const pick = <T>(list: readonly T[], seed: string): T => list[hash(seed) % list.length];
 
-const NAME_FIXES: Record<string, string> = { lt_surge: 'Lt. Surge', crasher_wake: 'Crasher Wake', rocket_boss_giovanni_1: 'Giovanni' };
+const NAME_FIXES: Record<string, string> = { lt_surge: 'Lt. Surge', rocket_boss_giovanni_1: 'Giovanni' };
 export const displayName = (key: string): string => NAME_FIXES[key] ?? key.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
 
 function variantOf(base: string, seed: string): string {
@@ -133,10 +125,10 @@ export function stretchStart(floor: number): number {
   return lastBoss ? levelCap(lastBoss) : START_LEVEL - 2;
 }
 
-export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, room: RoomKind | null = null): number {
+export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, room: RoomKind = 'trainer'): number {
   const cap = levelCap(floor);
   const start = Math.min(stretchStart(floor), cap);
-  const route = Math.max(start, cap - (LEVELS_BELOW[room ?? 'trainer'] ?? ROUTE_LEVELS_BELOW));
+  const route = Math.max(start, cap - LEVELS_BELOW[room]);
   const level = kind === 'trainer' ? route : cap + BOSS_LEVELS[kind];
   return Math.min(MAX_LEVEL, Math.max(2, level + DIFFICULTY_LEVELS[difficulty]));
 }
@@ -144,10 +136,10 @@ export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, ro
 export function fitToParty(floor: Floor, partyLevels: readonly number[]): Floor {
   if (!partyLevels.length) return floor;
   const ceiling = Math.max(...partyLevels) + (isLeader(floor) ? LEADER_LEVELS : 0);
-  return floor.level > ceiling ? { ...floor, level: Math.max(2, ceiling) } : floor;
+  return { ...floor, level: Math.min(floor.level, Math.max(2, ceiling)) };
 }
 
-export const isLeader = (floor: Pick<Floor, 'kind' | 'room' | 'signature'>): boolean => isBoss(floor.kind) || (floor.room === 'hideout' && floor.signature !== null);
+export const isLeader = (floor: Pick<Floor, 'kind' | 'signature'>): boolean => isBoss(floor.kind) || floor.signature !== null;
 
 export function teamSize(floor: number, kind: FloorKind, room: RoomKind | null = null): number {
   if (kind === 'champion' || kind === 'elite') return 6;
@@ -189,12 +181,12 @@ export function roomsAt(floor: number, length: number | null, seed: string, roll
   const random = rng(`${drawOf(seed, rolls, floor)}:rooms:${floor}`);
   const boost = (twist && TWIST_WEIGHTS[twist]) ?? {};
   const detours = detoursOffered(floor, length, detourAt);
-  const pool = ROOM_WEIGHTS.filter(([room]) => (floor > WARM_UP_FLOORS || EARLY_ROOMS.includes(room)) && (detours || !DETOURS.includes(room))).map(([room, weight]): [RoomKind, number] => [room, weight * (boost[room] ?? 1)]);
-  const rooms: RoomKind[] = ['trainer'];
-  if (twist === 'wild') rooms.push(pool.splice(pool.findIndex(([room]) => room === 'tough'), 1)[0][0]);
+  const wild = twist === 'wild';
+  const pool = ROOM_WEIGHTS.filter(([room]) => (floor > WARM_UP_FLOORS || EARLY_ROOMS.includes(room)) && (detours || !DETOURS.includes(room)) && !(wild && room === 'tough')).map(([room, weight]): [RoomKind, number] => [room, weight * (boost[room] ?? 1)]);
+  const rooms: RoomKind[] = wild ? ['trainer', 'tough'] : ['trainer'];
   const roll = random();
   const extra = detours ? extraWays(roll) : roll < BOTH_ROUTES_AFTER_DETOUR ? 2 : 1;
-  while (rooms.length < Math.max(1 + extra, twist === 'wild' ? 2 : 0) && pool.length) {
+  while (rooms.length < 1 + extra && pool.length) {
     const total = pool.reduce((sum, [, weight]) => sum + weight, 0);
     let roll = random() * total;
     const index = pool.findIndex(([, weight]) => (roll -= weight) <= 0);
@@ -203,16 +195,15 @@ export function roomsAt(floor: number, length: number | null, seed: string, roll
   return rooms;
 }
 
-const typedClasses = Object.entries(CLASS_TRAINERS).filter(([key, cls]) => (cls.goal.kind === 'type' || cls.goal.kind === 'species') && !key.includes('_grunt') && cls.rarity !== 'legendary');
 const ROOKIES = ['youngster', 'school_kid', 'preschooler', 'nursery_aide'];
 const SEASONED = ['ace_trainer', 'veteran', 'rival', 'player', 'nate', 'rosa', 'victor', 'victoria', 'benga'];
 const mixedOf = (bases: readonly string[]) => Object.entries(CLASS_TRAINERS).filter(([key]) => bases.some((base) => key === base || key.startsWith(`${base}_`)));
 const MIXED_CLASSES: Partial<Record<RoomKind, [string, ClassTrainer][]>> = {
   calm: mixedOf(ROOKIES),
   tough: mixedOf(SEASONED),
-  trainer: Object.entries(CLASS_TRAINERS).filter(([key, cls]) => (cls.goal.kind === 'total' || cls.goal.kind === 'starter') && !mixedOf([...ROOKIES, ...SEASONED]).some(([other]) => other === key)),
+  trainer: Object.entries(CLASS_TRAINERS).filter(([key, cls]) => cls.goal.kind === 'total' && !mixedOf([...ROOKIES, ...SEASONED]).some(([other]) => other === key)),
 };
-const villainClasses = Object.entries(CLASS_TRAINERS).filter(([key, cls]) => key.includes('_grunt') && cls.goal.kind !== 'total');
+const villainClasses = Object.entries(CLASS_TRAINERS).filter(([key]) => key.includes('_grunt'));
 const speciesOf = (names: readonly string[]): number[] => names.map((name) => speciesIdByName(name)).filter((id): id is number => !!id);
 const HIDEOUT_ACES: Readonly<Record<string, string>> = {
   proton: 'Golbat', zinzolin: 'Cryogonal', rood: 'Swoobat', xerosic: 'Crawdaunt', bryony: 'Liepard', aliana: 'Mightyena', celosia: 'Manectric',
@@ -220,15 +211,21 @@ const HIDEOUT_ACES: Readonly<Record<string, string>> = {
 };
 const aceNamed = (name: string | undefined): number | null => (name ? speciesIdByName(name) : null) ?? null;
 const signatureOf = (key: string): number | null => aceNamed(SIGNATURE[key]);
-const hideoutAceOf = (key: string): number | null => aceNamed(HIDEOUT_ACES[key] ?? SIGNATURE[key]);
 const typesOfSpecies = (ids: readonly number[]): string[] => [...new Set(ids.flatMap((id) => speciesData(id)?.types ?? []))];
+
+type ThemedGoal = Extract<ClassTrainer['goal'], { kind: 'type' | 'species' }>;
+const themeOf = (goal: ThemedGoal): string => (goal.kind === 'type' ? [goal.type] : typesOfSpecies(speciesOf(goal.names))).sort().join();
+const typedClasses = Object.entries(CLASS_TRAINERS).flatMap(([key, cls]) =>
+  (cls.goal.kind === 'type' || cls.goal.kind === 'species') && !key.includes('_grunt') ? [{ key, cls, theme: themeOf(cls.goal) }] : [],
+);
+type ThemedClass = (typeof typedClasses)[number];
 
 const classBase = (key: string): string => key.replace(/_(m|f)(_\d+)?$|_\d+$/, '');
 const agree = (text: string, female: boolean): string => text.replaceAll('{o}', female ? 'a' : 'o');
 
 function linesFor(key: string, type: string | null, at: string, room: RoomKind | null = null): FloorLines {
-  const own = BOSS_LINES[key] ?? (key.includes('_grunt') ? VILLAIN_LINES[key.split('_')[0]] : null);
-  const typed = TYPE_LINES[type ?? 'normal'] ?? TYPE_LINES.normal;
+  const own = BOSS_LINES[key] ?? VILLAIN_LINES[key.split('_')[0]];
+  const typed = TYPE_LINES[type ?? 'normal'];
   const roomVoice = room === 'tough' || room === 'calm' ? ROOM_LINES[room] : null;
   const classVoice = CLASS_LINES[classBase(key)];
   const voices: readonly Line[] =
@@ -237,9 +234,9 @@ function linesFor(key: string, type: string | null, at: string, room: RoomKind |
   return { hello, lose, win };
 }
 
-function nameFor(key: string, seed: string, floor: number, room: RoomKind | null): string {
+function nameFor(key: string, seed: string, floor: number, room: RoomKind): string {
   if (NAMED_CLASSES[key]) return NAMED_CLASSES[key];
-  const slot = floor * WAY_ORDER.length + Math.max(0, WAY_ORDER.indexOf(room ?? 'trainer'));
+  const slot = floor * WAY_ORDER.length + WAY_ORDER.indexOf(room);
   const nameAt = (gender: 'm' | 'f', offset: number) => {
     const list = shuffled([...NAMES[gender]], rng(`${seed}:names:${gender}`));
     return list[(slot * 2 + offset) % list.length];
@@ -250,7 +247,7 @@ function nameFor(key: string, seed: string, floor: number, room: RoomKind | null
 }
 
 const nightOf = (scene: string): string => {
-  const base = scene.replace(/-(2|night)$/, '');
+  const base = scene.endsWith('-2') ? scene.slice(0, -2) : scene;
   return NIGHT_SCENES.includes(base) ? `${base}-night` : scene;
 };
 
@@ -259,24 +256,22 @@ function sceneFor(type: string | null, seed: string, fallback: string): string {
   return scenes?.length ? pick(scenes, `${seed}:scene`) : fallback;
 }
 
-const themeOf = ([, cls]: (typeof typedClasses)[number]): string =>
-  (cls.goal.kind === 'type' ? [cls.goal.type] : typesOfSpecies(speciesOf(cls.goal.kind === 'species' ? cls.goal.names : []))).sort().join();
-
-function classAt(seed: string, rolls: Rolls, floor: number, room: RoomKind | null, level: number): (typeof typedClasses)[number] {
-  const indexAt = (number: number, way: RoomKind | null) => hash(`${drawOf(seed, rolls, number)}:${number}${way && way !== 'trainer' ? `:${way}` : ''}:class`) % typedClasses.length;
-  const avoid = new Set([floor > 1 ? themeOf(typedClasses[indexAt(floor - 1, null)]) : '', room && room !== 'trainer' ? themeOf(typedClasses[indexAt(floor, null)]) : ''].filter(Boolean));
+function classAt(seed: string, rolls: Rolls, floor: number, room: RoomKind, level: number): [string, ClassTrainer] {
+  const indexAt = (number: number, way: RoomKind) => hash(`${drawOf(seed, rolls, number)}:${number}${way !== 'trainer' ? `:${way}` : ''}:class`) % typedClasses.length;
+  const avoid = new Set<string>();
+  if (floor > 1) avoid.add(typedClasses[indexAt(floor - 1, 'trainer')].theme);
+  if (room !== 'trainer') avoid.add(typedClasses[indexAt(floor, 'trainer')].theme);
+  const unfit = ({ theme }: ThemedClass) => avoid.has(theme) || (level < GHOSTS_FROM_LEVEL && theme.includes('ghost'));
   let index = indexAt(floor, room);
-  const unfit = (entry: (typeof typedClasses)[number]) => avoid.has(themeOf(entry)) || (level < GHOSTS_FROM_LEVEL && themeOf(entry).includes('ghost'));
-  for (let tries = 0; tries < typedClasses.length && unfit(typedClasses[index]); tries++) index = (index + 1) % typedClasses.length;
-  return typedClasses[index];
+  while (unfit(typedClasses[index])) index = (index + 1) % typedClasses.length;
+  const { key, cls } = typedClasses[index];
+  return [key, cls];
 }
 
-function mixedClasses(seed: string, rolls: Rolls, floor: number, room: RoomKind): readonly [string, ClassTrainer][] {
-  const rolled = (number: number, option: RoomKind) =>
-    !!MIXED_CLASSES[option]?.length && rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() < (MIXED_CHANCE[option] ?? 0);
-  if (!rolled(floor, room)) return [];
-  const takes = room === 'trainer' ? floor <= 1 || !rolled(floor - 1, 'trainer') : !rolled(floor, 'trainer');
-  return takes ? (MIXED_CLASSES[room] ?? []) : [];
+function mixedClasses(seed: string, rolls: Rolls, floor: number, room: RoomKind): readonly [string, ClassTrainer][] | undefined {
+  const rolled = (number: number, option: RoomKind) => rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() < (MIXED_CHANCE[option] ?? 0);
+  const takes = rolled(floor, room) && (room === 'trainer' ? floor <= 1 || !rolled(floor - 1, 'trainer') : !rolled(floor, 'trainer'));
+  return takes ? MIXED_CLASSES[room] : undefined;
 }
 
 const routeScene = (floor: number): string => ROUTE_SCENES[Math.floor((floor - 1) / GYM_EVERY) % ROUTE_SCENES.length];
@@ -288,7 +283,7 @@ function starterOf(goal: ClassTrainer['goal'], at: string): number[] {
   return [first + 3 * (hash(`${at}:starter`) % 3)];
 }
 
-function themedTrainer(key: string, cls: ClassTrainer, at: string, seed: string, floor: number, room: RoomKind | null) {
+function themedTrainer(key: string, cls: ClassTrainer, at: string, seed: string, floor: number, room: RoomKind) {
   const named = cls.goal.kind === 'species' ? speciesOf(cls.goal.names) : starterOf(cls.goal, at);
   const types = cls.goal.kind === 'type' ? [cls.goal.type] : cls.goal.kind === 'species' ? typesOfSpecies(named) : [];
   const name = nameFor(key, seed, floor, room);
@@ -310,12 +305,13 @@ function drawFloor(floor: number, length: number | null, difficulty: AiLevel, se
 
 function routeFloor(floor: number, difficulty: AiLevel, seed: string, room: RoomKind, rolls: Rolls): RouteFloor | QuietFloor {
   const at = `${drawOf(seed, rolls, floor)}:${floor}${room !== 'trainer' ? `:${room}` : ''}`;
+  const kind = 'trainer' as const;
   const base = {
     number: floor,
-    kind: 'trainer' as const,
+    kind,
     room,
-    level: foeLevel(floor, 'trainer', difficulty, room),
-    teamSize: teamSize(floor, 'trainer', room),
+    level: foeLevel(floor, kind, difficulty, room),
+    teamSize: teamSize(floor, kind, room),
     trained: room === 'tough' || room === 'hideout' || (room !== 'calm' && floor >= ROUTES_TRAINED_FROM[difficulty]),
     strength: ROOM_STRENGTH[room] ?? 'normal',
   };
@@ -324,17 +320,17 @@ function routeFloor(floor: number, difficulty: AiLevel, seed: string, room: Room
     if (hash(`${at}:boss`) % 3 === 0) {
       const bosses = [...VILLAINS.boss, ...(floor >= LEGENDS_IN_HIDEOUT_FROM ? VILLAINS.legend : [])];
       const key = pick([...VILLAINS.admin, ...VILLAINS.star, ...(floor >= LATE_FLOOR ? bosses : [])], `${at}:villain`);
-      const ace = hideoutAceOf(key);
-      const types = ace ? [...(speciesData(ace)?.types ?? [])] : ['dark'];
+      const aces = speciesOf([HIDEOUT_ACES[key] ?? SIGNATURE[key]]);
+      const types = typesOfSpecies(aces);
       const leader = { ...base, level: base.level + LEADER_LEVELS, teamSize: Math.min(6, base.teamSize + 1) };
-      return { ...leader, foe: { key: variantOf(key, at), base: key, name: displayName(key), title: bosses.includes(key) ? (isFemale(key) ? 'Jefa' : 'Jefe') : VILLAINS.star.includes(key) ? 'Jefe de escuadrón' : 'Comandante' }, type: types[0] ?? null, types, species: [], signature: ace, scene: pick(['path-night', 'cave-night', 'beach-night'], at), music: MUSIC.hideout, lines: linesFor(key, 'dark', at) };
+      return { ...leader, foe: { key: variantOf(key, at), base: key, name: displayName(key), title: bosses.includes(key) ? (isFemale(key) ? 'Jefa' : 'Jefe') : VILLAINS.star.includes(key) ? 'Jefe de escuadrón' : 'Comandante' }, type: types[0] ?? null, types, species: [], signature: aces[0] ?? null, scene: pick(['path-night', 'cave-night', 'beach-night'], at), music: MUSIC.hideout, lines: linesFor(key, null, at) };
     }
     const [key, cls] = pick(villainClasses, `${at}:grunt`);
     const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, room);
-    return { ...base, foe, type: null, types, species, signature: null, scene: pick(['path-night', 'cave-night'], at), music: MUSIC.hideout, lines: linesFor(key, 'dark', at) };
+    return { ...base, foe, type: null, types, species, signature: null, scene: pick(['path-night', 'cave-night'], at), music: MUSIC.hideout, lines: linesFor(key, null, at) };
   }
   const mixed = mixedClasses(seed, rolls, floor, room);
-  const [key, cls] = mixed.length ? pick(mixed, `${at}:mixed-class`) : classAt(seed, rolls, floor, room, base.level);
+  const [key, cls] = mixed ? pick(mixed, `${at}:mixed-class`) : classAt(seed, rolls, floor, room, base.level);
   const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, room);
   return { ...base, foe, type: null, types, species, signature: null, scene: sceneFor(types[0] ?? null, at, routeScene(floor)), music: floor >= LATE_FLOOR ? MUSIC.lateRoute : MUSIC.route, lines: linesFor(key, types[0] ?? null, at, room) };
 }
@@ -366,7 +362,7 @@ function bossFloor(floor: number, kind: BossKind, length: number | null, difficu
     species: [],
     signature: signatureOf(key),
     scene: kind === 'champion' ? pick(['snow-night', 'cave-2', 'mountain-night'], at) : sceneFor(type, at, 'path'),
-    music: MUSIC[kind][regionOf(key)],
+    music: MUSIC[kind][REGION_OF[key]],
     lines: linesFor(key, type, at),
   };
 }
