@@ -217,3 +217,12 @@ src/combat/domain/rules/move-rules.ts:221:14-221:18 BooleanLiteral "false" Subst
 src/combat/domain/rules/move-rules.ts:256:14-256:18 BooleanLiteral "false" Haze announces every reset stage before returning, and a status move only shows a failure when its rule returns false without emitting anything
 src/combat/domain/rules/move-rules.ts:263:14-263:18 BooleanLiteral "false" Psych Up announces the copied stages before returning, and a status move only shows a failure when its rule returns false without emitting anything
 src/combat/domain/rules/move-rules.ts:249:14-249:44 ConditionalExpression "false" when Tidy Up raises a stat it has announced the boost, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:397:82-397:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
+src/combat/domain/rules/move-rules.ts:398:14-398:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Spite always shows the PP it took
+src/combat/domain/rules/move-rules.ts:424:14-424:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Mean Look always announces the trap
+src/combat/domain/rules/move-rules.ts:432:14-432:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Block always announces the trap
+src/combat/domain/rules/move-rules.ts:440:14-440:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Spider Web always announces the trap
+src/combat/domain/rules/move-rules.ts:449:14-449:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Octolock always announces itself
+src/combat/domain/rules/move-rules.ts:457:14-457:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Electrify always announces itself
+src/combat/domain/rules/move-rules.ts:468:14-468:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Destiny Bond always announces itself
+src/combat/domain/rules/move-rules.ts:475:50-475:95 LogicalOperator "api.addVolatile(fighter, 'perish', me) && did" the result only matters when the move emitted nothing, and every Perish Song count that lands is announced; when none lands both read false
