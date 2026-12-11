@@ -64,6 +64,15 @@ test('Bide that took no damage fails when it lets go', () => {
   assert.equal(dealt(events, 1), 0);
 });
 
+test('Bide started right after a copied Rollout still stores damage for two turns', () => {
+  const battleState = battle(snorlax(['copycat', 'bide']), charizard(['rollout']));
+  battleState.random = () => 0.5;
+  turn(battleState, 'copycat', 'rollout');
+  const events = turn(battleState, 'bide', 'rollout');
+  assert.ok(events.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === 'bide'));
+  assert.equal(failed(events, 0), undefined);
+});
+
 test('Sleep Talk fails if the user wakes up as it moves, and works for Comatose while awake', () => {
   const waking = battle(snorlax(['sleep-talk', 'tackle']), charizard(['splash']));
   active(waking, 0).status = { kind: 'slp', turns: 1 };

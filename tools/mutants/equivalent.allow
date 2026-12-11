@@ -94,4 +94,3 @@ src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was 
 src/combat/domain/rules/move-rules.ts:624:14-624:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Wish always announces itself first
 src/combat/domain/rules/move-rules.ts:641:14-641:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Shed Tail always pays its cost first, which Magic Guard does not stop
 src/combat/domain/rules/move-rules.ts:649:14-649:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Parting Shot only gets here after a stat dropped, which it announces
-src/combat/domain/rules/move-rules.ts:667:20-667:56 ConditionalExpression "true" a fighter locked into another move cannot use Bide, so the lock it holds is Bide's or none

@@ -87,6 +87,9 @@ test('Parting Shot with nobody on the bench still lowers the stats of the target
   const events = playTurn(battle, 'parting-shot');
   assert.deepEqual([battle.sides[1].team[0].boosts.atk, battle.sides[1].team[0].boosts.satk], [-1, -1]);
   assert.deepEqual(failures(events), []);
+  assert.equal(onField(battle, 0), 0);
+  assert.ok(!events.some((event) => event.type === 'switchOut'));
+  assert.equal(battle.sides[0].team[0].volatiles.switchNow, undefined);
 });
 
 for (const move of ['roar', 'whirlwind']) {
