@@ -132,30 +132,30 @@ src/tower/domain/rewards.ts:470:69-470:72 StringLiteral "\"\"" unreachable: the 
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
-src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
+src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
 src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
 src/combat/domain/ai.ts:713:144-713:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
 src/combat/domain/ai.ts:724:50-724:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
 src/combat/domain/ai.ts:468:63-468:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
 src/combat/domain/ai.ts:720:34-720:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
-src/combat/domain/ai.ts:470:22-470:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
-src/combat/domain/ai.ts:480:11-482:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
-src/combat/domain/ai.ts:620:57-620:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
-src/combat/domain/ai.ts:682:73-682:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
-src/combat/domain/ai.ts:731:11-733:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
-src/combat/domain/ai.ts:745:36-745:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
-src/combat/domain/ai.ts:214:7-214:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
-src/combat/domain/ai.ts:217:3-217:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
-src/combat/domain/ai.ts:231:58-231:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
-src/combat/domain/ai.ts:234:31-234:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
-src/combat/domain/ai.ts:282:75-282:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
+src/combat/domain/ai.ts:468:22-468:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
+src/combat/domain/ai.ts:478:11-480:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
+src/combat/domain/ai.ts:618:57-618:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
+src/combat/domain/ai.ts:680:73-680:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
+src/combat/domain/ai.ts:729:11-731:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
+src/combat/domain/ai.ts:743:36-743:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
+src/combat/domain/ai.ts:212:7-212:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
+src/combat/domain/ai.ts:215:3-215:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
+src/combat/domain/ai.ts:229:58-229:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
+src/combat/domain/ai.ts:232:31-232:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
+src/combat/domain/ai.ts:280:75-280:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
 src/catalog/domain/pokedex.ts:44:38-44:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
 src/catalog/domain/pokedex.ts:51:11-51:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
 src/combat/domain/ai.ts:37:153-37:160 ArrayDeclaration "[]" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
 src/combat/domain/ai.ts:37:154-37:159 StringLiteral "\"\"" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
 src/combat/domain/ai.ts:37:167-37:169 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so sleep still has no immune type
-src/combat/domain/ai.ts:358:110-358:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
+src/combat/domain/ai.ts:356:110-356:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
 src/combat/domain/engine/damage.ts:11:50-11:60 EqualityOperator "stage > 0" at stage 0 both branches give 1
 src/combat/domain/engine/switching.ts:115:7-115:17 LogicalOperator "by || move" faint gets the attacker and its move together or neither, so || and && only differ when exactly one is missing
 src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was here\"]" a slot with no action adds nothing that resolveTurn reads: both the switch loop and the movers pick their actions by type
