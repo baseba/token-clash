@@ -6,7 +6,7 @@ import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
 import { AI_PROFILES, chooseAction, estimateDamage, scoreMoves } from './ai.js';
 
-const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 }, learned: moves, moveset: moves });
+const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, learned: moves, moveset: moves });
 const duel = (mine: any[], theirs: any[]) => createBattle({ id: 'scoring', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: mine }, { trainerId: 'ai:b', name: 'B', entries: theirs }] });
 
 function scoresFor(battle, level: keyof typeof AI_PROFILES): Record<string, number> {
@@ -25,6 +25,22 @@ test('a burned attacker expects half the damage from a physical move, unless it 
   assert.equal(estimate('focus-blast'), special);
   machamp.ability = 'guts';
   assert.equal(estimate('cross-chop'), physical);
+});
+
+test("a screen on the target's side halves the damage it guards against, and Aurora Veil halves both kinds", () => {
+  const battle = duel([mon('machamp', 68, ['cross-chop', 'focus-blast'])], [mon('snorlax', 143, ['tackle'])]);
+  const estimate = (move: string) => estimateDamage(battle, activeOf(battle, 0), activeOf(battle, 1), moveData(move));
+  const [physical, special] = [estimate('cross-chop'), estimate('focus-blast')];
+  const shareBehind = (screen: string) => {
+    battle.sides[1].screens = { [screen]: 5 };
+    return [estimate('cross-chop') / physical, estimate('focus-blast') / special];
+  };
+  assert.deepEqual(shareBehind('reflect'), [0.5, 1]);
+  assert.deepEqual(shareBehind('lightscreen'), [1, 0.5]);
+  assert.deepEqual(shareBehind('auroraveil'), [0.5, 0.5]);
+  battle.sides[1].screens = {};
+  battle.sides[0].screens = { reflect: 5 };
+  assert.equal(estimate('cross-chop'), physical, "the attacker's own screen does not count");
 });
 
 test('from medium up, the AI heals only when hurt, and wants it more the less health it has', () => {
@@ -52,6 +68,15 @@ test('from medium up, the AI only puts up Aurora Veil in hail or snow', () => {
   assert.equal(veil('snow'), veil('hail'));
   assert.ok(veil('rain') < veil('hail') - 50);
   assert.equal(veil(null), veil('rain'));
+});
+
+test('from medium up, the AI does not put up a screen its side already has', () => {
+  const battle = duel([mon('alakazam', 65, ['reflect', 'light-screen', 'psychic'])], [mon('machamp', 68, ['cross-chop'])]);
+  const fresh = scoresFor(battle, 'mid');
+  battle.sides[0].screens = { lightscreen: 5 };
+  const up = scoresFor(battle, 'mid');
+  assert.ok(up['light-screen'] < fresh['light-screen'] - 50);
+  assert.equal(up.reflect, fresh.reflect, 'Light Screen does not soften the physical hit Reflect guards against');
 });
 
 test('from medium up, the AI stops raising stats already at the top, but not a move that still raises another', () => {
@@ -95,8 +120,7 @@ test('from medium up, the AI does not seed, confuse or infatuate a foe that alre
   const infatuated = scoresFor(battle, 'mid');
   assert.deepEqual(['leech-seed', 'confuse-ray', 'attract', 'protect'].map((move) => wasted(infatuated, move)), [false, false, true, false]);
   const grass = scoresFor(duel([mon('venusaur', 3, ['leech-seed', 'confuse-ray', 'attract', 'protect'])], [mon('victreebel', 71, ['tackle'])]), 'mid');
-  assert.ok(wasted(grass, 'leech-seed'));
-  assert.equal(grass['confuse-ray'], fresh['confuse-ray']);
+  assert.deepEqual(['leech-seed', 'confuse-ray', 'attract', 'protect'].map((move) => wasted(grass, move)), [true, false, false, false]);
 });
 
 test('from medium up, the AI ranks Leech Seed over a stat drop, and a stat drop over confusion', () => {
@@ -106,12 +130,15 @@ test('from medium up, the AI ranks Leech Seed over a stat drop, and a stat drop 
   assert.ok(scores.growl > scores['confuse-ray']);
 });
 
-test('from medium up, the AI keeps Explosion for a knock out and does not count the Hyper Beam recharge when it knocks out', () => {
+test('from medium up, Explosion always costs 30 and Hyper Beam 15 for its recharge, unless Hyper Beam knocks out', () => {
   const battle = duel([mon('golem', 76, ['explosion', 'rock-slide', 'hyper-beam'])], [mon('snorlax', 143, ['tackle'])]);
+  const [golem, snorlax] = [activeOf(battle, 0), activeOf(battle, 1)];
+  const hitShare = (move: string) => 30 * Math.min(1, estimateDamage(battle, golem, snorlax, moveData(move)) / snorlax.hp);
   const fresh = scoresFor(battle, 'mid');
-  assert.ok(fresh.explosion < fresh['rock-slide']);
-  const snorlax = activeOf(battle, 1);
-  snorlax.hp = estimateDamage(battle, activeOf(battle, 0), snorlax, moveData('hyper-beam'));
+  assert.equal(fresh.explosion, 100 + (hitShare('explosion') - 30));
+  assert.equal(fresh['hyper-beam'], 100 + (hitShare('hyper-beam') - 15));
+  assert.equal(fresh['rock-slide'], 100 + hitShare('rock-slide'));
+  snorlax.hp = estimateDamage(battle, golem, snorlax, moveData('hyper-beam'));
   const exact = scoresFor(battle, 'mid');
   assert.equal(exact['hyper-beam'], exact['rock-slide'], 'an estimate that matches the health left is a knock out');
   assert.equal(exact.explosion, exact['rock-slide'] - 30);
@@ -158,8 +185,14 @@ test('from medium up, the AI raises its own stats with at least 60% health again
     gyarados.stats.hp = gyarados.hp / healthShare;
     return scoresFor(battle, 'mid')['swords-dance'];
   };
-  assert.ok(swordsDance(0.6, 0.2) > 100);
-  assert.ok(swordsDance(0.59, 0.2) < 100);
+  const atHealth = (hp: number) => {
+    gyarados.stats.hp = 1000;
+    gyarados.hp = hp;
+    return scoresFor(battle, 'mid')['swords-dance'];
+  };
+  assert.ok(hit < 200, 'the foe hits for less than a fifth of 1000');
+  assert.ok(atHealth(600) > 100);
+  assert.ok(atHealth(599) < 100);
   assert.ok(swordsDance(1, 0.49) > 100);
   assert.ok(swordsDance(1, 0.5) < 100);
 });
@@ -243,10 +276,10 @@ test('under 30% health the hard AI marks down status moves, but not healing', ()
   const lowHealthPenalty = (share: number) => {
     venusaur.hp = venusaur.stats.hp * share;
     const [hard, mid] = [scoresFor(battle, 'hard'), scoresFor(battle, 'mid')];
-    return { leechSeed: hard['leech-seed'] - mid['leech-seed'], recover: hard.recover - mid.recover };
+    return { leechSeed: hard['leech-seed'] - mid['leech-seed'], recover: hard.recover - mid.recover, tackle: hard.tackle - mid.tackle };
   };
-  assert.deepEqual(lowHealthPenalty(0.29), { leechSeed: -20, recover: 0 });
-  assert.deepEqual(lowHealthPenalty(0.3), { leechSeed: 0, recover: 0 });
+  assert.deepEqual(lowHealthPenalty(0.29), { leechSeed: -20, recover: 0, tackle: 15 }, 'the strongest attack keeps only its bonus');
+  assert.deepEqual(lowHealthPenalty(0.3), { leechSeed: 0, recover: 0, tackle: 15 });
 });
 
 test('on its first turn out the hard AI likes to raise its own stats or set up its side, not to lower a foe stat', () => {
@@ -260,9 +293,13 @@ test('on its first turn out the hard AI likes to raise its own stats or set up i
   assert.deepEqual(setupBonus(), { 'swords-dance': 0, reflect: 0, tailwind: 0, growl: 0 });
 });
 
-test('a very hard AI out of PP still searches ahead, and switches out rather than Struggle into a bad matchup', () => {
+test('a very hard AI out of PP still searches ahead: it switches out of a bad matchup, and Struggles to finish a foe', () => {
   const battle = duel([mon('venusaur', 3, ['vine-whip']), mon('blastoise', 9, ['surf'])], [mon('charizard', 6, ['flamethrower'])]);
   activeOf(battle, 0).pp['vine-whip'] = 0;
   assert.deepEqual(validActions(battle, 0), [{ type: 'move', move: STRUGGLE_MOVE }, { type: 'switch', to: 1 }]);
   assert.deepEqual(chooseAction(battle, 0, 'veryhard', rng(0)), { type: 'switch', to: 1 });
+  const finisher = duel([mon('venusaur', 3, ['vine-whip']), mon('blastoise', 9, ['surf'])], [mon('snorlax', 143, ['tackle'])]);
+  activeOf(finisher, 0).pp['vine-whip'] = 0;
+  activeOf(finisher, 1).hp = 1;
+  assert.deepEqual(chooseAction(finisher, 0, 'veryhard', rng(0)), { type: 'move', move: STRUGGLE_MOVE });
 });
