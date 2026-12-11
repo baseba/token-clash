@@ -289,7 +289,6 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'power-trick': {
     use: (api, me) => {
       api.setStats(me, { atk: me.stats.def, def: me.stats.atk });
-      me.volatiles.powerTrick = !me.volatiles.powerTrick;
       return true;
     },
   },

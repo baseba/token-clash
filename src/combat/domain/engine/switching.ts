@@ -53,7 +53,6 @@ function leave(battle: BattleState, fighter: BattleFighter): boolean {
   if (fighter.hp > 0) run(battle, fighter, 'onSwitchOut');
   const { mimic } = fighter.volatiles;
   if (mimic) fighter.moves = fighter.moves.map((m, i) => (i === mimic.slot ? mimic.original : m));
-  if (fighter.volatiles.powerTrick) fighter.stats = { ...fighter.stats, atk: fighter.stats.def, def: fighter.stats.atk };
   Object.assign(fighter, fighter.volatiles.transformed);
   fighter.boosts = freshBoosts();
   fighter.volatiles = {};
