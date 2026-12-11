@@ -1,7 +1,7 @@
 import type { AiLevel } from '../../combat/domain/ai.js';
 import { speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { hash, rng, shuffled } from '../../shared/domain/random.js';
-import { CLASS_TRAINERS, SIGNATURE, STARTER_IDS, type ClassTrainer } from '../../catalog/domain/trainer-goals.js';
+import { CLASS_TRAINERS, FIRST_STARTER, SIGNATURE, type ClassTrainer } from '../../catalog/domain/trainer-goals.js';
 import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, TRAINER_VARIANTS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import {
   BOSS_LINES,
@@ -228,9 +228,10 @@ function linesFor(key: string, type: string | null, at: string, room: RoomKind |
   const typed = TYPE_LINES[type ?? 'normal'];
   const roomVoice = room === 'tough' || room === 'calm' ? ROOM_LINES[room] : null;
   const classVoice = CLASS_LINES[classBase(key)];
-  const voices: readonly Line[] =
-    own ?? (classVoice && hash(`${at}:voice`) % 2 ? classVoice : PAIR_CLASSES[key] ? PAIR_LINES : roomVoice && hash(`${at}:mood`) % 2 ? roomVoice : typed);
-  const [hello, lose, win] = pick(voices, `${at}:line`).map((text) => agree(text, isFemale(key)));
+  const random = rng(`${at}:lines`);
+  const below = (count: number) => Math.floor(random() * count);
+  const voices: readonly Line[] = own ?? (classVoice && below(2) ? classVoice : PAIR_CLASSES[key] ? PAIR_LINES : roomVoice && below(2) ? roomVoice : typed);
+  const [hello, lose, win] = voices[below(voices.length)].map((text) => agree(text, isFemale(key)));
   return { hello, lose, win };
 }
 
@@ -278,8 +279,8 @@ const routeScene = (floor: number): string => ROUTE_SCENES[Math.floor((floor - 1
 
 function starterOf(goal: ClassTrainer['goal'], at: string): number[] {
   if (goal.kind !== 'starter') return [];
-  const own = goal.region ? STARTER_IDS[goal.region] : null;
-  const [first] = own ?? pick(Object.values(STARTER_IDS), `${at}:region`);
+  const own = goal.region ? FIRST_STARTER[goal.region] : null;
+  const first = own ?? pick(Object.values(FIRST_STARTER), `${at}:region`);
   return [first + 3 * (hash(`${at}:starter`) % 3)];
 }
 

@@ -96,7 +96,6 @@ export const IMPOSSIBLE_MOVES = new Set(['belch']);
 const SIDE_TURNS: Record<string, number> = { tailwind: 4, safeguard: 5, mist: 5, 'lucky-chant': 5 };
 const ROOM_TURNS: Record<string, number> = { gravity: 5, 'trick-room': 5, 'wonder-room': 5, 'mud-sport': 5, 'water-sport': 5 };
 const NO_COPY_ABILITY = new Set<string | null>(['wonder-guard', 'multitype', 'illusion', 'stance-change', 'schooling', 'comatose', 'shields-down', 'disguise', 'rks-system', 'battle-bond', 'power-construct', 'ice-face', 'gulp-missile', 'zen-mode', 'imposter', 'trace', 'receiver', 'power-of-alchemy', 'neutralizing-gas', 'as-one-glastrier', 'as-one-spectrier', 'commander', 'zero-to-hero', 'tera-shift', 'protosynthesis', 'quark-drive']);
-const NO_ENCORE = new Set(['encore', 'transform', 'mimic', 'sketch', 'sleep-talk', 'metronome', 'assist', 'copycat', 'mirror-move', 'me-first', 'instruct']);
 const STATS: BoostKey[] = ['atk', 'def', 'satk', 'sdef', 'spd', 'acc', 'eva'];
 const NATURE_POWER: Record<string, string> = { electric: 'thunderbolt', grassy: 'energy-ball', misty: 'moonblast', psychic: 'psychic' };
 const CAMOUFLAGE: Record<string, string> = { electric: 'electric', grassy: 'grass', misty: 'fairy', psychic: 'psychic' };
@@ -375,7 +374,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   encore: {
     useOn(api, me, target) {
       const last = target.moves.find((m) => m.key === target.volatiles.lastMove);
-      if (!last || NO_ENCORE.has(last.key) || target.volatiles.encore) return api.nothing(me);
+      if (!last || last.flags.includes('failencore') || target.volatiles.encore) return api.nothing(me);
       return setVol(api, target, 'encore', { key: last.key, turns: 3 }, 'encore', { move: last.name });
     },
   },
