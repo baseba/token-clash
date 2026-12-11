@@ -131,6 +131,31 @@ test('a side that already picked cannot pick again', () => {
   assert.deepEqual(teamPreview.sides[0].picks, [0, 1, 2]);
 });
 
+test('a side brings at most six Pokémon to the preview', () => {
+  const seven = [...party(6), mon(130, 6)];
+  const teamPreview = createPreview({ sides: [{ trainerId: 'a', name: 'Ana', entries: seven }, { trainerId: 'b', name: 'Beto', entries: party(6) }] });
+  assert.deepEqual(teamPreview.sides[0].entries, seven.slice(0, 6));
+});
+
+test('a pick must name as many different Pokémon of the party as the preview asks for', () => {
+  const teamPreview = preview();
+  for (const picks of [[0, 1], [0, 1, 2, 3], [0, 0, 1], [0, 1, 2, 2], [0, 1, 6], [-1, 0, 1], [0.5, 1, 2], [0, 1, 9]])
+    assert.throws(() => pick(teamPreview, 0, picks), /Elige 3 Pokémon distintos\./, JSON.stringify(picks));
+  assert.equal(teamPreview.sides[0].picks, null);
+  pick(teamPreview, 0, [5, 0, 3]);
+  assert.deepEqual(teamPreview.sides[0].picks, [5, 0, 3]);
+});
+
+test('asking for the chosen team before picking says the team is still missing', () => {
+  assert.throws(() => chosenEntries(preview(), 0), /Todavía falta elegir el equipo\./);
+});
+
+test('a spectator sees an empty draft for a side still choosing, and no side as a partner', () => {
+  const view = previewView(preview(), null);
+  assert.deepEqual(view.sides.map((side) => side.draft), [[], []]);
+  assert.ok(view.sides.every((side) => !('partner' in side)));
+});
+
 test('each side shows its trainer avatar and frame when it has them', () => {
   const teamPreview = createPreview({ sides: [{ trainerId: 'a', name: 'Ana', avatar: 'red', frame: 'gold', entries: party(6) }, { trainerId: 'b', name: 'Beto', entries: party(6) }] });
   assert.deepEqual(previewView(teamPreview, null).sides.map((side) => [side.avatar, side.frame]), [['red', 'gold'], [null, null]]);
