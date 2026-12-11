@@ -292,8 +292,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       const open = STATS.filter((k) => target.boosts[k] < 6);
       if (!open.length) return api.nothing(me);
-      api.boost(target, { [pick(api, open)]: 2 }, me);
-      return true;
+      return Object.keys(api.boost(target, { [pick(api, open)]: 2 }, me)).length > 0;
     },
   },
   'belly-drum': {
@@ -490,7 +489,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   },
   quash: { useOn: (api, me, target) => moveTurn(api, me, target, 'last', 'quash') },
   'after-you': { useOn: (api, me, target) => moveTurn(api, me, target, 'next', 'afteryou') },
-  'helping-hand': { useOn: (api, me, target) => (target === me ? api.nothing(me) : (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true)) },
+  'helping-hand': { useOn: (api, _me, target) => (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true) },
   'follow-me': { use: (api, me) => drawAttention(api, me, false) },
   'rage-powder': { use: (api, me) => drawAttention(api, me, true) },
   'ally-switch': { use: (api, me) => api.allySwitch(me) || api.nothing(me) },
@@ -500,9 +499,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
 
   'role-play': { useOn: (api, me, target) => copyAbility(api, me, target.ability) || api.nothing(me) },
   doodle: { useOn: (api, me, target) => copyAbility(api, me, target.ability) || api.nothing(me) },
-  entrainment: {
-    useOn: (api, me, target) => (api.abilityDef(target.ability)?.unsuppressable ? api.nothing(me) : copyAbility(api, target, me.ability) || api.nothing(me)),
-  },
+  entrainment: { useOn: (api, me, target) => copyAbility(api, target, me.ability) || api.nothing(me) },
   'simple-beam': {
     useOn: (api, me, target) =>
       (api.abilityDef(target.ability)?.unsuppressable || target.ability === 'simple' ? api.nothing(me) : (api.changeAbility(target, 'simple'), true)),
@@ -535,7 +532,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'reflect-type': { useOn: (api, me, target) => (api.setTypes(me, [...target.types]), true) },
   conversion: {
     use(api, me) {
-      const type = me.moves[0]?.type;
+      const type = me.moves[0].type;
       if (!type || (me.types.length === 1 && me.types[0] === type)) return api.nothing(me);
       api.setTypes(me, [type]);
       return true;
@@ -546,7 +543,6 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       const last = lastMoveOf(api, target);
       if (!last?.type) return api.nothing(me);
       const resist = Object.keys(TYPES).filter((t) => api.effectiveness(last.type, [t]) < 1 && !(me.types.length === 1 && me.types[0] === t));
-      if (!resist.length) return api.nothing(me);
       api.setTypes(me, [pick(api, resist)]);
       return true;
     },
@@ -624,7 +620,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'healing-wish': { use: (api, me) => api.sacrifice(me, 'healingwish') },
   'lunar-dance': { use: (api, me) => api.sacrifice(me, 'lunardance') },
   'revival-blessing': { use: (api, me) => api.revive(me) },
-  splash: { use: (api, me) => (api.nothing(me, 'splash'), true) },
+  splash: { use: (api, me) => api.nothing(me, 'splash') },
   teleport: { use: (api, me) => (api.hasBench(me) ? (api.switchOut(me), true) : api.nothing(me, 'noBench')) },
   'baton-pass': {
     use: (api, me) => (api.hasBench(me) ? (api.switchOut(me, { boosts: true, volatiles: true }), true) : api.nothing(me, 'noBench')),
@@ -642,7 +638,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       const applied = api.boost(target, { atk: -1, satk: -1 }, me);
       if (!Object.keys(applied).length) return api.nothing(me);
-      if (api.hasBench(me)) api.switchOut(me);
+      api.switchOut(me);
       return true;
     },
   },
@@ -769,8 +765,8 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'sleep-talk': {
     call(api, me) {
       if (me.status?.kind !== 'slp' && !api.flag(me, 'comatose')) return { fail: 'notAsleepSelf' };
-      const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.key !== 'sleep-talk' && m.supported);
-      return options.length ? { key: pick(api, options).key } : { fail: null };
+      const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.supported);
+      return options.length ? { key: pick(api, options).key } : {};
     },
   },
   metronome: { call: (api) => ({ key: pick(api, api.metronomePool()) }) },
@@ -780,27 +776,26 @@ export const MOVE_RULES: Record<string, MoveRule> = {
         .filter((o) => o !== me)
         .flatMap((o) => o.moves)
         .filter((m) => m.supported && !m.flags.includes('noassist') && !m.flags.includes('charge'));
-      return options.length ? { key: pick(api, options).key } : { fail: null };
+      return options.length ? { key: pick(api, options).key } : {};
     },
   },
   copycat: {
     call(api) {
       const last = api.lastMove();
-      const move = last && api.moveData(last);
-      return move && move.supported && !move.flags.includes('failcopycat') ? { key: last } : { fail: null };
+      return last && api.moveData(last) ? { key: last } : {};
     },
   },
   'mirror-move': {
     call(api, _me, target) {
       const move = lastMoveOf(api, target);
-      return move && move.supported && move.flags.includes('mirror') ? { key: move.key } : { fail: null };
+      return move && move.supported && move.flags.includes('mirror') ? { key: move.key } : {};
     },
   },
   'me-first': {
     call(api, _me, target) {
-      if (!target) return { fail: null };
+      if (!target) return {};
       const theirs = api.chosen(target);
-      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst') || !api.moveData(theirs.key)) return { fail: null };
+      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst') || !api.moveData(theirs.key)) return {};
       return { key: theirs.key, powerMult: 1.5 };
     },
   },
@@ -811,8 +806,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       if (!last
         || !last.supported
         || last.flags.includes('failinstruct')
-        || last.flags.includes('charge')
-        || !target.moves.some((m) => m.key === last.key))
+        || last.flags.includes('charge'))
         return api.nothing(me);
       api.callMove(target, last.key);
       return true;
