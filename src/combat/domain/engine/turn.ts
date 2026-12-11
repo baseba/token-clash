@@ -218,7 +218,7 @@ export function resolveReplacements(battle: BattleState): BattleEvent[] {
   for (const at of positions(battle)) {
     const slot = slotAt(battle, at);
     if (slot.mustSwitch) {
-      if (doSwitch(battle, at, (slot.action as SwitchAction).to)) wakeAbilities(battle, fighterAt(battle, at));
+      doSwitch(battle, at, (slot.action as SwitchAction).to);
       entered.push(at);
     }
     slot.action = null;
