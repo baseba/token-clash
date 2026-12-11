@@ -492,7 +492,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   },
   quash: { useOn: (api, me, target) => moveTurn(api, me, target, 'last', 'quash') },
   'after-you': { useOn: (api, me, target) => moveTurn(api, me, target, 'next', 'afteryou') },
-  'helping-hand': { useOn: (api, me, target) => (target === me ? api.nothing(me) : (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true)) },
+  'helping-hand': { useOn: (api, _me, target) => (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true) },
   'follow-me': { use: (api, me) => drawAttention(api, me, false) },
   'rage-powder': { use: (api, me) => drawAttention(api, me, true) },
   'ally-switch': { use: (api, me) => api.allySwitch(me) || api.nothing(me) },
