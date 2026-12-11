@@ -405,7 +405,7 @@ interface HpChange extends Where {
 
 export type OrderReason = 'priority' | 'speed' | 'tie';
 
-export type StatusMoveEffect = { effect: 'heal' | 'weather' } | { effect: 'boost'; stat: string } | { effect: 'debuff'; stat?: string };
+export type StatusMoveEffect = { effect: 'heal' | 'weather' | 'debuff' } | { effect: 'boost'; stat: string };
 
 export type MoveEvent = About & {
   type: 'move';
