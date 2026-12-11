@@ -459,22 +459,24 @@ test('after a boss you take two rewards', () => {
   assert.equal(run.picks, 2);
 });
 
-test('party rewards work on everyone: an Exp. Share levels up all below the cap, a Wing gives EVs to all', () => {
+test('party rewards work on everyone whoever is picked: an Exp. Share and a Candy Jar level up all they fit, a Wing gives EVs to all', () => {
   const run = climbing();
   win(run);
   for (const mon of run.party) {
     mon.level = 5;
     mon.exp = expForLevel(5);
   }
-  const uids = run.party.map((mon) => mon.uid);
+  const [picked, ...others] = run.party.map((mon) => mon.uid);
   run.rewards = [
-    { id: 'x', kind: 'expShare', tier: 'common', levels: 1, fits: uids, reasons: {} },
-    { id: 'w', kind: 'feather', tier: 'common', stat: 'def', fits: uids, reasons: {} },
+    { id: 'x', kind: 'expShare', tier: 'common', levels: 1, fits: others, reasons: {} },
+    { id: 'j', kind: 'candyJar', tier: 'epic', levels: 1, fits: others, reasons: {} },
+    { id: 'w', kind: 'feather', tier: 'common', stat: 'def', fits: [], reasons: {} },
   ];
-  run.picks = 2;
-  assert.equal(run.takeReward('x', { uid: uids[0] }, { at: 5, roster }).length, uids.length);
-  assert.ok(run.party.every((mon) => mon.level === 6));
-  run.takeReward('w', { uid: uids[0] }, { at: 6, roster });
+  run.picks = 3;
+  assert.equal(run.takeReward('x', { uid: picked }, { at: 5, roster }).length, others.length);
+  run.takeReward('j', { uid: picked }, { at: 6, roster });
+  assert.deepEqual(run.party.map((mon) => mon.level), [5, ...others.map(() => 7)]);
+  run.takeReward('w', { uid: picked }, { at: 7, roster });
   assert.ok(run.party.every((mon) => mon.evs.def === FEATHER_EVS));
 });
 
