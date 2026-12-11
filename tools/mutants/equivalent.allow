@@ -111,10 +111,11 @@ src/tower/domain/rewards.ts:271:100-271:103 StringLiteral "\"\"" unreachable: th
 src/tower/domain/rewards.ts:277:57-277:59 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:279:44-279:46 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/rewards.ts:289:130-289:132 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
+src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
+src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
 src/tower/domain/rewards.ts:402:69-402:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
 src/tower/domain/rewards.ts:453:84-453:86 StringLiteral "\"Stryker was here!\"" unreachable: a Mint fits everyone, so no reason why not is ever asked
-src/tower/domain/tower-run.ts:287:92-287:94 StringLiteral "\"Stryker was here!\"" unreachable: rivals are drawn only for the floor being climbed and its room options, rolled when the climb reached it
-src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"" unreachable: a rival picks only on the floor being climbed, which was rolled when reached
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
