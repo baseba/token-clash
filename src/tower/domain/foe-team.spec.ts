@@ -119,12 +119,12 @@ test('the draw does not narrow with difficulty, but a harder rival picks the bes
   const team = foeTeam(route, 'mid', rng(1));
   const worth = (index: number) => baseStatTotal(team[index].finalID) * (team[index].battleLevel ?? 0);
   const strongest = team.map((_, index) => index).sort((a, b) => worth(b) - worth(a)).slice(0, 3).sort().join();
-  const picked = (difficulty: 'easy' | 'skynet') => Array.from({ length: 40 }, (_, seed) => foePicks(route, team, difficulty, rng(seed), 3).sort().join());
+  const picked = (difficulty: 'easy' | 'skynet') => Array.from({ length: 40 }, (_, seed) => foePicks(route, team, difficulty, rng(seed), 3, []).sort().join());
   assert.ok(picked('skynet').filter((three) => three === strongest).length > picked('easy').filter((three) => three === strongest).length);
   assert.ok(new Set(picked('easy')).size > 2, 'an easy rival mixes its three');
   const gym = floorAt(25, 50, 'veryhard', 's');
   const gymTeam = foeTeam(gym, 'veryhard', rng(1));
-  assert.ok(Array.from({ length: 20 }, (_, seed) => foePicks(gym, gymTeam, 'easy', rng(seed), 3)).every((three) => three.length === 3 && new Set(three).size === 3 && three.includes(gymTeam.length - 1)));
+  assert.ok(Array.from({ length: 20 }, (_, seed) => foePicks(gym, gymTeam, 'easy', rng(seed), 3, [])).every((three) => three.length === 3 && new Set(three).size === 3 && three.includes(gymTeam.length - 1)));
 });
 
 test('later rivals hold items: a gym leader\'s ace first, whole teams of the last bosses, and never on easy', () => {
