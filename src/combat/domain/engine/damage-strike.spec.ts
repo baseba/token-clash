@@ -107,6 +107,7 @@ test('a critical hit ignores a lowered attack and a raised defense, and keeps a 
   near(ratio(hit(true, { atk: 2 }), critical), 2);
   near(ratio(hit(true, { def: -2 }), critical), 2);
   near(ratio(hit(false, { atk: -2 }), hit(false, {})), 0.5);
+  near(ratio(hit(false, { def: 2 }), hit(false, {})), 0.5);
 });
 
 test('Vessel of Ruin on a foe weakens special moves by a quarter', () => {
@@ -181,11 +182,12 @@ test('a crashing move that misses or meets an ability that stops it costs its us
     activeOf(battle, 1).ability = ability;
     if (types) activeOf(battle, 1).types = types;
     const events = playTurn(battle, 'high-jump-kick', 'splash');
-    return events.filter((event) => event.type === 'hurt' && event.side === 0 && event.cause === 'crash').length;
+    const half = Math.floor(activeOf(battle, 0).stats.hp / 2);
+    return events.flatMap((event) => (event.type === 'hurt' && event.side === 0 && event.cause === 'crash' ? [event.amount === half] : []));
   };
-  assert.equal(crash(0.95, null), 1);
-  assert.equal(crash(0.5, 'wonder-guard', ['psychic']), 1);
-  assert.equal(crash(0.5, null), 0);
+  assert.deepEqual(crash(0.95, null), [true]);
+  assert.deepEqual(crash(0.5, 'wonder-guard', ['psychic']), [true]);
+  assert.deepEqual(crash(0.5, null), []);
 });
 
 test('Skill Link lands every hit of a move that rolls each one', () => {
@@ -228,13 +230,15 @@ test('every hit of a multi-hit move on a substitute counts, and an added effect 
   const kicked = behindSubstitute('double-kick', 500);
   assert.ok(kicked.events.some((event) => event.type === 'hits' && event.side === 1 && event.count === 2));
   assert.equal(behindSubstitute('nuzzle', 500).target.status, null);
-  assert.equal(behindSubstitute('nuzzle', 0).target.status?.kind, 'par');
+  const bare = duel(mon(68, ['nuzzle']), snorlax());
+  playTurn(bare, 'nuzzle', 'splash');
+  assert.equal(activeOf(bare, 1).status?.kind, 'par');
 });
 
-const knockOutDamage = (move: string) => damageTo(playTurn(duel(mon(68, [move]), snorlax()), move, 'splash'), 1);
+const oneHitDamage = (move: string) => damageTo(playTurn(duel(mon(68, [move]), snorlax()), move, 'splash'), 1);
 
 test('False Swipe hurts a healthy foe exactly like Tackle', () => {
-  assert.equal(knockOutDamage('false-swipe'), knockOutDamage('tackle'));
+  assert.equal(oneHitDamage('false-swipe'), oneHitDamage('tackle'));
 });
 
 const intoEndure = (move: string, foeHp: number, userHp: number | null = null) => {
@@ -246,7 +250,7 @@ const intoEndure = (move: string, foeHp: number, userHp: number | null = null) =
 };
 
 test('Endure holds on at 1 HP against a hit that would land exactly on zero, and says so', () => {
-  const exact = knockOutDamage('tackle');
+  const exact = oneHitDamage('tackle');
   const held = intoEndure('tackle', exact);
   assert.equal(held.foe.hp, 1);
   assert.ok(held.events.some((event) => event.type === 'endured' && event.side === 1));
@@ -317,10 +321,13 @@ test('Rapid Spin clears its side of hazards unless its user faints on the way', 
 });
 
 test('a drainer knocked out by a Rocky Helmet does not reveal the Liquid Ooze of its target', () => {
-  const battle = duel([mon(68, ['drain-punch']), snorlax()], [mon(73, ['splash'], { heldItem: 'rocky-helmet' }), snorlax()]);
-  activeOf(battle, 0).hp = 1;
-  activeOf(battle, 1).ability = 'liquid-ooze';
-  const events = playTurn(battle, 'drain-punch', 'splash');
-  assert.ok(events.some((event) => event.type === 'faint' && event.side === 0));
-  assert.ok(!events.some((event) => event.type === 'ability' && event.side === 1));
+  const drain = (userHp: number | null) => {
+    const battle = duel([mon(68, ['drain-punch']), snorlax()], [mon(73, ['splash'], { heldItem: 'rocky-helmet' }), snorlax()]);
+    if (userHp !== null) activeOf(battle, 0).hp = userHp;
+    activeOf(battle, 1).ability = 'liquid-ooze';
+    const events = playTurn(battle, 'drain-punch', 'splash');
+    return { fainted: events.some((event) => event.type === 'faint' && event.side === 0), revealed: events.some((event) => event.type === 'ability' && event.side === 1) };
+  };
+  assert.deepEqual(drain(1), { fainted: true, revealed: false });
+  assert.deepEqual(drain(null), { fainted: false, revealed: true });
 });
