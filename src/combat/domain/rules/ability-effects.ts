@@ -910,8 +910,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   dazzling: blocksPriority(),
   'soul-heart': {
-    onAnyFaint(engine, me, fainted) {
-      if (fainted !== me && me.hp > 0) engine.boost(me, { satk: 1 }, me, { ability: me });
+    onAnyFaint(engine, me) {
+      engine.boost(me, { satk: 1 }, me, { ability: me });
     },
   },
   'tangling-hair': contactChance(1, (engine, me, attacker) => {
@@ -950,7 +950,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       }
       if (!Object.keys(reflected).length) return;
       engine.show(me);
-      if (source.hp > 0) engine.boost(source, reflected, me, { effect: 'mirror-armor' });
+      engine.boost(source, reflected, me, { effect: 'mirror-armor' });
     },
   },
   'gulp-missile': {
@@ -969,7 +969,6 @@ const EFFECTS: Record<string, AbilityEffect> = {
       engine.show(me, 'gulpSpit');
       engine.changeForm(me, null);
       engine.damage(attacker, fraction(attacker, 1 / 4), 'ability');
-      if (attacker.hp <= 0) return;
       if (prey === 'arrokuda') engine.boost(attacker, { def: -1 }, me);
       else engine.setStatus(attacker, 'par', me);
     },
@@ -990,7 +989,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'sand-spit': {
     onDamagingHit(engine, me) {
-      if (engine.weather() !== 'sand') engine.setWeather('sand', me);
+      engine.setWeather('sand', me);
     },
   },
   'ice-scales': { breakable: true, onIncoming: (_engine, _me, move) => (special(move) ? 0.5 : 1) },
@@ -1005,7 +1004,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       return 0;
     },
     onWeatherChange(engine, me) {
-      if (me.speciesId === 875 && me.form === 'eiscue-noice' && isIcy(engine.weather())) {
+      if (me.form === 'eiscue-noice' && isIcy(engine.weather())) {
         engine.show(me, 'iceFaceRestored');
         engine.changeForm(me, null, { permanent: true });
       }
