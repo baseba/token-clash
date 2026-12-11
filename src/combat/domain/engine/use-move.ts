@@ -315,7 +315,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   delete me.volatiles.chargeAim;
   if (!charged && !continuing) spendPP(battle, me, move, aimed.targets);
 
-  if (((move.selfDestruct && move.kind !== 'status') || base.id === 'mind-blown') && anyActiveHas(battle, 'damp')) {
+  if (((move.selfDestruct && move.kind !== 'status') || base.id === 'mind-blown') && !flag(battle, me, 'moldBreaker') && anyActiveHas(battle, 'damp')) {
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return;
   }
