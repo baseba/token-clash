@@ -4,7 +4,7 @@ export type StarterRegion = 'kanto' | 'johto' | 'hoenn' | 'sinnoh' | 'unova' | '
 
 export type ClassGoal =
   | { kind: 'type'; type: string }
-  | { kind: 'species'; names: readonly string[]; label: string }
+  | { kind: 'species'; names: readonly string[]; label?: string }
   | { kind: 'total'; need: number }
   | { kind: 'starter'; region?: StarterRegion }
   | { kind: 'tokens'; need: number; label: string };
@@ -33,6 +33,7 @@ export const STARTER_NEED: Readonly<Record<TrainerRarity, number>> = { common: 1
 
 const type = (title: string, pokemonType: string, rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'type', type: pokemonType } });
 const team = (title: string, label: string, names: readonly string[], rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'species', names, label } });
+const named = (title: string, names: readonly string[], rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'species', names } });
 const total = (title: string, need: number, rarity: TrainerRarity = 'common'): ClassTrainer => ({ rarity, title, goal: { kind: 'total', need } });
 const starter = (title: string, rarity: TrainerRarity = 'common', region?: StarterRegion): ClassTrainer => ({ rarity, title, goal: { kind: 'starter', region } });
 
@@ -122,7 +123,7 @@ export const CLASS_TRAINERS: Readonly<Record<string, ClassTrainer>> = {
   parasol_lady: type('Dama parasol', 'water'),
   psychic_m: type('Médium', 'psychic'),
   psychic_f: type('Médium', 'psychic'),
-  harlequin: team('Arlequín', 'Mr. Mime o Mime Jr.', ['Mr. Mime', 'Mime Jr.'], 'rare'),
+  harlequin: named('Arlequín', ['Mr. Mime', 'Mime Jr.'], 'rare'),
   jacinthe_holo: type('Jacinthe', 'psychic', 'epic'),
   hex_maniac: type('Ocultista', 'ghost'),
   halloween_rival_m: type('Rival de Halloween', 'ghost', 'epic'),
@@ -138,7 +139,7 @@ export const CLASS_TRAINERS: Readonly<Record<string, ClassTrainer>> = {
   roughneck: type('Gamberro', 'dark'),
   hooligans: type('Pandilleros', 'dark', 'epic'),
   biker: type('Motorista', 'poison'),
-  janitor: team('Conserje', 'Grimer o Trubbish', ['Grimer', 'Trubbish']),
+  janitor: named('Conserje', ['Grimer', 'Trubbish']),
   firebreather: type('Comefuegos', 'fire'),
   dragon_tamer: type('Domadragones', 'dragon', 'rare'),
   guitarist: type('Guitarrista', 'electric'),
@@ -150,18 +151,18 @@ export const CLASS_TRAINERS: Readonly<Record<string, ClassTrainer>> = {
   fairy_tale_girl: type('Chica de cuento', 'fairy'),
   backers_m: type('Animador', 'fairy', 'rare'),
   backers_f: type('Animadora', 'fairy', 'rare'),
-  twins: team('Gemelas', 'Plusle y Minun', ['Plusle', 'Minun'], 'rare'),
-  young_couple: team('Pareja joven', 'Luvdisc, Volbeat o Illumise', ['Luvdisc', 'Volbeat', 'Illumise'], 'rare'),
-  dancer: team('Bailarín', 'Hitmontop o Ludicolo', ['Hitmontop', 'Ludicolo']),
-  musician: team('Músico', 'Kricketune o Exploud', ['Kricketune', 'Exploud']),
-  artist: team('Artista', 'Smeargle', ['Smeargle']),
-  baker: team('Panadera', 'Miltank', ['Miltank']),
-  doctor_m: team('Doctor', 'Chansey, Blissey o Audino', ['Chansey', 'Blissey', 'Audino']),
-  doctor_f: team('Doctora', 'Chansey, Blissey o Audino', ['Chansey', 'Blissey', 'Audino']),
-  officer: team('Policía', 'Growlithe o Arcanine', ['Growlithe', 'Arcanine']),
-  unknown_m: team('Investigador', 'Unown', ['Unown']),
-  unknown_f: team('Investigadora', 'Unown', ['Unown']),
-  interviewers: team('Reporteros', 'Chatot o Exploud', ['Chatot', 'Exploud'], 'rare'),
+  twins: named('Gemelas', ['Plusle', 'Minun'], 'rare'),
+  young_couple: named('Pareja joven', ['Luvdisc', 'Volbeat', 'Illumise'], 'rare'),
+  dancer: named('Bailarín', ['Hitmontop', 'Ludicolo']),
+  musician: named('Músico', ['Kricketune', 'Exploud']),
+  artist: named('Artista', ['Smeargle']),
+  baker: named('Panadera', ['Miltank']),
+  doctor_m: named('Doctor', ['Chansey', 'Blissey', 'Audino']),
+  doctor_f: named('Doctora', ['Chansey', 'Blissey', 'Audino']),
+  officer: named('Policía', ['Growlithe', 'Arcanine']),
+  unknown_m: named('Investigador', ['Unown']),
+  unknown_f: named('Investigadora', ['Unown']),
+  interviewers: named('Reporteros', ['Chatot', 'Exploud'], 'rare'),
   clerk_m: type('Oficinista', 'normal'),
   clerk_m_2: type('Oficinista', 'normal'),
   clerk_f: type('Oficinista', 'normal'),
