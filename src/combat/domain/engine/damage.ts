@@ -308,10 +308,10 @@ export function computeDamage(
   const atkKey = move.usesDefense ? 'def' : physical ? 'atk' : 'satk';
   const defKey = physical || move.hitsPhysicalDef ? 'def' : 'sdef';
   const attacker = move.usesTargetAttack ? target : me;
-  let atkStage = flag(battle, target, 'unaware') ? 0 : attacker.boosts[atkKey];
-  if (crit && atkStage < 0) atkStage = 0;
-  let defStage = flag(battle, me, 'unaware') || move.ignoresDefBoosts ? 0 : target.boosts[defKey];
-  if (crit && defStage > 0) defStage = 0;
+  const atkBoost = flag(battle, target, 'unaware') ? 0 : attacker.boosts[atkKey];
+  const atkStage = crit ? Math.max(0, atkBoost) : atkBoost;
+  const defBoost = flag(battle, me, 'unaware') || move.ignoresDefBoosts ? 0 : target.boosts[defKey];
+  const defStage = crit ? Math.min(0, defBoost) : defBoost;
   const weather = currentWeather(battle);
 
   const attack = Math.max(1, pokeRound(Math.floor(attacker.stats[atkKey] * stageMult(atkStage))
