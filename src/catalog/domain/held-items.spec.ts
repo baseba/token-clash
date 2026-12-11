@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HELD_ITEMS, boosterOf } from './held-items.js';
+import { HELD_ITEMS, boosterOf, isHeldItem } from './held-items.js';
 
 test('every held item shows the player its name, rarity and effect', () => {
   assert.deepEqual(
@@ -63,4 +63,11 @@ test('every attacking type but fairy has the one booster the tower offers for it
     normal: 'silk-scarf',
     fairy: null,
   });
+});
+
+test('only a key from the catalog counts as a held item', () => {
+  assert.equal(isHeldItem('leftovers'), true);
+  assert.equal(isHeldItem('potion'), false);
+  assert.equal(isHeldItem(''), false);
+  assert.equal(isHeldItem(null), false);
 });
