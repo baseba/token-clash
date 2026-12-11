@@ -1,3 +1,5 @@
+import { TYPES } from './type-chart.js';
+
 export type ItemTier = 'common' | 'rare' | 'epic';
 
 export interface HeldItemInfo {
@@ -11,32 +13,32 @@ export interface HeldItemInfo {
 
 export const TYPE_BOOST = 1.2;
 
-const booster = (key: string, name: string, type: string, typeName: string): HeldItemInfo => ({
+const booster = (key: string, name: string, type: string): HeldItemInfo => ({
   key,
   name,
-  desc: `Los movimientos de tipo ${typeName} pegan un 20 % más fuerte.`,
+  desc: `Los movimientos de tipo ${TYPES[type].label} pegan un 20 % más fuerte.`,
   tier: 'common',
   boosts: type,
 });
 
 const LIST: readonly HeldItemInfo[] = [
-  booster('charcoal', 'Carbón', 'fire', 'Fuego'),
-  booster('mystic-water', 'Agua Mística', 'water', 'Agua'),
-  booster('miracle-seed', 'Semilla Milagro', 'grass', 'Planta'),
-  booster('magnet', 'Imán', 'electric', 'Eléctrico'),
-  booster('never-melt-ice', 'Antiderretir', 'ice', 'Hielo'),
-  booster('black-belt', 'Cinturón Negro', 'fighting', 'Lucha'),
-  booster('poison-barb', 'Flecha Venenosa', 'poison', 'Veneno'),
-  booster('soft-sand', 'Arena Fina', 'ground', 'Tierra'),
-  booster('sharp-beak', 'Pico Afilado', 'flying', 'Volador'),
-  booster('twisted-spoon', 'Cuchara Torcida', 'psychic', 'Psíquico'),
-  booster('silver-powder', 'Polvo Plata', 'bug', 'Bicho'),
-  booster('hard-stone', 'Piedra Dura', 'rock', 'Roca'),
-  booster('spell-tag', 'Hechizo', 'ghost', 'Fantasma'),
-  booster('dragon-fang', 'Colmillo Dragón', 'dragon', 'Dragón'),
-  booster('black-glasses', 'Gafas de Sol', 'dark', 'Siniestro'),
-  booster('metal-coat', 'Revestimiento Metálico', 'steel', 'Acero'),
-  booster('silk-scarf', 'Pañuelo Seda', 'normal', 'Normal'),
+  booster('charcoal', 'Carbón', 'fire'),
+  booster('mystic-water', 'Agua Mística', 'water'),
+  booster('miracle-seed', 'Semilla Milagro', 'grass'),
+  booster('magnet', 'Imán', 'electric'),
+  booster('never-melt-ice', 'Antiderretir', 'ice'),
+  booster('black-belt', 'Cinturón Negro', 'fighting'),
+  booster('poison-barb', 'Flecha Venenosa', 'poison'),
+  booster('soft-sand', 'Arena Fina', 'ground'),
+  booster('sharp-beak', 'Pico Afilado', 'flying'),
+  booster('twisted-spoon', 'Cuchara Torcida', 'psychic'),
+  booster('silver-powder', 'Polvo Plata', 'bug'),
+  booster('hard-stone', 'Piedra Dura', 'rock'),
+  booster('spell-tag', 'Hechizo', 'ghost'),
+  booster('dragon-fang', 'Colmillo Dragón', 'dragon'),
+  booster('black-glasses', 'Gafas de Sol', 'dark'),
+  booster('metal-coat', 'Revestimiento Metálico', 'steel'),
+  booster('silk-scarf', 'Pañuelo Seda', 'normal'),
   { key: 'muscle-band', name: 'Cinta Fuerte', desc: 'Sus ataques físicos pegan un 10 % más fuerte.', tier: 'common' },
   { key: 'wise-glasses', name: 'Gafas Especiales', desc: 'Sus ataques especiales pegan un 10 % más fuerte.', tier: 'common' },
   { key: 'scope-lens', name: 'Periscopio', desc: 'Sube un nivel su probabilidad de golpe crítico.', tier: 'common' },
