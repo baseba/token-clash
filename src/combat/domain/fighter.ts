@@ -14,7 +14,7 @@ const NO_EVS: Ivs = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 
 export function movepool(entry: EntryLike): MoveData[] {
   const owner = { nature: natureFor(entry), types: species(entry).types };
-  return learnedMoves(entry).map((id) => moveFor(id, owner) as MoveData);
+  return learnedMoves(entry).map((id) => moveFor(id, owner));
 }
 
 export function selectableMoves(entry: EntryLike): string[] {
@@ -26,12 +26,8 @@ export function usableMovepool(entry: EntryLike): string[] {
 }
 
 export function defaultMoveset(entry: EntryLike): string[] {
-  const origins = moveOrigins(entry);
   const usable = usableMovepool(entry);
-  const reached = usable.filter((id) => {
-    const origin = origins.get(id);
-    return origin?.origin === 'level' && origin.level <= BATTLE_LEVEL;
-  });
+  const reached = [...moveOrigins(entry)].flatMap(([id, { origin }]) => (origin === 'level' && usable.includes(id) ? [id] : []));
   if (reached.length) return reached.slice(-MOVES_PER_FIGHTER);
   if (usable.length) return usable.slice(0, MOVES_PER_FIGHTER);
   return ['tackle'];
@@ -44,10 +40,9 @@ export function validMoveset(entry: EntryLike, ids: unknown): ids is string[] {
 }
 
 export function movesetFor(entry: EntryLike): string[] {
-  if (!Array.isArray(entry.moveset) || !entry.moveset.length) return defaultMoveset(entry);
-  const saved = [...new Set(entry.moveset)].slice(0, MOVES_PER_FIGHTER);
+  const saved = [...new Set(entry.moveset ?? [])].slice(0, MOVES_PER_FIGHTER);
   const pool = new Set(selectableMoves(entry));
-  const spares = shuffled(usableMovepool(entry).filter((id) => !saved.includes(id)), rng(`mv:${entry.id ?? entry.finalID}:${saved.join(',')}`));
+  const spares = shuffled(usableMovepool(entry).filter((id) => !saved.includes(id)), rng(`mv:${entry.id ?? entry.finalID}:${saved}`));
   const moves = saved.map((id) => (pool.has(id) ? id : spares.shift())).filter(Boolean) as string[];
   return moves.length ? moves : defaultMoveset(entry);
 }
@@ -71,7 +66,7 @@ export function buildFighter(entry: RosterEntry): Fighter {
     shiny: entry.shiny,
     level,
     stats,
-    moves: movesetFor(entry).map((id) => moveFor(id, { nature, types: sp.types }) as MoveData),
+    moves: movesetFor(entry).map((id) => moveFor(id, { nature, types: sp.types })),
     sprite: sp.sprite,
     floats: sp.floats,
     ability,

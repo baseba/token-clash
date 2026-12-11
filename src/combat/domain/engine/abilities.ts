@@ -9,7 +9,7 @@ export function abilityKey(battle: BattleState, fighter: BattleFighter): string 
   const def = key && ABILITIES[key as string];
   if (!def) return null;
   if (fighter.volatiles.gastroAcid && !def.unsuppressable) return null;
-  if (!def.unsuppressable && activeFighters(battle).some((o) => o !== fighter && o.ability === 'neutralizing-gas')) return null;
+  if (!def.unsuppressable && activeFighters(battle).some((o) => o.ability === 'neutralizing-gas')) return null;
   if (def.breakable && battle.moldBreaker?.has(fighter)) return null;
   return key;
 }
@@ -45,9 +45,9 @@ export function showAbility(
   });
 }
 
-function revealFrom(source: BattleFighter, details: AbilityDetails): void {
-  if (details.copied && source.ability === details.copied) source.revealedAbilities.add(details.copied);
-  const known = details.move && source.moves.find((m) => m.name === details.move);
+function revealFrom(source: BattleFighter, { copied, move }: AbilityDetails): void {
+  if (copied) source.revealedAbilities.add(copied);
+  const known = source.moves.find((m) => m.name === move);
   if (known) source.revealedMoves.add(known.key);
 }
 

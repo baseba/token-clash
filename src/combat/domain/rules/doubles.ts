@@ -1,13 +1,9 @@
 import type { MoveReach } from '../../../catalog/domain/creatures.js';
 import { MOVE_RULES, type MoveRule } from './move-rules.js';
 
-export type DoublesCut = 'movesAllies' | 'redirects' | 'carriesTarget' | 'answersAttacker' | 'callsMoves' | 'revives' | 'unaudited';
+export type DoublesCut = 'carriesTarget' | 'answersAttacker' | 'callsMoves' | 'revives' | 'unaudited';
 
 const CUT_BY_NAME: Record<string, DoublesCut> = {
-  'hold-hands': 'movesAllies',
-  'gear-up': 'movesAllies',
-  'magnetic-flux': 'movesAllies',
-  spotlight: 'redirects',
   'sky-drop': 'carriesTarget',
   bide: 'answersAttacker',
   'sleep-talk': 'callsMoves',

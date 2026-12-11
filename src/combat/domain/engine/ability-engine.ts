@@ -45,7 +45,7 @@ export const speedOf = (battle: BattleState, fighter: BattleFighter): number => 
 
 function showItem(battle: BattleState, fighter: BattleFighter, usedUp = false): void {
   if (!fighter.item) return;
-  emit(battle, { type: 'item', ...where(battle, fighter), name: nameOf(fighter), item: HELD_ITEMS[fighter.item]?.name ?? fighter.item, ...(usedUp ? { usedUp: true as const } : {}) });
+  emit(battle, { type: 'item', ...where(battle, fighter), name: nameOf(fighter), item: HELD_ITEMS[fighter.item].name, ...(usedUp ? { usedUp: true as const } : {}) });
   if (usedUp) fighter.item = null;
 }
 
