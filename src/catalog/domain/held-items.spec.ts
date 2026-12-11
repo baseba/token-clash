@@ -71,3 +71,7 @@ test('only a key from the catalog counts as a held item', () => {
   assert.equal(isHeldItem(''), false);
   assert.equal(isHeldItem(null), false);
 });
+
+test('a name every object inherits is not a held item', () => {
+  for (const key of ['constructor', 'toString', '__proto__']) assert.equal(isHeldItem(key), false, key);
+});
