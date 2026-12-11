@@ -81,7 +81,7 @@ export interface MoveRule {
   fail?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): string | null | undefined | false;
   call?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): CalledMove;
   before?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): 'skip' | null;
-  use?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean;
+  use?(api: MoveRuleApi, me: BattleFighter, move: BattleMove): boolean;
   useOn?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, move: BattleMove): boolean;
   after?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove, dealt: number): void;
   damage?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, move: BattleMove): number | null | undefined;
@@ -186,7 +186,7 @@ function setBoosts(api: MoveRuleApi, fighter: BattleFighter, boosts: Boosts): bo
   return true;
 }
 
-const protect: MoveRule = { use: (api, me, _target, move) => api.protect(me, move.id) };
+const protect: MoveRule = { use: (api, me, move) => api.protect(me, move.id) };
 
 export const MOVE_RULES: Record<string, MoveRule> = {
   protect,
