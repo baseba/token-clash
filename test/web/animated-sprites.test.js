@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { animationSpeeds, delaysOf, essentialsFileId, FORM_FILES, frameDelay, speciesIdsByDex } from '../../scripts/essentials-sprites.mjs';
-import { encodeAnimatedPng, matchShinyScale, spriteFilesOf, stripFrames } from '../../scripts/sync-animated-sprites.js';
+import { encodeAnimatedPng, matchShinyScale, spriteFilesOf, stripFrames, writtenFilesOf } from '../../scripts/sync-animated-sprites.js';
 import { showdownCandidates } from '../../scripts/essentials-sprites.mjs';
 import { decodePng } from '../../scripts/sync-trainers.js';
 
@@ -112,6 +112,11 @@ test('a still Essentials front can take the Gen 5 style GIFs Showdown has, and o
   assert.deepEqual(spriteFilesOf('716', xerneas), ['716-front.gif', '716-front-shiny.gif', '716-back.png', '716-back-shiny.png']);
   assert.deepEqual(spriteFilesOf('658', essentials['658']), ['658-front.png', '658-front-shiny.png', '658-back.png', '658-back-shiny.png']);
   assert.ok(Object.values(essentials).every((entry) => !entry.showdown || entry.showdown.every((url) => url === null || url.startsWith('https://play.pokemonshowdown.com/sprites/gen5ani'))));
+});
+
+test('a Showdown copy that could not be downloaded is written as the Essentials strip it fell back to', () => {
+  const frames = [image(3, 2, [[0, 0]])];
+  assert.deepEqual(writtenFilesOf('716', [{ copy: Buffer.alloc(1) }, { frames }, { frames }, { frames }]), ['716-front.gif', '716-front-shiny.png', '716-back.png', '716-back-shiny.png']);
 });
 
 test('a shiny with no strip of its own to compare against is left as it is', () => {
