@@ -329,16 +329,11 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
 }
 
 function allyRefuses(battle: BattleState, me: BattleFighter, ally: BattleFighter, move: BattleMove): boolean {
-  battle.moldBreaker = moldBroken(battle, me, move, ally);
-  try {
-    if (run(battle, ally, 'onTryHit', move, me)) return true;
-    if (!flag(battle, ally, 'blocksStatusMoves')) return false;
-    showAbility(battle, ally);
-    emit(battle, { type: 'immune', ...where(battle, ally) });
-    return true;
-  } finally {
-    battle.moldBreaker = null;
-  }
+  if (run(battle, ally, 'onTryHit', move, me)) return true;
+  if (!flag(battle, ally, 'blocksStatusMoves')) return false;
+  showAbility(battle, ally);
+  emit(battle, { type: 'immune', ...where(battle, ally) });
+  return true;
 }
 
 function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, recipients?: BattleFighter[]): void {
@@ -349,7 +344,11 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, re
     return selfStatus(battle, snatcher, move);
   }
   if (recipients?.length) {
-    for (const recipient of recipients) if (recipient === me || !allyRefuses(battle, me, recipient, move)) selfStatus(battle, recipient, move);
+    for (const recipient of recipients) {
+      battle.moldBreaker = moldBroken(battle, me, move, recipient);
+      if (recipient === me || !allyRefuses(battle, me, recipient, move)) selfStatus(battle, recipient, move);
+      battle.moldBreaker = null;
+    }
     return;
   }
   const use = MOVE_RULES[move.id]?.use;
