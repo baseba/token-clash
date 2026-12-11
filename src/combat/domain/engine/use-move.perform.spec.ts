@@ -295,6 +295,15 @@ test('Me First against a foe about to Struggle says it failed and leaves the foe
   assert.equal(rival.hp, rival.stats.hp);
 });
 
+test('Me First fails against a foe about to use a status move', () => {
+  const battle = duel(mon('snorlax', 143, ['me-first']), mon('rival', 143, ['growl']));
+  const rival = fighterOf(battle, 1);
+  battle.chosen.set(rival, rival.moves[0]);
+  const events = use(battle, 0, 'me-first');
+  assert.equal(events.filter((event) => event.type === 'nothing' && event.side === 0).length, 1);
+  assert.equal(rival.boosts.atk, 0);
+});
+
 test('Damp stops Explosion but not Memento or an ordinary attack', () => {
   const underDamp = (key: string) => {
     const battle = duel(mon('snorlax', 143, [key]), mon('psyduck', 54, ['splash']));
