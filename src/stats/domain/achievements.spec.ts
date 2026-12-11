@@ -38,6 +38,13 @@ test('class trainers ask for what they are about, harder the rarer they are', ()
   assert.ok(isUnlocked(record({ roster: [entry(497), entry(500)] }), 'nate'));
 });
 
+test('a trainer that needs two of its three named Pokémon says how many', () => {
+  const youngCouple = (...ids: number[]) => spriteProgress(record({ roster: ids.map((id) => entry(id)) })).find((sprite) => sprite.key === 'young_couple')!;
+  const withLuvdisc = youngCouple(370);
+  assert.deepEqual([withLuvdisc.goals[0].text, withLuvdisc.unlocked], ['Tener 2 de Luvdisc, Volbeat o Illumise en tu colección', false], 'a Luvdisc alone is not enough');
+  assert.ok(youngCouple(370, 314).unlocked, 'Luvdisc and Illumise are two of the three');
+});
+
 test('a leader with a signature Pokémon can also be unlocked with it and half their type', () => {
   const brock = UNLOCKS.get('brock')!;
   assert.equal(brock.ways.length, 2);
@@ -292,7 +299,7 @@ test('each kind of goal tells the player what it counts and how many it needs', 
     interviewers: [[['Tener a Chatot y Exploud en tu colección', 2, 'Cuentan: Chatot, Exploud']]],
     artist: [[['Tener a Smeargle en tu colección', 1]]],
     dancer: [[['Tener a Hitmontop o Ludicolo en tu colección', 1, 'Cuentan: Hitmontop, Ludicolo']]],
-    young_couple: [[['Tener a Luvdisc, Volbeat o Illumise en tu colección', 2, 'Cuentan: Luvdisc, Volbeat, Illumise']]],
+    young_couple: [[['Tener 2 de Luvdisc, Volbeat o Illumise en tu colección', 2, 'Cuentan: Luvdisc, Volbeat, Illumise']]],
     nate: [[['Iniciales de Teselia evolucionados en tu colección', 2, 'Cuentan: Serperior, Emboar, Samurott']]],
     ace_trainer_m__forest: [[['Desbloquear a Ace Trainer ♂', 1], ['Pokémon tipo Planta en tu colección', 5]]],
     ace_trainer_f__forest: [[['Desbloquear a Ace Trainer ♀', 1], ['Pokémon tipo Planta en tu colección', 5]]],
