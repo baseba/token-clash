@@ -124,20 +124,16 @@ function diceEntry(id: number, { random, index }: { random: Random; index: numbe
   return randomize(diceBase(id, index), random);
 }
 
-const attackers = new Map<number, boolean>();
-
-function attacksForSure(id: number): boolean {
-  const known = attackers.get(id);
-  if (known !== undefined) return known;
-  const attacks = canAttack(id);
-  attackers.set(id, attacks);
-  return attacks;
+export function rankedTeamPool(): number[] {
+  return aiPool()
+    .filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && canAttack(id))
+    .sort((a, b) => bst(speciesData(b) as SpeciesData) - bst(speciesData(a) as SpeciesData));
 }
 
+let rankedOnce: number[] | undefined;
+
 export function aiTeamPool(difficulty: AiLevel): number[] {
-  const ranked = aiPool()
-    .filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && attacksForSure(id))
-    .sort((a, b) => bst(speciesData(b) as SpeciesData) - bst(speciesData(a) as SpeciesData));
+  const ranked = (rankedOnce ??= rankedTeamPool());
   return ranked.slice(0, Math.max(PARTY_SIZE, Math.ceil(ranked.length * AI_POOL_SHARE[difficulty])));
 }
 

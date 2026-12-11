@@ -6,7 +6,7 @@ import { rng } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, usableMovepool } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { LAST_AI_SPECIES, aiLevelOf, aiPicks, aiPool, aiRerollCandidates, aiRerollIndex, aiTeamPool, canAttack, estimateDamage, isAiLevel, pickMoveset } from './ai.js';
+import { LAST_AI_SPECIES, aiLevelOf, aiPicks, aiPool, aiRerollCandidates, aiRerollIndex, aiTeamPool, canAttack, estimateDamage, isAiLevel, pickMoveset, rankedTeamPool } from './ai.js';
 
 const UNKNOWN_SPECIES = 2000;
 const MAGIKARP = 129;
@@ -14,6 +14,7 @@ const COSMOG = 789;
 const BLIPBUG = 824;
 const CHARIZARD = 6;
 const RATTATA = 19;
+const DITTO = 132;
 const MEWTWO = 150;
 const ARIADOS = 168;
 const ETERNATUS = 890;
@@ -171,11 +172,22 @@ test('a very hard AI picks the Pokémon it knows nothing about last', () => {
   assert.deepEqual(aiPicks({ difficulty: 'veryhard', own, random: () => 0 }), [2, 1, 0]);
 });
 
-test('the AI pool lists the strongest species first, and the lower dex number first among equals', () => {
-  const pool = aiTeamPool('easy');
+test('a caller that empties the pool it got leaves the next caller a whole one', () => {
+  const taken = aiTeamPool('easy');
+  const whole = [...taken];
+  taken.length = 0;
+  assert.deepEqual(aiTeamPool('easy'), whole);
+});
+
+test('the ranked team pool holds the fully evolved species that can attack, the strongest first and the lower dex number first among equals, and an easy AI draws from all of it', () => {
+  const pool = rankedTeamPool();
   const strength = (id: number) => speciesData(id).stats.reduce((total, stat) => total + stat, 0);
   for (let index = 1; index < pool.length; index++) {
     const [before, after] = [pool[index - 1], pool[index]];
     assert.ok(strength(before) > strength(after) || (strength(before) === strength(after) && before < after), `#${before} before #${after}`);
   }
+  assert.ok(pool.includes(CHARIZARD));
+  assert.ok(!pool.includes(RATTATA), 'Rattata still evolves');
+  assert.ok(!pool.includes(DITTO), 'Ditto only has Transform');
+  assert.deepEqual(aiTeamPool('easy'), pool);
 });
