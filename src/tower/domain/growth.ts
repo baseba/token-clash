@@ -1,4 +1,4 @@
-import { lineage, lineageLearnset, speciesData } from '../../catalog/domain/creatures.js';
+import { lineage, lineageLearnset, speciesData, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { MAX_LEVEL } from '../../catalog/domain/tower-cast.js';
 import { MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import { moveData } from '../../combat/domain/moves.js';
@@ -15,10 +15,9 @@ const BOSS_BONUS = 1.5;
 export const expForLevel = (level: number): number => Math.min(level, MAX_LEVEL) ** 3;
 
 export function levelForExp(exp: number): number {
-  let level = Math.max(1, Math.floor(Math.cbrt(exp)));
-  while (level < MAX_LEVEL && expForLevel(level + 1) <= exp) level++;
+  let level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Math.cbrt(exp))));
   while (level > 1 && expForLevel(level) > exp) level--;
-  return Math.min(level, MAX_LEVEL);
+  return level;
 }
 
 export const baseStatTotal = (speciesId: number): number => speciesData(speciesId)?.stats.reduce((sum, stat) => sum + stat, 0) ?? 300;
@@ -32,28 +31,33 @@ export function expYield({ speciesId, level }: { speciesId: number; level: numbe
 
 export const evolutionPath = (finalId: number): number[] => lineage(finalId).reverse();
 
-const evolutionStage = (speciesId: number): number => Math.min(2, Math.max(1, speciesData(speciesId)?.stage ?? 1));
+interface LevelFit {
+  slope: number;
+  base: number;
+}
 
-const LEVEL_FIT: ReadonlyMap<number, { slope: number; base: number }> = (() => {
-  const points = new Map<number, [number, number][]>();
+type EvolutionStage = 1 | 2;
+
+const evolutionStage = (data: SpeciesData): EvolutionStage => (data.stage === 2 ? 2 : 1);
+
+function fitOf(points: readonly [number, number][]): LevelFit {
+  const meanX = points.reduce((sum, [x]) => sum + x, 0) / points.length;
+  const meanY = points.reduce((sum, [, y]) => sum + y, 0) / points.length;
+  const slope = points.reduce((sum, [x, y]) => sum + (x - meanX) * y, 0) / (points.reduce((sum, [x]) => sum + (x - meanX) ** 2, 0) || 1);
+  return { slope, base: meanY - slope * meanX };
+}
+
+const LEVEL_FIT: Readonly<Record<EvolutionStage, LevelFit>> = (() => {
+  const points: Record<EvolutionStage, [number, number][]> = { 1: [], 2: [] };
   for (let id = 1; id <= HIGHEST_SPECIES; id++) {
     const data = speciesData(id);
-    if (!data?.evolvesFrom || !data.evolvesAt) continue;
-    const stage = evolutionStage(id);
-    points.set(stage, [...(points.get(stage) ?? []), [baseStatTotal(id), data.evolvesAt]]);
+    if (data?.evolvesFrom && data.evolvesAt) points[evolutionStage(data)].push([baseStatTotal(id), data.evolvesAt]);
   }
-  const fits = new Map<number, { slope: number; base: number }>();
-  for (const [stage, list] of points) {
-    const meanX = list.reduce((sum, [x]) => sum + x, 0) / list.length;
-    const meanY = list.reduce((sum, [, y]) => sum + y, 0) / list.length;
-    const slope = list.reduce((sum, [x, y]) => sum + (x - meanX) * (y - meanY), 0) / (list.reduce((sum, [x]) => sum + (x - meanX) ** 2, 0) || 1);
-    fits.set(stage, { slope, base: meanY - slope * meanX });
-  }
-  return fits;
+  return { 1: fitOf(points[1]), 2: fitOf(points[2]) };
 })();
 
-function fairLevel(speciesId: number, previous: number): number {
-  const fit = LEVEL_FIT.get(evolutionStage(speciesId)) ?? { slope: 0, base: FIRST_FAIR_LEVEL };
+function fairLevel(speciesId: number, data: SpeciesData, previous: number): number {
+  const fit = LEVEL_FIT[evolutionStage(data)];
   const fitted = Math.round(fit.base + fit.slope * baseStatTotal(speciesId));
   return Math.min(LAST_FAIR_LEVEL, Math.max(previous ? previous + LEVELS_AFTER_PREVIOUS : FIRST_FAIR_LEVEL, fitted));
 }
@@ -62,7 +66,7 @@ export function evolutionLevel(speciesId: number): number | null {
   const data = speciesData(speciesId);
   if (!data?.evolvesFrom) return null;
   if (data.evolvesAt) return data.evolvesAt;
-  return fairLevel(speciesId, evolutionLevel(data.evolvesFrom) ?? 0);
+  return fairLevel(speciesId, data, evolutionLevel(data.evolvesFrom) ?? 0);
 }
 
 export function formAtLevel(finalId: number, level: number): number {
@@ -84,13 +88,13 @@ export function levelMovesUpTo(speciesId: number, level: number): string[] {
     .map(([id]) => id);
 }
 
-export function movesAtLevel(speciesId: number, level: number, chosen: readonly string[] = []): string[] {
+export function movesAtLevel(speciesId: number, level: number, chosen?: readonly string[]): string[] {
   const reached = levelMovesUpTo(speciesId, level);
-  const kept = chosen.filter((id) => reached.includes(id));
+  const kept = chosen?.filter((id) => reached.includes(id)) ?? [];
   const latest = reached.filter((id) => !kept.includes(id)).reverse();
   const moves = [...kept, ...latest].slice(0, MOVES_PER_FIGHTER);
   if (moves.some(alwaysDamages)) return moves;
   const attack = reached.find(alwaysDamages) ?? levelMovesUpTo(speciesId, MAX_LEVEL).find(alwaysDamages);
   if (!attack) return moves.length ? moves : ['tackle'];
-  return [attack, ...moves.filter((id) => id !== attack)].slice(0, MOVES_PER_FIGHTER);
+  return [attack, ...moves].slice(0, MOVES_PER_FIGHTER);
 }

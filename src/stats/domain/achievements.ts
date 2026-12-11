@@ -121,7 +121,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const won = fought.filter(({ challenge }) => wonBy(challenge, trainer.id));
   const aiWins = won.map(({ challenge }) => challenge).filter((challenge) => challenge.ai);
   const aiWinsAtLeast = Object.fromEntries(AI_LEVELS.map((level, rank) => [level, aiWins.filter((challenge) => AI_LEVELS.indexOf(challenge.ai as AiLevel) >= rank).length])) as Record<AiLevel, number>;
-  const crowns = tournaments.filter((tournament) => tournament.status === 'finished' && tournament.seats[tournament.champion].id === trainer.id);
+  const crowns = tournaments.filter((tournament) => tournament.status === 'finished' && tournament.seats[tournament.champion]?.id === trainer.id);
   const teamTypes = team.flatMap(typesOf);
 
   return {
@@ -169,6 +169,7 @@ const displayName = (key: string) =>
     .replace(/_([mf])(?=$|_)/, (_, g: string) => (g === 'm' ? ' ♂' : ' ♀'))
     .replace(/_/g, ' ')
     .replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+const trainerName = (key: string) => CLASS_TRAINERS[key]?.title ?? displayName(key);
 const typeName = (type: string) => TYPES[type].label;
 const goal = (text: string, have: number | boolean, need = 1): Goal => ({ text, have: Math.min(Number(have), need), need });
 const ofType = (type: string, need: number): GoalRule => (r) => goal(`Pokémon tipo ${typeName(type)} en tu colección`, r.speciesByType[type] ?? 0, need);
@@ -206,7 +207,7 @@ function classRule({ rarity, goal: aim }: ClassTrainer): GoalRule {
       const need = Math.min(SPECIES_NEED[rarity], ids.length);
       const hint = `Cuentan: ${ids.map(nameOf).join(', ')}`;
       const team = aim.label !== undefined;
-      const text = need === ids.length ? `Tener a ${ids.map(nameOf).join(' y ')} en tu colección` : team ? `Tener ${aim.label} en tu colección` : `Tener a ${listNames(ids)} en tu colección`;
+      const text = need === ids.length ? `Tener a ${ids.map(nameOf).join(' y ')} en tu colección` : team ? `Tener ${aim.label} en tu colección` : `Tener ${need === 1 ? 'a' : `${need} de`} ${listNames(ids)} en tu colección`;
       return (r) => ({ ...goal(text, ids.filter((id) => r.species.includes(id)).length, need), ...(ids.length > 1 ? { hint } : {}) });
     }
     case 'starter': {
@@ -294,7 +295,7 @@ function buildUnlocks(): Map<string, Unlock> {
     const progress = rule(record);
     return progress.have >= progress.need;
   };
-  const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${displayName(base)}`, unlockOf(base).ways.some((way) => way.every((rule) => reached(rule, r))), 1);
+  const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${trainerName(base)}`, unlockOf(base).ways.some((way) => way.every((rule) => reached(rule, r))), 1);
   const variantOf = (key: string, base: string, ...extras: GoalRule[]) => {
     const original = unlockOf(base);
     add([key], { group: original.group, title: `${original.title} · variante de colores`, ways: extras.map((extra) => [hasOriginal(base), extra]) });
@@ -350,7 +351,7 @@ export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
       if (!item) throw unavailable(`${key} se vende en la tienda pero no tiene artículo.`);
       const owned = record.owned.has(item.id);
       const buy = { text: `Comprarlo en tu perfil por ${(item.price / 1_000_000).toLocaleString('es')} M de tokens`, have: owned ? 1 : 0, need: 1 };
-      const first = item.requires ? [{ text: `Desbloquear a ${displayName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];
+      const first = item.requires ? [{ text: `Desbloquear a ${trainerName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];
       const goals = [...first, buy];
       return { key, group: 'shop', rarity: trainerRarity(key), title: `Tienda · ${RARITIES[item.rarity].label}`, unlocked: owned, goals, ways: [goals] };
     }
