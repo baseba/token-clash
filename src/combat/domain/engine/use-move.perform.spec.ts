@@ -285,11 +285,12 @@ test('Meteor Beam raises Special Attack once over its two turns, and Electro Sho
   assert.equal(fighterOf(rainAfterCharge, 0).boosts.satk, 1);
 });
 
-test('Me First against a foe about to Struggle copies nothing and leaves the foe untouched', () => {
+test('Me First against a foe about to Struggle says it failed and leaves the foe untouched', () => {
   const battle = duel(mon('snorlax', 143, ['me-first']), mon('rival', 143, ['splash']));
   const rival = fighterOf(battle, 1);
   battle.chosen.set(rival, STRUGGLE);
   const events = use(battle, 0, 'me-first');
+  assert.equal(events.filter((event) => event.type === 'nothing' && event.side === 0).length, 1);
   assert.equal(totalDamageTo(events, 1), 0);
   assert.equal(rival.hp, rival.stats.hp);
 });
