@@ -8,7 +8,7 @@ import { PARTY_LIMIT, RECRUIT_LINE, START_LEVEL, TWIST_KEYS, type RoomKind, type
 import { labOffers } from './lab.js';
 import { DETOURS, levelCap } from './floors.js';
 import { evolutionPath, expForLevel } from './growth.js';
-import { FEATHER_EVS, lockedAbilities, VITAMIN_EVS, type Reward } from './rewards.js';
+import { FEATHER_EVS, lockedAbilities, VITAMIN_EVS, type Reward, type RewardTier } from './rewards.js';
 import type { FloorScore } from './score.js';
 import { TowerRun, type RewardChoice, type TowerMon } from './tower-run.js';
 import { BATTLE_SIZE } from '../../combat/domain/battle.js';
@@ -19,8 +19,8 @@ const entry = (name: string, index: number): RosterEntry => {
 };
 const roster = ['Charizard', 'Blastoise', 'Venusaur', 'Golem', 'Gengar', 'Dragonite', 'Lapras', 'Butterfree', 'Pidgeot', 'Snorlax', 'Onix', 'Alakazam', 'Arcanine', 'Raichu'].map(entry);
 
-function climbing(length: number | null = 25) {
-  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length, roster, at: 0, random: rng(1) });
+function climbing(length: number | null = 25, id = 'r1') {
+  const run = TowerRun.start({ id, trainerId: 't1', difficulty: 'mid', length, roster, at: 0, random: rng(1) });
   run.draft(run.offers.slice(0, run.starters).map((offer) => offer.id), 1);
   return run;
 }
@@ -476,7 +476,7 @@ test('party rewards work on everyone: an Exp. Share levels up all below the cap,
   run.picks = 2;
   assert.equal(run.takeReward('x', { uid: uids[0] }, { at: 5, roster }).length, uids.length);
   assert.ok(run.party.every((mon) => mon.level === 6));
-  run.takeReward('w', { uid: uids[0] }, { at: 6, roster });
+  assert.deepEqual(run.takeReward('w', { uid: uids[0] }, { at: 6, roster }), []);
   assert.ok(run.party.every((mon) => mon.evs.def === FEATHER_EVS));
 });
 
@@ -724,22 +724,17 @@ test('the targets of a reward carry the item each Pokémon holds', () => {
   assert.deepEqual(run.rewardTargets().map((target) => target.item), ['leftovers', null, null]);
 });
 
-const climbingAs = (id: string, length: number | null = 25) => {
-  const run = TowerRun.start({ id, trainerId: 't1', difficulty: 'mid', length, roster, at: 0, random: rng(1) });
-  run.draft(run.offers.slice(0, run.starters).map((offer) => offer.id), 1);
-  return run;
-};
 const kindsOf = (run: TowerRun) => run.rewards.map((reward) => `${reward.kind}:${reward.tier}`);
 
 test('each climb draws its own rest rewards and rerolls: two climbs with the same party and twist get different ones', () => {
-  const [first, second] = ['r1', 'r14'].map((id) => climbingAs(id));
+  const [first, second] = ['r1', 'r14'].map((id) => climbing(25, id));
   assert.equal(first.twist, second.twist);
   for (const run of [first, second]) {
     rollUntil(run, 'rest');
     run.chooseRoom('rest', { at: 5, roster });
   }
   assert.notDeepEqual(kindsOf(first), kindsOf(second));
-  const [third, fourth] = ['r1', 'r14'].map((id) => climbingAs(id));
+  const [third, fourth] = ['r1', 'r14'].map((id) => climbing(25, id));
   for (const run of [third, fourth]) win(run);
   assert.notDeepEqual(kindsOf(third), kindsOf(fourth));
   for (const run of [third, fourth]) {
@@ -751,8 +746,8 @@ test('each climb draws its own rest rewards and rerolls: two climbs with the sam
 });
 
 test('a rest stop promises a rare reward but no epic one, and gives two picks', () => {
-  const rests = Array.from({ length: 10 }, (_, index) => {
-    const run = climbingAs(`rest${index}`);
+  const rests = Array.from({ length: 40 }, (_, index) => {
+    const run = climbing(25, `rest${index}`);
     rollUntil(run, 'rest');
     run.chooseRoom('rest', { at: 5, roster });
     assert.equal(run.picks, 2);
@@ -762,33 +757,37 @@ test('a rest stop promises a rare reward but no epic one, and gives two picks', 
   assert.ok(rests.some((tiers) => !tiers.includes('epic')), `${rests}`);
 });
 
-test('a hideout promises an epic reward, a tough room or a boss a rare one; a plain rival promises nothing', () => {
-  const restAfter = (index: number, room: RoomKind | 'boss') => {
-    const run = climbingAs(`${room}${index}`, null);
-    for (let floor = 1; floor < (room === 'boss' ? 5 : room === 'hideout' ? 6 : 1); floor++) {
-      win(run);
-      run.moveOn(4);
-    }
-    if (room !== 'boss') {
-      rollUntil(run, room);
-      run.chooseRoom(room, { at: 2, roster });
-    }
+const restAfter = (index: number, room: RoomKind | 'boss') => {
+  const run = climbing(null, `${room}${index}`);
+  for (let floor = 1; floor < (room === 'boss' ? 5 : room === 'hideout' ? 6 : 1); floor++) {
+    win(run);
+    run.moveOn(4);
+  }
+  if (room !== 'boss') {
+    rollUntil(run, room);
+    run.chooseRoom(room, { at: 2, roster });
+  }
+  if (room !== 'rest') {
     run.enterBattle('c', 2);
     run.battleFinished('c', true, { at: 3, roster });
-    return run.rewards.map((reward) => reward.tier);
-  };
-  const rests = (room: RoomKind | 'boss') => Array.from({ length: 30 }, (_, index) => restAfter(index, room));
+  }
+  return run;
+};
+const tiersOf = (run: TowerRun) => run.rewards.map((reward) => reward.tier);
+
+test('a hideout promises an epic reward, a tough room or a boss a rare one; a plain rival promises nothing', () => {
+  const rests = (room: RoomKind | 'boss') => Array.from({ length: 30 }, (_, index) => tiersOf(restAfter(index, room)));
   assert.ok(rests('hideout').every((tiers) => tiers.includes('epic')));
   for (const room of ['tough', 'boss'] as const) assert.ok(rests(room).every((tiers) => tiers.some((tier) => tier !== 'common')), room);
   assert.ok(rests('trainer').some((tiers) => tiers.every((tier) => tier === 'common')));
 });
 
 test('in a market twist a rest offers one reward more', () => {
-  const market = climbingAs('r16');
+  const market = climbing(25, 'r16');
   assert.equal(market.twist, 'market');
   win(market);
   assert.equal(market.rewards.length, 4);
-  const plain = climbingAs('r1');
+  const plain = climbing();
   win(plain);
   assert.equal(plain.rewards.length, 3);
 });
@@ -807,13 +806,13 @@ const give = (run: TowerRun, reward: Reward, choice: Omit<RewardChoice, 'uid'> =
 const candy = (levels: number, uid: string): Reward => ({ id: 'c', kind: 'candy', tier: 'common', levels, fits: [uid], reasons: {} });
 
 test('a Pokémon far below the cap gains many levels in one win, short of the cap', () => {
-  const run = climbingAs('r1', null);
+  const run = climbing(null);
   run.floor = 40;
   run.party[0].level = 5;
   run.party[0].exp = expForLevel(5);
   win(run);
   assert.equal(run.party[0].level, 57);
-  assert.equal(levelCap(41), 81);
+  assert.ok(run.party[0].level < levelCap(41));
 });
 
 test('a level-up teaches the moves of the new level, into a free slot', () => {
@@ -847,7 +846,7 @@ test('a held evolution stays held while the level does not change, then lets go'
 test('an evolution keeps the abilities the new form also has and swaps the rest, and holding it swaps them back', () => {
   const charmander = soloClimb('Charizard');
   const mon = charmander.party[0];
-  give(charmander, { id: 'p', kind: 'patch', tier: 'epic', fits: [mon.uid], reasons: {} }, { ability: 'solar-power' });
+  assert.deepEqual(give(charmander, { id: 'p', kind: 'patch', tier: 'epic', fits: [mon.uid], reasons: {} }, { ability: 'solar-power' }), []);
   assert.deepEqual([mon.ability, mon.abilities], ['solar-power', ['blaze', 'solar-power']]);
   charmander.floor = 8;
   mon.level = 15;
@@ -913,7 +912,7 @@ test('an Egg brings recruits from the rival of the way you took, and grows no on
 
 test('each climb hatches its own Eggs: two climbs with the same party resting on the same floor get different recruits', () => {
   const recruitsOf = (id: string, kind: 'egg' | 'goldenEgg') => {
-    const run = climbingAs(id);
+    const run = climbing(25, id);
     rollUntil(run, 'rest');
     run.chooseRoom('rest', { at: 2, roster });
     assert.deepEqual(give(run, { id: 'egg', kind, tier: 'epic', fits: [], reasons: {} }), []);
@@ -977,7 +976,9 @@ test('a machine skips a move the Pokémon already has, and with four moves and n
   assert.deepEqual([mon.known, mon.moves], [known, moves], 'nothing new');
   mon.moves = ['tackle', 'string-shot', 'harden', 'protect'];
   give(run, tm('swift'));
+  give(run, tm('ember'), { replace: 'splash' });
   assert.deepEqual(mon.moves, ['tackle', 'string-shot', 'harden', 'protect']);
+  assert.ok(mon.known.includes('ember'));
   assert.ok(mon.known.includes('swift'));
 });
 
@@ -998,7 +999,7 @@ test('between battles you can switch to an ability you unlocked', () => {
 });
 
 test('a rival in a climb comes from the climb\'s seed and the draw of its floor, and leaves out mostly the lines you met before its floor', () => {
-  const [first, second] = ['r1', 'r14'].map((id) => climbingAs(id));
+  const [first, second] = ['r1', 'r14'].map((id) => climbing(25, id));
   const floor = first.floorAt(3);
   const finals = (team: RosterEntry[]) => team.map((mon) => mon.finalID);
   assert.notDeepEqual(finals(first.foeTeamAt(floor)), finals(second.foeTeamAt(floor)));
@@ -1018,4 +1019,88 @@ test('a rival in a climb comes from the climb\'s seed and the draw of its floor,
   assert.deepEqual(lines([scored(2)]), fresh, 'a floor scored before lines were kept counts none');
   const again = lines([scored(2, met)]).filter((line) => met.includes(line)).length;
   assert.ok(again < fresh.length / 2, `${again} of ${fresh.length}`);
+});
+
+test('a reroll keeps the promise of the rest it changes: as many rewards, of the same best tier, and only commons where it had only commons', () => {
+  const rerolled = (room: RoomKind, keep: (run: TowerRun) => boolean) => {
+    const rerolls: RewardTier[][] = [];
+    for (let index = 0; rerolls.length < 12 && index < 200; index++) {
+      const run = restAfter(index, room);
+      if (!keep(run)) continue;
+      const count = run.rewards.length;
+      run.reroll(5);
+      assert.equal(run.rewards.length, count, room);
+      rerolls.push(tiersOf(run));
+    }
+    assert.equal(rerolls.length, 12, room);
+    return rerolls;
+  };
+  assert.ok(rerolled('hideout', () => true).every((tiers) => tiers.includes('epic')));
+  assert.ok(rerolled('rest', (run) => !tiersOf(run).includes('epic')).every((tiers) => tiers.includes('rare') || tiers.includes('epic')));
+  assert.ok(rerolled('trainer', (run) => tiersOf(run).every((tier) => tier === 'common')).every((tiers) => tiers.every((tier) => tier === 'common')));
+});
+
+test('a boss rest never offers Eggs, not even rerolled, while a plain rest may', () => {
+  const eggs = (run: TowerRun) => run.rewards.some((reward) => reward.kind === 'egg' || reward.kind === 'goldenEgg');
+  const bosses = Array.from({ length: 15 }, (_, index) => restAfter(index, 'boss'));
+  assert.ok(bosses.every((run) => !eggs(run)));
+  for (const run of bosses) {
+    run.reroll(5);
+    assert.ok(!eggs(run), run.id);
+  }
+  assert.ok(Array.from({ length: 30 }, (_, index) => restAfter(index, 'trainer')).some(eggs));
+});
+
+test('recruits never bring back a line already in your party', () => {
+  for (let index = 0; index < 20; index++) {
+    const run = climbing(25, `den${index}`);
+    rollUntil(run, 'den');
+    run.chooseRoom('den', { at: 2, roster });
+    const party = run.party.map((mon) => mon.entry.finalID);
+    assert.ok(run.offers.length && run.offers.every((offer) => !party.includes(offer.entry.finalID)), run.id);
+  }
+});
+
+test('a rival picks its three from the draw of its floor, how many floors you fought and what your party is', () => {
+  const run = climbing(null);
+  for (let floor = 1; floor < 12; floor++) {
+    win(run);
+    run.moveOn(4);
+  }
+  if (run.mustChooseRoom) run.chooseRoom('trainer', { at: 5, roster });
+  const team = run.foeTeam();
+  assert.ok(team.length > BATTLE_SIZE, `${team.length}`);
+  run.foeTeam = () => team;
+  const picksOver = (change: (draw: number) => void) =>
+    new Set(
+      Array.from({ length: 8 }, (_, draw) => {
+        change(draw);
+        return run.foePicks().join();
+      }),
+    ).size;
+  const { rolls, log, party } = run;
+  assert.ok(picksOver((draw) => (run.rolls = { ...rolls, [run.floor]: `draw${draw}` })) > 1, 'the draw of the floor');
+  run.rolls = rolls;
+  assert.ok(picksOver((draw) => (run.log = log.slice(0, draw + 1))) > 1, 'the floors fought');
+  run.log = log;
+  const species = party.map((mon) => mon.speciesId);
+  const rivals = ['Charizard', 'Blastoise', 'Venusaur', 'Golem', 'Gengar', 'Dragonite', 'Lapras', 'Raichu'].map((name) => speciesIdByName(name) as number);
+  assert.ok(
+    picksOver((draw) => {
+      for (const mon of party) mon.speciesId = rivals[draw];
+    }) > 1,
+    'your party',
+  );
+  party.forEach((mon, index) => (mon.speciesId = species[index]));
+});
+
+test('an ability you unlocked keeps being yours while the Pokémon only levels up, even one that does nothing in Token Clash', () => {
+  const run = soloClimb('Aerodactyl');
+  const mon = run.party[0];
+  const own = mon.ability;
+  assert.deepEqual(give(run, { id: 'p', kind: 'patch', tier: 'epic', fits: [mon.uid], reasons: {} }, { ability: 'unnerve' }), []);
+  run.floor = 8;
+  give(run, candy(2, mon.uid));
+  assert.equal(mon.speciesId, speciesIdByName('Aerodactyl'));
+  assert.deepEqual([mon.ability, mon.abilities], ['unnerve', [own, 'unnerve']]);
 });
