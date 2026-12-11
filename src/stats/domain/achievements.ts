@@ -121,7 +121,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const won = fought.filter(({ challenge }) => wonBy(challenge, trainer.id));
   const aiWins = won.map(({ challenge }) => challenge).filter((challenge) => challenge.ai);
   const aiWinsAtLeast = Object.fromEntries(AI_LEVELS.map((level, rank) => [level, aiWins.filter((challenge) => AI_LEVELS.indexOf(challenge.ai as AiLevel) >= rank).length])) as Record<AiLevel, number>;
-  const crowns = tournaments.filter((tournament) => tournament.status === 'finished' && tournament.seats[tournament.champion].id === trainer.id);
+  const crowns = tournaments.filter((tournament) => tournament.status === 'finished' && tournament.seats[tournament.champion]?.id === trainer.id);
   const teamTypes = team.flatMap(typesOf);
 
   return {
