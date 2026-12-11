@@ -172,8 +172,8 @@ test('Collision Course hits a third harder when it is super effective', () => {
     activeOf(battle, 1).types = types;
     return damageTo(playTurn(battle, 'collision-course', 'splash'), 1);
   };
-  const ratio = struck(['normal']) / struck(['water']);
-  assert.ok(ratio > 2.55 && ratio < 2.8, `${ratio}`);
+  const superEffectiveRatio = struck(['normal']) / struck(['water']);
+  assert.ok(superEffectiveRatio > 2.55 && superEffectiveRatio < 2.8, `${superEffectiveRatio}`);
 });
 
 test('a fire move fizzles in heavy rain and a water move in harsh sun, the rest still hit', () => {
@@ -332,7 +332,7 @@ const ratio = (boosted: number, plain: number): number => {
   return boosted / plain;
 };
 
-const near = (value: number, expected: number, slack = 0.15) => assert.ok(Math.abs(value - expected) < slack, `${value} is not near ${expected}`);
+const near = (value: number, expected: number, slack = 0.15): void => assert.ok(Math.abs(value - expected) < slack, `${value} is not near ${expected}`);
 
 test('a move that bypasses substitutes and an Infiltrator reach the fighter behind one, a plain move only hits the doll', () => {
   const behindSubstitute = (attacker: RosterEntry, move: string, ability: string | null = null) => {
@@ -378,6 +378,7 @@ test('touching a protecting shield punishes the attacker, and a move that does n
   const spikes = spiked.events.flatMap((event) => (event.type === 'hurt' && event.side === 0 ? [[event.cause, event.amount]] : []));
   assert.deepEqual(spikes, [['spikyshield', Math.floor(spiked.attacker.stats.hp / 8)]]);
   const untouched = touched('spiky-shield', 'ember');
+  assert.ok(untouched.events.some((event) => event.type === 'protected' && event.side === 1));
   assert.ok(!untouched.events.some((event) => event.type === 'hurt' && event.side === 0));
   assert.equal(untouched.attacker.hp, untouched.attacker.stats.hp);
   assert.equal(touched('obstruct').attacker.boosts.def, -2);
