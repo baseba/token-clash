@@ -332,7 +332,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       for (const foe of foes) engine.boost(foe, { atk: -1 }, me, { effect: 'intimidate' });
     },
   },
-  'shadow-tag': { onTrapFoe: (engine, _me, foe) => !engine.has(foe, 'shadow-tag') && !foe.types.includes('ghost') },
+  'shadow-tag': { onTrapFoe: (engine, _me, foe) => !engine.has(foe, 'shadow-tag') },
   'rough-skin': hurtAttackerOnContact,
   'wonder-guard': {
     breakable: true,
@@ -382,11 +382,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
     noTrace: true,
     onStart(engine, me) {
       const source = engine.foes(me).find((foe) => foe.ability && EFFECTS[foe.ability] && !EFFECTS[foe.ability].noTrace);
-      const key = source?.ability;
-      if (!source || !key) return;
-      engine.show(me, 'trace', { copied: key }, source);
-      engine.setAbility(me, key);
-      EFFECTS[key].onStart?.(engine, me);
+      if (!source?.ability) return;
+      engine.show(me, 'trace', { copied: source.ability }, source);
+      engine.setAbility(me, source.ability);
+      EFFECTS[source.ability].onStart?.(engine, me);
     },
   },
   'huge-power': { onAttack: (_engine, _me, move) => (physical(move) ? 2 : 1) },
