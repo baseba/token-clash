@@ -71,6 +71,12 @@ src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
 src/combat/domain/ai.ts:219:11-221:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
 src/combat/domain/ai.ts:220:13-220:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
+src/combat/domain/ai.ts:478:22-478:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
+src/combat/domain/ai.ts:488:11-490:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
+src/combat/domain/ai.ts:628:57-628:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
+src/combat/domain/ai.ts:690:73-690:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
+src/combat/domain/ai.ts:739:11-741:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
+src/combat/domain/ai.ts:753:36-753:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
 src/tower/domain/growth.ts:19:62-19:69 UpdateOperator "level--" Math.cbrt is exact on perfect cubes, so the floor of the cube root never lands below the level and the loop never runs
 src/tower/domain/growth.ts:56:59-56:95 ObjectLiteral "{}" evolutionStage only returns 1 or 2 and the committed species data gives LEVEL_FIT a fit for both, so the fallback fit never runs
 src/catalog/domain/pokedex.ts:63:56-63:78 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
