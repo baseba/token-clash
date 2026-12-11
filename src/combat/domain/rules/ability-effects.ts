@@ -1093,7 +1093,6 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'guard-dog': {
-    breakable: true,
     onTryBoost(engine, me, changes, _source, effect) {
       if (effect === 'intimidate' && changes.atk < 0) {
         changes.atk = 1;
@@ -1104,25 +1103,24 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'rocky-payload': typePower('rock', 1.5),
   'wind-power': {
     onDamagingHit(engine, me, move) {
-      if (has(move, 'wind') && me.hp > 0) engine.addVolatile(me, 'charge', me, { ability: me });
+      if (has(move, 'wind')) engine.addVolatile(me, 'charge', me, { ability: me });
     },
   },
   'zero-to-hero': {
     unsuppressable: true,
     noTrace: true,
     onSwitchOut(_engine, me) {
-      if (me.speciesId === 964 && me.form !== 'palafin-hero') me.heroPending = true;
+      me.heroPending = true;
     },
     onStart(engine, me) {
       if (me.speciesId !== 964 || !me.heroPending || me.form === 'palafin-hero') return;
-      me.heroPending = false;
       engine.show(me, 'formHero');
       engine.changeForm(me, 'palafin-hero', { permanent: true });
     },
   },
   electromorphosis: {
     onDamagingHit(engine, me) {
-      if (me.hp > 0) engine.addVolatile(me, 'charge', me, { ability: me });
+      engine.addVolatile(me, 'charge', me, { ability: me });
     },
   },
   protosynthesis: paradox((E) => isSun(E.weather())),
@@ -1135,7 +1133,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'hadron-engine': merge(setsTerrain('electric'), { onAttack: (engine, _me, move) => (special(move) && engine.terrain() === 'electric' ? 4 / 3 : 1) }),
   opportunist: {
     onFoeBoost(engine, me, _foe, changes, effect) {
-      if (effect === 'opportunist' || me.hp <= 0) return;
+      if (effect === 'opportunist') return;
       const ups = Object.fromEntries(Object.entries(changes).filter(([, v]) => v > 0));
       if (!Object.keys(ups).length) return;
       engine.show(me);
@@ -1187,7 +1185,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'tera-shell': {
     breakable: true,
     onEffectiveness(engine, me, _move, _attacker, eff) {
-      if (!full(me) || eff === 0) return eff;
+      if (!full(me)) return eff;
       engine.show(me);
       return 0.5;
     },
@@ -1195,14 +1193,14 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'poison-puppeteer': {
     noTrace: true,
     onInflictStatus(engine, me, target, status) {
-      if (poisoned(status) && target.hp > 0) engine.addVolatile(target, 'confusion', me);
+      if (poisoned(status)) engine.addVolatile(target, 'confusion', me);
     },
   },
   dragonize: skin('dragon'),
   'mega-sol': { actsInSun: true },
   'spicy-spray': {
     onDamagingHit(engine, me, _move, attacker) {
-      if (attacker.hp > 0) engine.setStatus(attacker, 'brn', me, { ability: me });
+      engine.setStatus(attacker, 'brn', me, { ability: me });
     },
   },
   eelevate: merge(
@@ -1295,17 +1293,12 @@ function oncePerBattle(boost: Boosts): AbilityEffect {
 }
 
 function paradox(active: (engine: AbilityEngine) => boolean): AbilityEffect {
-  const stat = (engine: AbilityEngine, me: BattleFighter): StatKey | null => {
-    if (!active(engine)) return null;
-    if (!me.volatiles.paradoxStat) {
+  const refresh = (engine: AbilityEngine, me: BattleFighter): void => {
+    if (!active(engine)) delete me.volatiles.paradoxStat;
+    else if (!me.volatiles.paradoxStat) {
       me.volatiles.paradoxStat = highestStat(me);
       engine.show(me, 'paradox', { stat: me.volatiles.paradoxStat });
     }
-    return me.volatiles.paradoxStat;
-  };
-  const refresh = (engine: AbilityEngine, me: BattleFighter): void => {
-    if (!active(engine)) delete me.volatiles.paradoxStat;
-    else stat(engine, me);
   };
   return {
     noTrace: true,
