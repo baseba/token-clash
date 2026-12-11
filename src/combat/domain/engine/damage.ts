@@ -381,10 +381,10 @@ function applySecondaries(battle: BattleState, me: BattleFighter, target: Battle
   for (const sec of move.secondary) {
     if (battle.random() * 100 >= sec.chance * odds) continue;
     if ('self' in sec) {
-      if (me.hp > 0) boost(battle, me, sec.self, me);
+      boost(battle, me, sec.self, me);
       continue;
     }
-    if (target.hp <= 0 || flag(battle, target, 'blocksSecondaries')) continue;
+    if (flag(battle, target, 'blocksSecondaries')) continue;
     if ('status' in sec) setStatus(battle, target, sec.status, me);
     else if ('flinch' in sec) addVolatile(battle, target, 'flinch', me);
     else if ('confuse' in sec) addVolatile(battle, target, 'confusion', me);
@@ -436,7 +436,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   if (blockedByProtection(battle, me, target, move)) return null;
   const rules = MOVE_RULES[move.id];
   const typeEff = typeEffectiveness(battle, move, me, target);
-  const crash = () => move.crashes && me.hp > 0 && hurt(battle, me, me.stats.hp / 2, 'crash');
+  const crash = () => move.crashes && hurt(battle, me, me.stats.hp / 2, 'crash');
   if (flag(battle, me, 'moldBreaker') || move.ignoresAbility) (battle.moldBreaker ??= new Set()).add(target);
   if (run(battle, target, 'onTryHit', move, me)) {
     crash();
@@ -513,10 +513,10 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
       target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
       target.timesHit = (target.timesHit ?? 0) + 1;
       if (target.volatiles.locked?.kind === 'bide') target.volatiles.locked.damage += dealt;
-      if (target.volatiles.rage && target.hp > 0) boost(battle, target, { atk: 1 }, target);
+      if (target.volatiles.rage) boost(battle, target, { atk: 1 }, target);
     }
     if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
-    if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact') && me.hp > 0) setStatus(battle, me, 'brn', target);
+    if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact')) setStatus(battle, me, 'brn', target);
     const answer = (): void => {
       run(battle, target, 'onDamagingHit', move, me, { crit, before, dmg: dealt });
     };
@@ -531,7 +531,7 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
-  if (move.self && me.hp > 0) boost(battle, me, move.self, me);
+  if (move.self) boost(battle, me, move.self, me);
   for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
