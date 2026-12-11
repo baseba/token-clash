@@ -5,7 +5,7 @@ import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, 
 import { CLASS_TRAINERS, SIGNATURE, SPECIES_NEED, STARTER_IDS, STARTER_NEED, TYPE_NEED, type ClassTrainer, type TrainerRarity } from '../../catalog/domain/trainer-goals.js';
 import { RARITIES, shopItem, shopItemOf } from '../../catalog/domain/shop.js';
 import { TYPES } from '../../catalog/domain/type-chart.js';
-import { isHumanDuel, seatsOf, sideOf, wonBy, type ChallengeState } from '../../arena/domain/challenge.js';
+import { isHumanDuel, seatsOf, wonBy, type ChallengeState, type Seat } from '../../arena/domain/challenge.js';
 import type { TournamentState } from '../../arena/domain/tournament.js';
 import { AI_LEVELS, type AiLevel } from '../../combat/domain/ai.js';
 import { SHOP_TRAINER_NOT_BOUGHT } from '../../trainers/domain/trainer.js';
@@ -13,6 +13,7 @@ import { unavailable } from '../../shared/domain/errors.js';
 
 const REGION_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'] as const;
 type Region = (typeof REGION_ORDER)[number];
+const REGION_NAMES: Readonly<Record<Region, string>> = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', sinnoh: 'Sinnoh', unova: 'Teselia', kalos: 'Kalos', alola: 'Alola', galar: 'Galar', paldea: 'Paldea' };
 const REGIONS = Object.fromEntries(REGION_ORDER.map((region, i) => [region, GENERATIONS[i]])) as Record<Region, [number, number]>;
 const RED_DEX = 250;
 const ULTRA_BEASTS = [793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806];
@@ -47,13 +48,13 @@ export interface PlayerRecord {
   flawlessWins: number;
   lowLevelWins: number;
   diverseTeam: boolean;
-  owned: string[];
+  owned: ReadonlySet<string>;
   species: number[];
   shinySpecies: number[];
 }
 
 export interface RecordSource {
-  trainer: { id: string; roster: RosterEntry[]; wins: number; losses: number; totalTokens?: number; owned?: string[] };
+  trainer: { id: string; roster: RosterEntry[]; wins: number; losses: number; totalTokens?: number; owned?: readonly string[] };
   team: RosterEntry[];
   challenges: readonly ChallengeState[];
   tournaments: readonly TournamentState[];
@@ -63,7 +64,14 @@ export interface RecordSource {
 const typesOf = (entry: Pick<RosterEntry, 'finalID'>): string[] => speciesData(entry.finalID)?.types ?? [];
 const inRegion = (id: number, region: Region) => id >= REGIONS[region][0] && id <= REGIONS[region][1];
 
-function bestStreak(duels: ChallengeState[], trainerId: string): number {
+type Finished = Extract<ChallengeState, { status: 'finished' }>;
+
+interface Fought {
+  challenge: Finished;
+  seat: Seat;
+}
+
+function bestStreak(duels: readonly Finished[], trainerId: string): number {
   let best = 0;
   let run = 0;
   for (const duel of duels) {
@@ -73,11 +81,25 @@ function bestStreak(duels: ChallengeState[], trainerId: string): number {
   return best;
 }
 
-function foughtEntries(challenge: ChallengeState, trainerId: string): RosterEntry[] {
-  const seat = seatsOf(challenge).find((candidate) => candidate.id === trainerId);
-  if (!seat) return [];
-  const uids = new Set((challenge.final?.sides[seat.side]?.team ?? []).map((f) => f.uid).filter(Boolean));
-  return seat.team.filter((entry) => uids.has(entry.id));
+function foughtIn(challenges: readonly ChallengeState[], trainerId: string): Fought[] {
+  return challenges.flatMap((challenge) => {
+    if (challenge.status !== 'finished') return [];
+    const seat = seatsOf(challenge).find((candidate) => candidate.id === trainerId);
+    return seat ? [{ challenge, seat }] : [];
+  });
+}
+
+const finalTeam = ({ challenge, seat }: Fought) => challenge.final.sides[seat.side]?.team;
+
+function flawless(fought: Fought): boolean {
+  const team = finalTeam(fought);
+  return team !== undefined && team.length > 0 && team.every((fighter) => (fighter.hp ?? 0) > 0);
+}
+
+function lowLevel(fought: Fought): boolean {
+  const uids = new Set(finalTeam(fought)?.map((fighter) => fighter.uid));
+  const entries = fought.seat.team.filter((entry) => uids.has(entry.id));
+  return entries.length > 0 && entries.every((entry) => entry.level < LOW_LEVEL);
 }
 
 export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }: RecordSource): PlayerRecord {
@@ -95,21 +117,11 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const shinySpecies = [...species].filter(([, entries]) => entries.some((entry) => entry.shiny)).map(([id]) => id);
   const legendary = [...species.values()].filter((entries) => entries.some((entry) => entry.rarity === 'legendary')).map((entries) => entries[0].finalID);
 
-  const finished = challenges.filter((challenge) => challenge.status === 'finished' && sideOf(challenge, trainer.id) !== null).sort((a, b) => (a.finishedAt ?? a.createdAt) - (b.finishedAt ?? b.createdAt));
-  const won = finished.filter((challenge) => wonBy(challenge, trainer.id));
-  const aiWins = won.filter((challenge) => challenge.ai);
+  const fought = foughtIn(challenges, trainer.id).sort((a, b) => a.challenge.finishedAt - b.challenge.finishedAt);
+  const won = fought.filter(({ challenge }) => wonBy(challenge, trainer.id));
+  const aiWins = won.map(({ challenge }) => challenge).filter((challenge) => challenge.ai);
   const aiWinsAtLeast = Object.fromEntries(AI_LEVELS.map((level, rank) => [level, aiWins.filter((challenge) => AI_LEVELS.indexOf(challenge.ai as AiLevel) >= rank).length])) as Record<AiLevel, number>;
-  const flawlessWins = won.filter((challenge) => {
-    const side = sideOf(challenge, trainer.id);
-    const team = side === null ? [] : (challenge.final?.sides[side]?.team ?? []);
-    return team.length > 0 && team.every((fighter) => (fighter.hp ?? 0) > 0);
-  }).length;
-  const lowLevelWins = won.filter((challenge) => {
-    const fought = foughtEntries(challenge, trainer.id);
-    return fought.length > 0 && fought.every((entry) => entry.level < LOW_LEVEL);
-  }).length;
-  const championOf = (tournament: TournamentState) => (tournament.status === 'finished' && tournament.champion != null ? tournament.seats[tournament.champion]?.id : undefined);
-  const crowns = tournaments.filter((tournament) => championOf(tournament) === trainer.id);
+  const crowns = tournaments.filter((tournament) => tournament.status === 'finished' && tournament.seats[tournament.champion].id === trainer.id);
   const teamTypes = team.flatMap(typesOf);
 
   return {
@@ -123,16 +135,16 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
     tokens: trainer.totalTokens ?? 0,
     rankedWins: trainer.wins,
     rankedGames: trainer.wins + trainer.losses,
-    bestStreak: bestStreak(finished.filter(isHumanDuel), trainer.id),
+    bestStreak: bestStreak(fought.map(({ challenge }) => challenge).filter(isHumanDuel), trainer.id),
     rankedFirst,
     tournamentsWon: crowns.length,
     bigTournamentsWon: crowns.filter((tournament) => tournament.size >= 16).length,
     aiWinsAtLeast,
     aiRandomWins: aiWins.filter((challenge) => challenge.mode === 'random').length,
-    flawlessWins,
-    lowLevelWins,
+    flawlessWins: won.filter(flawless).length,
+    lowLevelWins: won.filter(lowLevel).length,
     diverseTeam: team.length >= 6 && new Set(teamTypes).size === teamTypes.length,
-    owned: trainer.owned ?? [],
+    owned: new Set(trainer.owned),
     species: [...species.keys()],
     shinySpecies,
   };
@@ -155,33 +167,31 @@ interface Unlock {
 const displayName = (key: string) =>
   key
     .replace(/_([mf])(?=$|_)/, (_, g: string) => (g === 'm' ? ' ♂' : ' ♀'))
-    .replace(/_(\d)$/, ' $1')
     .replace(/_/g, ' ')
     .replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
-const typeName = (type: string) => TYPES[type]?.label ?? type;
+const typeName = (type: string) => TYPES[type].label;
 const goal = (text: string, have: number | boolean, need = 1): Goal => ({ text, have: Math.min(Number(have), need), need });
 const ofType = (type: string, need: number): GoalRule => (r) => goal(`Pokémon tipo ${typeName(type)} en tu colección`, r.speciesByType[type] ?? 0, need);
 const shinyOfType = (type: string): GoalRule => (r) => goal(`Pokémon shiny tipo ${typeName(type)}`, r.shinyByType[type] ?? 0, 1);
 const rankedWins = (need: number): GoalRule => (r) => goal('Victorias contra otros jugadores', r.rankedWins, need);
-const dex = (region: Region, need: number): GoalRule => (r) => goal(`Especies de ${region[0].toUpperCase()}${region.slice(1)} registradas en la Pokédex`, r.dexByRegion[region], need);
+const dex = (region: Region, need: number): GoalRule => (r) => goal(`Especies de ${REGION_NAMES[region]} registradas en la Pokédex`, r.dexByRegion[region], need);
 const crowns = (need: number): GoalRule => (r) => goal('Torneos ganados', r.tournamentsWon, need);
 const beatAi = (level: AiLevel, label: string): GoalRule => (r) => goal(`Ganarle a la IA en ${label} o más difícil`, r.aiWinsAtLeast[level], 1);
 const shinies = (need: number): GoalRule => (r) => goal('Pokémon shiny en tu colección', r.shinies, need);
 const tokens = (need: number, label: string): GoalRule => (r) => goal(`Tokens en PokeTokenBar (${label})`, r.tokens, need);
 const available = (id: number | null): id is number => id !== null;
 const nameOf = (id: number) => speciesData(id)?.name ?? `#${id}`;
-const finalsOf = (ids: readonly number[]) => [...new Set(ids.filter(available).flatMap((id) => finalForms(id)))];
-const listNames = (ids: readonly number[]) => ids.map(nameOf).join(ids.length > 2 ? ', ' : ' o ').replace(/, ([^,]+)$/, ' o $1');
+const finalsOf = (ids: readonly number[]) => [...new Set(ids.flatMap((id) => finalForms(id)))];
+const listNames = (ids: readonly number[]) => ids.map(nameOf).join(', ').replace(/, ([^,]+)$/, ' o $1');
 const ownsAnyOf = (ids: readonly number[]): GoalRule => {
   const finals = finalsOf(ids);
   return (r) => ({ ...goal(`Tener a ${listNames(finals)} en tu colección`, finals.some((id) => r.species.includes(id)), 1), ...(finals.length > 1 ? { hint: `Cuenta cualquiera: ${finals.map(nameOf).join(', ')}` } : {}) });
 };
 const ownsShinyOf = (id: number): GoalRule => {
   const finals = finalsOf([id]);
-  return (r) => ({ ...goal(`Tener a ${listNames(finals)} shiny en tu colección`, finals.some((final) => r.shinySpecies.includes(final)), 1), ...(finals.length > 1 ? { hint: `Cuenta cualquiera en shiny: ${finals.map(nameOf).join(', ')}` } : {}) });
+  return (r) => goal(`Tener a ${listNames(finals)} shiny en tu colección`, r.shinySpecies.some((shiny) => finals.includes(shiny)), 1);
 };
 const ownsNamed = (name: string): GoalRule => ownsAnyOf([speciesIdByName(name) ?? 0]);
-const REGION_NAMES: Readonly<Record<string, string>> = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', sinnoh: 'Sinnoh', unova: 'Teselia', kalos: 'Kalos', alola: 'Alola', galar: 'Galar', paldea: 'Paldea' };
 
 function classRule({ rarity, goal: aim }: ClassTrainer): GoalRule {
   switch (aim.kind) {
@@ -196,7 +206,7 @@ function classRule({ rarity, goal: aim }: ClassTrainer): GoalRule {
       const need = Math.min(SPECIES_NEED[rarity], ids.length);
       const hint = `Cuentan: ${ids.map(nameOf).join(', ')}`;
       const team = aim.label !== undefined;
-      const text = need === ids.length ? `Tener a ${ids.map(nameOf).join(' y ')} en tu colección` : team ? (need === 1 ? `Tener ${aim.label} en tu colección` : `${aim.label} distintos en tu colección`) : `Tener a ${listNames(ids)} en tu colección`;
+      const text = need === ids.length ? `Tener a ${ids.map(nameOf).join(' y ')} en tu colección` : team ? `Tener ${aim.label} en tu colección` : `Tener a ${listNames(ids)} en tu colección`;
       return (r) => ({ ...goal(text, ids.filter((id) => r.species.includes(id)).length, need), ...(ids.length > 1 ? { hint } : {}) });
     }
     case 'starter': {
@@ -338,7 +348,7 @@ export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
     if (isShopTrainer(key)) {
       const item = shopItemOf('trainer', key);
       if (!item) throw unavailable(`${key} se vende en la tienda pero no tiene artículo.`);
-      const owned = record.owned.includes(item.id);
+      const owned = record.owned.has(item.id);
       const buy = { text: `Comprarlo en tu perfil por ${(item.price / 1_000_000).toLocaleString('es')} M de tokens`, have: owned ? 1 : 0, need: 1 };
       const first = item.requires ? [{ text: `Desbloquear a ${displayName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];
       const goals = [...first, buy];
@@ -348,12 +358,12 @@ export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
     if (!unlock) return { key, group: 'class', rarity: trainerRarity(key), title: null, unlocked: true, goals: [], ways: [] };
     const ways = unlock.ways.map((way) => way.map((rule) => rule(record)));
     const best = ways.find(done) ?? ways.reduce((a, b) => (share(b) > share(a) ? b : a));
-    return { key, group: unlock.group, rarity: trainerRarity(key), title: unlock.title, unlocked: record.owned.includes(`trainer:${key}`) || ways.some(done), goals: best, ways };
+    return { key, group: unlock.group, rarity: trainerRarity(key), title: unlock.title, unlocked: record.owned.has(`trainer:${key}`) || ways.some(done), goals: best, ways };
   });
 }
 
 export const isUnlocked = (record: PlayerRecord, key: string): boolean => {
-  if (record.owned.includes(`trainer:${key}`)) return true;
+  if (record.owned.has(`trainer:${key}`)) return true;
   if (isShopTrainer(key)) return false;
   const unlock = UNLOCKS.get(key);
   return !unlock || unlock.ways.some((way) => done(way.map((rule) => rule(record))));

@@ -9,7 +9,9 @@ const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${e
 const GROUND = [27, 50, 74, 95, 104, 111, 194, 207, 231, 246, 259, 290, 322, 328, 339];
 const record = ({ roster = [], wins = 0, losses = 0, challenges = [], tournaments = [], rankedFirst = false, team = [], totalTokens = 0 }: any = {}) =>
   recordOf({ trainer: { id: 'me', roster, wins, losses, totalTokens }, team, challenges, tournaments, rankedFirst });
-const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', hostName: 'Yo', guestId: 'rival', guestName: 'Rival', hostTeam: [], guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, ...extra });
+const NO_TEAMS = { winner: 0, sides: [{ team: [] }, { team: [] }] };
+const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', hostName: 'Yo', guestId: 'rival', guestName: 'Rival', hostTeam: [], guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, final: NO_TEAMS, ...extra });
+const waysOf = (key: string, progress = spriteProgress(record())) => progress.find((sprite) => sprite.key === key)!.ways.map((way) => way.map((goal) => (goal.hint === undefined ? [goal.text, goal.need] : [goal.text, goal.need, goal.hint])));
 
 test('every trainer sprite is either earned with an achievement or sold, and every original is earned', () => {
   for (const key of TRAINER_SPRITES) assert.equal([UNLOCKS.has(key), isShopTrainer(key)].filter(Boolean).length, 1, key);
@@ -273,4 +275,131 @@ test('a species the Pokédex does not know counts in the collection but for no t
   assert.deepEqual(unknown.shinySpecies, [4000]);
   assert.deepEqual(unknown.speciesByType, {});
   assert.deepEqual(unknown.shinyByType, {});
+});
+
+test('each kind of goal tells the player what it counts and how many it needs', () => {
+  const expected: Record<string, unknown[][][]> = {
+    brock: [[['Pokémon tipo Roca en tu colección', 3]], [['Tener a Steelix en tu colección', 1], ['Pokémon tipo Roca en tu colección', 2]]],
+    gordie: [[['Pokémon tipo Roca en tu colección', 15], ['Pokémon shiny tipo Roca', 1]], [['Tener a Coalossal en tu colección', 1], ['Pokémon tipo Roca en tu colección', 8]]],
+    bugsy: [[['Pokémon tipo Bicho en tu colección', 3]], [['Tener a Scizor o Kleavor en tu colección', 1, 'Cuenta cualquiera: Scizor, Kleavor'], ['Pokémon tipo Bicho en tu colección', 2]]],
+    bertha: [[['Pokémon tipo Tierra en tu colección', 12], ['Victorias contra otros jugadores', 10]], [['Tener a Hippowdon en tu colección', 1], ['Pokémon tipo Tierra en tu colección', 6]]],
+    iris: [[['Torneos ganados', 1]], [['Tener a Druddigon en tu colección', 1], ['Victorias contra otros jugadores', 10]]],
+    archer: [[['Ganarle a la IA en Difícil o más difícil', 1]], [['Tener a Houndoom en tu colección', 1], ['Ganarle a la IA en Normal o más difícil', 1]]],
+    collector: [[['Pokémon shiny en tu colección', 1]]],
+    rich_kid_m: [[['Tokens en PokeTokenBar (500 millones)', 500_000_000]]],
+    ace_trainer_m: [[['Especies en tu colección', 40]]],
+    rocket_grunt_m: [[['Tener Pokémon del Team Rocket en tu colección', 1, 'Cuentan: Arbok, Weezing, Crobat, Raticate']]],
+    interviewers: [[['Tener a Chatot y Exploud en tu colección', 2, 'Cuentan: Chatot, Exploud']]],
+    artist: [[['Tener a Smeargle en tu colección', 1]]],
+    dancer: [[['Tener a Hitmontop o Ludicolo en tu colección', 1, 'Cuentan: Hitmontop, Ludicolo']]],
+    young_couple: [[['Tener a Luvdisc, Volbeat o Illumise en tu colección', 2, 'Cuentan: Luvdisc, Volbeat, Illumise']]],
+    nate: [[['Iniciales de Teselia evolucionados en tu colección', 2, 'Cuentan: Serperior, Emboar, Samurott']]],
+    ace_trainer_m__forest: [[['Desbloquear a Ace Trainer ♂', 1], ['Pokémon tipo Planta en tu colección', 5]]],
+    ace_trainer_f__forest: [[['Desbloquear a Ace Trainer ♀', 1], ['Pokémon tipo Planta en tu colección', 5]]],
+  };
+  const progress = spriteProgress(record());
+  for (const [key, ways] of Object.entries(expected)) assert.deepEqual(waysOf(key, progress), ways, key);
+  assert.deepEqual(waysOf('player_m', progress)[0][0].slice(0, 2), ['Iniciales evolucionados en tu colección', 1]);
+});
+
+test('champions and mythical recolors name the region of the Pokédex they count, in Spanish', () => {
+  const progress = spriteProgress(record());
+  const pokedexGoal = (key: string, way: number) => waysOf(key, progress)[way].at(-1);
+  for (const [key, region, need] of [['blue', 'Kanto', 45], ['lance', 'Johto', 30], ['steven', 'Hoenn', 40], ['cynthia', 'Sinnoh', 30], ['alder', 'Teselia', 45]] as const) {
+    assert.deepEqual(pokedexGoal(key, 0), [`Especies de ${region} registradas en la Pokédex`, need], key);
+  }
+  const mythicals = [
+    ['olympia_hoopa', 'Kalos', 22],
+    ['malva_volcanion', 'Kalos', 22],
+    ['maid_magearna', 'Alola', 26],
+    ['hex_maniac_marshadow', 'Alola', 26],
+    ['ranger_m_zeraora', 'Alola', 26],
+    ['collector_melmetal', 'Alola', 26],
+    ['milo_zarude', 'Galar', 29],
+    ['mysterious_sisters_pecharunt', 'Paldea', 36],
+  ] as const;
+  for (const [key, region, need] of mythicals) assert.deepEqual(pokedexGoal(key, 1), [`Especies de ${region} registradas en la Pokédex`, need], key);
+});
+
+test('the last species of a region counts for that region', () => {
+  assert.equal(record({ roster: [entry(151)] }).dexByRegion.kanto, 1, 'Mew closes Kanto');
+});
+
+test('a gym leader\'s signature Pokémon counts in any of its final forms', () => {
+  const bugs = (scizorOrKleavor: number) => record({ roster: [entry(scizorOrKleavor), entry(15)] });
+  assert.ok(isUnlocked(bugs(212), 'bugsy'), 'Scizor and Beedrill');
+  assert.ok(isUnlocked(bugs(900), 'bugsy'), 'Kleavor and Beedrill');
+});
+
+test('starter trainers count only evolved starters, the third one of each region included', () => {
+  assert.ok(isUnlocked(record({ roster: [entry(9)] }), 'player_m'), 'Blastoise');
+  assert.ok(!isUnlocked(record({ roster: [entry(6), entry(25)] }), 'player_m_2'), 'Pikachu is no starter');
+  assert.ok(isUnlocked(record({ roster: [entry(6), entry(9)] }), 'player_m_2'));
+});
+
+test('a copy that is shiny or legendary makes its species count as shiny or legendary', () => {
+  const copies = record({ roster: [entry(27), entry(27, { shiny: true }), entry(150, { rarity: 'legendary' }), entry(150, { id: 'mewtwo-2' })] });
+  assert.equal(copies.shinyByType.ground, 1);
+  assert.equal(copies.legendaries, 1);
+  assert.equal(record({ roster: [entry(25)] }).legendaries, 0);
+});
+
+test('Wallace wants a legendary from Hoenn', () => {
+  assert.ok(!isUnlocked(record({ roster: [entry(150, { rarity: 'legendary' })] }), 'wallace'), 'Mewtwo is from Kanto');
+  assert.ok(isUnlocked(record({ roster: [entry(382, { rarity: 'legendary' })] }), 'wallace'), 'Kyogre');
+});
+
+test('games against people add wins and losses', () => {
+  assert.ok(!isUnlocked(record({ wins: 30, losses: 19 }), 'hau'));
+  assert.ok(isUnlocked(record({ wins: 30, losses: 20 }), 'hau'));
+});
+
+test('a diverse team needs six Pokémon', () => {
+  assert.ok(!record({ team: [25, 4, 7, 152, 74].map((id) => entry(id)) }).diverseTeam);
+});
+
+test('the streak follows the order battles ended in, not the order they come in', () => {
+  const wins = Array.from({ length: 10 }, (_, i) => duel(i + 1, 'me'));
+  assert.equal(record({ challenges: [...wins, duel(6.5, 'rival', { createdAt: 0 })] }).bestStreak, 6, 'the loss started first but ended sixth');
+});
+
+test('battles still going on and battles of other players do not touch the streak', () => {
+  const wins = Array.from({ length: 10 }, (_, i) => duel(i + 1, 'me'));
+  const going = { ...duel(5.5, 'rival'), status: 'active', winnerId: undefined, final: undefined, finishedAt: undefined };
+  const others = duel(5.5, 'rival', { hostId: 'ana', hostName: 'Ana' });
+  for (const between of [going, others]) assert.equal(record({ challenges: [...wins.slice(0, 5), between, ...wins.slice(5)] }).bestStreak, 10);
+});
+
+test('a random battle won against a person is no win against the AI', () => {
+  assert.equal(record({ challenges: [duel(1, 'me', { mode: 'random' })] }).aiRandomWins, 0);
+});
+
+test('only finished tournaments the player won count as crowns', () => {
+  const tournament = (extra: any): any => ({ id: 't', size: 4, seats: [{ id: 'me' }, { id: 'ana' }], ...extra });
+  const tournaments = [tournament({ status: 'running' }), tournament({ status: 'finished', champion: 1 }), tournament({ status: 'finished', champion: 0 })];
+  assert.equal(record({ tournaments }).tournamentsWon, 1);
+});
+
+test('flawless and low-level wins look at the player\'s own side and Pokémon in the result', () => {
+  const low = (id: string, level: number) => ({ ...entry(25), id, level });
+  const asGuest = (guestTeam: any[], fighters: string[], extra: any = {}) =>
+    duel(1, 'me', { hostId: 'rival', hostName: 'Rival', guestId: 'me', guestName: 'Yo', hostTeam: [low('h0', 80)], guestTeam, final: { winner: 1, sides: [{ team: [{ uid: 'h0', hp: 0 }] }, { team: fighters.map((uid) => ({ uid, hp: 10 })) }] }, ...extra });
+  const wins = (challenge: any) => { const { flawlessWins, lowLevelWins } = record({ challenges: [challenge] }); return { flawlessWins, lowLevelWins }; };
+  assert.deepEqual(wins(asGuest([low('g0', 20), low('g1', 80)], ['g0'])), { flawlessWins: 1, lowLevelWins: 1 }, 'a Pokémon that stayed out of the battle does not count');
+  assert.deepEqual(wins(asGuest([low('g0', 20), low('g1', 30)], ['g0', 'g1'])), { flawlessWins: 1, lowLevelWins: 0 }, 'level 30 is not below 30');
+  assert.deepEqual(wins(asGuest([low('g0', 20)], ['x0'])), { flawlessWins: 1, lowLevelWins: 0 }, 'a result that does not name the player\'s Pokémon');
+  assert.deepEqual(wins(asGuest([low('g0', 20)], [])), { flawlessWins: 0, lowLevelWins: 0 }, 'a result with no team for the player');
+  assert.deepEqual(wins(asGuest([low('g0', 20)], [], { final: { winner: 1, sides: [] } })), { flawlessWins: 0, lowLevelWins: 0 }, 'a result with no sides');
+});
+
+test('a shiny recolor counts its Pokémon in shiny whatever other shinies the collection has', () => {
+  const champion = { rankedFirst: true, wins: 30 };
+  assert.ok(isUnlocked(record({ roster: [entry(25, { shiny: true }), entry(6, { shiny: true })], ...champion }), 'red_charizard_shiny'));
+});
+
+test('a trainer shows as unlocked once any one of its ways is done, or once it is owned', () => {
+  const legends = record({ roster: [144, 145, 146].map((id) => entry(id, { rarity: 'legendary' })) });
+  assert.equal(spriteProgress(legends).find((sprite) => sprite.key === 'cyrus')!.unlocked, true);
+  const granted = recordOf({ trainer: { id: 'me', roster: [], wins: 0, losses: 0, owned: ['trainer:giovanni'] }, team: [], challenges: [], tournaments: [], rankedFirst: false });
+  assert.equal(spriteProgress(granted).find((sprite) => sprite.key === 'giovanni')!.unlocked, true);
 });
