@@ -348,7 +348,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     breakable: true,
     levitates: true,
     onTryHit(engine, me, move) {
-      if (move.type !== 'ground' || !isAttack(move) || engine.grounded(me)) return false;
+      if (move.type !== 'ground' || !isAttack(move) || move.hitsAirborne || engine.grounded(me)) return false;
       engine.show(me);
       engine.immune(me);
       return true;
@@ -1215,7 +1215,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       breakable: true,
       levitates: true,
       onTryHit(engine, me, move) {
-        if (move.type !== 'ground' || !isAttack(move) || engine.grounded(me)) return false;
+        if (move.type !== 'ground' || !isAttack(move) || move.hitsAirborne || engine.grounded(me)) return false;
         engine.show(me);
         engine.immune(me);
         return true;
