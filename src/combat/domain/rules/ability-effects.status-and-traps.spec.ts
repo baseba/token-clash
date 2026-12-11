@@ -9,7 +9,7 @@ import { fighterAt } from '../engine/state.js';
 const SNORLAX = 143;
 const SHEDINJA = 292;
 const MAGNEMITE = 81;
-const BULBASAUR = 1;
+const CHIKORITA = 152;
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 
@@ -129,7 +129,7 @@ test('Effect Spore poisons, paralyzes or puts to sleep a contact attacker by the
 
 test('Effect Spore spares non-contact hits, Grass types and Overcoat', () => {
   assert.equal(sporeRoll(0.05, {}, 'water-gun'), null);
-  assert.equal(sporeRoll(0.05, { species: BULBASAUR }), null);
+  assert.equal(sporeRoll(0.05, { species: CHIKORITA }), null);
   assert.equal(sporeRoll(0.05, { ability: 'overcoat' }), null);
 });
 
