@@ -138,7 +138,6 @@ export const MAX_IV = 31;
 const CANDY_LEVELS = 2;
 const BOSS_CANDY_LEVELS = 3;
 const USEFUL_POWER = 60;
-const MAX_ATTEMPTS = 40;
 const tierWeights = (floor: number): Record<RewardTier, number> => ({ common: Math.max(30, 55 - floor * 0.6), rare: 35, epic: Math.min(25, 10 + floor * 0.3) });
 export const TIER_ORDER: readonly RewardTier[] = ['common', 'rare', 'epic'];
 export const STATS: readonly StatKey[] = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -490,22 +489,21 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
 export function restRewards(party: readonly RewardTarget[], context: RestContext, random: Random): Reward[] {
   const count = (context.count ?? REWARDS_PER_REST + (context.floor >= MORE_REWARDS_FROM ? 1 : 0)) + (context.extra ?? 0);
   const weights = tierWeights(context.floor);
-  const favored = context.favored ?? [];
   const maxIndex = TIER_ORDER.indexOf(context.maxTier ?? 'epic');
   const minIndex = Math.min(TIER_ORDER.indexOf(context.minTier), maxIndex);
   const rewards: Reward[] = [];
   const tried = new Set<RewardKind>();
-  for (let attempt = 0; rewards.length < count && attempt < MAX_ATTEMPTS; attempt++) {
+  while (rewards.length < count) {
     const lastSlot = rewards.length === count - 1;
     const promised = rewards.some((reward) => TIER_ORDER.indexOf(reward.tier) >= minIndex);
     const tiers = TIER_ORDER.filter((_, i) => i <= maxIndex && (promised || !lastSlot || i >= minIndex));
     const open = tiers.filter((tier) => REWARD_KINDS.some((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind)));
     if (!open.length) break;
-    const weight = (tier: RewardTier) => weights[tier] * (favored.some((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind)) ? 2 : 1);
+    const weight = (tier: RewardTier) => weights[tier] * (context.favored?.some((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind)) ? 2 : 1);
     let roll = random() * open.reduce((sum, tier) => sum + weight(tier), 0);
     const tier = open.find((option) => (roll -= weight(option)) <= 0) ?? open[0];
     const kinds = REWARD_KINDS.filter((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind));
-    const liked = kinds.filter((kind) => favored.includes(kind));
+    const liked = kinds.filter((kind) => context.favored?.includes(kind));
     const pool = liked.length && random() < FAVORED_CHANCE ? liked : kinds;
     const kind = pool[Math.floor(random() * pool.length)];
     tried.add(kind);
