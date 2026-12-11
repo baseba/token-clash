@@ -37,7 +37,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node scripts/test.mjs --only=web
 
-  backend:
+  unit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -47,29 +47,45 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Sync battle animations and contributors for tests
+      - run: node scripts/test.mjs --only=unit
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Sync battle animations, trainers and contributors for tests
         run: |
           node scripts/sync-battle-anims.js &
           pid_anims=$!
+          node scripts/sync-trainers.js &
+          pid_trainers=$!
           (node scripts/sync-contributors.mjs || true) &
           pid_contributors=$!
           wait "$pid_anims"
+          wait "$pid_trainers"
           wait "$pid_contributors"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: node scripts/test.mjs --only=backend
+      - run: node scripts/test.mjs --only=integration
 
   test:
-    needs: [checks, web, backend]
+    needs: [checks, web, unit, integration]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require checks, web and backend to pass
+      - name: Require checks, web, unit and integration to pass
         run: |
           test "${{ needs.checks.result }}" = "success"
           test "${{ needs.web.result }}" = "success"
-          test "${{ needs.backend.result }}" = "success"
+          test "${{ needs.unit.result }}" = "success"
+          test "${{ needs.integration.result }}" = "success"
 
   container:
     runs-on: ubuntu-latest

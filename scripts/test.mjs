@@ -18,6 +18,14 @@ const TASKS = {
     name: 'node:test',
     args: ['--disable-warning=ExperimentalWarning', '--test', '--test-timeout=120000', 'dist/src/**/*.spec.js', 'dist/tools/**/*.spec.js', 'dist/test/*.e2e-spec.js', 'test/web/*.test.js'],
   },
+  nodeTestUnit: {
+    name: 'node:test (unit)',
+    args: ['--disable-warning=ExperimentalWarning', '--test', '--test-timeout=120000', 'dist/src/**/*.spec.js'],
+  },
+  nodeTestIntegration: {
+    name: 'node:test (integration)',
+    args: ['--disable-warning=ExperimentalWarning', '--test', '--test-timeout=120000', 'dist/tools/**/*.spec.js', 'dist/test/*.e2e-spec.js', 'test/web/*.test.js'],
+  },
   vitest: { name: 'vitest', args: [VITEST, 'run'] },
 };
 
@@ -32,9 +40,13 @@ const MODES = {
     [TASKS.tscMain, TASKS.tscWeb, TASKS.tscTools],
     [TASKS.noComments, TASKS.deslopSrc, TASKS.deslopWeb, TASKS.checks],
   ],
-  backend: [
+  unit: [
+    [TASKS.viteBuild, TASKS.tscTest],
+    [TASKS.nodeTestUnit],
+  ],
+  integration: [
     [TASKS.viteBuild, TASKS.tscTest, TASKS.tscTools],
-    [TASKS.nodeTest],
+    [TASKS.nodeTestIntegration],
   ],
   web: [[TASKS.vitest]],
 };
