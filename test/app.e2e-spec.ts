@@ -532,8 +532,11 @@ test('the 2 vs 2 room: a friend by the link, two strangers matched at random, a 
   await anaSeat.seated(2);
   anaSeat.send({ type: 'party-search' });
 
-  const strangers = await Promise.all([beto, dani].map((player) => openRoom(player.data.token, { partner: 'random' })));
-  const [betoSeat, daniSeat] = strangers.map((opened, i) => tableMember(opened.data.party.id, [beto, dani][i].data.token, { search: true }));
+  const searchAlone = async (token: string) => tableMember((await openRoom(token, { partner: 'random' })).data.party.id, token, { search: true });
+  const betoSeat = await searchAlone(beto.data.token);
+  const betoSatDownBeforeDaniArrives = anaSeat.seated(3);
+  await betoSatDownBeforeDaniArrives;
+  const daniSeat = await searchAlone(dani.data.token);
   const rooms = await Promise.all([anaSeat, caroSeat, betoSeat, daniSeat].map((member) => member.matched));
   assert.equal(new Set(rooms).size, 1, 'all four meet in one room');
   for (const member of [anaSeat, caroSeat, betoSeat, daniSeat]) member.close();

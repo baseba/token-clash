@@ -222,6 +222,20 @@ test('Levitate and Eelevate let Ground attacks hit once Smack Down or Gravity br
   }
 });
 
+test('Thousand Arrows hits a floating Levitate or Eelevate holder and brings it down', () => {
+  for (const ability of ['levitate', 'eelevate']) {
+    const battle = battleOf(pokemon(143, 'thick-fat', ['growl']), pokemon(143, 'thick-fat', ['thousand-arrows', 'earthquake']));
+    const floating = activeOn(battle, 0);
+    grant(floating, ability);
+    const arrows = play(battle, 'growl', 'thousand-arrows');
+    assert.ok(floating.hp < floating.stats.hp, ability);
+    assert.deepEqual(eventsOn(arrows, 'immune', 0), [], ability);
+    const hpBeforeEarthquake = floating.hp;
+    play(battle, 'growl', 'earthquake');
+    assert.ok(floating.hp < hpBeforeEarthquake, `${ability} after Thousand Arrows`);
+  }
+});
+
 test('Eelevate raises the highest stat after a knockout', () => {
   const battle = battleOf(pokemon(291, 'speed-boost', ['tackle']), [pokemon(143, 'thick-fat'), pokemon(143, 'thick-fat')]);
   const attacker = activeOn(battle, 0);
