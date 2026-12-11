@@ -128,6 +128,7 @@ test('only the moves that reach the sky, the ground or the sea hit a target hidd
   const reaching: [string, string[]][] = [
     ['fly', ['gust', 'twister', 'thunder', 'sky-uppercut', 'hurricane', 'smack-down', 'thousand-arrows']],
     ['bounce', ['gust']],
+    ['sky-drop', ['gust']],
     ['dig', ['earthquake', 'magnitude', 'fissure']],
     ['dive', ['surf', 'whirlpool']],
   ];
