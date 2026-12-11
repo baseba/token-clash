@@ -153,3 +153,18 @@ src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
 src/combat/domain/rules/move-rules.ts:611:14-611:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
 src/combat/domain/rules/move-rules.ts:614:133-614:137 BooleanLiteral "false" the result only matters when the move emitted nothing, and Refresh has just cured the user
+src/combat/domain/moves.ts:34:60-34:142 StringLiteral "\"\"" a description is shown only in a fighter's move list, and Struggle never joins one
+src/combat/domain/moves.ts:35:125-35:133 StringLiteral "\"\"" the engine only compares a move's kind with status, and the AI and random party read kind only from moveset and catalog moves, never from Struggle
+src/combat/domain/moves.ts:35:166-35:170 BooleanLiteral "false" supported is read only from catalog moves (moveData) and moveset filters, which never hand back the Struggle constant
+src/combat/domain/moves.ts:77:82-77:87 BooleanLiteral "true" moveData overwrites supported before it returns the move
+src/combat/domain/moves.ts:78:82-78:87 BooleanLiteral "true" moveData overwrites supported before it returns the move
+src/combat/domain/engine/ability-engine.ts:47:7-47:20 ConditionalExpression "false" only a held item's own handler shows the item, so the fighter always holds one here; the guard stays to narrow the item key's type
+src/combat/domain/engine/ability-engine.ts:60:7-60:13 ConditionalExpression "false" the wiring is a cache: makeWiring builds the same stateless handlers from the battle on every call
+src/combat/domain/engine/ability-engine.ts:62:3-62:31 CallExpression ";" the wiring is a cache: makeWiring builds the same stateless handlers from the battle on every call
+src/combat/domain/engine/abilities.ts:40:14-40:24 OptionalChaining "info.name" only an ability's own handler shows it, so the fighter has an ability and the catalog knows it; abilityInfo is typed to return null for a null key
+src/combat/domain/engine/abilities.ts:44:36-44:69 OptionalChaining "abilityInfo(details.copied).name" a copied ability comes from another fighter, and every ability a fighter can hold is in the catalog
+src/combat/domain/engine/abilities.ts:49:7-49:13 ConditionalExpression "true" adding undefined to revealedAbilities changes nothing: a fighter's ability is a string or null, never undefined
+src/combat/domain/engine/state.ts:62:10-62:21 ConditionalExpression "true" every caller asks about a fighter on the field, so positionOf never returns null here; the check stays because benchFor needs a position
+src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both branches give 1 at stage 0: (2 + 0) / 2 and 2 / (2 - 0)
+src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
+src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
