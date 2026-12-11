@@ -499,7 +499,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     }
     let dealt = Math.min(target.hp, chain(battle, target, 'onDamage', dmg, move, me));
     if (move.leavesOne && dealt >= target.hp) dealt = Math.max(0, target.hp - 1);
-    const endured = target.volatiles.endure === battle.turn && dealt >= target.hp && target.hp > 0;
+    const endured = target.volatiles.endure === battle.turn && dealt >= target.hp;
     if (endured) dealt = target.hp - 1;
     const before = target.hp;
     target.hp -= dealt;
