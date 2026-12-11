@@ -210,12 +210,11 @@ function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): vo
     emit(battle, { type: 'fieldStart', kind: 'iondeluge' });
   }
   if (move.id === 'glaive-rush') me.volatiles.glaiveRush = battle.turn;
-  if (move.selfSwitch && me.hp > 0 && hasBench(battle, me)) me.volatiles.switchNow = true;
+  if (move.selfSwitch && hasBench(battle, me)) me.volatiles.switchNow = true;
 }
 
 function stealBoosts(battle: BattleState, me: BattleFighter, target: BattleFighter): void {
   const stolen: Boosts = Object.fromEntries((Object.entries(target.boosts) as [BoostKey, number][]).filter(([, v]) => v > 0));
-  if (!Object.keys(stolen).length) return;
   for (const [stat, stages] of Object.entries(stolen) as [BoostKey, number][]) {
     target.boosts[stat] = 0;
     emit(battle, { type: 'boost', ...where(battle, target), name: nameOf(target), stat, by: -stages, stage: 0 });
@@ -229,19 +228,18 @@ function rollHits(battle: BattleState, me: BattleFighter, move: BattleMove): num
     if (lo === hi) return lo;
     if (flag(battle, me, 'maxHits')) return hi;
     const roll = battle.random();
-    if (lo === 2 && hi === 5) return roll < 0.35 ? 2 : roll < 0.7 ? 3 : roll < 0.85 ? 4 : 5;
-    return lo + Math.floor(roll * (hi - lo + 1));
+    return roll < 0.35 ? 2 : roll < 0.7 ? 3 : roll < 0.85 ? 4 : 5;
   }
   return flag(battle, me, 'parentalBond') ? 2 : 1;
 }
 
 export const HIDDEN_BY: Record<string, string> = { fly: 'air', bounce: 'air', 'sky-drop': 'air', dig: 'ground', dive: 'water', 'phantom-force': 'vanished', 'shadow-force': 'vanished' };
-const REACHES_HIDDEN: Record<string, string[]> = { air: ['gust', 'twister', 'thunder', 'sky-uppercut', 'hurricane', 'smack-down', 'thousand-arrows'], ground: ['earthquake', 'magnitude', 'fissure'], water: ['surf', 'whirlpool'], vanished: [] };
+const REACHES_HIDDEN: Partial<Record<string, string[]>> = { air: ['gust', 'twister', 'thunder', 'sky-uppercut', 'hurricane', 'smack-down', 'thousand-arrows'], ground: ['earthquake', 'magnitude', 'fissure'], water: ['surf', 'whirlpool'] };
 
 function hiddenFrom(target: BattleFighter, move: AnyMove): boolean {
   if (target.volatiles.charging == null) return false;
-  const place = HIDDEN_BY[target.moves[target.volatiles.charging]?.id];
-  return !!place && !REACHES_HIDDEN[place].includes(move.id);
+  const place = HIDDEN_BY[target.moves[target.volatiles.charging].id];
+  return !!place && !REACHES_HIDDEN[place]?.includes(move.id);
 }
 
 export function hits(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): boolean {
