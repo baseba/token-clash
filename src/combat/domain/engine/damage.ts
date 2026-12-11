@@ -239,7 +239,7 @@ const REACHES_HIDDEN: Record<string, string[]> = { air: ['gust', 'twister', 'thu
 
 function hiddenFrom(target: BattleFighter, move: AnyMove): boolean {
   if (target.volatiles.charging == null) return false;
-  const place = HIDDEN_BY[target.moves[target.volatiles.charging]?.id];
+  const place = HIDDEN_BY[target.moves[target.volatiles.charging].id];
   return !!place && !REACHES_HIDDEN[place].includes(move.id);
 }
 
