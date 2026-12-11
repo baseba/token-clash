@@ -18,7 +18,7 @@ const SITUATIONAL_ATTACKS = new Set([
 
 export function alwaysDamages(id: string): boolean {
   const move = moveData(id);
-  if (!move || move.kind !== 'attack' || !move.supported) return false;
+  if (!move || !move.supported) return false;
   if (SITUATIONAL_ATTACKS.has(id) || move.firstTurnOnly || move.losesType || move.selfCost) return false;
   const rule = MOVE_RULES[id];
   return move.power > 0 || move.fixedDamage !== undefined || !!rule?.damage || !!rule?.power;
@@ -55,17 +55,13 @@ export function randomEvs(random: Random = Math.random): Ivs {
 export const randomNature = (random: Random = Math.random): string => NATURE_KEYS[Math.floor(random() * NATURE_KEYS.length)];
 
 export function randomize(entry: RosterEntry, random: Random = Math.random, slots: SlotCount = 1): RosterEntry {
-  const out = { ...entry };
-  delete out.moveset;
-  delete out.abilityChoice;
-  delete out.natureChoice;
-  const moveset = randomMoveset(entry, random, slots);
-  if (moveset.length) out.moveset = moveset;
-  const ability = randomAbility(entry, random);
-  if (ability) out.abilityChoice = ability;
-  out.natureChoice = randomNature(random);
-  out.evs = randomEvs(random);
-  return out;
+  return {
+    ...entry,
+    moveset: randomMoveset(entry, random, slots),
+    abilityChoice: randomAbility(entry, random) ?? undefined,
+    natureChoice: randomNature(random),
+    evs: randomEvs(random),
+  };
 }
 
 export function randomParty(roster: RosterEntry[], random: Random = Math.random, slots: SlotCount = 1): RosterEntry[] {
@@ -82,7 +78,7 @@ export function reroll(preview: PreviewState, sideIndex: number, index: number, 
   if (!Number.isInteger(index) || index < 0 || index >= side.entries.length) throw invalid('Ese Pokémon no está en tu equipo.');
   const taken = new Set(side.entries.map((entry) => entry.finalID));
   const [fresh] = uniqueSpecies(shuffled(candidates.filter((entry) => !taken.has(entry.finalID)), random));
-  side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots ?? 1) : entry));
+  side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots) : entry));
   side.draft = side.draft?.filter((i) => i !== index);
   side.rerolled = index;
 }

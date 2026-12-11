@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseSave } from '../../trainers/domain/save-file.js';
 import { learnedMoves, abilityOptions, abilityFor, usableAbility, NATURE_NAMES } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
-import { hiddenPowerType, moveData } from './moves.js';
+import { hiddenPowerType, moveData, onlyInDoubles } from './moves.js';
 import { validMoveset, movesetFor, buildFighter, movepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { alwaysDamages, randomEvs, randomParty, randomize, randomAbility, reroll, GUARANTEED_ATTACKS } from './random-party.js';
 import { canReroll, createPreview, pick, previewView } from './team-preview.js';
@@ -126,12 +126,19 @@ test('random battles never roll a move or ability without effect', () => {
 });
 
 test('attacks that depend on the state of the battle are not sure damage', () => {
-  for (const id of ['dream-eater', 'snore', 'fake-out', 'sucker-punch', 'counter', 'last-resort', 'fissure', 'burn-up'])
+  const situational = ['thunderclap', 'focus-punch', 'shell-trap', 'synchronoise', 'spit-up', 'endeavor', 'metal-burst', 'bide'];
+  for (const id of ['dream-eater', 'snore', 'fake-out', 'sucker-punch', 'counter', 'last-resort', 'fissure', 'burn-up', ...situational])
     assert.equal(alwaysDamages(id), false, id);
   for (const id of ['thunderbolt', 'tackle', 'seismic-toss', 'super-fang', 'low-kick'])
     assert.equal(alwaysDamages(id), true, id);
   for (const id of ['swords-dance', 'toxic'])
     assert.equal(alwaysDamages(id), false, id);
+});
+
+test('a move Token Clash cannot play, or one it does not know, is not sure damage', () => {
+  assert.equal(moveData('belch').supported, false);
+  assert.equal(alwaysDamages('belch'), false);
+  assert.equal(alwaysDamages('not-a-move'), false);
 });
 
 const sureAttacks = (entry) => entry.moveset.filter(alwaysDamages).length;
@@ -151,8 +158,27 @@ test('the AI parties always roll two sure attacks per Pokémon', () => {
   }
 });
 
-const randomPreview = (entries = randomParty(bigRoster, rng('preview'))) =>
-  createPreview({ mode: 'random', sides: [{ trainerId: 'a', name: 'A', entries }, { trainerId: 'b', name: 'B', entries: randomParty(bigRoster, rng('rival')) }] });
+const randomPreview = (entries = randomParty(bigRoster, rng('preview')), slots: 1 | 2 = 1) =>
+  createPreview({ mode: 'random', slots, sides: [{ trainerId: 'a', name: 'A', entries }, { trainerId: 'b', name: 'B', entries: randomParty(bigRoster, rng('rival')) }] });
+
+test('only a doubles party can draw moves that work only in doubles', () => {
+  const drawnMoves = (slots: 1 | 2) => Array.from({ length: 40 }, (_, seed) => randomParty(bigRoster, rng(`format-${seed}`), slots)).flat().flatMap((entry) => entry.moveset);
+  assert.equal(drawnMoves(1).some(onlyInDoubles), false);
+  assert.ok(drawnMoves(2).some(onlyInDoubles));
+});
+
+test('only a reroll in a doubles battle can draw moves that work only in doubles', () => {
+  const doublesLearners = bigRoster.filter((entry) => [25, 68, 122, 143].includes(entry.finalID));
+  const party = randomParty(bigRoster.filter((entry) => !doublesLearners.includes(entry)), rng('party'));
+  const rerolledMoves = (slots: 1 | 2) =>
+    Array.from({ length: 80 }, (_, seed) => {
+      const preview = randomPreview(party, slots);
+      reroll(preview, 0, 0, doublesLearners, rng(`reroll-${seed}`));
+      return preview.sides[0].entries[0].moveset;
+    }).flat();
+  assert.equal(rerolledMoves(1).some(onlyInDoubles), false);
+  assert.ok(rerolledMoves(2).some(onlyInDoubles));
+});
 
 test('a reroll swaps the chosen Pokémon for another species of the collection, once', () => {
   const preview = randomPreview();
@@ -181,7 +207,7 @@ test('no reroll in a team battle, after confirming the picks or out of the party
   assert.equal(canReroll(team, 0), false);
   assert.throws(() => reroll(team, 0, 0, bigRoster), /aleatorias/);
   const preview = randomPreview();
-  assert.throws(() => reroll(preview, 0, 9, bigRoster), /no está/);
+  for (const index of [9, 6, -1, 1.5]) assert.throws(() => reroll(preview, 0, index, bigRoster), /no está/, `${index}`);
   pick(preview, 0, [0, 1, 2]);
   assert.equal(canReroll(preview, 0), false);
   assert.throws(() => reroll(preview, 0, 3, bigRoster), /Ya elegiste/);
@@ -255,6 +281,11 @@ test('the dice spend every EV, never more than 252 on one stat', () => {
     assert.ok(Object.values(evs).every((value) => value >= 0 && value <= 252));
   }
   for (const entry of randomParty(bigRoster, rng('party-evs'))) assert.equal(Object.values(entry.evs).reduce((sum, value) => sum + value, 0), 510);
+});
+
+test('the dice fill a stat up to 252 and pour the rest into the next one', () => {
+  const spread = Object.values(randomEvs(() => 0)).sort((a, b) => b - a);
+  assert.deepEqual(spread, [252, 252, 6, 0, 0, 0]);
 });
 
 test('every Pokémon fights with perfect IVs, whatever its save says', () => {
