@@ -40,6 +40,7 @@ const steps = [
   { kind: 'mutant', mutant: 'add', filter: [ANONYMOUS], disableBail: false },
   { kind: 'mutant', mutant: 'add', filter: [ADDS, ADDS_NEGATIVES], disableBail: false },
   { kind: 'mutant', mutant: 'add', filter: [ADDS, ADDS_NEGATIVES], disableBail: true },
+  { kind: 'mutant', mutant: 'add', filter: [ADDS_NEGATIVES, ADDS], disableBail: false },
   ...Array.from({ length: EXTRA_ROUNDS }, () => ({ kind: 'mutant', mutant: 'none', disableBail: false })),
 ];
 
@@ -99,6 +100,8 @@ test('with bail, a spec file after the one that killed the mutant is never impor
   assert.equal(report(8).loads['other.spec.js'], report(7).loads['other.spec.js']);
   assert.deepEqual(report(9).result.killedBy, [ADDS, ADDS_NEGATIVES]);
   assert.equal(report(9).loads['other.spec.js'], (report(8).loads['other.spec.js'] ?? 0) + 1);
+  assert.deepEqual(report(10).result.killedBy, [ADDS_NEGATIVES]);
+  assert.equal(report(10).loads['calc.spec.js'], report(9).loads['calc.spec.js']);
 });
 
 test('every round loads the code again, so a mutant in module code or behind a lazy cache is active', () => {

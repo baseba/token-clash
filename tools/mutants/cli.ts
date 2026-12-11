@@ -92,11 +92,14 @@ export const sandboxIgnores = (gitignore: string): string[] =>
     .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('src/'))
     .map((line) => `/${line}`);
 
+export const workerConcurrency = (cpus: number, ci: boolean): number => (ci ? Math.max(1, cpus) : Math.max(1, Math.floor(cpus / 2)));
+
 export function strykerOptions(targets: readonly LineRange[], specs: readonly string[], ignorePatterns: readonly string[], { incrementalFile, htmlReport }: Outputs): PartialStrykerOptions {
+  const buildWeb = specs.some((spec) => spec.startsWith('src/web/'));
   return {
     testRunner: RUNNER_NAME,
     plugins: [fileURLToPath(new URL('../stryker-node-test/runner.js', import.meta.url))],
-    buildCommand: `node ${escapeSpaces(fileURLToPath(new URL('./build-sandbox.js', import.meta.url)))}`,
+    buildCommand: `node ${escapeSpaces(fileURLToPath(new URL('./build-sandbox.js', import.meta.url)))}${buildWeb ? ' --web' : ''}`,
     symlinkNodeModules: false,
     coverageAnalysis: 'perTest',
     mutate: targets.map(strykerPattern),
@@ -108,7 +111,7 @@ export function strykerOptions(targets: readonly LineRange[], specs: readonly st
     timeoutMS: 10_000,
     timeoutFactor: 3,
     maxTestRunnerReuse: 20,
-    concurrency: Math.max(1, Math.floor(availableParallelism() / 2)),
+    concurrency: workerConcurrency(availableParallelism(), Boolean(process.env.CI)),
     ...(incrementalFile === undefined ? { incremental: false } : { incremental: true, incrementalFile }),
   };
 }

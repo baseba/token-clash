@@ -22,6 +22,7 @@ import {
   toMutant,
   withRechecks,
   withinBudget,
+  workerConcurrency,
 } from './cli.js';
 
 const FIXTURE = fileURLToPath(new URL('../../../tools/stryker-node-test/fixtures/stryker/', import.meta.url));
@@ -83,6 +84,15 @@ test('Stryker mutates the same ranges and runs the compiled specs under their so
   const options = strykerOptions([{ file: 'src/a/domain/b.ts', from: 3, to: 9 }, { file: 'src/a/domain/c.ts', from: 1, to: Number.MAX_SAFE_INTEGER }], ['src/a/domain/b.spec.ts'], [], NO_OUTPUTS);
   assert.deepEqual(options.mutate, ['src/a/domain/b.ts:3-9', 'src/a/domain/c.ts']);
   assert.deepEqual(options.nodeTest, { testFiles: [{ compiled: 'dist/src/a/domain/b.spec.js', source: 'src/a/domain/b.spec.ts' }] });
+  assert.equal(options.buildCommand?.endsWith(' --web'), false);
+  const withWeb = strykerOptions([{ file: 'src/a/domain/b.ts', from: 3, to: 9 }], ['src/web/web-assets.spec.ts'], [], NO_OUTPUTS);
+  assert.equal(withWeb.buildCommand?.endsWith(' --web'), true);
+});
+
+test('CI uses every CPU core for mutation workers while local runs keep half free', () => {
+  assert.equal(workerConcurrency(4, true), 4);
+  assert.equal(workerConcurrency(4, false), 2);
+  assert.equal(workerConcurrency(1, false), 1);
 });
 
 test('the sandbox skips what git ignores at the root, but never part of src/', () => {

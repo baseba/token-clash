@@ -24,7 +24,7 @@ jobs:
           git diff --unified=0 --no-color --no-ext-diff --find-renames "$PR_BASE...HEAD" -- ':(glob)src/**/domain/**/*.ts' ':(glob,exclude)src/**/*.spec.ts' > "$RUNNER_TEMP/domain.diff"
           if grep -qE '^@@ -[0-9,]+ \+[0-9]+(,[1-9][0-9]*)? @@' "$RUNNER_TEMP/domain.diff"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git -c core.quotePath=false ls-files --stage -- . ':(glob,exclude)**/*.spec.ts' > "$RUNNER_TEMP/tree.txt"
+            git -c core.quotePath=false ls-files --stage -- src shared package-lock.json tools/stryker-node-test ':(glob,exclude)**/*.spec.ts' > "$RUNNER_TEMP/tree.txt"
             test -s "$RUNNER_TEMP/tree.txt"
             echo "tree=$(sha256sum < "$RUNNER_TEMP/tree.txt" | cut -c1-64)" >> "$GITHUB_OUTPUT"
           else

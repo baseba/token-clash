@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,12 +22,65 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm test
+      - run: npm ci --ignore-scripts
+      - run: node scripts/test.mjs --only=checks
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/test.mjs --only=web
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Sync battle animations and contributors for tests
+        run: |
+          node scripts/sync-battle-anims.js &
+          pid_anims=$!
+          (node scripts/sync-contributors.mjs || true) &
+          pid_contributors=$!
+          wait "$pid_anims"
+          wait "$pid_contributors"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: node scripts/test.mjs --only=backend
+
+  test:
+    needs: [checks, web, backend]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require checks, web and backend to pass
+        run: |
+          test "${{ needs.checks.result }}" = "success"
+          test "${{ needs.web.result }}" = "success"
+          test "${{ needs.backend.result }}" = "success"
 
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -f deploy/Containerfile -t token-clash:ci .
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Containerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
