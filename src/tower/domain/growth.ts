@@ -43,7 +43,7 @@ const evolutionStage = (data: SpeciesData): EvolutionStage => (data.stage === 2 
 function fitOf(points: readonly [number, number][]): LevelFit {
   const meanX = points.reduce((sum, [x]) => sum + x, 0) / points.length;
   const meanY = points.reduce((sum, [, y]) => sum + y, 0) / points.length;
-  const slope = points.reduce((sum, [x, y]) => sum + (x - meanX) * (y - meanY), 0) / (points.reduce((sum, [x]) => sum + (x - meanX) ** 2, 0) || 1);
+  const slope = points.reduce((sum, [x, y]) => sum + (x - meanX) * y, 0) / (points.reduce((sum, [x]) => sum + (x - meanX) ** 2, 0) || 1);
   return { slope, base: meanY - slope * meanX };
 }
 
