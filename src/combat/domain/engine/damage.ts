@@ -228,8 +228,7 @@ function rollHits(battle: BattleState, me: BattleFighter, move: BattleMove): num
     if (lo === hi) return lo;
     if (flag(battle, me, 'maxHits')) return hi;
     const roll = battle.random();
-    if (lo === 2 && hi === 5) return roll < 0.35 ? 2 : roll < 0.7 ? 3 : roll < 0.85 ? 4 : 5;
-    return lo + Math.floor(roll * (hi - lo + 1));
+    return roll < 0.35 ? 2 : roll < 0.7 ? 3 : roll < 0.85 ? 4 : 5;
   }
   return flag(battle, me, 'parentalBond') ? 2 : 1;
 }
