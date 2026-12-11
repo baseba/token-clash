@@ -670,13 +670,15 @@ function overkill([first, second]: Plan[], [one, two]: BattleFighter[]): number 
   return lead.kos ? DAMAGE_WEIGHT + (follow.kos ? KO_BONUS : 0) : 0;
 }
 
+const incoming = (action: Action): number | null => (action.type === 'switch' ? action.to : null);
+
 function jointOrders(plans: Plan[][], fighters: BattleFighter[]): Order[] {
   const [firsts, seconds] = plans;
   if (!seconds) return firsts.map((plan) => ({ actions: [plan.action], score: plan.score }));
   const orders: Order[] = [];
   for (const first of firsts)
     for (const second of seconds) {
-      if (first.action.type === 'switch' && second.action.type === 'switch' && first.action.to === second.action.to) continue;
+      if (incoming(first.action) !== null && incoming(first.action) === incoming(second.action)) continue;
       orders.push({ actions: [first.action, second.action], score: first.score + second.score - overkill([first, second], fighters) });
     }
   return orders.sort((a, b) => b.score - a.score);
@@ -707,7 +709,7 @@ function playOut(battle: BattleState, seat: number, mine: Action[], rival: numbe
   copy.random = rng(seed);
   submit(copy, seat, ...mine);
   submit(copy, rival, ...reply);
-  for (let other = 0; other < copy.seats.length; other++)
+  for (const other of copy.seats.keys())
     if (copy.phase === 'choose' && needsAction(copy, other)) submit(copy, other, ...plannedOrders(copy, other, AI_PROFILES.veryhard, () => 0)[0].actions);
   return evaluate(copy, battle.seats[seat].side);
 }
