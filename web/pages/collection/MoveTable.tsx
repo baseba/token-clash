@@ -41,6 +41,16 @@ function shiftRef(targets: ShiftTargets, move: MoveOption): ((el: HTMLElement) =
   };
 }
 
+function DoublesOnlyBadge(props: { move: MoveOption }) {
+  return (
+    <Show when={props.move.doublesOnly}>
+      <span class="chip doubles-only" data-tip="Solo funciona cuando hay dos Pokémon por lado: en Dobles y en 2 vs 2. En Individual no se puede usar.">
+        Solo en 2v2
+      </span>
+    </Show>
+  );
+}
+
 function FilledSlot(props: { editor: MonEditor; move: MoveOption; targets: ShiftTargets; slots: () => HTMLElement | undefined }) {
   const picked = props.move;
   return (
@@ -55,7 +65,10 @@ function FilledSlot(props: { editor: MonEditor; move: MoveOption; targets: Shift
       onClick={() => props.editor.toggleMove(picked.key, props.slots())}
     >
       <span class="ms-top">
-        <b>{picked.name}</b>
+        <b>
+          {picked.name}
+          <DoublesOnlyBadge move={picked} />
+        </b>
         <span class="ms-x">✕</span>
       </span>
       <span class="ms-meta">
@@ -104,7 +117,10 @@ function MoveRow(props: { editor: MonEditor; move: MoveOption; targets: ShiftTar
       <td class="origin">{props.move.origin === 'level' ? `Nv ${props.move.level}` : MOVE_ORIGIN[props.move.origin]}</td>
       <td class="mv-cell">
         <span class="check">{on() ? '✓' : ''}</span>
-        <b>{props.move.name}</b>
+        <b>
+          {props.move.name}
+          <DoublesOnlyBadge move={props.move} />
+        </b>
         <small>{props.move.supported ? moveDesc(props.move) : 'Sin efecto en Token Clash todavía'}</small>
       </td>
       <td>

@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { Glyph } from '../../../../ui/Glyph.tsx';
 import { PlayerPill } from '../../PlayerPill.tsx';
 import { DIE_FACES, type PrepSide, type PreviewFrame } from '../battle.ts';
-import { foePartyOf, partnerSeats, rivalSeats, seatsOn, shownOrder, sideStatus } from './prep.ts';
+import { foePartyOf, partnerSeats, rivalSeats, seatsOn, shownOrder, sideStatus, slotNote } from './prep.ts';
 import type { Prep } from './prep-state.ts';
 import { PrepInfoCard } from './PrepInfoCard.tsx';
 import { PrepSlot } from './PrepSlot.tsx';
@@ -233,6 +233,10 @@ export function PreviewView(props: { prep: Prep }) {
   const prep = untrack(() => props.prep);
   const frame = prep.frame;
   const watching = () => frame().you === null;
+  const yourSlotNote = () => {
+    const shown = seat();
+    return shown ? slotNote(frame().preview, shown.you) : null;
+  };
   const seat = () => {
     const you = frame().you;
     return you === null ? null : { you };
@@ -263,6 +267,13 @@ export function PreviewView(props: { prep: Prep }) {
       <div class="prep-timer">
         <i style={timerStyle()} />
       </div>
+      <Show when={yourSlotNote()}>
+        {(note) => (
+          <p class="duo-note prep-duo-note" role="note">
+            <Glyph name="users" /> {note()}
+          </p>
+        )}
+      </Show>
       <div ref={(element) => prep.attachRoot(element)} class={`prep${frame().preview.sides.length > 2 ? ' duo' : ''}${prep.rolling() ? ' rolling' : ''}${frame().preview.revealed ? ' is-revealed' : ''}`}>
         <Show
           when={seat()}

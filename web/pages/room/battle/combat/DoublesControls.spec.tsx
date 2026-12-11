@@ -201,7 +201,7 @@ test('after a solo queue battle the rematch looks for another rival in the queue
   expect(page.main.querySelector('.pb-actions button.btn.primary')?.textContent).toBe(' Buscar otra · Solocola');
   fireEvent.click(button(page.main, 'Buscar otra · Solocola'));
   await settleTimers();
-  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'doubles' }]]);
+  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'doubles', mode: 'team' }]]);
   expect(page.elsewhere()).toBe('/cola/pty12345');
 });
 

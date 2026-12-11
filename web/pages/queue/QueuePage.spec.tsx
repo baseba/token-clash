@@ -268,114 +268,151 @@ test('a closed or unknown party says so with a way back, and its socket stops', 
 
 const ASH = { id: 'u1', name: 'Ash', online: true };
 const MISTY = { id: 'u2', name: 'Misty', online: true };
-const duoFrame = (state: object, members: object[] = [ASH], leaderId = 'u1') => ({ type: 'party', party: { id: PARTY, format: 'duo', leaderId, members, state } });
-const seatTexts = (main: HTMLElement) => [...main.querySelectorAll('.seats .seat')].map((seat) => [seat.className, seat.textContent]);
+const BROCK = { id: 'u3', name: 'Brock', online: true };
+const human = (member: { id: string; name: string; online: boolean }) => ({ ...member, ai: null });
+const robot = (id: string, name: string, level = 'mid') => ({ id, name, online: true, ai: level });
+type Seat = ReturnType<typeof human> | ReturnType<typeof robot> | null;
+const duoFrame = (state: object, seats: Seat[] = [human(ASH), null, null, null], extra: object = {}) => ({
+  type: 'party',
+  party: { id: PARTY, format: 'duo', mode: 'team', matchmaking: false, leaderId: 'u1', members: seats.filter((seat) => seat && !seat.ai), seats, searching: 0, state, ...extra },
+});
+const seatTexts = (main: HTMLElement) => [...main.querySelectorAll('.duo-table .seat')].map((seat) => [seat.className, seat.textContent]);
+const sentOf = (page: { socket: () => FakeSocket }, type: string) => page.socket().sent.filter((message) => (message as { type: string }).type === type);
 
-test('a duo leader alone sees a free seat and the invite link, and neither searches nor gets the AI until the friend is in', async () => {
+test('a 2 vs 2 leader alone sees four seats in two pairs, the invite and the AI picker, and does not search by itself', async () => {
   const page = await mountQueue(trainer(), '?formato=duo');
   page.socket().open();
-  expect(page.main.querySelector('h1')?.textContent).toBe(' Duocola · En pareja');
   await page.receive(duoFrame({ kind: 'gathering' }));
-  expect(page.socket().sent.filter((message) => (message as { type: string }).type === 'party-search')).toEqual([]);
+  expect(page.main.querySelector('h1')?.textContent).toBe(' Sala 2 vs 2 · Con tu equipo');
+  expect(sentOf(page, 'party-search')).toEqual([]);
+  expect([...page.main.querySelectorAll('.duo-side')].map((side) => side.getAttribute('aria-label'))).toEqual(['Tu pareja', 'Pareja rival']);
   expect(seatTexts(page.main)).toEqual([
     ['seat is-you is-ready', 'AAshTú Conectado'],
-    ['seat is-free', '?Asiento libreEsperando a tu compañero'],
+    ['seat is-free', '?Asiento librePara tu compañero+ IA'],
+    ['seat is-free', '?Asiento librePara la pareja rival+ IA'],
+    ['seat is-free', '?Asiento librePara la pareja rival+ IA'],
   ]);
   expect(page.main.querySelector('.invite a')?.getAttribute('href')).toBe(`${location.origin}/cola/${PARTY}?formato=duo`);
-  expect(page.main.querySelector('[role="status"]')?.textContent?.trim()).toBe('Esperando a tu compañero: mándale la invitación.');
-  expect(page.main.querySelector('[role="group"][aria-label="Dificultad de la IA"]')).toBeNull();
-  expect(document.title).toBe('Duocola · Token Clash');
+  expect(page.main.querySelector('[role="status"]')?.textContent?.trim()).toBe('Faltan 3 jugadores: invita a tus amigos, busca jugadores o siéntales IAs.');
+  expect(page.main.querySelector('select[aria-label="Dificultad de la IA"]')).not.toBeNull();
+  expect(page.main.textContent).not.toContain('Jugar contra la IA');
+  expect(document.title).toBe('Sala 2 vs 2 · Token Clash');
 });
 
-test('once the friend is in, the leader searches by hand and can stop, and the AI is there for the pair', async () => {
+test('the leader seats an AI at the chosen level, frees a seat, and searches for players by hand', async () => {
   const page = await mountQueue(trainer(), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
-  expect(page.main.querySelector('.invite')).toBeNull();
-  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Misty está listo.');
-  expect(page.main.querySelector('[role="group"][aria-label="Dificultad de la IA"]')).not.toBeNull();
-  fireEvent.click(page.button('Buscar rival'));
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), null, null]));
+  const select = page.main.querySelector<HTMLSelectElement>('select[aria-label="Dificultad de la IA"]')!;
+  select.value = 'hard';
+  fireEvent.change(select);
+  await settle();
+  const [, , third] = [...page.main.querySelectorAll('.duo-table .seat')];
+  fireEvent.click(third.querySelector('button')!);
+  await settle();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-seat-ai', seat: 2, level: 'hard' });
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), robot('ai:hard#1', 'Nora', 'hard'), null]));
+  expect(seatTexts(page.main)[2]).toEqual(['seat is-ready', 'Nora IA · Difícil✕']);
+  fireEvent.click(page.main.querySelector<HTMLButtonElement>('button[aria-label="Quitar a Misty"]')!);
+  await settle();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'party-seat-free', seat: 1 });
+  fireEvent.click(page.button('Buscar jugadores'));
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-search' });
-  await page.receive(duoFrame({ kind: 'searching', waitedMs: 0 }, [ASH, MISTY]));
+  await page.receive(duoFrame({ kind: 'searching', waitedMs: 0 }, [human(ASH), human(MISTY), robot('ai:hard#1', 'Nora'), null], { searching: 2 }));
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe(' Buscando jugadores… 0:00 · 2 jugadores más buscando');
   fireEvent.click(page.button('Dejar de buscar'));
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-stop' });
 });
 
-test('the leader sees a friend who dropped, and cannot search until they are back', async () => {
+test('a room opened to search at random searches by itself once, and a merge moves the page to the room it joined', async () => {
   const page = await mountQueue(trainer(), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, { ...MISTY, online: false }]));
-  expect(seatTexts(page.main)[1]).toEqual(['seat is-away', 'MMisty Desconectado']);
-  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Misty se desconectó: si no vuelve, se libera su asiento.');
-  expect(page.button('Buscar rival').disabled).toBe(true);
+  await page.receive(duoFrame({ kind: 'gathering' }, undefined, { matchmaking: true, mode: 'random' }));
+  expect(page.main.querySelector('h1')?.textContent).toBe(' Sala 2 vs 2 · Aleatoria');
+  expect(seatTexts(page.main)[1][1]).toBe('?Asiento libreLo llena la búsqueda+ IA');
+  expect(sentOf(page, 'party-search')).toEqual([{ type: 'party-search' }]);
+  await page.receive(duoFrame({ kind: 'gathering' }, undefined, { matchmaking: true }));
+  expect(sentOf(page, 'party-search')).toHaveLength(1);
+  const moved = page.socket();
+  await page.receive({ type: 'moved', party: 'pty67890' });
+  expect(moved.closed).toBe(true);
+  expect(window.location.pathname + window.location.search).toBe('/cola/pty67890?formato=duo');
 });
 
-test('the friend waits for the leader, never sees the invite or the AI, and leaving frees the seat', async () => {
-  const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+test('the leader cannot search while a seated friend is disconnected, and a full room waits for them by name', async () => {
+  const page = await mountQueue(trainer(), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
-  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Esperando a que Ash busque rival o elija jugar contra la IA…');
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human({ ...MISTY, online: false }), null, null]));
+  expect(seatTexts(page.main)[1]).toEqual(['seat is-away', 'MMisty Desconectado✕']);
+  expect(page.button('Buscar jugadores').disabled).toBe(true);
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human({ ...MISTY, online: false }), robot('ai:mid#1', 'Nora'), robot('ai:mid#2', 'Teo')]));
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Sala completa: esperando a que Misty vuelva…');
   expect(page.main.querySelector('.invite')).toBeNull();
-  expect(page.main.querySelector('[role="group"][aria-label="Dificultad de la IA"]')).toBeNull();
-  await page.receive(duoFrame({ kind: 'searching', waitedMs: 1_000 }, [ASH, MISTY]));
-  expect(page.main.querySelector('[role="status"]')?.textContent).toContain('Buscando rival…');
-  expect(page.main.textContent).not.toContain('Dejar de buscar');
-  fireEvent.click(page.button('Salir de la pareja'));
+});
+
+test('a guest sees the room from their side, without the leader tools, and leaving frees the seat', async () => {
+  const page = await mountQueue(trainer({ id: 'u3', name: 'Brock' }), '?formato=duo');
+  page.socket().open();
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), human(BROCK), null]));
+  expect([...page.main.querySelectorAll('.duo-side')].map((side) => side.getAttribute('aria-label'))).toEqual(['Pareja rival', 'Tu pareja']);
+  expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Esperando a que Ash complete la sala con amigos, jugadores al azar o IAs…');
+  expect(page.main.querySelector('select[aria-label="Dificultad de la IA"]')).toBeNull();
+  expect(page.main.querySelectorAll('.duo-table button')).toHaveLength(0);
+  expect(page.main.querySelector('.invite')).not.toBeNull();
+  fireEvent.click(page.button('Salir de la sala'));
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-leave' });
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH]));
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), null, null]));
   expect(page.elsewhere()).toBe('/');
 });
 
-test('a friend turned away from a full pair is told why and the socket stops', async () => {
-  const page = await mountQueue(trainer({ id: 'u3', name: 'Brock' }), '?formato=duo');
+test('a player turned away from a full room is told why and the socket stops', async () => {
+  const page = await mountQueue(trainer({ id: 'u4', name: 'Gary' }), '?formato=duo');
   page.socket().open();
-  await page.receive({ type: 'refused', error: 'Esta pareja ya está completa.' });
-  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('No puedes entrar a esta pareja');
-  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Esta pareja ya está completa.');
+  await page.receive({ type: 'refused', error: 'Esta sala ya está completa.' });
+  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('No puedes entrar a esta sala');
+  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Esta sala ya está completa.');
   expect(page.socket().closed).toBe(true);
 });
 
-test('a pair matched by the leader takes the friend to the battle too', async () => {
+test('a full room takes everyone to the battle', async () => {
   const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'matched', room: 'battle12' }, [ASH, MISTY]));
+  await page.receive(duoFrame({ kind: 'matched', room: 'battle12' }, [human(ASH), human(MISTY), robot('ai:mid#1', 'Nora'), robot('ai:mid#2', 'Teo')]));
   expect(page.elsewhere()).toBe('/b/battle12');
 });
 
-test('a duo leader who cancels breaks up the pair at once instead of leaving the friend in a dead party', async () => {
+test('a leader who closes the room leaves at once, and the others are told who closed it', async () => {
   const page = await mountQueue(trainer(), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
-  fireEvent.click(page.button('Cancelar'));
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), null, null]));
+  fireEvent.click(page.button('Cerrar la sala'));
   await settle();
   expect(page.socket().sent.at(-1)).toEqual({ type: 'party-leave' });
   expect(page.main.querySelector('[role="status"]')?.textContent).toBe('Saliendo de la cola…');
-  await page.receive(duoFrame({ kind: 'closed' }, [ASH, MISTY]));
+  await page.receive(duoFrame({ kind: 'closed' }, [human(ASH), human(MISTY), null, null]));
   expect(page.elsewhere()).toBe('/');
+  cleanup();
+  const friend = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
+  friend.socket().open();
+  await friend.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), null, null]));
+  await friend.receive(duoFrame({ kind: 'closed' }, [human(ASH), human(MISTY), null, null]));
+  expect(friend.main.querySelector('.card.banner h2')?.textContent).toBe('Se cerró la sala');
+  expect(friend.main.querySelector('.card.banner p.muted')?.textContent).toBe('Ash cerró la sala 2 vs 2. Pídele otra invitación o arma tu propia sala desde Nueva batalla.');
+  expect(friend.socket().closed).toBe(true);
 });
 
-test('a friend whose leader broke up the pair is told who did it', async () => {
+test('a guest who leaves as the battle lands goes to the battle, and one nobody answers goes home after a moment', async () => {
   const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
-  await page.receive(duoFrame({ kind: 'closed' }, [ASH, MISTY]));
-  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Se deshizo la pareja');
-  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Ash canceló la pareja. Pídele otra invitación o abre tu propia cola desde Nueva batalla.');
-  expect(page.socket().closed).toBe(true);
-});
-
-test('a friend who leaves as the match lands goes to the battle, and one nobody answers goes home after a moment', async () => {
-  const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
-  page.socket().open();
-  await page.receive(duoFrame({ kind: 'searching', waitedMs: 0 }, [ASH, MISTY]));
+  await page.receive(duoFrame({ kind: 'searching', waitedMs: 0 }, [human(ASH), human(MISTY), null, null]));
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  fireEvent.click(page.button('Salir de la pareja'));
+  fireEvent.click(page.button('Salir de la sala'));
   flush();
   expect([page.elsewhere(), page.main.querySelector('[role="status"]')?.textContent]).toEqual([null, 'Saliendo de la cola…']);
-  page.socket().receive(duoFrame({ kind: 'matched', room: 'battle12' }, [ASH, MISTY]));
+  page.socket().receive(duoFrame({ kind: 'matched', room: 'battle12' }, [human(ASH), human(MISTY), null, null]));
   flush();
   await vi.advanceTimersByTimeAsync(3_000);
   flush();
@@ -384,26 +421,26 @@ test('a friend who leaves as the match lands goes to the battle, and one nobody 
   cleanup();
   const unanswered = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
   unanswered.socket().open();
-  await unanswered.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
+  await unanswered.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), null, null]));
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  fireEvent.click(unanswered.button('Salir de la pareja'));
+  fireEvent.click(unanswered.button('Salir de la sala'));
   flush();
   await vi.advanceTimersByTimeAsync(3_000);
   flush();
   expect(unanswered.elsewhere()).toBe('/');
 });
 
-test('before the party shows up a duo page offers a plain way out, never the leader\'s cancel', async () => {
+test('before the room shows up a 2 vs 2 page offers a plain way out, never the leader\'s close', async () => {
   const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
   const exit = page.main.querySelector('button.btn.danger');
   expect(exit?.textContent).toBe('Salir');
 });
 
-test('a duo friend sent off with a reason is told they are no longer in the pair, not that they left', async () => {
+test('a player the leader takes out is told they are no longer in the room, with the reason', async () => {
   const page = await mountQueue(trainer({ id: 'u2', name: 'Misty' }), '?formato=duo');
   page.socket().open();
-  await page.receive(duoFrame({ kind: 'gathering' }, [ASH, MISTY]));
-  await page.receive({ type: 'gone', reason: 'Ash se desconectó y se deshizo la pareja.' });
-  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Ya no estás en esta pareja');
-  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Ash se desconectó y se deshizo la pareja.');
+  await page.receive(duoFrame({ kind: 'gathering' }, [human(ASH), human(MISTY), null, null]));
+  await page.receive({ type: 'gone', reason: 'Ash te sacó de la sala.' });
+  expect(page.main.querySelector('.card.banner h2')?.textContent).toBe('Ya no estás en esta sala');
+  expect(page.main.querySelector('.card.banner p.muted')?.textContent).toBe('Ash te sacó de la sala.');
 });

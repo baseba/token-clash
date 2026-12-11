@@ -10,6 +10,7 @@ import type { Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Rival = 'friend' | 'ai' | 'tournament' | 'tower';
+type Partner = 'friend' | 'random';
 type Visibility = 'public' | 'private';
 type TowerLength = number | 'infinite';
 
@@ -78,17 +79,27 @@ const AI_FORMATS: Choice<MatchFormat>[] = [
   { value: 'doubles', label: 'Dobles' },
 ];
 
-const PLAYER_FORMATS: Choice<MatchFormat>[] = [...AI_FORMATS, { value: 'duo', label: 'En pareja' }];
+const PLAYER_FORMATS: Choice<MatchFormat>[] = [...AI_FORMATS, { value: 'duo', label: '2 vs 2' }];
+
+const PARTNERS: Choice<Partner>[] = [
+  { value: 'random', icon: 'dice', label: 'Al azar' },
+  { value: 'friend', icon: 'users', label: 'Con amigos' },
+];
+
+const PARTNER_NOTES: Record<Partner, string> = {
+  random: 'Buscamos a otros tres jugadores que también quieran 2 vs 2. Si invitas a alguien con el link, pelea a tu lado.',
+  friend: 'Abres tu sala y mandas el link: el primero se sienta a tu lado y los siguientes enfrente. Puedes sentar IAs en los asientos libres.',
+};
 
 const FORMAT_NOTES: Record<MatchFormat, string> = {
   singles: 'Uno contra uno: sale un Pokémon por lado.',
   doubles: `Dos contra dos a la vez: eliges ${FORMAT_PICKS.doubles} de tus ${PARTY_SIZE}, los 2 primeros salen juntos y cada turno mandas a los dos.`,
-  duo: `Tú y un amigo contra otra pareja: cada uno elige ${FORMAT_PICKS.duo} de sus ${PARTY_SIZE} y manda a uno de los dos Pokémon de su lado.`,
+  duo: `Dos parejas, cuatro jugadores: cada uno elige ${FORMAT_PICKS.duo} de sus ${PARTY_SIZE} y manda a uno de los dos Pokémon de su lado.`,
 };
 
-const SOLO_QUEUE_NOTE = `Solocola: te emparejamos con el próximo jugador que busque dobles, con tu equipo de ${PARTY_SIZE}. Eliges ${FORMAT_PICKS.doubles} y cada turno mandas a los dos. Mientras esperas puedes jugar contra la IA.`;
+const SOLO_QUEUE_NOTE = `Solocola: te emparejamos con el próximo jugador que busque dobles en el mismo modo. Eliges ${FORMAT_PICKS.doubles} de tus ${PARTY_SIZE} y cada turno mandas a los dos. Mientras esperas puedes jugar contra la IA.`;
 
-const DUO_QUEUE_NOTE = `Duocola: armas una pareja, le mandas el link a un amigo y buscan juntos a otra pareja, cada uno con su equipo de ${PARTY_SIZE}. Cada uno elige ${FORMAT_PICKS.duo} y manda a uno de los dos Pokémon de su lado. Mientras esperan pueden jugar contra la IA.`;
+const DUO_QUEUE_NOTE = `Sala 2 vs 2: cuatro asientos, dos por lado. Cada uno elige ${FORMAT_PICKS.duo} de sus ${PARTY_SIZE} y manda a uno de los dos Pokémon de su lado. Sin ranking: es para jugar con amigos.`;
 
 const QUEUE_NOTES: Record<QueueFormat, string> = { doubles: SOLO_QUEUE_NOTE, duo: DUO_QUEUE_NOTE };
 
@@ -147,6 +158,7 @@ export function NewBattleCard(props: { me: Me }) {
   const [size, setSize] = createSignal(8);
   const [aiLevel, setAiLevel] = createSignal<AiLevel>('mid');
   const [format, setFormat] = createSignal<MatchFormat>('singles');
+  const [partner, setPartner] = createSignal<Partner>('random');
   const [towerLength, setTowerLength] = createSignal<TowerLength>(25);
   const [climb, setClimb] = createSignal<Climb | null>(null);
   const [starting, setStarting] = createSignal(false);
@@ -185,7 +197,7 @@ export function NewBattleCard(props: { me: Me }) {
     if (tower()) return running ? ['flag', `Continuar subida · piso ${running.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel()]} · ${lengthLabel(towerLength())}`];
     if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}${doubles() ? ' · Dobles' : ''}`];
     if (queueFormat() === 'doubles') return ['swords', 'Buscar rival · Solocola'];
-    if (queueFormat() === 'duo') return ['users', 'Armar pareja · Duocola'];
+    if (queueFormat() === 'duo') return partner() === 'random' ? ['search', 'Buscar jugadores · 2 vs 2'] : ['users', 'Armar sala · 2 vs 2'];
     if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}`] : ['lock', `Crear torneo privado de ${size()}`];
     return visibility() === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
   };
@@ -201,7 +213,7 @@ export function NewBattleCard(props: { me: Me }) {
       }
       const queued = queueFormat();
       if (queued) {
-        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: queued } });
+        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: queued, mode: mode(), ...(queued === 'duo' ? { partner: partner() } : {}) } });
         return navigate(`/cola/${party.id}${QUEUE_SEARCH[queued]}`);
       }
       if (tournament()) {
@@ -233,18 +245,22 @@ export function NewBattleCard(props: { me: Me }) {
             <ChoiceItems kind="pick" options={RIVALS} current={rival()} onPick={setRival} />
           </div>
         </Field>
-        <Field label={queueing() ? 'Formato' : 'Modo'} hidden={tower()}>
-          <Show when={!queueing()}>
-            <div class="cards2" role="group" aria-label="Modo de juego">
-              <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
-            </div>
-          </Show>
+        <Field label="Modo" hidden={tower()}>
+          <div class="cards2" role="group" aria-label="Modo de juego">
+            <ChoiceItems kind="pick" options={MODES} current={mode()} onPick={setMode} />
+          </div>
           <Show when={doublesOffered()}>
             <div class="segmented nb-format" role="group" aria-label="Formato de la batalla">
               <ChoiceItems kind="seg" options={formats()} current={shownFormat()} onPick={setFormat} />
             </div>
             <p class="nb-note">{formatNote()}</p>
           </Show>
+        </Field>
+        <Field label="Compañeros" hidden={queueFormat() !== 'duo'}>
+          <div class="segmented" role="group" aria-label="Con quién juegas">
+            <ChoiceItems kind="seg" options={PARTNERS} current={partner()} onPick={setPartner} />
+          </div>
+          <p class="nb-note">{PARTNER_NOTES[partner()]}</p>
         </Field>
         <Field label="Jugadores" hidden={!tournament()}>
           <div class="segmented" role="group" aria-label="Jugadores del torneo">

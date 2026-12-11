@@ -93,13 +93,13 @@ test('in a duo battle you command only your slot, and your partner\'s fighters a
   const mine = page.main.querySelector('.team-panel.me')!;
   expect(mine.querySelector('.team-role')?.textContent).toBe('Tú y Brock');
   expect(texts(mine, '.team-mon.partner .team-info b')).toEqual(['Blastoise', 'Venusaur']);
-  expect(texts(mine, '.owner-chip')).toEqual(['De Brock', 'De Brock']);
+  expect(texts(mine, '.duo-cols b')).toEqual(['Ash', 'Brock']);
   expect(texts(mine, '.team-mon .team-main').length).toBe(4);
   expect([...mine.querySelectorAll('.team-main')].map((main) => main.getAttribute('aria-label'))).toEqual(['Opciones de Pikachu', 'Opciones de Charizard', 'Ver info de Blastoise', 'Ver info de Venusaur']);
   fireEvent.click(mine.querySelectorAll('.team-main')[2]);
   await settleTimers();
   expect(mine.querySelector('.team-choice')).toBeNull();
-  expect(page.main.querySelector('.team-panel.foe .owner-chip')).toBeNull();
+  expect(texts(page.main.querySelector('.team-panel.foe')!, '.duo-cols b')).toEqual(['Misty', 'Gary']);
 });
 
 test('after choosing you wait for your partner by name, then for the rivals', async () => {
@@ -112,7 +112,7 @@ test('after choosing you wait for your partner by name, then for the rivals', as
   expect(controls.querySelector('.wait-status')?.textContent).toBe('Esperando a Brock');
   await page.receive(duoFrame({ owing: [1, 3] }));
   await settleTimers();
-  expect(controls.querySelector('.wait-status')?.textContent).toBe('Esperando a Misty');
+  expect(controls.querySelector('.wait-status')?.textContent).toBe('Esperando a Misty y Gary');
 });
 
 test('a partner on autopilot is announced, and a duo surrender is a vote the partner settles', async () => {
@@ -125,7 +125,7 @@ test('a partner on autopilot is announced, and a duo surrender is a vote the par
   fireEvent.click(page.bar()!.querySelector('.forfeit-btn')!);
   await settleTimers();
   const dialog = [...document.querySelectorAll<HTMLDialogElement>('dialog')].find((shown) => shown.classList.contains('confirm-dlg'))!;
-  expect(texts(dialog, '.forfeit-confirm p')[0]).toBe('Si Brock también se rinde, Misty gana esta pelea.');
+  expect(texts(dialog, '.forfeit-confirm p')[0]).toBe('Si Brock también se rinde, Misty y Gary ganan esta pelea.');
   fireEvent.click(button(dialog, 'Rendirme'));
   await settleTimers();
   expect(page.room().sent.at(-1)).toEqual({ type: 'surrender' });
@@ -167,37 +167,41 @@ test('the top bar names each pair, so the partner never sees the leader tagged a
   expect(pills.map((pill) => Boolean(pill.querySelector('.match-you')))).toEqual([true, false]);
 });
 
-test('the duo countdown names each pair, and a partner counts as a player instead of a late watcher', async () => {
+test('the 2 vs 2 countdown shows the four players by pair, and a partner counts as a player instead of a late watcher', async () => {
   signIn();
   const page = await mountBattle(challengeOf({ format: 'duo', visibility: 'private' }));
   page.room().open();
   const [ash, misty] = countdownOf().players;
-  await page.receive(countdownOf({ you: 0, players: [{ ...ash, partner: 'Brock' }, { ...misty, partner: 'Gary' }] }));
+  const brock = { ...ash, id: 'u3', name: 'Brock' };
+  const gary = { ...misty, id: 'u4', name: 'Gary' };
+  await page.receive(countdownOf({ you: 0, players: [{ ...ash, partner: brock }, { ...misty, partner: gary }] }));
   const card = page.main.querySelector('section.card.match')!;
-  expect(card.querySelector('h1')?.textContent).toBe('¡Rival encontrado!');
+  expect(card.querySelector('h1')?.textContent).toBe('¡Pareja rival encontrada!');
   expect(card.querySelector<HTMLElement>('.match-late')?.hidden).toBe(true);
-  expect(texts(card, '.match-partner')).toEqual(['y Brock', 'y Gary']);
+  expect([...card.querySelectorAll('.match-pair')].map((pair) => pair.querySelectorAll('.match-player').length)).toEqual([2, 2]);
+  expect([...card.querySelectorAll('.match-pair .match-name')].map((name) => name.textContent)).toEqual(['AshRed', 'BrockRed', 'MistyMisty', 'GaryMisty']);
+  expect(texts(card, '.match-chips .chip').at(-1)).toBe(' 2 vs 2');
 });
 
-test('after a duo battle the rematch looks for another pair in the duo queue', async () => {
+test('after a 2 vs 2 battle the rematch rebuilds the room with the same mode', async () => {
   signIn();
   const finished = challengeOf({ format: 'duo', visibility: 'private', status: 'finished', final: { ...duoState(), status: 'finished', winner: 0, turn: 9 } });
   const page = await mountBattle(finished, { 'POST /api/parties': () => ({ party: { id: 'pty12345', leaderId: 'u1', members: [{ id: 'u1', name: 'Ash' }] } }) });
   await settleTimers(100);
-  fireEvent.click(button(page.main, 'Buscar otra · Duocola'));
+  fireEvent.click(button(page.main, 'Revancha · 2 vs 2'));
   await settleTimers();
-  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'duo', rematchOf: finished.id }]]);
+  expect(page.sent.filter((request) => request.method === 'POST').map(({ path, body }) => [path, body])).toEqual([['/api/parties', { format: 'duo', mode: 'team', rematchOf: finished.id }]]);
   expect(page.elsewhere()).toBe('/cola/pty12345?formato=duo');
   expect(toastState().message).not.toContain('Te uniste');
 });
 
-test('a duo rematch that lands in the pair the partner already opened says so', async () => {
+test('a 2 vs 2 rematch that lands in the room the partner already opened says so', async () => {
   signIn();
   const finished = challengeOf({ format: 'duo', visibility: 'private', status: 'finished', final: { ...duoState(), status: 'finished', winner: 0, turn: 9 } });
   const page = await mountBattle(finished, { 'POST /api/parties': () => ({ party: { id: 'pty67890', leaderId: 'u3', members: [{ id: 'u3', name: 'Brock' }, { id: 'u1', name: 'Ash' }] } }) });
   await settleTimers(100);
-  fireEvent.click(button(page.main, 'Buscar otra · Duocola'));
+  fireEvent.click(button(page.main, 'Revancha · 2 vs 2'));
   await settleTimers();
-  expect(toastState().message).toBe('Te uniste a la pareja de Brock');
+  expect(toastState().message).toBe('Te uniste a la sala de Brock');
   expect(page.elsewhere()).toBe('/cola/pty67890?formato=duo');
 });

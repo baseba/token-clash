@@ -235,6 +235,7 @@ export type BattleEvent =
   | { type: 'terrain'; terrain: string }
   | { type: 'terrainEnd'; terrain: string }
   | { type: 'courtChange' }
+  | { type: 'allySwitch'; team: number }
   | (Where & { type: 'magnitude'; magnitude: number })
   | (Acting & { type: 'ability'; ability: string | null; info: AbilityInfo | null; note?: string; copied?: string; move?: string; look?: Partial<BattleFighter>; stat?: string })
   | (Acting & { type: 'item'; item: string; usedUp?: boolean })
@@ -268,7 +269,7 @@ export interface CountdownPlayer {
   losses: number;
   rosterSize: number;
   shinies: number;
-  partner?: string;
+  partner?: CountdownPlayer;
 }
 
 export interface CountdownFrame {

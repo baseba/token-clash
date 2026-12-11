@@ -8,7 +8,8 @@ import { sideChips } from './combat/BattleHud.tsx';
 import { countdownCaption } from './lobby/CountdownView.tsx';
 import { waitingCaption } from './lobby/DuelLobby.tsx';
 import { fieldStates } from './combat/FieldPill.tsx';
-import { matchupOf, togglePick } from './prep/prep.ts';
+import { matchupOf, slotNote, togglePick } from './prep/prep.ts';
+import { duoColumns, fighterOwner, ownerName, sideTitles, yourFightersDown } from './combat/duo.ts';
 import { resultView } from './combat/engine/result.ts';
 
 afterEach(() => {
@@ -105,4 +106,62 @@ test('a live socket says hello on open, backs off when it drops, reconnects on d
   FakeSocket.opened[2].drop();
   vi.advanceTimersByTime(10_000);
   expect(FakeSocket.opened).toHaveLength(3);
+});
+
+const duoOf = (you: number | null, seat: number | null, hp: number[] = [10, 10, 10, 10]) => ({
+  you,
+  seat,
+  state: { sides: [{ name: 'Ash', team: hp.map((left) => ({ hp: left })) }, { name: 'Misty', team: [] }] },
+  duo: {
+    seats: [
+      { name: 'Ash', side: 0 },
+      { name: 'Misty', side: 1 },
+      { name: 'Brock', side: 0 },
+      { name: 'Gary', side: 1 },
+    ],
+    owners: [[0, 0, 2, 2], [1, 1, 3, 3]],
+    owing: [],
+    away: [],
+    autopilot: [],
+    surrenders: [],
+  },
+});
+
+test('a 2 vs 2 names each side by its pair and each fighter by the player who owns it', () => {
+  expect(sideTitles(duoOf(0, 0))).toEqual(['Ash y Brock', 'Misty y Gary']);
+  expect([ownerName(duoOf(0, 0), 0, 2), ownerName(duoOf(0, 0), 1, 0)]).toEqual(['Brock', 'Misty']);
+  expect(ownerName({ you: 0, seat: 0 }, 0, 0)).toBeNull();
+  expect([fighterOwner(duoOf(0, 0), 0, 0), fighterOwner(duoOf(0, 0), 0, 2), fighterOwner(duoOf(0, 0), 1, 0)]).toEqual([{ you: true, name: 'Ash' }, { you: false, name: 'Brock' }, { you: false, name: 'Misty' }]);
+});
+
+test('a 2 vs 2 team panel keeps three rows: one column per player, yours first', () => {
+  const brock = duoColumns(duoOf(0, 2), 0);
+  expect(brock?.names).toEqual(['Brock', 'Ash']);
+  expect(brock?.order).toEqual([2, 3, 0, 1]);
+  expect(brock?.places[3]).toEqual({ 'grid-column': '1', 'grid-row': '3' });
+  expect(brock?.places[0]).toEqual({ 'grid-column': '2', 'grid-row': '2' });
+  expect(duoColumns(duoOf(0, 0), 1)?.names).toEqual(['Misty', 'Gary']);
+  expect(duoColumns({ you: 0, seat: 0 }, 0)).toBeNull();
+});
+
+test('a 2 vs 2 player is down once every fighter they own fainted, whatever the partner has left', () => {
+  expect(yourFightersDown(duoOf(0, 0, [0, 0, 10, 10]))).toBe(true);
+  expect(yourFightersDown(duoOf(0, 2, [0, 0, 10, 10]))).toBe(false);
+  expect(yourFightersDown(duoOf(0, 0, [0, 5, 0, 0]))).toBe(false);
+  expect(yourFightersDown(duoOf(null, null, [0, 0, 0, 0]))).toBe(false);
+});
+
+test('the 2 vs 2 result speaks of pairs, in plural', () => {
+  const view = stateOf();
+  expect(resultView(challengeOf(), view, 0, 0, 0, ['Ash y Brock', 'Misty y Gary'])).toMatchObject({ sub: 'Le ganaron a Misty y Gary.', pairs: ['Ash y Brock', 'Misty y Gary'] });
+  expect(resultView(challengeOf(), view, 0, 0, 1, ['Ash y Brock', 'Misty y Gary']).sub).toBe('Misty y Gary ganaron esta vez.');
+  expect(resultView(challengeOf(), view, null, 0, 1, ['Ash y Brock', 'Misty y Gary'])).toMatchObject({ title: '¡Ganan Misty y Gary!', sub: 'Ash y Brock vs Misty y Gary' });
+});
+
+test('the 2 vs 2 prep tells each player which slot they command, and a side alone gets no note', () => {
+  const side = (name: string, team: number) => ({ name, side: team, party: [], needed: 3, ready: false });
+  const preview = { sides: [side('Ash', 0), side('Misty', 1), side('Brock', 0), side('Gary', 1)] };
+  expect(slotNote(preview, 0)).toBe('En 2 vs 2 cada uno elige 3 y manda a uno de los dos Pokémon de su lado: tú, al de la izquierda; Brock, al de la derecha. Solo cambias entre los tuyos.');
+  expect(slotNote(preview, 2)).toBe('En 2 vs 2 cada uno elige 3 y manda a uno de los dos Pokémon de su lado: tú, al de la derecha; Ash, al de la izquierda. Solo cambias entre los tuyos.');
+  expect(slotNote({ sides: [side('Ash', 0), side('Misty', 1)] }, 0)).toBeNull();
 });
