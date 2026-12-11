@@ -773,7 +773,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     call(api, me) {
       if (me.status?.kind !== 'slp' && !api.flag(me, 'comatose')) return { fail: 'notAsleepSelf' };
       const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.key !== 'sleep-talk' && m.supported);
-      return options.length ? { key: pick(api, options).key } : { fail: null };
+      return options.length ? { key: pick(api, options).key } : {};
     },
   },
   metronome: { call: (api) => ({ key: pick(api, api.metronomePool()) }) },
@@ -783,27 +783,27 @@ export const MOVE_RULES: Record<string, MoveRule> = {
         .filter((o) => o !== me)
         .flatMap((o) => o.moves)
         .filter((m) => m.supported && !m.flags.includes('noassist') && !m.flags.includes('charge'));
-      return options.length ? { key: pick(api, options).key } : { fail: null };
+      return options.length ? { key: pick(api, options).key } : {};
     },
   },
   copycat: {
     call(api) {
       const last = api.lastMove();
       const move = last && api.moveData(last);
-      return move && move.supported && !move.flags.includes('failcopycat') ? { key: last } : { fail: null };
+      return move && move.supported && !move.flags.includes('failcopycat') ? { key: last } : {};
     },
   },
   'mirror-move': {
     call(api, _me, target) {
       const move = lastMoveOf(api, target);
-      return move && move.supported && move.flags.includes('mirror') ? { key: move.key } : { fail: null };
+      return move && move.supported && move.flags.includes('mirror') ? { key: move.key } : {};
     },
   },
   'me-first': {
     call(api, _me, target) {
-      if (!target) return { fail: null };
+      if (!target) return {};
       const theirs = api.chosen(target);
-      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst') || !api.moveData(theirs.key)) return { fail: null };
+      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst') || !api.moveData(theirs.key)) return {};
       return { key: theirs.key, powerMult: 1.5 };
     },
   },
