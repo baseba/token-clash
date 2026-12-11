@@ -486,3 +486,8 @@ test('Quark Drive powers up the highest stat on Electric Terrain, and not in the
   const sunny = paradoxBattle(68, 'quark-drive');
   assert.deepEqual(notesOn(play(sunny, 'splash', 'sunny-day'), 0), []);
 });
+
+test('Trace copies neither Protosynthesis nor Quark Drive', () => {
+  assert.equal(activeOn(battleOf(pokemon(984, 'protosynthesis'), pokemon(282, 'trace')), 1).ability, 'trace');
+  assert.equal(activeOn(battleOf(pokemon(990, 'quark-drive'), pokemon(282, 'trace')), 1).ability, 'trace');
+});
