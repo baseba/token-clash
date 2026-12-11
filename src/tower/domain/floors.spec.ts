@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { RoomKind, TwistKey } from '../../catalog/domain/tower-cast.js';
+import { ROOM_KINDS, type RoomKind, type TwistKey } from '../../catalog/domain/tower-cast.js';
 import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import { CLASS_LINES } from '../../catalog/domain/tower-lines.js';
 import { NAMES, START_LEVEL, TYPE_SCENES } from '../../catalog/domain/tower-cast.js';
-import { fitToParty, floorAt, floorKind, foeLevel, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
+import { displayName, fitToParty, floorAt, floorKind, foeLevel, isLeader, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
 
 const kinds = (length: number | null, upTo: number) => Array.from({ length: upTo }, (_, i) => floorKind(i + 1, length));
 const baseOf = (floor: number, length: number | null, seed: string) => floorAt(floor, length, 'mid', seed).foe?.base;
@@ -175,10 +175,12 @@ test('names change from floor to floor, and lines vary within a climb', () => {
 
 test('rumours: wild routes always offer a tough way, a night climb turns every scene to night', () => {
   for (let floor = 3; floor < 20; floor++) if (floor % 5) assert.ok(roomsAt(floor, 25, 'wild', {}, 'wild').includes('tough'), String(floor));
-  for (let floor = 1; floor < 10; floor++) {
-    const scene = floorAt(floor, 25, 'mid', 'n', null, {}, 'night').scene;
-    assert.match(scene, /-night$|underwater/, scene);
-  }
+  for (const seed of ['n', 'o', 'p'])
+    for (let floor = 1; floor <= 60; floor++)
+      for (const room of ROOM_KINDS) {
+        const scene = floorAt(floor, null, 'mid', seed, room, {}, 'night').scene;
+        assert.match(scene, /-night$|^underwater$/, `${seed} ${floor} ${room}: ${scene}`);
+      }
 });
 
 test('a rival is never above your strongest Pokémon, and a boss or a villain leader at most one over', () => {
@@ -245,4 +247,41 @@ test('every route trainer has a voice of its own, and the classes met most three
     assert.ok((CLASS_LINES[base]?.length ?? 0) >= 2, `${base} has a voice`);
     if (count / battles >= 0.014) assert.ok(CLASS_LINES[base].length >= 3, `${base} is met often`);
   }
+});
+
+test('trainers go by their own names, with the few that need a fix', () => {
+  assert.equal(displayName('roxie'), 'Roxie');
+  assert.equal(displayName('crasher_wake'), 'Crasher Wake');
+  assert.equal(displayName('lt_surge'), 'Lt. Surge');
+  assert.equal(displayName('rocket_boss_giovanni_1'), 'Giovanni');
+});
+
+test('bosses and villain leaders lead their team and may fight one over your party; grunts and route rivals do not', () => {
+  const hideouts = Array.from({ length: 40 }, (_, seed) => floorAt(12, 25, 'mid', `h${seed}`, 'hideout'));
+  const leader = hideouts.find((floor) => floor.signature !== null);
+  const grunt = hideouts.find((floor) => floor.signature === null);
+  assert.ok(leader && grunt);
+  assert.ok(isLeader(floorAt(5, 25, 'mid', 's')) && isLeader(leader));
+  assert.ok(!isLeader(grunt) && !isLeader(floorAt(12, 25, 'mid', 's')) && !isLeader(floorAt(12, 25, 'mid', 's', 'tough')));
+  assert.equal(fitToParty(leader, [15, 20]).level, 21);
+  assert.equal(fitToParty(grunt, [15, 20]).level, 20);
+});
+
+test('an empty party leaves a floor as drawn, and no rival is fitted below level 2', () => {
+  const tough = floorAt(14, 25, 'veryhard', 's', 'tough');
+  assert.deepEqual(fitToParty(tough, []), tough);
+  assert.equal(fitToParty(tough, [1]).level, 2);
+});
+
+test('route rivals bring a fourth Pokémon from floor 10 and a fifth from floor 25; gym leaders grow every few gyms', () => {
+  assert.deepEqual([9, 10, 24, 25].map((floor) => teamSize(floor, 'trainer')), [3, 4, 4, 5]);
+  assert.deepEqual([12, 30].map((floor) => [teamSize(floor, 'trainer', 'tough'), teamSize(floor, 'trainer', 'hideout'), teamSize(floor, 'trainer', 'calm')]), [[5, 5, 3], [6, 6, 3]]);
+  assert.deepEqual([5, 6, 15, 16, 20, 30].map((floor) => teamSize(floor, 'gym')), [3, 4, 4, 5, 5, 6]);
+  assert.deepEqual([teamSize(22, 'elite'), teamSize(25, 'champion')], [6, 6]);
+});
+
+test('the two warm-up floors offer tough, calm, rest or den ways, and the hideout and the dark deal open from the third', () => {
+  const offered = (floor: number) => new Set(Array.from({ length: 60 }, (_, seed) => roomsAt(floor, 25, `warm${seed}`)).flat());
+  for (const floor of [1, 2]) assert.deepEqual([...offered(floor)].sort(), ['calm', 'den', 'rest', 'tough', 'trainer'], String(floor));
+  assert.ok(offered(3).has('hideout') && offered(3).has('deal'));
 });
