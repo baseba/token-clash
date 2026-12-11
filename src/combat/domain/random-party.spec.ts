@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseSave } from '../../trainers/domain/save-file.js';
 import { learnedMoves, abilityOptions, abilityFor, usableAbility, NATURE_NAMES } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
-import { hiddenPowerType, moveData } from './moves.js';
+import { hiddenPowerType, moveData, onlyInDoubles } from './moves.js';
 import { validMoveset, movesetFor, buildFighter, movepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { alwaysDamages, randomEvs, randomParty, randomize, randomAbility, reroll, GUARANTEED_ATTACKS } from './random-party.js';
 import { canReroll, createPreview, pick, previewView } from './team-preview.js';
@@ -158,8 +158,27 @@ test('the AI parties always roll two sure attacks per Pokémon', () => {
   }
 });
 
-const randomPreview = (entries = randomParty(bigRoster, rng('preview'))) =>
-  createPreview({ mode: 'random', sides: [{ trainerId: 'a', name: 'A', entries }, { trainerId: 'b', name: 'B', entries: randomParty(bigRoster, rng('rival')) }] });
+const randomPreview = (entries = randomParty(bigRoster, rng('preview')), slots: 1 | 2 = 1) =>
+  createPreview({ mode: 'random', slots, sides: [{ trainerId: 'a', name: 'A', entries }, { trainerId: 'b', name: 'B', entries: randomParty(bigRoster, rng('rival')) }] });
+
+test('only a doubles party can draw moves that work only in doubles', () => {
+  const drawnMoves = (slots: 1 | 2) => Array.from({ length: 40 }, (_, seed) => randomParty(bigRoster, rng(`format-${seed}`), slots)).flat().flatMap((entry) => entry.moveset);
+  assert.equal(drawnMoves(1).some(onlyInDoubles), false);
+  assert.ok(drawnMoves(2).some(onlyInDoubles));
+});
+
+test('only a reroll in a doubles battle can draw moves that work only in doubles', () => {
+  const doublesLearners = bigRoster.filter((entry) => [25, 68, 122, 143].includes(entry.finalID));
+  const party = randomParty(bigRoster.filter((entry) => !doublesLearners.includes(entry)), rng('party'));
+  const rerolledMoves = (slots: 1 | 2) =>
+    Array.from({ length: 80 }, (_, seed) => {
+      const preview = randomPreview(party, slots);
+      reroll(preview, 0, 0, doublesLearners, rng(`reroll-${seed}`));
+      return preview.sides[0].entries[0].moveset;
+    }).flat();
+  assert.equal(rerolledMoves(1).some(onlyInDoubles), false);
+  assert.ok(rerolledMoves(2).some(onlyInDoubles));
+});
 
 test('a reroll swaps the chosen Pokémon for another species of the collection, once', () => {
   const preview = randomPreview();

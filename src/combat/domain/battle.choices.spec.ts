@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoAction, BATTLE_SIZE, choices, createBattle, forcedOrder, moveWillFail, needsAction, STRUGGLE_MOVE, submit, timeOut, validActions } from './battle.js';
+import { autoAction, BATTLE_SIZE, choices, createBattle, forcedOrder, moveWillFail, needsAction, PARTNER_SIZE, STRUGGLE_MOVE, submit, timeOut, validActions } from './battle.js';
 import type { Action, BattleState } from './battle-types.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
@@ -32,6 +32,20 @@ test('a singles side fields three Pokémon even when its trainer brings six', ()
   const six = [143, 25, 6, 9, 3, 94].map((id) => mon(id, ['splash']));
   const battle = singles(six, six.map((entry) => ({ ...entry, id: `${entry.id}-rival` })));
   assert.deepEqual(battle.sides.map((side) => side.team.length), [BATTLE_SIZE, BATTLE_SIZE]);
+});
+
+test('in a duo, each partner fields three Pokémon even when they bring six', () => {
+  const six = () => [143, 25, 6, 9, 3, 94].map((id) => mon(id, ['splash']));
+  const battle = createBattle({
+    id: 'duo',
+    slots: 2,
+    random: rng(1),
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: six(), partner: { trainerId: 'c', name: 'Carla', entries: six() } },
+      { trainerId: 'b', name: 'Beto', entries: six(), partner: { trainerId: 'd', name: 'Dani', entries: six() } },
+    ],
+  });
+  assert.deepEqual(battle.sides.map((side) => side.team.length), [2 * PARTNER_SIZE, 2 * PARTNER_SIZE]);
 });
 
 test('the intro holds what the leads do on entry, and the first turn does not repeat it', () => {
