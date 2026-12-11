@@ -26,6 +26,13 @@ test('a rest asked for more rewards than there are kinds offers every kind once 
   assert.equal(new Set(rewards.map((reward) => reward.kind)).size, REWARD_KINDS.length);
 });
 
+test('a calm room asked for more rewards than it has common kinds offers each of them once and stops', () => {
+  const rewards = restRewards(party, rest({ maxTier: 'common', count: 12 }), rng(1));
+  assert.equal(rewards.length, 10);
+  assert.equal(new Set(rewards.map((reward) => reward.kind)).size, 10);
+  assert.ok(rewards.every((reward) => reward.tier === 'common'));
+});
+
 test('a promised tier binds only the last slot, and only until some reward already keeps the promise', () => {
   const tiers = rests(rest({ floor: 10, minTier: 'rare' })).map((rewards) => rewards.map((reward) => reward.tier).join(' '));
   assert.ok(tiers.some((drawn) => drawn.startsWith('common')), 'the first slots can still be common');
