@@ -33,8 +33,7 @@ export function runEntry(battle: BattleState, at: Position): void {
     }
   }
   const hz = side.hazards;
-  if (hz.stealthrock && !flag(battle, fighter, 'noIndirectDamage'))
-    hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
+  if (hz.stealthrock) hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
   if (hz.spikes && grounded(battle, fighter)) hurt(battle, fighter, fighter.stats.hp / [8, 6, 4][hz.spikes - 1], 'spikes');
   if (hz.stickyweb && grounded(battle, fighter) && fighter.hp > 0) {
     emit(battle, { type: 'stickyWeb', ...whereAt(battle, at), name: nameOf(fighter) });
