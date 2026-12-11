@@ -893,7 +893,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   dancer: {
     onDance(engine, me, _user, move) {
-      if (!has(move, 'dance') || me.hp <= 0 || move.kind !== 'status' || move.target !== 'self' || !move.boosts) return;
+      if (move.target !== 'self' || !move.boosts) return;
       engine.show(me);
       engine.boost(me, move.boosts, me);
     },
