@@ -138,15 +138,24 @@ async function downloadStrip(file) {
 
 export const spriteFilesOf = (slug, entry) => [0, 1, 2, 3].map((variant) => animatedSpriteFile(slug, variant, entry.showdown?.[variant] ? 'gif' : 'png'));
 
+export const writtenFilesOf = (slug, sprites) => sprites.map((sprite, variant) => animatedSpriteFile(slug, variant, sprite.copy ? 'gif' : 'png'));
+
 async function downloadCopy(url) {
   const response = await fetchRetry(url);
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function spriteOf(entry, variant) {
+async function spriteOf(slug, entry, variant) {
   const copy = entry.showdown?.[variant];
-  return copy ? { copy: await downloadCopy(copy) } : { frames: stripFrames(await downloadStrip(entry.files[variant])) };
+  if (copy) {
+    try {
+      return { copy: await downloadCopy(copy) };
+    } catch (error) {
+      console.warn(`  ${slug}: Showdown no respondió (${error.message}); el sprite sale de la tira de Essentials.`);
+    }
+  }
+  return { frames: stripFrames(await downloadStrip(entry.files[variant])) };
 }
 
 async function convert(slugs, manifest, converted) {
@@ -155,14 +164,14 @@ async function convert(slugs, manifest, converted) {
   await mapLimit(slugs, async (slug) => {
     const entry = manifest[slug];
     try {
-      const sprites = await Promise.all([0, 1, 2, 3].map((variant) => spriteOf(entry, variant)));
+      const sprites = await Promise.all([0, 1, 2, 3].map((variant) => spriteOf(slug, entry, variant)));
       const scaled = matchShinyScale(sprites.map((sprite) => sprite.frames ?? null));
-      const files = spriteFilesOf(slug, entry);
+      const files = writtenFilesOf(slug, sprites);
       sprites.forEach((sprite, variant) => {
         const delay = BACK_VARIANTS.has(variant) ? entry.delays[1] : entry.delays[0];
         writeFileSync(new URL(files[variant], OUT), sprite.copy ?? encodeAnimatedPng(scaled[variant], delay));
       });
-      converted.add(slug);
+      converted.set(slug, files);
     } catch (error) {
       failed.push(`${slug} (${error.message})`);
     }
@@ -178,7 +187,7 @@ async function main() {
   const manifest = JSON.parse(text);
   const slugs = Object.keys(manifest);
   const complete = (slug) => spriteFilesOf(slug, manifest[slug]).every((file) => existsSync(new URL(file, OUT)));
-  const kept = new Set(previous?.fingerprint === fingerprint ? Object.keys(previous.sprites ?? {}).filter((slug) => manifest[slug] && complete(slug)) : []);
+  const kept = new Map(previous?.fingerprint === fingerprint ? Object.entries(previous.sprites ?? {}).filter(([slug]) => manifest[slug] && complete(slug)) : []);
   const pending = slugs.filter((slug) => !kept.has(slug));
   if (!pending.length) {
     console.log(`Sprites animados al día: ${kept.size} en public/animated/.`);
@@ -186,7 +195,7 @@ async function main() {
   }
   if (!kept.size) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
-  const converted = new Set(kept);
+  const converted = new Map(kept);
   let failed = [];
   for (let pass = 1; pass <= PASSES; pass++) {
     failed = await convert(pending.filter((slug) => !converted.has(slug)), manifest, converted);
@@ -194,7 +203,7 @@ async function main() {
     if (!failed.length) break;
   }
   const written = slugs.filter((slug) => converted.has(slug));
-  writeFileSync(INDEX, `${JSON.stringify({ fingerprint, sprites: Object.fromEntries(written.map((slug) => [slug, spriteFilesOf(slug, manifest[slug])])) })}\n`);
+  writeFileSync(INDEX, `${JSON.stringify({ fingerprint, sprites: Object.fromEntries(written.map((slug) => [slug, converted.get(slug)])) })}\n`);
   const files = readdirSync(OUT).length - 1;
   console.log(`Sprites animados listos en public/animated/: ${written.length} Pokémon y formas, ${files} archivos.`);
   if (failed.length) {

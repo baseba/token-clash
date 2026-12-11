@@ -61,16 +61,13 @@ export function residual(battle: BattleState): void {
       hurt(battle, fighter, fighter.stats.hp / 16, 'sand');
     if (weather === 'hail' && !fighter.types.includes('ice') && !abilityDef(battle, fighter)?.weatherImmune?.includes('hail'))
       hurt(battle, fighter, fighter.stats.hp / 16, 'hail');
-    if (fighter.hp > 0 && battle.field.terrain === 'grassy' && grounded(battle, fighter)) heal(battle, fighter, fighter.stats.hp / 16);
+    if (battle.field.terrain === 'grassy' && grounded(battle, fighter)) heal(battle, fighter, fighter.stats.hp / 16);
     if (fighter.hp > 0) statusDamage(battle, fighter);
-    if (fighter.hp > 0 && fighter.volatiles.leechSeed) {
-      const planted = fighterAt(battle, fighter.volatiles.leechSeed);
-      const seeder = planted.hp > 0 ? planted : null;
+    if (fighter.volatiles.leechSeed) {
+      const seeder = fighterAt(battle, fighter.volatiles.leechSeed);
       const drained = hurt(battle, fighter, fighter.stats.hp / 8, 'leechseed');
-      if (seeder && drained) {
-        if (flag(battle, fighter, 'oozes')) hurt(battle, seeder, drained, 'ooze');
-        else heal(battle, seeder, drained);
-      }
+      if (drained && flag(battle, fighter, 'oozes')) hurt(battle, seeder, drained, 'ooze');
+      else if (drained) heal(battle, seeder, drained);
     }
     if (fighter.hp > 0 && fighter.volatiles.bound) {
       const bound = fighter.volatiles.bound;
@@ -79,16 +76,16 @@ export function residual(battle: BattleState): void {
         emit(battle, { type: 'volatileEnd', ...where(battle, fighter), name: nameOf(fighter), kind: 'bound', move: bound.move });
       } else hurt(battle, fighter, fighter.stats.hp / 8, 'bound');
     }
-    if (fighter.hp > 0 && fighter.volatiles.saltCure)
+    if (fighter.volatiles.saltCure)
       hurt(battle, fighter, fighter.stats.hp / (fighter.types.includes('water') || fighter.types.includes('steel') ? 4 : 8), 'saltcure');
-    if (fighter.hp > 0 && fighter.volatiles.aquaRing) heal(battle, fighter, fighter.stats.hp / 16);
-    if (fighter.hp > 0 && fighter.volatiles.ingrain) heal(battle, fighter, fighter.stats.hp / 16);
-    if (fighter.hp > 0 && fighter.volatiles.curse) hurt(battle, fighter, fighter.stats.hp / 4, 'curse');
-    if (fighter.hp > 0 && fighter.volatiles.nightmare) {
+    if (fighter.volatiles.aquaRing) heal(battle, fighter, fighter.stats.hp / 16);
+    if (fighter.volatiles.ingrain) heal(battle, fighter, fighter.stats.hp / 16);
+    if (fighter.volatiles.curse) hurt(battle, fighter, fighter.stats.hp / 4, 'curse');
+    if (fighter.volatiles.nightmare) {
       if (fighter.status?.kind === 'slp') hurt(battle, fighter, fighter.stats.hp / 4, 'nightmare');
       else delete fighter.volatiles.nightmare;
     }
-    if (fighter.hp > 0 && fighter.volatiles.octolock) {
+    if (fighter.volatiles.octolock) {
       if (onField(battle, fighter.volatiles.octolock)) boost(battle, fighter, { def: -1, sdef: -1 }, fighter.volatiles.octolock);
       else delete fighter.volatiles.octolock;
     }
@@ -99,7 +96,7 @@ export function residual(battle: BattleState): void {
       delete fighter.volatiles.yawn;
       setStatus(battle, fighter, 'slp', null);
     }
-    if (fighter.hp > 0 && fighter.volatiles.syrupBomb) boost(battle, fighter, { spd: -1 }, null);
+    if (fighter.volatiles.syrupBomb) boost(battle, fighter, { spd: -1 }, null);
     for (const [key, kind] of [['taunt', 'taunt'], ['encore', 'encore'], ['healBlock', 'healblock'], ['telekinesis', 'telekinesis'], ['magnetRise', 'magnetrise'], ['throatChop', 'throatchop'], ['syrupBomb', 'syrupbomb']] as const) {
       const effect = fighter.volatiles[key];
       if (!effect) continue;
