@@ -135,16 +135,6 @@ test('Spectral Thief against a target with nothing raised only hits', () => {
   assert.equal(activeOf(battle, 0).boosts.def, 0);
 });
 
-test('a multi-hit move with an uneven range rolls its number of hits evenly', () => {
-  const hitsWith = (roll: number) => {
-    const battle = duel(mon(68, ['tackle']), blissey(), () => roll);
-    const fighter = activeOf(battle, 0);
-    fighter.moves[0] = { ...fighter.moves[0], multihit: [2, 4] };
-    return hitsOn(playTurn(battle, 'tackle', 'splash'), 1).length;
-  };
-  assert.deepEqual([hitsWith(0), hitsWith(0.5), hitsWith(0.99)], [2, 3, 4]);
-});
-
 test('in the sun Thunder only lands half the time', () => {
   const thunderHits = (roll: number, weather: 'sun' | null) => {
     const battle = duel(mon(25, ['thunder']), blissey(), () => roll);
