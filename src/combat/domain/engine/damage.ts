@@ -103,7 +103,7 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
     case 'retaliate':
       return side.faintedTurn === battle.turn - 1 ? power * 2 : power;
     case 'last-respects':
-      return power + 50 * side.team.filter((o) => o !== me && o.hp <= 0).length;
+      return power + 50 * side.team.filter((o) => o.hp <= 0).length;
     case 'rage-fist':
       return Math.min(350, power + 50 * (me.timesHit ?? 0));
     case 'rising-voltage':
