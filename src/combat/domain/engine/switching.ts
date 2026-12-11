@@ -1,7 +1,7 @@
 import { effectiveness } from '../../../catalog/domain/creatures.js';
 import type { BattleFighter, BattleMove, BattleState, Position } from '../battle-types.js';
 import { clearToxicSpikes, cure, grounded, heal, hurt } from './effects.js';
-import { activeFighters, benchFor, clamp, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt, where, whereAt } from './state.js';
+import { activeFighters, benchFor, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt, where, whereAt } from './state.js';
 import { boost, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { flag } from './abilities.js';
 import { fighterView } from './fighter-view.js';
@@ -57,10 +57,8 @@ function leave(battle: BattleState, fighter: BattleFighter): boolean {
   fighter.volatiles = {};
   fighter.types = [...fighter.baseTypes];
   fighter.ability = fighter.baseAbility;
-  const max = fighter.stats.hp;
   fighter.stats = { ...fighter.baseStats };
   fighter.sprite = fighter.baseSprite;
-  if (fighter.hp > 0) fighter.hp = clamp(fighter.hp + fighter.stats.hp - max, 1, fighter.stats.hp);
   fighter.form = fighter.permanentForm ?? null;
   if (battle.field.weatherSetter === fighter) clearWeather(battle);
   return hadGas;
