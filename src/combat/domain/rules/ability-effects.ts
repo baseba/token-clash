@@ -213,7 +213,7 @@ const contactStatus = (status: MajorStatus, chance = 0.3): AbilityEffect =>
 
 const hitBoost = (test: (move: BattleMove) => boolean, boost: Boosts): AbilityEffect => ({
   onDamagingHit(engine, me, move) {
-    if (me.hp > 0 && test(move)) engine.boost(me, boost, me, { ability: me });
+    if (test(move)) engine.boost(me, boost, me, { ability: me });
   },
 });
 
@@ -332,7 +332,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       for (const foe of foes) engine.boost(foe, { atk: -1 }, me, { effect: 'intimidate' });
     },
   },
-  'shadow-tag': { onTrapFoe: (engine, _me, foe) => !engine.has(foe, 'shadow-tag') && !foe.types.includes('ghost') },
+  'shadow-tag': { onTrapFoe: (engine, _me, foe) => !engine.has(foe, 'shadow-tag') },
   'rough-skin': hurtAttackerOnContact,
   'wonder-guard': {
     breakable: true,
@@ -348,7 +348,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     breakable: true,
     levitates: true,
     onTryHit(engine, me, move) {
-      if (move.type !== 'ground' || !isAttack(move) || engine.grounded(me)) return false;
+      if (move.type !== 'ground' || !isAttack(move) || move.hitsAirborne || engine.grounded(me)) return false;
       engine.show(me);
       engine.immune(me);
       return true;
@@ -382,11 +382,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
     noTrace: true,
     onStart(engine, me) {
       const source = engine.foes(me).find((foe) => foe.ability && EFFECTS[foe.ability] && !EFFECTS[foe.ability].noTrace);
-      const key = source?.ability;
-      if (!source || !key) return;
-      engine.show(me, 'trace', { copied: key }, source);
-      engine.setAbility(me, key);
-      EFFECTS[key].onStart?.(engine, me);
+      if (!source?.ability) return;
+      engine.show(me, 'trace', { copied: source.ability }, source);
+      engine.setAbility(me, source.ability);
+      EFFECTS[source.ability].onStart?.(engine, me);
     },
   },
   'huge-power': { onAttack: (_engine, _me, move) => (physical(move) ? 2 : 1) },
@@ -599,7 +598,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   scrappy: merge(ignoresIntimidate, { hitsGhost: true }),
   'storm-drain': absorb('water', { boost: { satk: 1 } }),
   'ice-body': {
-    weatherImmune: ['snow', 'hail'],
+    weatherImmune: ['hail'],
     onEndTurn: (engine, me) => isIcy(engine.weather()) && engine.heal(me, fraction(me, 1 / 16)),
   },
   'solid-rock': { breakable: true, onDefenderFinal: (_engine, _me, _move, _attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
@@ -635,8 +634,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   defeatist: { onAttack: (_engine, me) => (me.hp <= me.stats.hp / 2 ? 0.5 : 1) },
   'cursed-body': {
     onDamagingHit(engine, me, move, attacker) {
-      if (attacker.hp > 0 && move.key && !attacker.volatiles.disabled && engine.rand() < 0.3)
-        engine.addVolatile(attacker, 'disable', me, { ability: me, move });
+      if (engine.rand() < 0.3) engine.addVolatile(attacker, 'disable', me, { ability: me, move });
     },
   },
   'weak-armor': hitBoost(physical, { def: -1, spd: 2 }),
@@ -655,13 +653,13 @@ const EFFECTS: Record<string, AbilityEffect> = {
       engine.boost(me, lowered ? { [raised]: 2, [lowered]: -1 } : { [raised]: 2 }, me);
     },
   },
-  overcoat: { breakable: true, weatherImmune: ['sand', 'snow', 'hail'] },
+  overcoat: { weatherImmune: ['sand', 'hail'] },
   'poison-touch': {
     onAfterMoveHit(engine, me, move, target) {
-      if (target.hp > 0 && contact(engine, move, me) && engine.rand() < 0.3) engine.setStatus(target, 'psn', me, { ability: me });
+      if (contact(engine, move, me) && engine.rand() < 0.3) engine.setStatus(target, 'psn', me, { ability: me });
     },
   },
-  regenerator: { onSwitchOut: (engine, me) => me.hp > 0 && engine.heal(me, fraction(me, 1 / 3), { silent: true }) },
+  regenerator: { onSwitchOut: (engine, me) => engine.heal(me, fraction(me, 1 / 3), { silent: true }) },
   'big-pecks': blockDrops(['def']),
   'sand-rush': merge(weatherSpeed((w) => w === 'sand'), { weatherImmune: ['sand'] }),
   analytic: { onBasePower: (engine, _me, _move, target) => (engine.hasMoved(target) ? 1.3 : 1) },
@@ -1021,13 +1019,12 @@ const EFFECTS: Record<string, AbilityEffect> = {
       if (!contact(engine, move, attacker) || attacker.volatiles.perish || attacker.hp <= 0) return;
       engine.show(me);
       engine.addVolatile(attacker, 'perish', me);
-      if (!me.volatiles.perish && me.hp > 0) engine.addVolatile(me, 'perish', me);
+      engine.addVolatile(me, 'perish', me);
     },
   },
   'wandering-spirit': {
     onDamagingHit(engine, me, move, attacker) {
-      if (!contact(engine, move, attacker) || !attacker.ability || EFFECTS[attacker.ability]?.unsuppressable || EFFECTS[attacker.ability]?.noTrace)
-        return;
+      if (!contact(engine, move, attacker) || !attacker.ability || EFFECTS[attacker.ability]?.noTrace) return;
       engine.show(me);
       const theirs = attacker.ability;
       engine.setAbility(attacker, me.ability);
@@ -1075,7 +1072,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'seed-sower': {
     onDamagingHit(engine, me) {
-      if (engine.terrain() !== 'grassy') engine.setTerrain('grassy', me);
+      engine.setTerrain('grassy', me);
     },
   },
   'thermal-exchange': merge(blockStatus((s) => s === 'brn'), hitBoost((m) => m.type === 'fire', { atk: 1 })),
@@ -1216,7 +1213,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       breakable: true,
       levitates: true,
       onTryHit(engine, me, move) {
-        if (move.type !== 'ground' || !isAttack(move) || engine.grounded(me)) return false;
+        if (move.type !== 'ground' || !isAttack(move) || move.hitsAirborne || engine.grounded(me)) return false;
         engine.show(me);
         engine.immune(me);
         return true;

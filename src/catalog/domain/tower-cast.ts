@@ -35,7 +35,7 @@ export const MUSIC = cast.MUSIC as {
   hideout: string;
 };
 export const NAMES: Readonly<Record<'m' | 'f', readonly string[]>> = cast.NAMES;
-export const FEMALE_CLASSES: readonly string[] = cast.FEMALE_CLASSES;
+export const FEMALE_TRAINERS: readonly string[] = cast.FEMALE_TRAINERS;
 export const PAIR_CLASSES = cast.PAIR_CLASSES as Readonly<Record<string, 'mm' | 'ff' | 'mf' | 'fm'>>;
 export const NAMED_CLASSES: Readonly<Record<string, string>> = cast.NAMED_CLASSES;
 export const RECRUIT_LINE: string = cast.RECRUIT_LINE;
