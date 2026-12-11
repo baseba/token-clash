@@ -595,9 +595,8 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       if (target.boosts.atk <= -6) return api.nothing(me);
       const amount = Math.floor(target.stats.atk * stageMult(target.boosts.atk));
-      api.boost(target, { atk: -1 }, me);
-      api.heal(me, amount);
-      return true;
+      const lowered = Object.keys(api.boost(target, { atk: -1 }, me)).length > 0;
+      return api.heal(me, amount) > 0 || lowered || api.nothing(me);
     },
   },
   'floral-healing': {
