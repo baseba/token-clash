@@ -1,7 +1,7 @@
 import { effectiveness } from '../../../catalog/domain/creatures.js';
 import type { BattleFighter, BattleMove, BattleState, Position } from '../battle-types.js';
 import { clearToxicSpikes, cure, grounded, heal, hurt } from './effects.js';
-import { activeFighters, benchFor, clamp, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt, where, whereAt } from './state.js';
+import { activeFighters, benchFor, emit, fighterAt, freshBoosts, lookOf, nameOf, positionOf, positions, sideIndexOf, slotAt, where, whereAt } from './state.js';
 import { boost, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { flag } from './abilities.js';
 import { fighterView } from './fighter-view.js';
@@ -20,7 +20,6 @@ export function prepareEntry(battle: BattleState, at: Position): void {
 
 export function runEntry(battle: BattleState, at: Position): void {
   const fighter = fighterAt(battle, at);
-  if (fighter.hp <= 0) return;
   const side = battle.sides[at.side];
   const slot = slotAt(battle, at);
   if (slot.healingWish) {
@@ -34,8 +33,7 @@ export function runEntry(battle: BattleState, at: Position): void {
     }
   }
   const hz = side.hazards;
-  if (hz.stealthrock && !flag(battle, fighter, 'noIndirectDamage'))
-    hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
+  if (hz.stealthrock) hurt(battle, fighter, (fighter.stats.hp * effectiveness('rock', fighter.types)) / 8, 'stealthrock');
   if (hz.spikes && grounded(battle, fighter)) hurt(battle, fighter, fighter.stats.hp / [8, 6, 4][hz.spikes - 1], 'spikes');
   if (hz.stickyweb && grounded(battle, fighter) && fighter.hp > 0) {
     emit(battle, { type: 'stickyWeb', ...whereAt(battle, at), name: nameOf(fighter) });
@@ -54,19 +52,14 @@ function leave(battle: BattleState, fighter: BattleFighter): boolean {
   if (fighter.hp > 0) run(battle, fighter, 'onSwitchOut');
   const { mimic } = fighter.volatiles;
   if (mimic) fighter.moves = fighter.moves.map((m, i) => (i === mimic.slot ? mimic.original : m));
-  if (fighter.volatiles.powerTrick) fighter.stats = { ...fighter.stats, atk: fighter.stats.def, def: fighter.stats.atk };
-  if (fighter.volatiles.transformed) Object.assign(fighter, fighter.volatiles.transformed);
+  Object.assign(fighter, fighter.volatiles.transformed);
   fighter.boosts = freshBoosts();
   fighter.volatiles = {};
   fighter.types = [...fighter.baseTypes];
   fighter.ability = fighter.baseAbility;
-  if (fighter.form !== (fighter.permanentForm ?? null)) {
-    const max = fighter.stats.hp;
-    fighter.stats = { ...fighter.baseStats };
-    fighter.sprite = fighter.baseSprite;
-    if (fighter.hp > 0) fighter.hp = clamp(fighter.hp + fighter.stats.hp - max, 1, fighter.stats.hp);
-    fighter.form = fighter.permanentForm ?? null;
-  }
+  fighter.stats = { ...fighter.baseStats };
+  fighter.sprite = fighter.baseSprite;
+  fighter.form = fighter.permanentForm ?? null;
   if (battle.field.weatherSetter === fighter) clearWeather(battle);
   return hadGas;
 }
@@ -74,7 +67,7 @@ function leave(battle: BattleState, fighter: BattleFighter): boolean {
 export function doSwitch(battle: BattleState, at: Position, to: number): boolean {
   const slot = slotAt(battle, at);
   const old = fighterAt(battle, at);
-  const pass = old.hp > 0 ? slot.pass : null;
+  const pass = slot.pass;
   delete slot.pass;
   const hadGas = leave(battle, old);
   battle.chosen.delete(old);
@@ -114,27 +107,24 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
   battle.sides[sideIndexOf(battle, fighter)].faintedTurn = battle.turn;
   const hadGas = fighter.ability === 'neutralizing-gas';
   emit(battle, { type: 'faint', ...where(battle, fighter), name: nameOf(fighter) });
-  if (by && by !== fighter && by.hp > 0 && fighter.volatiles.destinyBond) {
+  if (by && by.hp > 0 && fighter.volatiles.destinyBond) {
     emit(battle, { type: 'destinyBond', ...where(battle, by), name: nameOf(by), from: nameOf(fighter) });
     by.hp = 0;
     faint(battle, by);
   }
-  if (by && by !== fighter && move && fighter.volatiles.grudge && by.pp[move.key] > 0) {
+  if (by && move && fighter.volatiles.grudge && by.pp[move.key] > 0) {
     by.pp[move.key] = 0;
     emit(battle, { type: 'grudge', ...where(battle, by), name: nameOf(by), move: move.name });
   }
   run(battle, fighter, 'onFaint', by, move, lastHit);
   if (by && by.hp > 0 && move) run(battle, by, 'onFoeFaint', fighter);
-  for (const other of activeFighters(battle)) if (other !== fighter) run(battle, other, 'onAnyFaint', fighter);
+  for (const other of activeFighters(battle)) run(battle, other, 'onAnyFaint', fighter);
   if (battle.field.weatherSetter === fighter) clearWeather(battle);
   if (hadGas) wakeAbilities(battle, fighter);
 }
 
 export function settle(battle: BattleState): void {
-  for (const at of positions(battle)) {
-    const fighter = fighterAt(battle, at);
-    if (fighter.hp <= 0 && !fighter.fainted) faint(battle, fighter);
-  }
+  for (const at of positions(battle)) faint(battle, fighterAt(battle, at));
 }
 
 export function dragOut(battle: BattleState, target: BattleFighter): boolean {

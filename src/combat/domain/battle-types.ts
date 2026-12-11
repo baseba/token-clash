@@ -249,7 +249,6 @@ export interface Volatiles {
   octolock?: BattleFighter;
   paradoxStat?: StatKey;
   perish?: number;
-  powerTrick?: boolean;
   prevMove?: string;
   proteanUsed?: boolean;
   protect?: { turn: number; kind: string };
