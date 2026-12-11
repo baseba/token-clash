@@ -335,6 +335,45 @@ test('a rival that knows four moves trades its weakest attack for a stronger one
   assert.deepEqual(at30('Alakazam'), ['reflect', 'psybeam', 'ally-switch', 'miracle-eye'], 'Psybeam is its only attack and the best it could learn');
 });
 
+test('a taught move must beat the weakest attack, not tie it, and only takes a status move\'s place while two attacks stay', () => {
+  const at20 = (name: string) => foeTeam({ ...routeFloor, number: 12, level: 20, teamSize: 1, species: [idOf(name)] }, 'hard', rng(1))[0].moveset;
+  assert.deepEqual(at20('Arbok'), ['acid', 'bulldoze', 'glare', 'bite'], 'Bulldoze only ties Acid with its type bonus, so Screech goes');
+  assert.deepEqual(at20('Venusaur'), ['razor-leaf', 'take-down', 'knock-off', 'poison-powder'], 'Knock Off is weaker than Razor Leaf, and two attacks stay without Sleep Powder');
+  assert.deepEqual(at20('Raticate'), ['scary-face', 'sucker-punch', 'hyper-fang', 'cut'], 'never Snore, which only hits while asleep');
+});
+
+test('a rival never brings the same form twice, even from two of its own species', () => {
+  const team = foeTeam({ ...routeFloor, number: 6, level: 10, teamSize: 3, species: [idOf('Eevee'), idOf('Eevee')] }, 'hard', always(0.5));
+  assert.deepEqual(namesOf(team), ['Eevee', 'Fuecoco', 'Quaxly']);
+});
+
+test('a rival brings no more than its team size, even of its own species', () => {
+  const team = foeTeam({ ...routeFloor, number: 6, level: 30, teamSize: 1, species: [idOf('Charizard'), idOf('Blastoise')] }, 'hard', always(0.99));
+  assert.equal(team.length, 1);
+});
+
+test('the ace of a tough room fights one level above its floor', () => {
+  assert.deepEqual(foeTeam({ ...routeFloor, number: 20, level: 20, strength: 'strong' }, 'hard', always(0)).map((mon) => mon.level), [20, 20, 21]);
+  assert.deepEqual(foeTeam({ ...routeFloor, number: 20, level: 20 }, 'hard', always(0)).map((mon) => mon.level), [20, 20, 20]);
+});
+
+test('a weak rival draws from the weaker half of its options', () => {
+  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 10, strength: 'weak' }, 'hard', always(0))), ['Tandemaus', 'Mareanie', 'Sizzlipede']);
+});
+
+test('a rival taught no move spends no draw on moves, so its IVs come from the next draws', () => {
+  const [raticate] = foeTeam({ ...routeFloor, number: 2, level: 10, teamSize: 1, species: [idOf('Raticate')] }, 'hard', rng(1));
+  assert.deepEqual(raticate.ivs, { hp: 12, atk: 15, def: 18, satk: 18, sdef: 14, spd: 16 });
+});
+
+test('a rival with Fairy attacks, which have no booster item, still always holds an item', () => {
+  for (let draw = 0; draw < 1; draw += 0.05) {
+    const [sylveon] = foeTeam({ ...gymFloor, number: 40, level: 50, teamSize: 1, species: [idOf('Sylveon')] }, 'hard', always(draw));
+    assert.ok(sylveon.moveset?.some((id) => moveData(id)?.type === 'fairy' && alwaysDamages(id)), `${sylveon.moveset}`);
+    assert.equal(typeof sylveon.heldItem, 'string', `${draw}`);
+  }
+});
+
 test('a sharp rival weighs each Pokémon by strength times level', () => {
   const member = (name: string, level: number): RosterEntry => ({ id: name, finalID: idOf(name), baseID: idOf(name), rarity: 'common', shiny: false, level, ivs: sameIvs(31) });
   const route = { kind: 'trainer', room: 'trainer', signature: null } as const;

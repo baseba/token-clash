@@ -88,7 +88,13 @@ src/tower/domain/floors.ts:279:42-279:44 ArrayDeclaration "[\"Stryker was here\"
 src/tower/domain/floors.ts:328:59-328:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:328:67-328:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
+src/tower/domain/foe-team.ts:46:82-46:100 OptionalChaining "moveData(id).type" unreachable: alwaysDamages only passes moves of the catalog
 src/tower/domain/foe-team.ts:46:104-46:106 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/foe-team.ts:51:50-51:79 OptionalChaining "speciesData(speciesId).types" unreachable: every caller passes a species of the catalog, from the tower pool, its forms or the party
+src/tower/domain/foe-team.ts:51:83-51:85 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/foe-team.ts:66:110-66:121 ArithmeticOperator "a.id + b.id" ties already stand by ascending id, since the tower lists its species that way and both sorts are stable, and a positive answer on a tie keeps them in that order
+src/tower/domain/foe-team.ts:120:24-120:52 ArithmeticOperator "(move.accuracy ?? 100) * 100" scores are only compared with each other and with 0, and scaling all of them by the same factor keeps the order of every pair of attacks in the catalog
+src/tower/domain/foe-team.ts:148:7-148:22 ConditionalExpression "true" without a signature the set gets the form of no species, which no drawn species has
 src/tower/domain/rewards.ts:154:21-154:26 BooleanLiteral "true" unreachable: useful only sees moves the catalog knows
 src/tower/domain/rewards.ts:167:60-167:62 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:169:77-169:79 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
