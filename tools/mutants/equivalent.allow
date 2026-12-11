@@ -135,16 +135,13 @@ src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no 
 src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
 src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
-src/combat/domain/ai.ts:713:144-713:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
-src/combat/domain/ai.ts:724:50-724:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
 src/combat/domain/ai.ts:468:63-468:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
-src/combat/domain/ai.ts:720:34-720:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
 src/combat/domain/ai.ts:470:22-470:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:480:11-482:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
 src/combat/domain/ai.ts:620:57-620:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
 src/combat/domain/ai.ts:682:73-682:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
-src/combat/domain/ai.ts:731:11-733:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
-src/combat/domain/ai.ts:745:36-745:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
+src/combat/domain/ai.ts:738:11-740:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
+src/combat/domain/ai.ts:752:36-752:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
 src/combat/domain/ai.ts:214:7-214:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
 src/combat/domain/ai.ts:217:3-217:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
 src/combat/domain/ai.ts:231:58-231:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
