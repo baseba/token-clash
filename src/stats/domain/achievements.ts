@@ -1,7 +1,7 @@
 import { finalForms, lineage, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { GENERATIONS } from '../../catalog/domain/pokedex.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
-import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, SHINY_VARIANTS, TRAINER_SPRITES, TRAINER_VARIANTS, VARIANT_COLOR_NAMES, VARIANT_COLOR_TYPES, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
+import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, SHINY_VARIANTS, spriteName, TRAINER_SPRITES, TRAINER_VARIANTS, VARIANT_COLOR_NAMES, VARIANT_COLOR_TYPES, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import { CLASS_TRAINERS, FIRST_STARTER, SIGNATURE, SPECIES_NEED, STARTER_NEED, TYPE_NEED, type ClassTrainer, type TrainerRarity } from '../../catalog/domain/trainer-goals.js';
 import { RARITIES, shopItem, shopItemOf } from '../../catalog/domain/shop.js';
 import { TYPES } from '../../catalog/domain/type-chart.js';
@@ -164,12 +164,7 @@ interface Unlock {
   ways: GoalRule[][];
 }
 
-const displayName = (key: string) =>
-  key
-    .replace(/_([mf])(?=$|_)/, (_, g: string) => (g === 'm' ? ' ♂' : ' ♀'))
-    .replace(/_/g, ' ')
-    .replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
-const trainerName = (key: string) => CLASS_TRAINERS[key]?.title ?? displayName(key);
+const trainerName = (key: string) => CLASS_TRAINERS[key]?.title ?? spriteName(key);
 const typeName = (type: string) => TYPES[type].label;
 const goal = (text: string, have: number | boolean, need = 1): Goal => ({ text, have: Math.min(Number(have), need), need });
 const ofType = (type: string, need: number): GoalRule => (r) => goal(`Pokémon tipo ${typeName(type)} en tu colección`, r.speciesByType[type] ?? 0, need);
