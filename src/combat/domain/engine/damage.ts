@@ -99,7 +99,7 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
     case 'fury-cutter':
       return Math.min(160, power * 2 ** (me.volatiles.furyCutter ?? 0));
     case 'echoed-voice':
-      return Math.min(200, power * (battle.memory.echo.turn === battle.turn ? battle.memory.echo.count : 1));
+      return Math.min(200, power * battle.memory.echo.count);
     case 'retaliate':
       return side.faintedTurn === battle.turn - 1 ? power * 2 : power;
     case 'last-respects':
