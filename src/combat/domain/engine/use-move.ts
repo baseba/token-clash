@@ -246,6 +246,7 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
 function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   const base = moveData(key);
   if (!base) return;
+  battle.moldBreaker = null;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
@@ -314,7 +315,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   delete me.volatiles.chargeAim;
   if (!charged && !continuing) spendPP(battle, me, move, aimed.targets);
 
-  if (((move.selfDestruct && move.kind !== 'status') || base.id === 'mind-blown') && anyActiveHas(battle, 'damp')) {
+  if (((move.selfDestruct && move.kind !== 'status') || base.id === 'mind-blown') && !flag(battle, me, 'moldBreaker') && anyActiveHas(battle, 'damp')) {
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return;
   }
@@ -328,7 +329,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
 }
 
 function allyRefuses(battle: BattleState, me: BattleFighter, ally: BattleFighter, move: BattleMove): boolean {
-  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([ally]) : null;
+  battle.moldBreaker = moldBroken(battle, me, move, ally);
   try {
     if (run(battle, ally, 'onTryHit', move, me)) return true;
     if (!flag(battle, ally, 'blocksStatusMoves')) return false;
@@ -426,7 +427,7 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
     return;
   }
   let target = aimed;
-  battle.moldBreaker = flag(battle, me, 'moldBreaker') || move.ignoresAbility ? new Set([aimed]) : null;
+  battle.moldBreaker = moldBroken(battle, me, move, aimed);
   try {
     const tryHit = (): boolean => !!run(battle, aimed, 'onTryHit', move, me);
     if (battle.slots === 2 && tryHit()) return;
@@ -459,10 +460,15 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
       emit(battle, { type: 'bounced', ...where(battle, aimed), name: nameOf(aimed), move: move.name });
       target = me;
     }
+    const source = target === me ? aimed : me;
+    battle.moldBreaker = moldBroken(battle, source, move, target);
+    landStatus(battle, me, source, target, move);
   } finally {
     battle.moldBreaker = null;
   }
-  const source = target === me ? aimed : me;
+}
+
+function landStatus(battle: BattleState, me: BattleFighter, source: BattleFighter, target: BattleFighter, move: BattleMove): void {
   const useOn = MOVE_RULES[move.id]?.useOn;
   if (useOn) return failLoudly(battle, source, () => useOn(moveApi(battle), source, target, move));
   let did = Object.keys(boost(battle, target, move.boosts ?? {}, source)).length > 0;
@@ -481,4 +487,8 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
   }
   if (!did) emit(battle, { type: 'nothing', ...where(battle, me) });
   if (move.selfDestruct) selfDestruct(battle, me);
+}
+
+function moldBroken(battle: BattleState, user: BattleFighter, move: BattleMove, holder: BattleFighter): Set<BattleFighter> | null {
+  return flag(battle, user, 'moldBreaker') || move.ignoresAbility ? new Set([holder]) : null;
 }
