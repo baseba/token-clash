@@ -133,6 +133,7 @@ test('Ally Switch called by Metronome fails in a battle with one fighter a side'
   const pool = api(battle).metronomePool();
   battle.random = () => (pool.indexOf('ally-switch') + 0.5) / pool.length;
   const events = both(battle, 'metronome', 'splash');
+  assert.ok(events.some((event) => event.type === 'move' && event.key === 'ally-switch' && event.called));
   assert.ok(failedOn(events, 0));
   assert.equal(events.some((event) => event.type === 'allySwitch'), false);
 });
@@ -413,7 +414,7 @@ test('Mimic cannot copy a move the battle does not support', () => {
   assert.ok(copyLast('mimic', UNSUPPORTED));
 });
 
-test('Mimic called by another move has no slot to fill and fails', () => {
+test('Mimic with no move slot of its own to fill fails', () => {
   const battle = match([mon('copier', ['mimic'])], [mon('rival', ['tackle'])]);
   const [copier, foe] = [sideActive(battle, 0), sideActive(battle, 1)];
   foe.volatiles.lastMove = 'tackle';
