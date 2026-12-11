@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState } from './battle-types.js';
-import { createBattle, submit } from './battle.js';
+import { createBattle, STRUGGLE_MOVE, submit } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { MOVE_RULES } from './rules/move-rules.js';
 
@@ -108,10 +108,11 @@ test('Beat Up hits once for every teammate that can still fight and has no statu
   const api: any = { sideOf: () => 0, side: () => ({ team: crew }), baseAttack: (member: any) => member.baseAttack };
   const beatUp = MOVE_RULES['beat-up'];
   assert.equal(beatUp.hits?.(api, user as any), 2);
-  assert.deepEqual([0, 1, 2].map((hit) => beatUp.hitPower?.(api, user as any, hit)), [16, 10, 16]);
+  assert.deepEqual([0, 1].map((hit) => beatUp.hitPower?.(api, user as any, hit)), [16, 10]);
   const poisoned = { ...user, status: { kind: 'psn' } };
   const sickly: any = { sideOf: () => 0, side: () => ({ team: [poisoned] }), baseAttack: (member: any) => member.baseAttack };
   assert.equal(beatUp.hits?.(sickly, poisoned as any), 1);
+  assert.equal(beatUp.hitPower?.(sickly, poisoned as any, 0), 16);
 });
 
 test('Mirror Move uses the last move of the target if Mirror Move can copy it', () => {
@@ -139,5 +140,25 @@ for (const [refused, why] of [['kings-shield', 'a move Instruct cannot call'], [
 test('Copycat fails after a Struggle, which it cannot copy', () => {
   const battle = duel(snorlax(['copycat']), charizard(['tackle']));
   fighter(battle, 1).pp.tackle = 0;
-  assert.ok(failed(turn(battle, 'copycat', 'struggle'), 0));
+  submit(battle, 0, { type: 'move', move: 0 });
+  assert.ok(failed(submit(battle, 1, { type: 'move', move: STRUGGLE_MOVE }) ?? [], 0));
+});
+
+test('Uproar started right after a copied Rollout still starts an uproar', () => {
+  const battle = duel(snorlax(['copycat', 'uproar']), charizard(['rollout']));
+  sturdyWall(battle);
+  battle.random = () => 0.5;
+  turn(battle, 'copycat', 'rollout');
+  const events = turn(battle, 'uproar', 'rollout');
+  assert.ok(events.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === 'uproar'));
+});
+
+test('Rollout started right after a copied Uproar still doubles on its next hit', () => {
+  const battle = duel(snorlax(['copycat', 'rollout']), charizard(['uproar']));
+  sturdyWall(battle);
+  battle.random = () => 0.5;
+  turn(battle, 'copycat', 'uproar');
+  const first = dealtTo(turn(battle, 'rollout', 'uproar'), 1);
+  const second = dealtTo(turn(battle, 'rollout', 'uproar'), 1);
+  assert.ok(first > 0 && second > first * 1.8, `${first} ${second}`);
 });
