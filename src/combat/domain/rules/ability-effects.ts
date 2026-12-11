@@ -213,7 +213,7 @@ const contactStatus = (status: MajorStatus, chance = 0.3): AbilityEffect =>
 
 const hitBoost = (test: (move: BattleMove) => boolean, boost: Boosts): AbilityEffect => ({
   onDamagingHit(engine, me, move) {
-    if (me.hp > 0 && test(move)) engine.boost(me, boost, me, { ability: me });
+    if (test(move)) engine.boost(me, boost, me, { ability: me });
   },
 });
 
