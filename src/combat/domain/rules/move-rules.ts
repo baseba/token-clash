@@ -1,4 +1,4 @@
-import type { BoostKey, Boosts, MajorStatus, Stats, Weather } from '../../../catalog/domain/creatures.js';
+import type { BoostKey, Boosts, MajorStatus, Stats } from '../../../catalog/domain/creatures.js';
 import { TYPES } from '../../../catalog/domain/type-chart.js';
 import type { AbilityEffect } from './ability-effects.js';
 import type { BattleEvent, BattleFighter, BattleMove, BattleSide, BattleState, FieldSlot, Guard, Hazards, MoveData, SideCondition, Volatiles, Where } from '../battle-types.js';
@@ -38,8 +38,6 @@ export interface MoveRuleApi {
   transform(fighter: BattleFighter, into: BattleFighter): void;
   dragOut(fighter: BattleFighter): boolean;
   faint(fighter: BattleFighter): void;
-  weather(): Weather | null;
-  grounded(fighter: BattleFighter): boolean;
   effectiveness(type: string | null | undefined, types: readonly string[]): number;
   speed(fighter: BattleFighter): number;
   flag(fighter: BattleFighter, name: keyof AbilityEffect): boolean;
@@ -70,7 +68,7 @@ export interface MoveRuleApi {
   switchOut(fighter: BattleFighter, pass?: { boosts?: boolean; volatiles?: boolean; substitute?: number } | null): void;
   sacrifice(fighter: BattleFighter, kind: string): boolean;
   revive(fighter: BattleFighter): boolean;
-  future(fighter: BattleFighter, move: BattleMove, target: BattleFighter | null): boolean;
+  future(fighter: BattleFighter, move: BattleMove, target: BattleFighter | null): void;
   dropStockpile(fighter: BattleFighter): void;
   copyMove(me: BattleFighter, target: BattleFighter, move: BattleMove, options: { permanent?: boolean }): boolean;
   moveData(key: string): MoveData | null;
