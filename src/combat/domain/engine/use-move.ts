@@ -246,6 +246,7 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
 function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   const base = moveData(key);
   if (!base) return;
+  battle.moldBreaker = null;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
@@ -459,10 +460,15 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
       emit(battle, { type: 'bounced', ...where(battle, aimed), name: nameOf(aimed), move: move.name });
       target = me;
     }
+    const source = target === me ? aimed : me;
+    battle.moldBreaker = moldBroken(battle, source, move, target);
+    landStatus(battle, me, source, target, move);
   } finally {
     battle.moldBreaker = null;
   }
-  const source = target === me ? aimed : me;
+}
+
+function landStatus(battle: BattleState, me: BattleFighter, source: BattleFighter, target: BattleFighter, move: BattleMove): void {
   const useOn = MOVE_RULES[move.id]?.useOn;
   if (useOn) return failLoudly(battle, source, () => useOn(moveApi(battle), source, target, move));
   let did = Object.keys(boost(battle, target, move.boosts ?? {}, source)).length > 0;
