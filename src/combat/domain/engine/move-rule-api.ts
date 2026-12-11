@@ -112,8 +112,10 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       return true;
     },
     guard: (fighter: BattleFighter, kind: Guard): boolean => {
-      if ((kind === 'quickguard' || kind === 'wideguard') && stallFails(fighter)) return api.nothing(fighter);
-      battle.sides[sideOf(fighter)].guards.add(kind);
+      const { guards } = battle.sides[sideOf(fighter)];
+      if (guards.has(kind)) return api.nothing(fighter);
+      if (kind === 'quickguard' || kind === 'wideguard') fighter.volatiles.stall = (fighter.volatiles.stall ?? 0) + 1;
+      guards.add(kind);
       emit(battle, { type: 'sideStart', side: sideOf(fighter), kind });
       return true;
     },
