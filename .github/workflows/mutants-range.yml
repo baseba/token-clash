@@ -18,7 +18,11 @@ jobs:
       ranges: ${{ steps.split.outputs.ranges }}
     steps:
       - id: split
-        run: echo "ranges=$(printf '%s\n' $MUTATE | jq -Rnc '[inputs | select(length > 0)]')" >> "$GITHUB_OUTPUT"
+        run: |
+          set -f
+          ranges=$(printf '%s\n' $MUTATE | jq -Rnc '[inputs | select(length > 0)] | unique')
+          test "$(jq length <<<"$ranges")" -gt 0 || { echo "::error::mutate has no range"; exit 1; }
+          echo "ranges=$ranges" >> "$GITHUB_OUTPUT"
         env:
           MUTATE: ${{ inputs.mutate }}
 
@@ -38,7 +42,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - id: artifact
-        run: echo "name=mutants-$(printf '%s' "$RANGE" | tr -c 'A-Za-z0-9.-' '_')" >> "$GITHUB_OUTPUT"
+        run: echo "name=mutants-$(printf '%s' "$RANGE" | tr -c 'A-Za-z0-9.-' '_')-$(printf '%s' "$RANGE" | sha1sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
         env:
           RANGE: ${{ matrix.range }}
       - name: Every mutant in the range is killed or declared equivalent
