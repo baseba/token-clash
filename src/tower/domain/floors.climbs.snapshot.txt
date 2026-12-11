@@ -1,0 +1,30 @@
+climb0 7a5d0bedde22ebb6a8bbc76b70352e5f52ebcfc98298d46512ff1f3f21e4f923 climb0: 10 floors, easy, no rumour
+climb1 6d4cf3f872e0255ba84d80bf49f174c8434007eaa4794f9467992a1f6bc98aa7 climb1: 25 floors, mid, night
+climb2 bb6b3bfff1accd198b45a0b1d10c4fc1222f159126c7ec18a524a315892b6567 climb2: 50 floors, hard, market
+climb3 f80b955dcd220b94cf612bae5b34b43680d0fedf33fa8f10bc856ffba7e33726 climb3: endless floors, veryhard, wild
+climb4 f14cd81893eee0b77f7302882df1a6926260f13d4aa78a2fa99760a846d2e777 climb4: 10 floors, skynet, tutors
+climb5 188ea40516c8d5ddfa3bffd597c14c9011c38a2960ebd21ccc3c3bf8a221cd3a climb5: 25 floors, easy, sweet
+climb6 afd172029238372e56f53d19cf4ff6557ad45178ad8c841381ecb495ae2bde0a climb6: 50 floors, mid, migration
+climb7 383ecc5eb9640395330e4691f4cd0bb3dd982f133841cbafb65b1b16d1993a53 climb7: endless floors, hard, caps
+climb8 c2d6428a319ddbc8874960e5f4baefd2251a4739eb788fe0947ea23dcf7f7876 climb8: 10 floors, veryhard, breeze
+climb9 2f1c331bbfc08125f8234464c09fc30dc99ab3b5679533141df59bd7b75b9e76 climb9: 25 floors, skynet, blackMarket
+climb10 bd5f04d93b9be859031538a3f313beb88749b1a30292c4eecfe7b0cd52ba300c climb10: 50 floors, easy, items
+climb11 f148b96646a821c0d6c71bb2fc6e3dccb3954c98ae03f6486ffc513bd710b818 climb11: endless floors, mid, meteor
+climb12 97de35ab2f773e40e280801c92c85ba4c739aa699bfae98748ecf23b2f5fdc5a climb12: 10 floors, hard, veterans
+climb13 9541081fdfc8957181b9c8624d0f4394325a5ea7b15b67ce2ec9aefe0295b694 climb13: 25 floors, veryhard, breeding
+climb14 24e3145b98c116271e4e14403e8703b299545e80ade1841c0f64015e6cf4546f climb14: 50 floors, skynet, training
+climb15 6e52f6086252503fb726a3b4d02610e478f7755ee7aefc8d9712cc0c93c92b4a climb15: endless floors, easy, no rumour
+climb16 151814e13916c67582fa81073c4a82d83f9fa80153a0f2575e8c4b775a5adc35 climb16: 10 floors, mid, night
+climb17 8cf877d1fd9f359ba006d30b412226e6739f4c3b96d1e6d20b8d64bf31844d3b climb17: 25 floors, hard, market
+climb18 34537ec6ead40b1466d9fe7b1bc07b4ef921bd885b2ac1d5eb12e44f43ebe38b climb18: 50 floors, veryhard, wild
+climb19 3f651a5d7b1fd46d407ad0c21a51ee4d5e9107e7feb97e85e9b3b3860f3ce577 climb19: endless floors, skynet, tutors
+climb20 f416233ee5145b993062fbf1c5c2e535031e600bf15f37555eec117ee753515e climb20: 10 floors, easy, sweet
+climb21 134ca1487c9a422ed68636c3ff9d7485da1d39f77ed2dcb5719b13d019a82340 climb21: 25 floors, mid, migration
+climb22 3611d8d7905e9c613507caadfd89cc6a09c8ed49727efa141efa3e9500cd4fa0 climb22: 50 floors, hard, caps
+climb23 1cadf17d12b72a3fd1fee6d36ffcb6399aacdbb535e91e317b6e9dc9e2ad3bd6 climb23: endless floors, veryhard, breeze
+climb24 598aab0f44a2f2cee7177f8286426e29f117030395edea927af6fae636846e72 climb24: 10 floors, skynet, blackMarket
+climb25 359f637c9dd36bcd1e9fe10d57962612e343570b9ebe2334b61359fcb84eebdd climb25: 25 floors, easy, items
+climb26 2cf4876af226db40b090cea58a6b856144cd2a7d027ded1545f7dabd507344ac climb26: 50 floors, mid, meteor
+climb27 400123524e7ff211b6b3d4332617c552c98e33b1ab9f7cfd252e4981d1528656 climb27: endless floors, hard, veterans
+climb28 315129fb65e6dd64de0813e91ab8c6847b8b02656da838016a005dcd292f1956 climb28: 10 floors, veryhard, breeding
+climb29 e4c618ae072603fdab17de63f2e52dad0c2d24732bbfe3a8d101904469826c83 climb29: 25 floors, skynet, training
