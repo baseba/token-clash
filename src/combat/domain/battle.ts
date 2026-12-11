@@ -159,8 +159,6 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
 
 function encoreMove(fighter: BattleFighter): number | undefined {
   const { encore } = fighter.volatiles;
-  // The end of the turn lifts Encore once its move runs out of PP, and PP is rebuilt whenever the moves change,
-  // so the encored move is always in the list with PP left.
   return encore && fighter.moves.findIndex((m) => m.key === encore.key);
 }
 
