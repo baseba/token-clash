@@ -1,5 +1,5 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
-import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
+import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE } from '../moves.js';
 import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
@@ -178,8 +178,8 @@ function perform(
   }
   if (rules?.call) {
     const called = rules.call(moveApi(battle), me, target, move);
-    if (!called?.key) {
-      emit(battle, { type: 'nothing', ...where(battle, me), ...(called?.fail ? { reason: called.fail } : {}) });
+    if (!called.key) {
+      emit(battle, { type: 'nothing', ...where(battle, me), ...(called.fail ? { reason: called.fail } : {}) });
       me.volatiles.lastFailed = true;
       return;
     }
@@ -201,8 +201,8 @@ function perform(
     if (!heal(battle, target, target.stats.hp / 2)) emit(battle, { type: 'nothing', ...where(battle, me) });
   } else {
     dealt = attack(battle, me, targets, move, moveApi(battle));
-    if (dealt && move.flags.includes('recharge') && me.hp > 0 && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
-    if (move.recoilMaxHp && me.hp > 0) hurt(battle, me, Math.round(me.stats.hp * move.recoilMaxHp), 'recoil');
+    if (dealt && move.flags.includes('recharge') && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
+    if (move.recoilMaxHp) hurt(battle, me, Math.round(me.stats.hp * move.recoilMaxHp), 'recoil');
     me.volatiles.lastFailed = !dealt;
   }
   rules?.after?.(moveApi(battle), me, target, move, dealt);
@@ -244,7 +244,7 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
 
 function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   const base = moveData(key);
-  if (!base || me.hp <= 0) return;
+  if (!base) return;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
@@ -273,7 +273,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   delete me.volatiles.destinyBond;
   if (!move.stalling) delete me.volatiles.stall;
   if (base.id !== 'rage') delete me.volatiles.rage;
-  const blocked = moveIdx === STRUGGLE_MOVE ? null : moveBlocked(battle, me, base);
+  const blocked = moveBlocked(battle, me, base);
   if (blocked) {
     emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: base.name });
     return;
@@ -300,7 +300,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   if (startsCharge) {
     spendPP(battle, me, move, resolveTargets(battle, me, move, action.aim ?? null).targets);
     me.volatiles.charging = moveIdx;
-    if (action.aim) me.volatiles.chargeAim = action.aim;
+    me.volatiles.chargeAim = action.aim;
     emit(battle, { type: 'charging', ...where(battle, me), name: nameOf(me), move: move.name, key: base.key, hidden: !!HIDDEN_BY[base.id] });
     if (CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
     return;

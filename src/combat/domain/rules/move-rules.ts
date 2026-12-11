@@ -79,7 +79,7 @@ export interface MoveRuleApi {
 
 export interface MoveRule {
   fail?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): string | null | undefined | false;
-  call?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): CalledMove | null | undefined;
+  call?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): CalledMove;
   before?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): 'skip' | null;
   use?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean;
   useOn?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, move: BattleMove): boolean;
