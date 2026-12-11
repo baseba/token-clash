@@ -119,14 +119,27 @@ src/tower/domain/rewards.ts:271:100-271:103 StringLiteral "\"\"" unreachable: th
 src/tower/domain/rewards.ts:277:57-277:59 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:279:44-279:46 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/rewards.ts:289:130-289:132 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/rewards.ts:271:73-271:96 OptionalChaining "speciesData(form).name" the form a level brings is a species in the catalog
+src/tower/domain/rewards.ts:277:17-277:53 OptionalChaining "speciesData(target.speciesId).types" every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:278:72-278:93 OptionalChaining "moveData(known).type" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:289:108-289:126 OptionalChaining "moveData(id).type" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:299:82-299:100 OptionalChaining "moveData(id).type" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:301:64-301:82 OptionalChaining "moveData(id).name" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:302:41-302:70 OptionalChaining "HELD_ITEMS[target.item].name" a Pokémon in a climb only holds an item a reward gave, and every reward item is in HELD_ITEMS
+src/tower/domain/rewards.ts:308:21-308:49 OptionalChaining "speciesData(next).evolvesAt" the next form in an evolution path is a species in the catalog
+src/tower/domain/rewards.ts:309:10-309:20 ConditionalExpression "true" without a next form or an evolution level, target.level < at is already false
+src/tower/domain/rewards.ts:309:10-309:20 LogicalOperator "next || at" without a next form or an evolution level, target.level < at is already false
+src/tower/domain/rewards.ts:322:16-322:44 OptionalChaining "speciesData(next).evolvesAt" the next form in an evolution path is a species in the catalog
+src/tower/domain/rewards.ts:401:42-401:65 OptionalChaining "speciesData(next).name" the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:401:69-401:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:401:95-401:123 OptionalChaining "speciesData(next).evolvesAt" the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:471:42-471:65 OptionalChaining "speciesData(next).name" the evolution a stone brings is a species in the catalog
+src/tower/domain/rewards.ts:471:69-471:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
-src/tower/domain/rewards.ts:402:69-402:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
-src/tower/domain/rewards.ts:453:84-453:86 StringLiteral "\"Stryker was here!\"" unreachable: a Mint fits everyone, so no reason why not is ever asked
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
 src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
 src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
