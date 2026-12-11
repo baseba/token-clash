@@ -9,7 +9,8 @@ const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${e
 const GROUND = [27, 50, 74, 95, 104, 111, 194, 207, 231, 246, 259, 290, 322, 328, 339];
 const record = ({ roster = [], wins = 0, losses = 0, challenges = [], tournaments = [], rankedFirst = false, team = [], totalTokens = 0 }: any = {}) =>
   recordOf({ trainer: { id: 'me', roster, wins, losses, totalTokens }, team, challenges, tournaments, rankedFirst });
-const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', hostName: 'Yo', guestId: 'rival', guestName: 'Rival', hostTeam: [], guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, ...extra });
+const NO_TEAMS = { winner: 0, sides: [{ team: [] }, { team: [] }] };
+const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', hostName: 'Yo', guestId: 'rival', guestName: 'Rival', hostTeam: [], guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, final: NO_TEAMS, ...extra });
 
 test('every trainer sprite is either earned with an achievement or sold, and every original is earned', () => {
   for (const key of TRAINER_SPRITES) assert.equal([UNLOCKS.has(key), isShopTrainer(key)].filter(Boolean).length, 1, key);
