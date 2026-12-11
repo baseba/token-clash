@@ -14,9 +14,11 @@ import type { LobbyService } from './lobby.service.js';
 import { Presence, type Room } from './presence.js';
 import type { TeamPreviewService } from './team-preview.service.js';
 
-const trainer = (id: string) => ({ id, name: id, teamSnapshot: (): RosterEntry[] => [{} as RosterEntry, {} as RosterEntry] }) as unknown as Trainer;
-
-const alone = (id: string) => ({ leader: trainer(id), partner: null });
+const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
+const SNORLAX = { id: 'snorlax', finalID: 143, baseID: 143, rarity: 'rare', level: 50, ivs: IV } as unknown as RosterEntry;
+const PIKACHU = { id: 'pikachu', finalID: 25, baseID: 25, rarity: 'rare', level: 50, ivs: IV } as unknown as RosterEntry;
+const EEVEE = { id: 'eevee', finalID: 133, baseID: 133, rarity: 'rare', level: 50, ivs: IV } as unknown as RosterEntry;
+const trainer = (id: string) => ({ id, name: id, roster: [SNORLAX, PIKACHU, EEVEE], teamSnapshot: (): RosterEntry[] => [{} as RosterEntry, {} as RosterEntry] }) as unknown as Trainer;
 
 const startsCountdown = (room: Room) => {
   room.phase = { kind: 'countdown', startedAt: 0, endsAt: 0, players: [], tournament: null, waiting: null };
@@ -46,7 +48,7 @@ function duels(startCountdown: (room: Room) => void, save: (challenge: Challenge
 
 test('a queued battle is saved once its countdown has started', () => {
   const { service, saved, presence } = duels(startsCountdown);
-  const challenge = service.startQueued({ format: 'doubles', home: alone('ana'), away: alone('beto') });
+  const challenge = service.startQueued({ mode: 'team', home: trainer('ana'), away: trainer('beto') });
   assert.deepEqual(saved, [challenge]);
   assert.equal(presence.findRoom(challenge.id)?.phase.kind, 'countdown');
 });
@@ -57,7 +59,7 @@ test('a queued battle whose countdown fails to start leaves no challenge and no 
     opened.push(room);
     throw new Error('no countdown');
   });
-  assert.throws(() => service.startQueued({ format: 'doubles', home: alone('ana'), away: alone('beto') }), /no countdown/);
+  assert.throws(() => service.startQueued({ mode: 'team', home: trainer('ana'), away: trainer('beto') }), /no countdown/);
   assert.deepEqual(saved, []);
   assert.equal(opened.length, 1);
   assert.equal(presence.findRoom(opened[0].challenge.id), undefined);
@@ -69,24 +71,30 @@ test('a queued battle that fails to save leaves no room counting down behind', (
     rooms.push(...[presence.findRoom(challenge.id)].filter((room) => room !== undefined));
     throw new Error('disk full');
   });
-  assert.throws(() => service.startQueued({ format: 'doubles', home: alone('ana'), away: alone('beto') }), /disk full/);
+  assert.throws(() => service.startQueued({ mode: 'team', home: trainer('ana'), away: trainer('beto') }), /disk full/);
   assert.deepEqual(saved, []);
   assert.equal(rooms.length, 1);
   assert.equal(rooms[0].phase.kind, 'waiting');
   assert.equal(presence.findRoom(rooms[0].challenge.id), undefined);
 });
 
-test('two duo parties meet as captains with their partners on their side', () => {
-  const { service } = duels(() => {});
-  const challenge = service.startQueued({ format: 'duo', home: { leader: trainer('ana'), partner: trainer('caro') }, away: { leader: trainer('beto'), partner: trainer('dani') } });
-  assert.deepEqual(challenge.seats().map((seat) => [seat.id, seat.side, seat.team.length]), [['ana', 0, 2], ['beto', 1, 2], ['caro', 0, 2], ['dani', 1, 2]]);
-  assert.throws(() => service.startQueued({ format: 'duo', home: { leader: trainer('ana'), partner: trainer('caro') }, away: alone('beto') }), /compañero/);
+test('a 2 vs 2 room starts with its four seats, leader and partner on one side, AIs with their own teams', () => {
+  const { service, presence } = duels(startsCountdown);
+  const challenge = service.startTable({ mode: 'team', seats: [{ trainer: trainer('ana') }, { trainer: trainer('caro') }, { trainer: trainer('beto') }, { ai: 'easy', id: 'ai:easy#1', name: 'nora ai - fácil' }] });
+  assert.deepEqual(challenge.seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['beto', 1], ['caro', 0], ['ai:easy#1', 1]]);
+  assert.deepEqual([challenge.mode, challenge.ai ?? null, challenge.lineup.format], ['team', null, 'duo']);
+  assert.equal(challenge.seats()[3].team.length, 6);
+  assert.equal(presence.findRoom(challenge.id)?.phase.kind, 'countdown');
 });
 
-test('a duo party against the AI sits together on one side and the AI holds the other alone', () => {
+test('a random 2 vs 2 rolls a party from each player collection', () => {
+  const { service } = duels(startsCountdown);
+  const challenge = service.startTable({ mode: 'random', seats: [{ trainer: trainer('ana') }, { trainer: trainer('caro') }, { trainer: trainer('beto') }, { trainer: trainer('dani') }] });
+  assert.equal(challenge.mode, 'random');
+  for (const seat of challenge.seats()) assert.deepEqual(seat.team.map((entry) => entry.finalID).sort((a, b) => a - b), [25, 133, 143], seat.id);
+});
+
+test('a 2 vs 2 against the AI is no longer started from outside its room', () => {
   const { service } = duels(() => {});
-  const challenge = service.startAgainstAi(trainer('ana'), { mode: 'team', level: 'easy', format: 'duo', partner: trainer('caro') });
-  assert.deepEqual(challenge.lineup, { format: 'duo', hostPartner: { id: 'caro', name: 'caro', team: [{}, {}] }, guestPartner: null });
-  assert.deepEqual(challenge.seats().map((seat) => [seat.id, seat.side]), [['ana', 0], ['ai:easy', 1], ['caro', 0]]);
-  assert.throws(() => service.startAgainstAi(trainer('ana'), { mode: 'team', level: 'easy', format: 'duo' }), /compañero/);
+  assert.throws(() => service.startAgainstAi(trainer('ana'), { mode: 'team', level: 'easy', format: 'duo' }), /sala/);
 });

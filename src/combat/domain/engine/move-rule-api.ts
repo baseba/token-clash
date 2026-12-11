@@ -143,6 +143,14 @@ export function makeMoveApi(battle: BattleState, callMove: MoveRuleApi['callMove
       emit(battle, { type: 'courtChange' });
       return true;
     },
+    allySwitch: (fighter: BattleFighter): boolean => {
+      const sideIndex = sideOf(fighter);
+      const { slots, team } = battle.sides[sideIndex];
+      if (slots.length < 2 || !slots.some((slot) => team[slot.fighter] === fighter)) return false;
+      [slots[0], slots[1]] = [slots[1], slots[0]];
+      emit(battle, { type: 'allySwitch', team: sideIndex });
+      return true;
+    },
     cureTeam: (fighter: BattleFighter): boolean => {
       let did = false;
       for (const ally of battle.sides[sideOf(fighter)].team) {

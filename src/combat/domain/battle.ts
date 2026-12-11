@@ -1,6 +1,6 @@
 import { effectiveness } from '../../catalog/domain/creatures.js';
 import { buildFighter } from './fighter.js';
-import { moveAt, type MoveData, STRUGGLE_MOVE, worksInDoubles } from './moves.js';
+import { moveAt, type MoveData, STRUGGLE_MOVE, worksInFormat } from './moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { invalid } from '../../shared/domain/errors.js';
 import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotChoice, SlotCount, SwitchAction } from './battle-types.js';
@@ -51,9 +51,11 @@ function seatOf(input: SeatInput, sideIndex: number): Seat {
   return { trainerId: input.trainerId, name: input.name, avatar: input.avatar ?? null, frame: input.frame ?? null, ball: input.ball ?? 'pb', side: sideIndex };
 }
 
+export const PARTNER_SIZE = 3;
+
 function seatSize(slots: SlotCount, partnered: boolean): number {
   if (slots === 1) return BATTLE_SIZE;
-  return partnered ? DOUBLES_SIZE / 2 : DOUBLES_SIZE;
+  return partnered ? PARTNER_SIZE : DOUBLES_SIZE;
 }
 
 function buildSide(input: BattleSideInput, sideIndex: number, slots: SlotCount, partnerSeat: number): BattleSide {
@@ -146,7 +148,7 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
   const ok = fighter.moves
     .map((move, slot) => ({ move, slot }))
     .filter(({ move }) =>
-      (battle.slots === 1 || worksInDoubles(move))
+      worksInFormat(move, battle.slots)
         && (fighter.pp[move.key] ?? 0) > 0
         && fighter.volatiles.disabled?.key !== move.key
         && !moveBlocked(battle, fighter, move)

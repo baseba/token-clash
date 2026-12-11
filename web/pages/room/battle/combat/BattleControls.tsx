@@ -10,7 +10,7 @@ import type { Aim, BattleAction, BattleFighter, BattleSide, Challenge, Position,
 import { fighterAt, slotIndex, type BoardFrame } from './engine/board.ts';
 import type { Combat, Picked } from './engine/combat.ts';
 import { flinchNote } from './engine/narration.ts';
-import { partnerOf, youSurrendered } from './duo.ts';
+import { partnerOf, sideTitle, yourFightersDown, youSurrendered } from './duo.ts';
 import { PostBattle } from './PostBattle.tsx';
 
 const typeTint = (type: string | null | undefined) => ({ '--type': typeColor(type ?? '') });
@@ -62,9 +62,12 @@ function MoveInfo(props: { move: BattleFighter['moves'][number]; foe: BattleFigh
 function MoveButton(props: { move: MoveView & { aimable?: boolean }; index: number; fighter: BattleFighter; foe: BattleFighter | null; usable: boolean; onPick: () => void }) {
   const pp = () => (props.move.key === undefined ? undefined : props.fighter.pp?.[props.move.key]) ?? props.move.pp ?? 0;
   return (
-    <button class={`move${pp() === 0 ? ' no-pp' : ''}`} data-tip={moveDesc(props.move)} data-tip-note={pp() === 0 ? 'Sin PP: no se puede usar.' : (flinchNote(props.move) ?? undefined)} disabled={!props.usable} onClick={() => props.onPick()}>
+    <button class={`move${pp() === 0 ? ' no-pp' : ''}`} data-tip={moveDesc(props.move)} data-tip-note={pp() === 0 ? 'Sin PP: no se puede usar.' : props.move.doublesOnly && !props.usable ? 'Solo funciona en 2v2: aquí no se puede usar.' : (flinchNote(props.move) ?? undefined)} disabled={!props.usable} onClick={() => props.onPick()}>
       <span class="mv">
         {props.move.name}
+        <Show when={props.move.doublesOnly}>
+          <span class="chip doubles-only">Solo en 2v2</span>
+        </Show>
         <small class={`pp${pp() <= Math.ceil((props.move.pp ?? 0) / 4) ? ' low' : ''}`}>{`PP ${pp()}/${props.move.pp}`}</small>
       </span>
       <span class="mi">
@@ -389,6 +392,7 @@ const seatOf = (frame: BoardFrame) => (frame.you === null ? null : { you: frame.
 function duoNote(frame: BoardFrame): string | null {
   const partner = partnerOf(frame);
   if (!partner) return null;
+  if (yourFightersDown(frame)) return `Tus Pokémon cayeron: ahora todo depende de ${partner.name}. Puedes seguir mirando la pelea.`;
   if (partner.autopilot) return `${partner.name} se desconectó: la IA juega su parte hasta que vuelva.`;
   if (partner.away) return `${partner.name} se desconectó: si no vuelve pronto, la IA juega su parte.`;
   const voted = youSurrendered(frame);
@@ -417,7 +421,7 @@ export function BattleControls(props: { challenge: Challenge; combat: Combat; cl
                 <Show when={!props.combat.playing()} fallback={<Watching />}>
                   <Show
                     when={props.combat.sent() ? null : props.combat.choice()}
-                    fallback={<WaitCard frame={frame()} you={seat().you} sent={props.combat.sent()} picks={props.combat.sentPicks()} foeName={trainerShort(frame().state.sides[1 - props.combat.mine()].name)} />}
+                    fallback={<WaitCard frame={frame()} you={seat().you} sent={props.combat.sent()} picks={props.combat.sentPicks()} foeName={frame().duo ? sideTitle(frame(), 1 - props.combat.mine()) : trainerShort(frame().state.sides[1 - props.combat.mine()].name)} />}
                   >
                     {(choice) => <ChooseAction combat={props.combat} frame={frame()} choice={choice()} onInfo={props.onInfo} />}
                   </Show>

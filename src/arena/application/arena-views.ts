@@ -181,6 +181,15 @@ export class ArenaViews {
     return this.trainers.byId(id)?.ball ?? DEFAULT_BALL;
   }
 
+  countdownPlayers(challenge: Challenge): CountdownPlayer[] {
+    const seats = challenge.seats();
+    return [0, 1].map((side) => {
+      const [captain, partner] = seats.filter((seat) => seat.side === side);
+      const player = this.countdownPlayer(captain.id, captain.name, challenge);
+      return partner ? { ...player, partner: this.countdownPlayer(partner.id, partner.name, challenge) } : player;
+    });
+  }
+
   countdownPlayer(id: string, fallbackName: string, challenge: Challenge): CountdownPlayer {
     const avatar = this.avatarOf(id, challenge);
     const frame = this.frameOf(id);

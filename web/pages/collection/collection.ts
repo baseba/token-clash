@@ -17,6 +17,7 @@ export type MoveOption = MoveView & {
   origin: MoveOrigin;
   level: number | null;
   supported: boolean;
+  doublesOnly?: boolean;
   chosen: boolean;
 };
 

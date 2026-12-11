@@ -202,6 +202,18 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
     if (connection?.partyId) this.queue.playAgainstAi(connection, msg.level);
   }
 
+  @SubscribeMessage('party-seat-ai')
+  onPartySeatAi(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'party-seat-ai'>): void {
+    const connection = this.conn(socket);
+    if (connection?.partyId) this.queue.seatAi(connection, msg.seat, msg.level);
+  }
+
+  @SubscribeMessage('party-seat-free')
+  onPartySeatFree(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'party-seat-free'>): void {
+    const connection = this.conn(socket);
+    if (connection?.partyId) this.queue.freeSeat(connection, msg.seat);
+  }
+
   @SubscribeMessage('set-ready')
   onSetReady(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'set-ready'>): void {
     const connection = this.conn(socket);

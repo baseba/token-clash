@@ -1,6 +1,7 @@
 import { abilityInfo } from '../../../catalog/domain/abilities.js';
 import type { BattleFighter, BattleState, FighterView, MoveData, PublicMove, PublicVolatiles } from '../battle-types.js';
 import { onField } from './state.js';
+import { onlyInDoubles } from '../moves.js';
 
 function publicMove(move: MoveData): PublicMove {
   const basics = {
@@ -17,6 +18,7 @@ function publicMove(move: MoveData): PublicMove {
     target: move.target,
     ...(move.aimable ? { aimable: move.aimable } : {}),
     ...(move.flags.includes('charge') ? { charge: true } : {}),
+    ...(onlyInDoubles(move.id) ? { doublesOnly: true } : {}),
   };
   if (move.kind === 'status')
     return {

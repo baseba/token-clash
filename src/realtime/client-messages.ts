@@ -19,6 +19,8 @@ export const ClientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('party-stop') }),
   z.object({ type: z.literal('party-leave') }),
   z.object({ type: z.literal('party-ai'), level: z.string().catch('') }),
+  z.object({ type: z.literal('party-seat-ai'), seat: z.int().catch(-1), level: z.string().catch('') }),
+  z.object({ type: z.literal('party-seat-free'), seat: z.int().catch(-1) }),
   z.object({ type: z.literal('set-ready'), ready: z.boolean().catch(true) }),
   z.object({ type: z.literal('leave') }),
   z.object({ type: z.literal('seen'), turn: z.int().nonnegative().catch(0) }),

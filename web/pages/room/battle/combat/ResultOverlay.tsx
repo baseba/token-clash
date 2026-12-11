@@ -8,18 +8,20 @@ import { overworld } from '../../../../served.ts';
 import type { BattleSide, Half } from '../battle.ts';
 import type { ResultView } from './engine/result.ts';
 
-export function VsSplash(props: { sides: [BattleSide, BattleSide] }) {
-  const Who = (who: { side: BattleSide; half: Half }) => (
+export function VsSplash(props: { sides: [BattleSide, BattleSide]; pairs: [string, string] | null }) {
+  const Who = (who: { side: BattleSide; half: Half; pair: string | null }) => (
     <div class={`vs-who ${who.half}`}>
       <AvatarPic avatar={who.side.avatar} size="xl" frame={who.side.frame} />
-      <TrainerName name={who.side.name} avatar={who.side.avatar} />
+      <Show when={who.pair} fallback={<TrainerName name={who.side.name} avatar={who.side.avatar} />}>
+        {(pair) => <b class="vs-pair">{pair()}</b>}
+      </Show>
     </div>
   );
   return (
     <div class="vs-splash">
-      <Who side={props.sides[0]} half="me" />
+      <Who side={props.sides[0]} half="me" pair={props.pairs?.[0] ?? null} />
       <span>VS</span>
-      <Who side={props.sides[1]} half="foe" />
+      <Who side={props.sides[1]} half="foe" pair={props.pairs?.[1] ?? null} />
     </div>
   );
 }
@@ -47,7 +49,9 @@ export function ResultOverlay(props: { result: ResultView; half: (side: number) 
                   <Show when={side === props.result.winner}>
                     <Glyph name="crown" />{' '}
                   </Show>
-                  <PlayerPill side={props.result.sides[side]} by={props.half(side)} you={props.isYou(side)} />
+                  <Show when={props.result.pairs?.[side]} fallback={<PlayerPill side={props.result.sides[side]} by={props.half(side)} you={props.isYou(side)} />}>
+                    {(pair) => <b class="result-pair">{pair()}</b>}
+                  </Show>
                 </span>
               )}
             </For>

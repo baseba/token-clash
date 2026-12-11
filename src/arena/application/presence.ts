@@ -16,6 +16,7 @@ export interface CountdownPlayer {
   losses: number;
   rosterSize: number;
   shinies: number;
+  partner?: CountdownPlayer;
 }
 
 export interface CountdownPhase {

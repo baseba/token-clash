@@ -3,7 +3,7 @@ export const BATTLE_SIZE = 3;
 
 export type MatchFormat = 'singles' | 'doubles' | 'duo';
 export type QueueFormat = Exclude<MatchFormat, 'singles'>;
-export const FORMAT_PICKS: Record<MatchFormat, number> = { singles: BATTLE_SIZE, doubles: 4, duo: 2 };
+export const FORMAT_PICKS: Record<MatchFormat, number> = { singles: BATTLE_SIZE, doubles: 4, duo: 3 };
 export const QUEUE_SEARCH: Record<QueueFormat, string> = { doubles: '', duo: '?formato=duo' };
 export const TURN_SECONDS: Record<MatchFormat, number> = { singles: 60, doubles: 90, duo: 60 };
 

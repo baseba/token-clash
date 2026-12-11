@@ -1,6 +1,6 @@
 import { abilityOptions, usableAbility, NATURE_KEYS } from '../../catalog/domain/creatures.js';
 import { shuffled, type Random } from '../../shared/domain/random.js';
-import { usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
+import { selectableMoves, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { moveData } from './moves.js';
 import { MOVE_RULES } from './rules/move-rules.js';
 import { uniqueSpecies, type Ivs, type RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -24,8 +24,10 @@ export function alwaysDamages(id: string): boolean {
   return move.power > 0 || move.fixedDamage !== undefined || !!rule?.damage || !!rule?.power;
 }
 
-export function randomMoveset(entry: RosterEntry, random: Random = Math.random): string[] {
-  const pool = shuffled(usableMovepool(entry), random);
+export type SlotCount = 1 | 2;
+
+export function randomMoveset(entry: RosterEntry, random: Random = Math.random, slots: SlotCount = 1): string[] {
+  const pool = shuffled(slots === 2 ? selectableMoves(entry) : usableMovepool(entry), random);
   const sure = pool.filter(alwaysDamages).slice(0, GUARANTEED_ATTACKS);
   const rest = pool.filter((id) => !sure.includes(id)).slice(0, MOVES_PER_FIGHTER - sure.length);
   return shuffled([...sure, ...rest], random);
@@ -52,12 +54,12 @@ export function randomEvs(random: Random = Math.random): Ivs {
 
 export const randomNature = (random: Random = Math.random): string => NATURE_KEYS[Math.floor(random() * NATURE_KEYS.length)];
 
-export function randomize(entry: RosterEntry, random: Random = Math.random): RosterEntry {
+export function randomize(entry: RosterEntry, random: Random = Math.random, slots: SlotCount = 1): RosterEntry {
   const out = { ...entry };
   delete out.moveset;
   delete out.abilityChoice;
   delete out.natureChoice;
-  const moveset = randomMoveset(entry, random);
+  const moveset = randomMoveset(entry, random, slots);
   if (moveset.length) out.moveset = moveset;
   const ability = randomAbility(entry, random);
   if (ability) out.abilityChoice = ability;
@@ -66,10 +68,10 @@ export function randomize(entry: RosterEntry, random: Random = Math.random): Ros
   return out;
 }
 
-export function randomParty(roster: RosterEntry[], random: Random = Math.random): RosterEntry[] {
+export function randomParty(roster: RosterEntry[], random: Random = Math.random, slots: SlotCount = 1): RosterEntry[] {
   return uniqueSpecies(shuffled(roster, random))
     .slice(0, PARTY_SIZE)
-    .map((e) => randomize(e, random));
+    .map((e) => randomize(e, random, slots));
 }
 
 export function reroll(preview: PreviewState, sideIndex: number, index: number, candidates: RosterEntry[], random: Random = Math.random): void {
@@ -80,7 +82,7 @@ export function reroll(preview: PreviewState, sideIndex: number, index: number, 
   if (!Number.isInteger(index) || index < 0 || index >= side.entries.length) throw invalid('Ese Pokémon no está en tu equipo.');
   const taken = new Set(side.entries.map((entry) => entry.finalID));
   const [fresh] = uniqueSpecies(shuffled(candidates.filter((entry) => !taken.has(entry.finalID)), random));
-  side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random) : entry));
+  side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots ?? 1) : entry));
   side.draft = side.draft?.filter((i) => i !== index);
   side.rerolled = index;
 }

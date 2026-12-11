@@ -43,22 +43,23 @@ test('a two-slot side brings four fighters and leads with the first two', () => 
   assert.deepEqual(battle.seats.map((seat) => [seat.trainerId, seat.side]), [['a', 0], ['b', 1]]);
 });
 
-test('a duo side gives slot 0 to the captain and slot 1 to the partner, two fighters each', () => {
+test('a duo side gives slot 0 to the captain and slot 1 to the partner, up to three fighters each', () => {
   const battle = duo();
   assert.deepEqual(battle.seats.map((seat) => [seat.trainerId, seat.side]), [['a', 0], ['b', 1], ['c', 0], ['d', 1]]);
-  assert.deepEqual(battle.sides[0].team.map((fighter) => [fighter.speciesId, fighter.seat]), [[25, 0], [4, 0], [1, 2], [10, 2]]);
+  assert.deepEqual(battle.sides[0].team.map((fighter) => [fighter.speciesId, fighter.seat]), [[25, 0], [4, 0], [7, 0], [1, 2], [10, 2], [16, 2]]);
   assert.deepEqual(battle.sides[1].team.map((fighter) => [fighter.speciesId, fighter.seat]), [[143, 1], [132, 1], [133, 3], [52, 3]]);
-  assert.deepEqual(battle.sides[0].slots.map((slot) => [slot.seat, slot.fighter]), [[0, 0], [2, 2]]);
+  assert.deepEqual(battle.sides[0].slots.map((slot) => [slot.seat, slot.fighter]), [[0, 0], [2, 3]]);
   assert.deepEqual(battle.sides[1].slots.map((slot) => [slot.seat, slot.fighter]), [[1, 0], [3, 2]]);
 });
 
 test('each slot draws only from the bench of the seat that commands it', () => {
   const battle = duo();
-  assert.deepEqual(benchFor(battle, { side: 0, slot: 0 }), [1]);
-  assert.deepEqual(benchFor(battle, { side: 0, slot: 1 }), [3]);
+  assert.deepEqual(benchFor(battle, { side: 0, slot: 0 }), [1, 2]);
+  assert.deepEqual(benchFor(battle, { side: 0, slot: 1 }), [4, 5]);
   battle.sides[0].team[1].hp = 0;
+  battle.sides[0].team[2].hp = 0;
   assert.deepEqual(benchFor(battle, { side: 0, slot: 0 }), []);
-  assert.deepEqual(benchFor(battle, { side: 0, slot: 1 }), [3]);
+  assert.deepEqual(benchFor(battle, { side: 0, slot: 1 }), [4, 5]);
   const shared = solo();
   assert.deepEqual(benchFor(shared, { side: 0, slot: 0 }), [2, 3]);
   assert.deepEqual(benchFor(shared, { side: 0, slot: 1 }), [2, 3]);

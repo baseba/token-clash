@@ -8,6 +8,7 @@ import { toast } from '../../../../state/toast.ts';
 import { battlePath, type BattleFrame, type Challenge } from '../battle.ts';
 import { SayBox } from '../../../../ui/SayBox.tsx';
 import { QUEUE_SEARCH, type QueueFormat } from '../../../../lib/battle.ts';
+import { sideTitle } from './duo.ts';
 
 const OUTCOME_ICON = { draw: 'draw', watch: 'trophy', win: 'trophy', lose: 'skull' } as const;
 
@@ -16,14 +17,14 @@ const queueOf = (challenge: Challenge): QueueFormat | null => {
   return !challenge.ai && challenge.format === 'doubles' ? 'doubles' : null;
 };
 
-const QUEUE_REMATCH: Record<QueueFormat, string> = { doubles: ' Buscar otra · Solocola', duo: ' Buscar otra · Duocola' };
+const QUEUE_REMATCH: Record<QueueFormat, string> = { doubles: ' Buscar otra · Solocola', duo: ' Revancha · 2 vs 2' };
 
 async function playAgain(challenge: Challenge): Promise<string> {
   const queue = queueOf(challenge);
   if (queue) {
-    const { party } = await api<{ party: { id: string; leaderId: string; members: { id: string; name: string }[] } }>('/api/parties', { method: 'POST', body: { format: queue, ...(queue === 'duo' ? { rematchOf: challenge.id } : {}) } });
+    const { party } = await api<{ party: { id: string; leaderId: string; members: { id: string; name: string }[] } }>('/api/parties', { method: 'POST', body: { format: queue, mode: challenge.mode, ...(queue === 'duo' ? { rematchOf: challenge.id } : {}) } });
     const leader = party.members.find((member) => member.id === party.leaderId);
-    if (leader && leader.id !== me()?.id) toast(`Te uniste a la pareja de ${leader.name}`);
+    if (leader && leader.id !== me()?.id) toast(`Te uniste a la sala de ${leader.name}`);
     return `/cola/${party.id}${QUEUE_SEARCH[queue]}`;
   }
   const { challenge: next, joined } = await api<{ challenge: Challenge; joined: boolean }>('/api/challenges', {
@@ -69,6 +70,7 @@ export function PostBattle(props: { challenge: Challenge; frame: BattleFrame }) 
   const title = () => {
     const winner = state().winner;
     if (winner === null) return 'Empate';
+    if (props.frame.duo) return you() === null ? `¡Ganan ${sideTitle(props.frame, winner)}!` : won() ? '¡Ganaron!' : 'Perdieron…';
     return you() === null ? `¡Gana ${trainerShort(state().sides[winner].name)}!` : won() ? '¡Ganaste!' : 'Perdiste…';
   };
   const guestLine = () => {
@@ -85,7 +87,7 @@ export function PostBattle(props: { challenge: Challenge; frame: BattleFrame }) 
           <Glyph name={OUTCOME_ICON[outcome()]} />
         </span>
         <h2 class="pb-title">{title()}</h2>
-        <p class="pb-sub">{`${trainerShort(state().sides[0].name)} vs ${trainerShort(state().sides[1].name)} · ${state().turn} ${state().turn === 1 ? 'turno' : 'turnos'}`}</p>
+        <p class="pb-sub">{`${sideTitle(props.frame, 0)} vs ${sideTitle(props.frame, 1)} · ${state().turn} ${state().turn === 1 ? 'turno' : 'turnos'}`}</p>
       </div>
       <Show when={props.challenge.tournament}>
         <p class="muted pulse">Volviendo a las llaves del torneo…</p>

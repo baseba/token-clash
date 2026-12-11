@@ -123,42 +123,44 @@ test('Skynet offers no doubles and starts a singles battle even after doubles wa
   expect(card.posted()).toEqual([['/api/challenges', { mode: 'team', ai: 'skynet' }]]);
 });
 
-test('against another player, doubles is the solo queue: no mode or room to pick, and the button opens a party and goes to its queue', async () => {
+test('against another player, doubles is the solo queue in the mode picked, with no room to pick, and the button opens a party and goes to its queue', async () => {
   const card = await mountCard('/', { 'POST /api/parties': () => ({ party: { id: 'pty12345', state: { kind: 'gathering' } } }) });
   expect([...card.group('Formato de la batalla').querySelectorAll('button.seg-item')].map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
     ['Individual', 'true'],
     ['Dobles', 'false'],
-    ['En pareja', 'false'],
+    ['2 vs 2', 'false'],
   ]);
   await card.pick('Modo de juego', 'Batalla aleatoria');
   await card.pick('Formato de la batalla', 'Dobles');
-  expect(card.shown()).toEqual(['Juego', 'Formato']);
-  expect(card.main.querySelector('[role="group"][aria-label="Modo de juego"]')).toBeNull();
+  expect(card.shown()).toEqual(['Juego', 'Modo']);
   expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 4 · turnos de 90 s');
-  expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toBe('Solocola: te emparejamos con el próximo jugador que busque dobles, con tu equipo de 6. Eliges 4 y cada turno mandas a los dos. Mientras esperas puedes jugar contra la IA.');
+  expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toBe('Solocola: te emparejamos con el próximo jugador que busque dobles en el mismo modo. Eliges 4 de tus 6 y cada turno mandas a los dos. Mientras esperas puedes jugar contra la IA.');
   expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-swords', ' Buscar rival · Solocola']);
   fireEvent.click(card.start);
   await settle();
-  expect(card.posted()).toEqual([['/api/parties', { format: 'doubles' }]]);
+  expect(card.posted()).toEqual([['/api/parties', { format: 'doubles', mode: 'random' }]]);
   expect(card.elsewhere()).toBe('/cola/pty12345');
 });
 
-test('against another player, a pair is the duo queue: the button opens a duo party to invite a friend to', async () => {
+test('against another player, 2 vs 2 opens a room that searches at random by default, or one to fill with friends', async () => {
   const card = await mountCard('/', { 'POST /api/parties': () => ({ party: { id: 'duo12345', state: { kind: 'gathering' } } }) });
-  await card.pick('Formato de la batalla', 'En pareja');
-  expect(card.shown()).toEqual(['Juego', 'Formato']);
-  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 2 · turnos de 60 s');
-  expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toMatch(/^Duocola: armas una pareja, le mandas el link a un amigo/);
-  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-users', ' Armar pareja · Duocola']);
+  await card.pick('Formato de la batalla', '2 vs 2');
+  expect(card.shown()).toEqual(['Juego', 'Modo', 'Compañeros']);
+  expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 3 · turnos de 60 s');
+  expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toMatch(/^Sala 2 vs 2: cuatro asientos, dos por lado\./);
+  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-search', ' Buscar jugadores · 2 vs 2']);
+  await card.pick('Con quién juegas', 'Con amigos');
+  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-users', ' Armar sala · 2 vs 2']);
+  await card.pick('Modo de juego', 'Batalla aleatoria');
   fireEvent.click(card.start);
   await settle();
-  expect(card.posted()).toEqual([['/api/parties', { format: 'duo' }]]);
+  expect(card.posted()).toEqual([['/api/parties', { format: 'duo', mode: 'random', partner: 'friend' }]]);
   expect(card.elsewhere()).toBe('/cola/duo12345?formato=duo');
 });
 
-test('the AI offers no pair: a pair picked against another player shows as singles against the AI', async () => {
+test('the AI offers no 2 vs 2: a 2 vs 2 picked against another player shows as singles against the AI', async () => {
   const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'aibt1234', host: { name: 'Ash' } }, joined: false }) });
-  await card.pick('Formato de la batalla', 'En pareja');
+  await card.pick('Formato de la batalla', '2 vs 2');
   await card.pick('Tipo de juego', 'La IA');
   expect([...card.group('Formato de la batalla').querySelectorAll('button.seg-item')].map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
     ['Individual', 'true'],

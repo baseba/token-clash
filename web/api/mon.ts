@@ -36,6 +36,7 @@ interface MoveBasics {
   pp?: number;
   priority?: number;
   contact?: boolean;
+  doublesOnly?: boolean;
 }
 
 interface AttackMoveView extends MoveBasics {

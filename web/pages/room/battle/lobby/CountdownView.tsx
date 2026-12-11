@@ -13,12 +13,25 @@ import type { Challenge, CountdownFrame, CountdownPlayer } from '../battle.ts';
 const COUNTDOWN_TICK_MS = 100;
 const TICK_ANIMATION_MS = 700;
 
+function MatchSide(props: { player: CountdownPlayer; side: number; yours: boolean }) {
+  const isYou = (player: CountdownPlayer) => props.yours && me()?.id === player.id;
+  return (
+    <Show when={props.player.partner} fallback={<MatchPlayer player={props.player} side={props.side} you={props.yours} />}>
+      {(partner) => (
+        <div class={`match-pair side-${props.side}`}>
+          <MatchPlayer player={props.player} side={props.side} you={isYou(props.player)} />
+          <MatchPlayer player={partner()} side={props.side} you={isYou(partner())} />
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function MatchPlayer(props: { player: CountdownPlayer; side: number; you: boolean }) {
   return (
     <div class={`match-player side-${props.side}${props.you ? ' is-you' : ''}`}>
       <SeatAvatar seat={props.player} />
       <TrainerName name={props.player.name} class="match-name" avatar={props.player.avatar} />
-      <Show when={props.player.partner}>{(partner) => <span class="muted match-partner">{`y ${trainerShort(partner())}`}</span>}</Show>
       <Show when={props.you}>
         <span class="chip match-you">Tú</span>
       </Show>
@@ -47,11 +60,14 @@ export function countdownCaption(frame: CountdownFrame): string {
   return frame.tournament ? `Pelea ${frame.tournament.number} de ${frame.tournament.total} · parte en…` : 'La preparación parte en…';
 }
 
+const paired = (frame: CountdownFrame): boolean => frame.players.some((player) => player.partner);
+
 function CountdownHeading(props: { frame: CountdownFrame }) {
   const watching = () => props.frame.you === null;
+  const found = () => (paired(props.frame) ? '¡Pareja rival encontrada!' : '¡Rival encontrado!');
   return (
     <h1>
-      <Show when={props.frame.tournament} fallback={watching() ? 'Sala llena' : '¡Rival encontrado!'}>
+      <Show when={props.frame.tournament} fallback={watching() ? 'Sala llena' : found()}>
         {(tour) => (
           <>
             <Glyph name={watching() ? 'eye' : 'swords'} />
@@ -87,7 +103,7 @@ export function CountdownView(props: { challenge: Challenge; frame: CountdownFra
     () => ({ frame: props.frame, left: seconds() }),
     ({ left }) => {
       if (left === null) return;
-      document.title = left > 0 ? `${left}… ¡Rival encontrado!` : '¡A pelear!';
+      document.title = left > 0 ? `${left}… ${paired(props.frame) ? '¡Pareja rival encontrada!' : '¡Rival encontrado!'}` : '¡A pelear!';
       playClass(number, 'tick', TICK_ANIMATION_MS);
     },
   );
@@ -113,9 +129,14 @@ export function CountdownView(props: { challenge: Challenge; frame: CountdownFra
           <ModeGlyph mode={props.challenge.mode} />
           {` ${MODE_LABEL[props.challenge.mode] ?? MODE_LABEL.team}`}
         </span>
+        <Show when={paired(props.frame)}>
+          <span class="chip">
+            <Glyph name="users" /> 2 vs 2
+          </span>
+        </Show>
       </div>
       <div class="match-vs">
-        <MatchPlayer player={props.frame.players[0]} side={0} you={props.frame.you === 0} />
+        <MatchSide player={props.frame.players[0]} side={0} yours={props.frame.you === 0} />
         <div class="match-center">
           <div class="vs-mark">VS</div>
           <div ref={number} class="match-count" aria-live="assertive">
@@ -124,7 +145,7 @@ export function CountdownView(props: { challenge: Challenge; frame: CountdownFra
             </Show>
           </div>
         </div>
-        <MatchPlayer player={props.frame.players[1]} side={1} you={props.frame.you === 1} />
+        <MatchSide player={props.frame.players[1]} side={1} yours={props.frame.you === 1} />
       </div>
       <p class="match-caption">{started() && !waitingNames(props.frame) ? '¡A pelear!' : countdownCaption(props.frame)}</p>
     </section>

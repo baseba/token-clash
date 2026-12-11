@@ -1,5 +1,6 @@
 import { creature, types } from '../../../../served.ts';
 import type { PrepFighter, PrepSide, PreviewState } from '../battle.ts';
+import { trainerShort } from '../../names.ts';
 
 export const ROLL_START_MS = 700;
 export const ROLL_STEP_MS = 450;
@@ -38,6 +39,15 @@ export const seatsOn = (preview: Pick<PreviewState, 'sides'>, team: number): num
 export const rivalSeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => preview.sides.flatMap((_, other) => (teamOf(preview, other) === teamOf(preview, seat) ? [] : [other]));
 
 export const partnerSeats = (preview: Pick<PreviewState, 'sides'>, seat: number): number[] => seatsOn(preview, teamOf(preview, seat)).filter((other) => other !== seat);
+
+export function slotNote(preview: Pick<PreviewState, 'sides'>, seat: number): string | null {
+  const [partner] = partnerSeats(preview, seat);
+  if (partner === undefined) return null;
+  const leads = seatsOn(preview, teamOf(preview, seat)).indexOf(seat) === 0;
+  const name = trainerShort(preview.sides[partner].name);
+  const needed = preview.sides[seat].needed;
+  return `En 2 vs 2 cada uno elige ${needed} y manda a uno de los dos Pokémon de su lado: tú, al de la ${leads ? 'izquierda' : 'derecha'}; ${name}, al de la ${leads ? 'derecha' : 'izquierda'}. Solo cambias entre los tuyos.`;
+}
 
 export const foePartyOf = (preview: Pick<PreviewState, 'sides'>, seat: number): PrepFighter[] => rivalSeats(preview, seat).flatMap((other) => preview.sides[other].party);
 

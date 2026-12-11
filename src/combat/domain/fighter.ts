@@ -3,7 +3,7 @@ import { abilityFor, genderFor, natureFor, PERFECT_IVS, natureInfo, learnedMoves
 import { rng, shuffled } from '../../shared/domain/random.js';
 import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { isHeldItem } from '../../catalog/domain/held-items.js';
-import { moveData, moveFor } from './moves.js';
+import { moveData, moveFor, onlyInDoubles } from './moves.js';
 import type { Fighter, MoveData } from './battle-types.js';
 
 export type { Fighter };
@@ -17,8 +17,12 @@ export function movepool(entry: EntryLike): MoveData[] {
   return learnedMoves(entry).map((id) => moveFor(id, owner) as MoveData);
 }
 
-export function usableMovepool(entry: EntryLike): string[] {
+export function selectableMoves(entry: EntryLike): string[] {
   return learnedMoves(entry).filter((id) => (moveData(id) as MoveData).supported);
+}
+
+export function usableMovepool(entry: EntryLike): string[] {
+  return selectableMoves(entry).filter((id) => !onlyInDoubles(id));
 }
 
 export function defaultMoveset(entry: EntryLike): string[] {
@@ -42,8 +46,8 @@ export function validMoveset(entry: EntryLike, ids: unknown): ids is string[] {
 export function movesetFor(entry: EntryLike): string[] {
   if (!Array.isArray(entry.moveset) || !entry.moveset.length) return defaultMoveset(entry);
   const saved = [...new Set(entry.moveset)].slice(0, MOVES_PER_FIGHTER);
-  const pool = new Set(usableMovepool(entry));
-  const spares = shuffled([...pool].filter((id) => !saved.includes(id)), rng(`mv:${entry.id ?? entry.finalID}:${saved.join(',')}`));
+  const pool = new Set(selectableMoves(entry));
+  const spares = shuffled(usableMovepool(entry).filter((id) => !saved.includes(id)), rng(`mv:${entry.id ?? entry.finalID}:${saved.join(',')}`));
   const moves = saved.map((id) => (pool.has(id) ? id : spares.shift())).filter(Boolean) as string[];
   return moves.length ? moves : defaultMoveset(entry);
 }

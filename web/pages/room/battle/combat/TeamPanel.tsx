@@ -6,7 +6,7 @@ import { toast } from '../../../../state/toast.ts';
 import type { BattleFighter, Half } from '../battle.ts';
 import { fieldedOf, type BoardSide } from './engine/board.ts';
 import type { Combat } from './engine/combat.ts';
-import { partnerFighter, partnerOf } from './duo.ts';
+import { duoColumns, partnerFighter, partnerOf, type DuoColumns } from './duo.ts';
 
 interface TeamView {
   sig: string;
@@ -19,6 +19,7 @@ interface TeamView {
   switchable: ReadonlySet<number>;
   partner: string | null;
   partnerFighters: ReadonlySet<number>;
+  columns: DuoColumns | null;
 }
 
 function TeamChoice(props: { combat: Combat; fighter: BattleFighter; index: number; close: () => void; onInfo: () => void }) {
@@ -94,7 +95,7 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
         const ownedByPartner = () => props.team.partnerFighters.has(props.index);
         const commands = () => props.team.isYou && !ownedByPartner();
         return (
-          <div class={`team-mon${fainted() ? ' fainted' : ''}${props.team.fielded.has(props.index) && !fainted() ? ' active' : ''}${canSwitch() ? ' can-switch' : ''}${ownedByPartner() ? ' partner' : ''}`}>
+          <div class={`team-mon${fainted() ? ' fainted' : ''}${props.team.fielded.has(props.index) && !fainted() ? ' active' : ''}${canSwitch() ? ' can-switch' : ''}${ownedByPartner() ? ' partner' : ''}${props.team.columns?.places[props.index]?.['grid-column'] === '2' ? ' second-col' : ''}`} style={props.team.columns?.places[props.index]}>
             <button
               type="button"
               class="team-main"
@@ -111,7 +112,6 @@ function TeamMon(props: { combat: Combat; team: TeamView; fighter: BattleFighter
                   <GenderMark gender={fighter().gender} />
                 </b>
                 <small class="muted">{fainted() ? 'Debilitado' : `Nv ${fighter().level}`}</small>
-                <Show when={ownedByPartner() ? props.team.partner : null}>{(partner) => <span class="owner-chip">{`De ${partner()}`}</span>}</Show>
                 <Show when={props.team.showHp}>
                   <div class="team-hp" aria-label={`${Math.round(percent())}% de PV`}>
                     <i class={percent() < 20 ? 'low' : percent() < 50 ? 'mid' : undefined} style={{ width: `${percent()}%` }} />
@@ -149,8 +149,9 @@ export function TeamPanel(props: { half: Half; combat: Combat; onInfo: (side: nu
       const fielded = fieldedOf(side);
       const partner = frame ? partnerOf(frame) : null;
       const partnerFighters = side.team.flatMap((_, i) => (frame && partnerFighter(frame, index, i) ? [i] : []));
-      const sig = JSON.stringify([side.name, [...fielded], showHp, switchable, side.team.map(fighterSig), partner?.name, partnerFighters]);
-      return { sig, side, fielded, index, showHp, isYou, watching, switchable: new Set(switchable), partner: partner?.name ?? null, partnerFighters: new Set(partnerFighters) };
+      const columns = frame ? duoColumns(frame, index) : null;
+      const sig = JSON.stringify([side.name, [...fielded], showHp, switchable, side.team.map(fighterSig), partner?.name, partnerFighters, columns]);
+      return { sig, side, fielded, index, showHp, isYou, watching, switchable: new Set(switchable), partner: partner?.name ?? null, partnerFighters: new Set(partnerFighters), columns };
     },
     { equals: (a, b) => a?.sig === b?.sig },
   );
@@ -165,7 +166,7 @@ export function TeamPanel(props: { half: Half; combat: Combat; onInfo: (side: nu
     return null;
   });
   return (
-    <aside class={`team-panel ${props.half}${mustPick() ? ' must-pick' : ''}${foeReady() ? ' foe-ready' : ''}`} aria-label={props.half === 'me' ? 'Equipo de la izquierda' : 'Equipo de la derecha'}>
+    <aside class={`team-panel ${props.half}${team()?.columns ? ' duo' : ''}${mustPick() ? ' must-pick' : ''}${foeReady() ? ' foe-ready' : ''}`} aria-label={props.half === 'me' ? 'Equipo de la izquierda' : 'Equipo de la derecha'}>
       <Show when={team()} keyed>
         {(shown) => {
           const alive = shown.side.team.filter((fighter) => fighter && !fighter.hidden && fighter.hp > 0).length + shown.side.team.filter((fighter) => !fighter || fighter.hidden).length;
@@ -173,15 +174,26 @@ export function TeamPanel(props: { half: Half; combat: Combat; onInfo: (side: nu
             <>
               <header class="team-panel-head">
                 <span class="team-role">{shown.isYou ? (shown.partner ? `Tú y ${shown.partner}` : 'Tú') : shown.watching ? `Jugador ${shown.index + 1}` : 'Rival'}</span>
-                <span class="team-owner-wrap">
-                  <PlayerPill side={shown.side} by={props.half} />
-                </span>
+                <Show
+                  when={shown.columns}
+                  fallback={
+                    <span class="team-owner-wrap">
+                      <PlayerPill side={shown.side} by={props.half} />
+                    </span>
+                  }
+                >
+                  {(columns) => (
+                    <span class="duo-cols">
+                      <For each={columns().names}>{(name) => <b>{name}</b>}</For>
+                    </span>
+                  )}
+                </Show>
                 <span class="team-alive" aria-label={`${alive} de ${shown.side.team.length} en pie`}>
                   <For each={shown.side.team}>{(fighter, i) => <i class={fighter && !fighter.hidden && fighter.hp <= 0 ? 'out' : shown.fielded.has(i()) ? 'on' : undefined} />}</For>
                 </span>
               </header>
-              <For each={shown.side.team}>
-                {(fighter, i) => <TeamMon combat={props.combat} team={shown} fighter={fighter} index={i()} open={choice() === i()} onToggle={(open) => setChoice(open ? i() : null)} onInfo={props.onInfo} />}
+              <For each={shown.columns?.order ?? shown.side.team.map((_, i) => i)}>
+                {(at) => <TeamMon combat={props.combat} team={shown} fighter={shown.side.team[at] ?? null} index={at} open={choice() === at} onToggle={(open) => setChoice(open ? at : null)} onInfo={props.onInfo} />}
               </For>
             </>
           );

@@ -8,8 +8,7 @@ import { AccountsService } from '../../trainers/application/accounts.service.js'
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository } from '../domain/arena.repositories.js';
-import { Challenge, lineupFor, SINGLES, type BattleMode, type Guest, type MatchFormat, type Staging } from '../domain/challenge.js';
-import type { QueueFormat } from '../domain/party.js';
+import { Challenge, lineupFor, MATCH_RULES, SINGLES, type BattleMode, type Guest, type MatchFormat, type Staging } from '../domain/challenge.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
@@ -20,12 +19,14 @@ import { broadcast, frameFor } from './room-frames.js';
 import { TeamPreviewService } from './team-preview.service.js';
 import { Timers } from './timers.js';
 
-export interface QueuedTeam {
-  leader: Trainer;
-  partner: Trainer | null;
-}
+export type TableSeat = { trainer: Trainer } | { ai: AiLevel; id: string; name: string };
 
-const seatOf = (trainer: Trainer): Guest => ({ id: trainer.id, name: trainer.name, team: trainer.teamSnapshot() });
+const DOUBLES_SLOTS = 2;
+
+function tableGuest(seat: TableSeat, mode: BattleMode): Guest {
+  if ('trainer' in seat) return { id: seat.trainer.id, name: seat.trainer.name, team: mode === 'random' ? randomParty(seat.trainer.roster, Math.random, DOUBLES_SLOTS) : seat.trainer.teamSnapshot() };
+  return { id: seat.id, name: seat.name, team: mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: seat.ai }) };
+}
 
 @Injectable()
 export class DuelService implements OnModuleDestroy {
@@ -50,9 +51,9 @@ export class DuelService implements OnModuleDestroy {
     this.timers.clear();
   }
 
-  startAgainstAi(trainer: Trainer, { mode, level, format, partner = null }: { mode: BattleMode; level: AiLevel; format: MatchFormat; partner?: Trainer | null }): Challenge {
-    const lineup = lineupFor(format, { opponent: 'ai', partners: { host: partner && seatOf(partner), guest: null } });
-    const hostTeam = mode === 'random' ? randomParty(trainer.roster) : trainer.teamSnapshot();
+  startAgainstAi(trainer: Trainer, { mode, level, format }: { mode: BattleMode; level: AiLevel; format: MatchFormat }): Challenge {
+    const lineup = lineupFor(format, { opponent: 'ai' });
+    const hostTeam = mode === 'random' ? randomParty(trainer.roster, Math.random, MATCH_RULES[format].slots) : trainer.teamSnapshot();
     const aiTeam = mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: level });
     const challenge = Challenge.againstAi({
       id: newId(),
@@ -69,14 +70,20 @@ export class DuelService implements OnModuleDestroy {
     return challenge;
   }
 
-  startQueued({ format, home, away }: { format: QueueFormat; home: QueuedTeam; away: QueuedTeam }): Challenge {
+  startQueued({ mode, home, away }: { mode: BattleMode; home: Trainer; away: Trainer }): Challenge {
+    const team = (trainer: Trainer) => (mode === 'random' ? randomParty(trainer.roster, Math.random, DOUBLES_SLOTS) : trainer.teamSnapshot());
     const challenge = Challenge.queued({
       id: newId(),
-      home: seatOf(home.leader),
-      away: seatOf(away.leader),
-      lineup: lineupFor(format, { opponent: 'queue', partners: { host: home.partner && seatOf(home.partner), guest: away.partner && seatOf(away.partner) } }),
+      home: { id: home.id, name: home.name, team: team(home) },
+      away: { id: away.id, name: away.name, team: team(away) },
+      mode,
+      lineup: lineupFor('doubles', { opponent: 'queue' }),
       at: now(),
     });
+    return this.openCountdown(challenge);
+  }
+
+  private openCountdown(challenge: Challenge): Challenge {
     const room = this.presence.room(challenge);
     try {
       this.previews.startCountdown(room);
@@ -87,6 +94,19 @@ export class DuelService implements OnModuleDestroy {
       throw error;
     }
     return challenge;
+  }
+
+  startTable({ mode, seats }: { mode: BattleMode; seats: [TableSeat, TableSeat, TableSeat, TableSeat] }): Challenge {
+    const [home, homePartner, away, awayPartner] = seats.map((seat) => tableGuest(seat, mode));
+    const challenge = Challenge.queued({
+      id: newId(),
+      home,
+      away,
+      mode,
+      lineup: lineupFor('duo', { opponent: 'queue', partners: { host: homePartner, guest: awayPartner } }),
+      at: now(),
+    });
+    return this.openCountdown(challenge);
   }
 
   startStaged(trainer: Trainer, input: { level: AiLevel; hostTeam: RosterEntry[]; aiName: string; aiTeam: RosterEntry[]; staging: Staging }): Challenge {

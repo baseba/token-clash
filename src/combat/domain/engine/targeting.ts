@@ -109,9 +109,22 @@ function chosen(battle: BattleState, user: BattleFighter, rule: Extract<ReachRul
   return pickOne(battle, foesOf(battle, user))[0] ?? null;
 }
 
+const POWDER_PROOF = new Set(['overcoat']);
+const IGNORES_ATTENTION = new Set(['stalwart', 'propeller-tail']);
+
+function attentionHolder(battle: BattleState, user: BattleFighter, move: BattleMove, target: BattleFighter): BattleFighter | null {
+  if (sameSide(battle, target, user) || move.id === 'snipe-shot' || IGNORES_ATTENTION.has(abilityKey(battle, user) ?? '')) return null;
+  const holder = foesOf(battle, user).find((foe) => foe.volatiles.attention?.turn === battle.turn);
+  if (!holder || holder === target) return null;
+  const powder = holder.volatiles.attention?.powder;
+  return powder && (user.types.includes('grass') || POWDER_PROOF.has(abilityKey(battle, user) ?? '')) ? null : holder;
+}
+
 function chosenTarget(battle: BattleState, user: BattleFighter, move: BattleMove, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): Aimed {
   const target = chosen(battle, user, rule, aim);
   if (!target) return { targets: [], drawnBy: null };
+  const drawnByAttention = attentionHolder(battle, user, move, target);
+  if (drawnByAttention) return { targets: [drawnByAttention], drawnBy: drawnByAttention };
   const drawnBy = redirector(battle, user, move, target);
   return { targets: [drawnBy ?? target], drawnBy };
 }

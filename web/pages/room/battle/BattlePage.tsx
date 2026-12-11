@@ -13,6 +13,7 @@ import { loadMe, me, token } from '../../../auth/session.ts';
 import { toast } from '../../../state/toast.ts';
 import { createRoomAlerts, type RoomFrame } from './alerts.ts';
 import { AbandonedBanner, ExpiredBanner, NotFoundBanner, RoomClosedBanner } from './Banners.tsx';
+import { trainerShort } from '../names.ts';
 import { battleMusicFor, battlePath, battleTitle, type BattleFrame, type Challenge, type CountdownFrame, type LobbyFrame, type PlayerTag, type PreviewFrame } from './battle.ts';
 import { createCombat, type Combat } from './combat/engine/combat.ts';
 import { CombatView } from './combat/CombatView.tsx';
@@ -42,7 +43,9 @@ const firstRoom = (challenge: Challenge): Room => (challenge.status === 'open' ?
 
 const isSeated = (message: RoomFrame): message is SeatedFrame => (message.type === 'lobby' || message.type === 'countdown' ? 'players' in message : 'preview' in message || 'state' in message);
 
-const tagsOf = (frame: SeatedFrame): PlayerTag[] => ('players' in frame ? frame.players : 'preview' in frame ? frame.preview.sides : frame.state.sides);
+const withPartner = (player: PlayerTag & { partner?: { name: string } }): PlayerTag => (player.partner ? { ...player, name: `${trainerShort(player.name)} y ${trainerShort(player.partner.name)}` } : player);
+
+const tagsOf = (frame: SeatedFrame): PlayerTag[] => ('players' in frame ? frame.players.map(withPartner) : 'preview' in frame ? frame.preview.sides : frame.state.sides);
 
 function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   const navigate = useNavigate();

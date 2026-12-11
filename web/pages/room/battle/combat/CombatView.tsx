@@ -14,7 +14,7 @@ import { FieldDialog, FieldPill } from './FieldPill.tsx';
 import { ResultOverlay, VsSplash } from './ResultOverlay.tsx';
 import type { CombatStatus, RoomBarState } from '../RoomBar.tsx';
 import { TeamPanel } from './TeamPanel.tsx';
-import { pairName, partnerOf, youSurrendered } from './duo.ts';
+import { ownerName, pairName, partnerOf, sideTitle, sideTitles, youSurrendered } from './duo.ts';
 
 type Dialog = { kind: 'none' } | { kind: 'info'; target: InfoTarget } | { kind: 'field' } | { kind: 'forfeit' };
 
@@ -84,7 +84,9 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     if (!view) return;
     const fighter = view.sides[side].team[index];
     if (!fighter || fighter.hidden) return;
-    setDialog({ kind: 'info', target: { fighter, own: combat.frame()?.you === side || view.status === 'finished', owner: trainerShort(view.sides[side].name) } });
+    const frame = combat.frame();
+    const owner = (frame && ownerName(frame, side, index)) ?? trainerShort(view.sides[side].name);
+    setDialog({ kind: 'info', target: { fighter, own: frame?.you === side || view.status === 'finished', owner } });
   };
   const closeDialog = (kind: Dialog['kind']) => setDialog((current) => (current.kind === kind ? NO_DIALOG : current));
   const infoTarget = () => {
@@ -108,6 +110,15 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
     const frame = combat.frame();
     if (!frame?.duo) return null;
     return youSurrendered(frame) ? (partnerOf(frame)?.name ?? '') : null;
+  };
+  const splashPairs = (): [string, string] | null => {
+    const frame = combat.frame();
+    return frame?.duo ? sideTitles(frame) : null;
+  };
+  const rivalTitle = () => {
+    const frame = combat.frame();
+    if (frame?.duo) return sideTitle(frame, 1 - combat.mine());
+    return trainerShort(combat.snapshot()?.sides[1 - combat.mine()]?.name ?? 'Tu rival');
   };
   const flagDisabled = () => (combat.frame()?.duo ? voteIn() !== null : combat.surrendered());
 
@@ -196,7 +207,7 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
               </For>
             </Show>
             <div ref={say} class={`say${windowSkin ? ` win-theme win-${windowSkin}` : ''}`} aria-live="polite" />
-            <Show when={combat.splash()}>{(sides) => <VsSplash sides={sides()} />}</Show>
+            <Show when={combat.splash()}>{(sides) => <VsSplash sides={sides()} pairs={splashPairs()} />}</Show>
             <Show when={combat.result()}>{(result) => <ResultOverlay result={result()} half={combat.half} isYou={(side) => combat.frame()?.you === side} onDismiss={combat.dismissResult} />}</Show>
           </div>
           <TeamPanel half="foe" combat={combat} onInfo={openInfo} />
@@ -212,7 +223,7 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
       <ForfeitDialog
         challenge={challenge}
         open={dialog().kind === 'forfeit' && !forfeitHidden()}
-        rival={trainerShort(combat.snapshot()?.sides[1 - combat.mine()]?.name ?? 'Tu rival')}
+        rival={rivalTitle()}
         partner={votingPartner()}
         onClose={() => closeDialog('forfeit')}
         onGiveUp={combat.surrender}

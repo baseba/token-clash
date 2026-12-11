@@ -8,6 +8,7 @@ import { STAT } from '../../../../details/format.ts';
 import type { BoostKey, MajorStatus } from '../../../../api/mon.ts';
 import type { BattleFighter, BattleSide } from '../battle.ts';
 import { spotKey, type Spot } from './engine/board.ts';
+import { ownerName } from './duo.ts';
 import type { Combat, HpTween } from './engine/combat.ts';
 import { HIDDEN_HUD_VOLATILES, SCREEN, SCREEN_GUARDS, SIDE_COND, type ScreenKind } from './engine/narration.ts';
 
@@ -92,6 +93,11 @@ export function BattleHud(props: { spot: Spot; combat: Combat; onInfo: () => voi
     const active = fighter();
     return shown && active ? hudChips(shown, active) : [];
   };
+  const owner = () => {
+    const frame = props.combat.frame();
+    const index = fighterIndex();
+    return frame?.duo && index !== null ? ownerName(frame, props.combat.sideAt(props.spot.half), index) : null;
+  };
   const level = () => {
     const shown = fighter();
     return shown ? `Nv ${shown.level}` : '';
@@ -159,7 +165,10 @@ export function BattleHud(props: { spot: Spot; combat: Combat; onInfo: () => voi
       <div class="hp">
         <i class={bar()?.className} style={bar()?.style} />
       </div>
-      <div ref={number} class="hpnum" />
+      <div class="hp-foot">
+        <Show when={owner()}>{(name) => <span class="hud-owner">{`de ${name()}`}</span>}</Show>
+        <div ref={number} class="hpnum" />
+      </div>
       <div class="conds" hidden={Boolean(side()) && !chips().length && !boosted()}>
         <Show when={boosted()}>{(shown) => <BoostChips boosts={shown().boosts} />}</Show>
         <For each={chips()}>

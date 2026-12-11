@@ -9,6 +9,7 @@ import { fieldedOf, fighterAt, slotIndex, spotKey, spotsFor, toBoard, type At, t
 import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions } from './combat-events.ts';
 import { preloadFor } from '../../prep/prep.ts';
 import { resultView, type ResultView } from './result.ts';
+import { fighterOwner, sideTitle, sideTitles } from '../duo.ts';
 
 const ACTION_GAP_MS = 750;
 const SPLASH_MS = 1700;
@@ -133,7 +134,15 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     const slotsOf = (side: number): At[] => view.sides[side].slots.map((_, slot) => ({ side, slot: slotIndex(slot) }));
     const isYou = (side: number) => frame.you === side;
     const publish = () => setBoard({ frame, snapshot: structuredClone(view) });
-    const mon = (side: number, name: string | undefined): Child[] => (isYou(side) ? ['tu ', element('b', null, name)] : [element('b', null, name), ` de ${trainerShort(view.sides[side].name)}`]);
+    const ownerAt = (at: At, name: string | undefined) => {
+      const index = fighterIndex(at);
+      return view.sides[at.side].team[index]?.name === name ? fighterOwner(frame, at.side, index) : null;
+    };
+    const mon = (at: At, name: string | undefined): Child[] => {
+      const owner = ownerAt(at, name);
+      if (owner ? owner.you : isYou(at.side)) return ['tu ', element('b', null, name)];
+      return [element('b', null, name), ` de ${owner?.name ?? trainerShort(view.sides[at.side].name)}`];
+    };
 
     function log(parts: Child, className?: string) {
       lines.log.append(element('p', { class: className || null }, parts));
@@ -236,7 +245,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
 
     function showResult(winner: number | null) {
       if (dead) return;
-      const result = resultView(challenge, view, frame.you, mine, winner);
+      const result = resultView(challenge, view, frame.you, mine, winner, frame.duo ? sideTitles(frame) : null);
       setOverlay({ kind: 'result', result });
       if (result.kind === 'win') music.victory(result.champion ? 'champion' : 'win');
       if (result.kind === 'lose') music.stop();
@@ -266,6 +275,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       facing,
       activeOf,
       isYou,
+      teamName: (side: number) => (frame.duo ? sideTitle(frame, side) : null),
       mon,
       capFirst,
       tell,
@@ -344,7 +354,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       if (dead) return false;
       if (first.state.status === 'finished') {
         const winner = first.state.winner;
-        tell([winner === null ? 'Empate.' : isYou(winner) ? '¡Ganaste esta batalla!' : `¡${trainerShort(view.sides[winner].name)} ganó esta batalla!`], { cls: 'win' });
+        tell([winner === null ? 'Empate.' : isYou(winner) ? (frame.duo ? '¡Ganaron esta batalla!' : '¡Ganaste esta batalla!') : frame.duo ? `¡${sideTitle(frame, winner)} ganaron esta batalla!` : `¡${trainerShort(view.sides[winner].name)} ganó esta batalla!`], { cls: 'win' });
         await trainersReturn(winner);
         if (dead) return false;
         showResult(winner);
@@ -371,7 +381,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       view = structuredClone(message.state);
       paintAll();
       const you = frame.you;
-      if (view.status === 'active') say(you == null ? 'Eligiendo…' : view.phase !== 'choose' && !view.sides[you].slots.some((slot) => slot.mustSwitch) ? `${trainerShort(view.sides[1 - you].name)} elige quién entra…` : '¿Qué haces ahora?');
+      if (view.status === 'active') say(you == null ? 'Eligiendo…' : view.phase !== 'choose' && !view.sides[you].slots.some((slot) => slot.mustSwitch) ? frame.duo ? 'La pareja rival elige quién entra…' : `${trainerShort(view.sides[1 - you].name)} elige quién entra…` : '¿Qué haces ahora?');
       return true;
     }
 

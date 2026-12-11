@@ -78,6 +78,7 @@ interface PublicMoveBasics {
   target: string;
   aimable?: MoveTarget;
   charge?: boolean;
+  doublesOnly?: boolean;
 }
 
 export type PublicMove = PublicMoveBasics &
@@ -202,6 +203,7 @@ export interface Volatiles {
   acted?: boolean;
   aquaRing?: boolean;
   attract?: BattleFighter;
+  attention?: { turn: number; powder: boolean };
   bound?: { turns: number; by: BattleFighter; move: string };
   charge?: boolean;
   charging?: number;
@@ -211,6 +213,7 @@ export interface Volatiles {
   defenseCurl?: boolean;
   destinyBond?: boolean;
   disabled?: { key: string; name: string; turns: number };
+  dragonCheer?: number;
   electrify?: number;
   encore?: { key: string; turns: number };
   endure?: number;
@@ -225,6 +228,7 @@ export interface Volatiles {
   grudge?: boolean;
   gulp?: 'arrokuda' | 'pikachu';
   healBlock?: { turns: number };
+  helpingHand?: number;
   imprison?: boolean;
   ingrain?: boolean;
   laserFocus?: number;
@@ -267,6 +271,7 @@ export interface Volatiles {
   torment?: boolean;
   transformed?: Pick<BattleFighter, 'types' | 'stats' | 'moves' | 'sprite' | 'floats' | 'pp'>;
   trappedBy?: BattleFighter;
+  turnOrder?: 'next' | 'last';
   truantRest?: boolean;
   uproar?: boolean;
   usedMoves?: Set<string>;
@@ -462,6 +467,7 @@ export type BattleEvent =
   | { type: 'weather' | 'weatherEnd'; weather: Weather }
   | { type: 'terrain' | 'terrainEnd'; terrain: string }
   | { type: 'courtChange' }
+  | { type: 'allySwitch'; team: number }
   | (Where & { type: 'magnitude'; magnitude: number })
   | (About & { type: 'ability'; ability: string | null; info: AbilityInfo | null; note?: string } & AbilityDetails)
   | (About & { type: 'item'; item: string; usedUp?: true })

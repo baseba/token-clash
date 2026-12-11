@@ -479,83 +479,98 @@ test('the solo queue: two trainers meet in one doubles battle and a lone one pla
   assert.equal(aiEnd.state.slots, 2);
 });
 
-function partyMember(partyId: string, token: string, { leads }: { leads: boolean }): { ws: WebSocket; frames: any[]; matched: Promise<string>; full: Promise<void> } {
-  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+function tableMember(partyId: string, token: string, { search = false }: { search?: boolean } = {}): { frames: any[]; matched: Promise<string>; seated: (count: number) => Promise<void>; send: (message: object) => void; close: () => void } {
   const frames: any[] = [];
   let resolveMatched: (room: string) => void;
-  let resolveFull: () => void;
   const matched = new Promise<string>((resolve) => (resolveMatched = resolve));
-  const full = new Promise<void>((resolve) => (resolveFull = resolve));
+  const waiters: { count: number; resolve: () => void }[] = [];
+  let ws: WebSocket;
   let searched = false;
-  ws.on('open', () => ws.send(JSON.stringify({ type: 'party', id: partyId, token })));
-  ws.on('message', (raw) => {
-    const frame = JSON.parse(String(raw));
-    frames.push(frame);
-    const party = frame.party;
-    if (!party) return;
-    const together = party.members.length === 2 && party.members.every((member: any) => member.online);
-    if (together) resolveFull();
-    if (leads && together && party.state.kind === 'gathering' && !searched) {
-      searched = true;
-      ws.send(JSON.stringify({ type: 'party-search' }));
-    }
-    if (party.state.kind === 'matched') resolveMatched(party.state.room);
-  });
-  return { ws, frames, matched, full };
+  const connect = (id: string) => {
+    ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+    ws.on('open', () => ws.send(JSON.stringify({ type: 'party', id, token })));
+    ws.on('message', (raw) => {
+      const frame = JSON.parse(String(raw));
+      frames.push(frame);
+      if (frame.type === 'moved') {
+        ws.close();
+        connect(frame.party);
+        return;
+      }
+      const party = frame.party;
+      if (!party) return;
+      const humans = party.seats.filter((seat: any) => seat && !seat.ai && seat.online).length;
+      for (const waiter of waiters) if (humans >= waiter.count) waiter.resolve();
+      if (search && !searched && party.state.kind === 'gathering' && party.leaderId === frames.find((first) => first.party)?.party.leaderId) {
+        searched = true;
+        ws.send(JSON.stringify({ type: 'party-search' }));
+      }
+      if (party.state.kind === 'matched') resolveMatched(party.state.room);
+    });
+  };
+  connect(partyId);
+  return {
+    frames,
+    matched,
+    seated: (count) => new Promise<void>((resolve) => waiters.push({ count, resolve })),
+    send: (message) => ws.send(JSON.stringify(message)),
+    close: () => ws.close(),
+  };
 }
 
-test('the duo queue: a friend joins by the link, two pairs meet and play to the end, and the pair rematches against the AI', async () => {
+test('the 2 vs 2 room: a friend by the link, two strangers matched at random, a full battle, and a rematch against seated AIs', async () => {
   const names = ['DuoAna', 'DuoCaro', 'DuoBeto', 'DuoDani', 'DuoEli'];
   const [ana, caro, beto, dani, eli] = await Promise.all(names.map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.2.${i + 1}` })));
-  const openDuo = (token: string) => call('/api/parties', { method: 'POST', token, body: { format: 'duo' } });
-  const home = await openDuo(ana.data.token);
+  const openRoom = (token: string, body: object = {}) => call('/api/parties', { method: 'POST', token, body: { format: 'duo', ...body } });
+  const home = await openRoom(ana.data.token);
   assert.equal(home.status, 200);
-  assert.deepEqual([home.data.party.format, home.data.party.members.length, home.data.party.state], ['duo', 1, { kind: 'gathering' }]);
+  assert.deepEqual([home.data.party.format, home.data.party.mode, home.data.party.seats.length, home.data.party.state], ['duo', 'team', 4, { kind: 'gathering' }]);
   const homeId = home.data.party.id;
-  const anaQueue = partyMember(homeId, ana.data.token, { leads: true });
-  const caroQueue = partyMember(homeId, caro.data.token, { leads: false });
-  await Promise.all([anaQueue.full, caroQueue.full]);
-  const late = partyMember(homeId, eli.data.token, { leads: false });
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.deepEqual(late.frames, [{ type: 'refused', error: 'Esta pareja ya está completa.' }]);
-  late.ws.close();
+  assert.equal((await fetch(`${base}/cola/${homeId}?formato=duo`)).status, 200, 'the invite link opens the room page');
+  const anaSeat = tableMember(homeId, ana.data.token);
+  const caroSeat = tableMember(homeId, caro.data.token);
+  await anaSeat.seated(2);
+  anaSeat.send({ type: 'party-search' });
 
-  const away = await openDuo(beto.data.token);
-  const betoQueue = partyMember(away.data.party.id, beto.data.token, { leads: true });
-  const daniQueue = partyMember(away.data.party.id, dani.data.token, { leads: false });
-  const rooms = await Promise.all([anaQueue, caroQueue, betoQueue, daniQueue].map((member) => member.matched));
+  const strangers = await Promise.all([beto, dani].map((player) => openRoom(player.data.token, { partner: 'random' })));
+  const [betoSeat, daniSeat] = strangers.map((opened, i) => tableMember(opened.data.party.id, [beto, dani][i].data.token, { search: true }));
+  const rooms = await Promise.all([anaSeat, caroSeat, betoSeat, daniSeat].map((member) => member.matched));
   assert.equal(new Set(rooms).size, 1, 'all four meet in one room');
-  for (const member of [anaQueue, caroQueue, betoQueue, daniQueue]) member.ws.close();
+  for (const member of [anaSeat, caroSeat, betoSeat, daniSeat]) member.close();
+  const late = tableMember(homeId, eli.data.token);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(late.frames, [{ type: 'refused', error: 'Esta sala ya no está buscando jugadores.' }]);
+  late.close();
+
   const [room] = rooms;
   const ends = await Promise.all([ana, caro, beto, dani].map((player) => doublesPlayer(room, player.data.token)).map((player) => player.ended.finally(() => player.ws.close())));
   assert.equal(new Set(ends.map((end) => end.state.winner)).size, 1, 'everyone saw the same result');
-  assert.deepEqual(ends[0].state.sides.map((side: any) => side.team.length), [4, 4]);
+  assert.deepEqual(ends[0].state.sides.map((side: any) => side.team.length), [6, 6], 'three each');
   assert.deepEqual(ends[0].state.seats.map((seat: any) => [seat.name, seat.side]), [['DuoAna', 0], ['DuoBeto', 1], ['DuoCaro', 0], ['DuoDani', 1]]);
   const history = await call('/api/me/challenges', { token: caro.data.token });
   assert.deepEqual(history.data.challenges.map((past: any) => [past.id, past.format, past.partner, past.opponent, past.opponentPartner]), [[room, 'duo', 'DuoAna', 'DuoBeto', 'DuoDani']]);
   for (const player of [ana, caro]) {
     const me = await call('/api/me', { token: player.data.token });
-    assert.equal(me.data.me.wins + me.data.me.losses, 0, 'duo stays out of the singles ranking');
+    assert.equal(me.data.me.wins + me.data.me.losses, 0, '2 vs 2 stays out of the ranking');
   }
 
-  const rematch = (token: string) => call('/api/parties', { method: 'POST', token, body: { format: 'duo', rematchOf: room } });
-  const pair = await rematch(ana.data.token);
+  const rematch = (token: string) => openRoom(token, { rematchOf: room });
+  const again = await rematch(ana.data.token);
   const rejoined = await rematch(caro.data.token);
-  assert.deepEqual([rejoined.data.party.id, rejoined.data.party.members.map((member: any) => member.name)], [pair.data.party.id, ['DuoAna', 'DuoCaro']], 'the partner\'s rematch joins the pair');
-  const rival = await rematch(beto.data.token);
-  assert.notEqual(rival.data.party.id, pair.data.party.id, 'a rival from that battle opens their own pair');
-  const leader = partyMember(pair.data.party.id, ana.data.token, { leads: false });
-  const friend = partyMember(pair.data.party.id, caro.data.token, { leads: false });
-  await Promise.all([leader.full, friend.full]);
-  leader.ws.send(JSON.stringify({ type: 'party-ai', level: 'easy' }));
+  assert.deepEqual([rejoined.data.party.id, rejoined.data.party.seats.map((seat: any) => seat?.name ?? null)], [again.data.party.id, ['DuoAna', 'DuoCaro', null, null]], 'the partner sits beside again');
+  const leader = tableMember(again.data.party.id, ana.data.token);
+  const friend = tableMember(again.data.party.id, caro.data.token);
+  await Promise.all([leader.seated(2), friend.seated(2)]);
+  leader.send({ type: 'party-seat-ai', seat: 2, level: 'easy' });
+  leader.send({ type: 'party-seat-ai', seat: 3, level: 'easy' });
   const [aiRoom] = await Promise.all([leader.matched, friend.matched]);
-  leader.ws.close();
-  friend.ws.close();
+  leader.close();
+  friend.close();
   const aiBattle = await call(`/api/challenges/${aiRoom}`, { token: ana.data.token });
-  assert.deepEqual([aiBattle.data.challenge.ai, aiBattle.data.challenge.format], ['easy', 'duo']);
+  assert.deepEqual([aiBattle.data.challenge.ai ?? null, aiBattle.data.challenge.format], [null, 'duo']);
   const aiEnds = await Promise.all([ana, caro].map((player) => doublesPlayer(aiRoom, player.data.token)).map((player) => player.ended.finally(() => player.ws.close())));
-  assert.deepEqual(aiEnds[0].state.sides.map((side: any) => side.team.length), [4, 4]);
-  assert.deepEqual(aiEnds[0].state.seats.map((seat: any) => seat.side), [0, 1, 0]);
+  assert.deepEqual(aiEnds[0].state.sides.map((side: any) => side.team.length), [6, 6]);
+  assert.deepEqual(aiEnds[0].state.seats.map((seat: any) => seat.side), [0, 1, 0, 1]);
 });
 
 test('a Tower climb: the lab, a floor fought against the AI, the rest after it and giving up', async () => {

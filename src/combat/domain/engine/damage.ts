@@ -266,7 +266,7 @@ export function hits(battle: BattleState, me: BattleFighter, target: BattleFight
 function rollCrit(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): boolean {
   if (flag(battle, target, 'critImmune') || battle.sides[sideIndexOf(battle, target)].conds.luckychant) return false;
   if (me.volatiles.laserFocus != null && me.volatiles.laserFocus >= battle.turn) return true;
-  const stage = chain(battle, me, 'onCritStage', (move.crit || 0) + (me.volatiles.focusEnergy ? 2 : 0), move, target);
+  const stage = chain(battle, me, 'onCritStage', (move.crit || 0) + (me.volatiles.focusEnergy ? 2 : 0) + (me.volatiles.dragonCheer ?? 0), move, target);
   return battle.random() < [1 / 24, 1 / 8, 1 / 2, 1][clamp(stage, 0, 3)];
 }
 
@@ -287,6 +287,7 @@ function powerMods(battle: BattleState, me: BattleFighter, target: BattleFighter
   if (grounded(battle, target) && terrain === 'misty' && move.type === 'dragon') multiplier *= 0.5;
   if (grounded(battle, target) && terrain === 'grassy' && move.weakenedByGrassyTerrain) multiplier *= 0.5;
   if (me.volatiles.charge && move.type === 'electric') multiplier *= 2;
+  if (me.volatiles.helpingHand === battle.turn) multiplier *= 1.5;
   if (battle.field.rooms.mudsport && move.type === 'electric') multiplier /= 3;
   if (battle.field.rooms.watersport && move.type === 'fire') multiplier /= 3;
   return multiplier;
