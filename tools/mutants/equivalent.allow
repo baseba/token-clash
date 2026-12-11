@@ -226,3 +226,5 @@ src/combat/domain/rules/move-rules.ts:449:14-449:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:457:14-457:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Electrify always announces itself
 src/combat/domain/rules/move-rules.ts:468:14-468:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Destiny Bond always announces itself
 src/combat/domain/rules/move-rules.ts:475:50-475:95 LogicalOperator "api.addVolatile(fighter, 'perish', me) && did" the result only matters when the move emitted nothing, and every Perish Song count that lands is announced; when none lands both read false
+src/combat/domain/rules/ability-effects.ts:733:15-733:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
+src/combat/domain/rules/ability-effects.ts:755:73-755:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
