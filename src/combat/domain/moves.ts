@@ -58,7 +58,7 @@ export const onlyInDoubles = (id: string): boolean => !AIMABLE[id] && doublesOnl
 export const worksInFormat = (move: MoveData, slots: 1 | 2): boolean => (slots === 1 ? !onlyInDoubles(move.id) : worksInDoubles(move));
 
 function supportedMove(move: MoveData): boolean {
-  if (move.category !== 'status') return true;
+  if (move.category !== 'status') return move.power > 0 || !!move.fixedDamage || !!move.ohko;
   return !!(move.boosts
     || move.status
     || move.screen
