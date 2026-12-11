@@ -654,13 +654,13 @@ const EFFECTS: Record<string, AbilityEffect> = {
       engine.boost(me, lowered ? { [raised]: 2, [lowered]: -1 } : { [raised]: 2 }, me);
     },
   },
-  overcoat: { breakable: true, weatherImmune: ['sand', 'snow', 'hail'] },
+  overcoat: { weatherImmune: ['sand', 'hail'] },
   'poison-touch': {
     onAfterMoveHit(engine, me, move, target) {
-      if (target.hp > 0 && contact(engine, move, me) && engine.rand() < 0.3) engine.setStatus(target, 'psn', me, { ability: me });
+      if (contact(engine, move, me) && engine.rand() < 0.3) engine.setStatus(target, 'psn', me, { ability: me });
     },
   },
-  regenerator: { onSwitchOut: (engine, me) => me.hp > 0 && engine.heal(me, fraction(me, 1 / 3), { silent: true }) },
+  regenerator: { onSwitchOut: (engine, me) => engine.heal(me, fraction(me, 1 / 3), { silent: true }) },
   'big-pecks': blockDrops(['def']),
   'sand-rush': merge(weatherSpeed((w) => w === 'sand'), { weatherImmune: ['sand'] }),
   analytic: { onBasePower: (engine, _me, _move, target) => (engine.hasMoved(target) ? 1.3 : 1) },
