@@ -64,8 +64,6 @@ src/tower/domain/rewards.ts:279:44-279:46 StringLiteral "\"Stryker was here!\"" 
 src/tower/domain/rewards.ts:289:130-289:132 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/rewards.ts:402:69-402:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
 src/tower/domain/rewards.ts:453:84-453:86 StringLiteral "\"Stryker was here!\"" unreachable: a Mint fits everyone, so no reason why not is ever asked
-src/tower/domain/tower-run.ts:287:92-287:94 StringLiteral "\"Stryker was here!\"" unreachable: rivals are drawn only for the floor being climbed and its room options, rolled when the climb reached it
-src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"" unreachable: a rival picks only on the floor being climbed, which was rolled when reached
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog

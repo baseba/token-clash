@@ -282,12 +282,12 @@ export class TowerRun implements TowerRunState {
   foeTeamAt(floor: Floor): RosterEntry[] {
     const party = this.party.map((mon) => ({ ivs: mon.entry.ivs, evs: mon.evs }));
     const met = this.log.filter((entry) => entry.floor < floor.number).flatMap((entry) => entry.lines ?? []);
-    return foeTeam(floor, this.difficulty, rng(`${this.seed}:${this.rolls[floor.number] ?? ''}:foe:${floor.number}`), party, met);
+    return foeTeam(floor, this.difficulty, rng(`${this.seed}:${this.rolls[floor.number]}:foe:${floor.number}`), party, met);
   }
 
   foePicks(): number[] {
     const floor = this.currentFloor();
-    const random = rng(`${this.seed}:${this.rolls[floor.number] ?? ''}:picks:${floor.number}:${this.log.length}`);
+    const random = rng(`${this.seed}:${this.rolls[floor.number]}:picks:${floor.number}:${this.log.length}`);
     return foePicks(floor, this.foeTeam(), this.difficulty, random, BATTLE_SIZE, this.party.map((mon) => mon.speciesId));
   }
 
