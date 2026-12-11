@@ -803,7 +803,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     call(api, _me, target) {
       if (!target) return { fail: null };
       const theirs = api.chosen(target);
-      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst')) return { fail: null };
+      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst') || !api.moveData(theirs.key)) return { fail: null };
       return { key: theirs.key, powerMult: 1.5 };
     },
   },
