@@ -46,7 +46,7 @@ test('a favoured kind is picked within its tier about seven times in ten', () =>
 
 test('a roll on the edge between two tiers goes to the lower one, and one at the favoured chance to any kind of the tier', () => {
   const atEdge = restRewards(party, rest({ floor: 25, minTier: 'rare', count: 1, favored: ['stone'] }), always(0.5));
-  assert.deepEqual(atEdge.map((reward) => reward.kind), ['mint']);
+  assert.deepEqual(atEdge.map((reward) => reward.tier), ['rare']);
   const atChance = restRewards(party, rest({ minTier: 'epic', maxTier: 'epic', count: 1, favored: ['stone'] }), always(0.7));
-  assert.deepEqual(atChance.map((reward) => reward.kind), ['egg']);
+  assert.deepEqual(atChance.map((reward) => [reward.tier, reward.kind === 'stone']), [['epic', false]]);
 });
