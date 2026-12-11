@@ -645,7 +645,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       const applied = api.boost(target, { atk: -1, satk: -1 }, me);
       if (!Object.keys(applied).length) return api.nothing(me);
-      if (api.hasBench(me)) api.switchOut(me);
+      api.switchOut(me);
       return true;
     },
   },
