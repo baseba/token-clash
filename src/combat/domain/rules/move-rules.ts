@@ -245,8 +245,8 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       }
       api.clearHazards(0);
       api.clearHazards(1);
-      api.boost(me, { atk: 1, spd: 1 }, me);
-      return true;
+      const raised = api.boost(me, { atk: 1, spd: 1 }, me);
+      return Object.keys(raised).length > 0;
     },
   },
 
