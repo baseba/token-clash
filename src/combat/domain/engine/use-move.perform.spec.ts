@@ -304,9 +304,10 @@ test('Me First fails against a foe about to use a status move', () => {
   assert.equal(rival.boosts.atk, 0);
 });
 
-test('Damp stops Explosion but not Memento or an ordinary attack', () => {
-  const underDamp = (key: string) => {
+test('Damp stops Explosion but not Memento, an ordinary attack or the Explosion of a Mold Breaker user', () => {
+  const underDamp = (key: string, userAbility = 'inner-focus') => {
     const battle = duel(mon('snorlax', 143, [key]), mon('psyduck', 54, ['splash']));
+    fighterOf(battle, 0).ability = userAbility;
     fighterOf(battle, 1).ability = 'damp';
     return { battle, events: use(battle, 0, key) };
   };
@@ -317,6 +318,9 @@ test('Damp stops Explosion but not Memento or an ordinary attack', () => {
   assert.equal(fighterOf(memento.battle, 0).hp, 0);
   assert.equal(fighterOf(memento.battle, 1).boosts.atk, -2);
   assert.ok(totalDamageTo(underDamp('tackle').events, 1) > 0);
+  const moldBreaker = underDamp('explosion', 'mold-breaker');
+  assert.ok(totalDamageTo(moldBreaker.events, 1) > 0);
+  assert.equal(fighterOf(moldBreaker.battle, 0).hp, 0);
 });
 
 test('Dancers copy a dance fastest first, and a dancer never copies its own dance', () => {
