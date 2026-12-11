@@ -789,8 +789,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   copycat: {
     call(api) {
       const last = api.lastMove();
-      const move = last && api.moveData(last);
-      return move && move.supported && !move.flags.includes('failcopycat') ? { key: last } : {};
+      return last && api.moveData(last) ? { key: last } : {};
     },
   },
   'mirror-move': {
