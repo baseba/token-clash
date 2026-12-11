@@ -285,11 +285,11 @@ const canStillEvolve = (target: Pick<RewardTarget, 'speciesId' | 'finalId'>): bo
   return path.indexOf(target.speciesId) < path.length - 1;
 };
 
-function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string | null {
+function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string {
   const attackTypes = [...new Set(party.flatMap((target) => target.known.filter(alwaysDamages).map((id) => moveData(id)?.type ?? '')))];
   const boosters = new Set(attackTypes.map((type) => boosterOf(type)).filter((key): key is string => !!key));
   const options = Object.values(HELD_ITEMS).filter((item) => item.tier === tier && (!item.boosts || boosters.has(item.key)) && (!item.unevolved || party.some(canStillEvolve)));
-  return options.length ? options[Math.floor(random() * options.length)].key : null;
+  return options[Math.floor(random() * options.length)].key;
 }
 
 function itemFit(key: string, target: RewardTarget): string | null {
@@ -320,8 +320,7 @@ export function stoneEvolution(target: Pick<RewardTarget, 'speciesId' | 'finalId
   const path = evolutionPath(target.finalId);
   const next = path[path.indexOf(target.speciesId) + 1];
   if (!next || speciesData(next)?.evolvesAt) return null;
-  const level = evolutionLevel(next);
-  return level !== null && target.level >= level - STONE_REACH ? next : null;
+  return target.level >= (evolutionLevel(next) ?? Infinity) - STONE_REACH ? next : null;
 }
 
 export const lockedAbilities = (target: Pick<RewardTarget, 'speciesId' | 'abilities'>, hidden: boolean): string[] =>
@@ -450,7 +449,7 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       return { ...base(kind, `:${move}`), move, ...judgement };
     }
     case 'mint':
-      return { ...base(kind), ...judged(party, () => 'Cambia su naturaleza', () => '') };
+      return { ...base(kind), fits: party.map((target) => target.uid), reasons: Object.fromEntries(party.map((target) => [target.uid, 'Cambia su naturaleza'])) };
     case 'capsule':
     case 'patch': {
       const hidden = kind === 'patch';
@@ -482,7 +481,6 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     case 'rareItem':
     case 'epicItem': {
       const item = heldItemFor(ITEM_REWARDS[kind], party, random);
-      if (!item) return null;
       const judgement = judged(party, (target) => itemFit(item, target), (target) => (target.item === item ? 'Ya lo lleva' : HELD_ITEMS[item].unevolved ? 'Ya no evoluciona' : 'No tiene ataques de ese tipo'));
       return judgement.fits.length ? { ...base(kind, `:${item}`), item, ...judgement } : null;
     }
