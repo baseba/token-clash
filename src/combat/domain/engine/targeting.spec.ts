@@ -4,7 +4,7 @@ import { createBattle } from '../battle.js';
 import { aimedTarget, moveData } from '../moves.js';
 import { rng } from '../../../shared/domain/random.js';
 import { fighterAt } from './state.js';
-import { reachOf, resolveTargets, ruleTarget, spreadTargets, targetOptions } from './targeting.js';
+import { reachOf, resolveTargets, ruleTarget, sharedWithAllies, spreadTargets, targetOptions } from './targeting.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const entry = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: moves, moveset: moves });
@@ -227,4 +227,75 @@ test('Acupressure with no living ally falls back on its user, while a move only 
   ally.hp = 0;
   assert.deepEqual(resolveTargets(battle, user, inUse('acupressure'), null).targets, [user]);
   assert.deepEqual(resolveTargets(battle, user, inUse('helping-hand'), null).targets, []);
+});
+
+test('in doubles a move only for foes offers both foes, and a move only for the ally offers the ally', () => {
+  const { battle, user } = doubles();
+  assert.deepEqual(targetOptions(battle, user, moveData('me-first')), [LEFT, RIGHT]);
+  assert.deepEqual(targetOptions(battle, user, moveData('helping-hand')), [ALLY]);
+});
+
+test('a move for the whole team hits the user and the ally but no foe', () => {
+  const { battle, user, ally } = doubles();
+  assert.deepEqual(resolveTargets(battle, user, inUse('life-dew'), null).targets, [user, ally]);
+});
+
+test('a move for the whole team is shared with allies, while Acupressure on one fighter and Earthquake are not', () => {
+  assert.equal(sharedWithAllies(moveData('life-dew')), true);
+  assert.equal(sharedWithAllies(moveData('acupressure')), false);
+  assert.equal(sharedWithAllies(moveData('earthquake')), false);
+});
+
+test('a move for the ally with no aim hits the living ally', () => {
+  const { battle, user, ally } = doubles();
+  assert.deepEqual(resolveTargets(battle, user, inUse('helping-hand'), null).targets, [ally]);
+});
+
+test('a foe with Lightning Rod keeps an Electric move aimed at it, even with another Lightning Rod on the field', () => {
+  const { battle, user, left, right } = doubles();
+  left.ability = 'lightning-rod';
+  right.ability = 'lightning-rod';
+  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), RIGHT), { targets: [right], drawnBy: null });
+});
+
+test('the user never draws its own Electric move with Lightning Rod', () => {
+  const { battle, user, left } = doubles();
+  user.ability = 'lightning-rod';
+  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), LEFT), { targets: [left], drawnBy: null });
+});
+
+test('with two fighters drawing a move, the faster one draws it, and under Trick Room the slower one', () => {
+  const { battle, user, ally, right } = doubles();
+  ally.ability = 'lightning-rod';
+  right.ability = 'lightning-rod';
+  const drawer = () => resolveTargets(battle, user, inUse('thunderbolt'), LEFT).drawnBy;
+  ally.stats.spd = 100;
+  right.stats.spd = 50;
+  assert.equal(drawer(), ally);
+  battle.field.rooms.trickroom = 5;
+  assert.equal(drawer(), right);
+  ally.stats.spd = 50;
+  right.stats.spd = 100;
+  assert.equal(drawer(), ally);
+  delete battle.field.rooms.trickroom;
+  assert.equal(drawer(), right);
+});
+
+test('with two fighters as fast as each other drawing a move, the one on the user side draws it, with or without Trick Room', () => {
+  const { battle, user, ally, right } = doubles();
+  ally.ability = 'lightning-rod';
+  right.ability = 'lightning-rod';
+  ally.stats.spd = 80;
+  right.stats.spd = 80;
+  assert.equal(resolveTargets(battle, user, inUse('thunderbolt'), LEFT).drawnBy, ally);
+  battle.field.rooms.trickroom = 5;
+  assert.equal(resolveTargets(battle, user, inUse('thunderbolt'), LEFT).drawnBy, ally);
+});
+
+test('Counter hits nobody when nothing hit the user, or when the foe that did already left the field', () => {
+  const { battle, user } = doubles();
+  assert.deepEqual(resolveTargets(battle, user, inUse('counter'), null).targets, []);
+  const benched = battle.sides[1].team[2];
+  user.turnHit = { by: benched, amount: 30, physical: true, special: false };
+  assert.deepEqual(resolveTargets(battle, user, inUse('counter'), null).targets, []);
 });
