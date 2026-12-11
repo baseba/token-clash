@@ -56,7 +56,6 @@ src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with 
 src/tower/domain/floors.ts:328:67-328:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/foe-team.ts:46:104-46:106 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/foe-team.ts:126:50-126:52 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/rewards.ts:154:21-154:26 BooleanLiteral "true" unreachable: useful only sees moves the catalog knows
 src/tower/domain/rewards.ts:167:60-167:62 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:169:77-169:79 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/rewards.ts:194:81-194:99 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
