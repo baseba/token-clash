@@ -196,7 +196,7 @@ function perform(
   if (move.curls) me.volatiles.defenseCurl = true;
   let dealt = 0;
   let landed = true;
-  if (move.kind === 'status') landed = battle.slots === 1 ? statusMove(battle, me, target, move) : statusOnEach(battle, me, targets, move);
+  if (move.kind === 'status') landed = statusOnEach(battle, me, targets, move);
   else if (move.aimable && target && sideIndexOf(battle, target) === sideIndexOf(battle, me)) {
     if (!heal(battle, target, target.stats.hp / 2)) emit(battle, { type: 'nothing', ...where(battle, me) });
   } else {
@@ -403,18 +403,6 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, ta
 function failLoudly(battle: BattleState, user: BattleFighter, rule: () => boolean): void {
   const before = battle.events.length;
   if (!rule() && battle.events.length === before) emit(battle, { type: 'nothing', ...where(battle, user) });
-}
-
-function statusMove(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean {
-  if (move.target !== 'foe') {
-    selfStatus(battle, me, move, target);
-    return true;
-  }
-  if (!target) {
-    emit(battle, { type: 'notarget', ...where(battle, me) });
-    return false;
-  }
-  return statusOn(battle, me, target, move);
 }
 
 function statusOnEach(battle: BattleState, me: BattleFighter, targets: BattleFighter[], move: BattleMove): boolean {
