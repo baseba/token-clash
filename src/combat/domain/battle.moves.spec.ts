@@ -21,8 +21,8 @@ const hitOn = (ev, side) => ev.filter((e) => e.type === 'damage' && e.side === s
 const attacker = (moves, extra?) => mon('atk', 68, moves, { abilityChoice: 'guts', ...extra });
 const wall = (moves = ['growl', 'tackle', 'swords-dance'], extra?) => mon('def', 143, moves, { abilityChoice: 'thick-fat', level: 60, ...extra });
 
-test('only moves that need items or a double battle stay unselectable', () => {
-  for (const id of ['belch', 'trick', 'fling', 'recycle', 'helping-hand', 'follow-me', 'ally-switch', 'magic-room', 'embargo']) assert.equal(moveData(id).supported, false, id);
+test('only moves that need items or the Plus and Minus abilities stay unselectable', () => {
+  for (const id of ['belch', 'trick', 'fling', 'recycle', 'magnetic-flux', 'magic-room', 'embargo']) assert.equal(moveData(id).supported, false, id);
   for (const id of ['future-sight', 'doom-desire', 'rollout', 'ice-ball', 'uproar', 'rage', 'protect', 'substitute', 'spikes', 'baton-pass', 'metronome', 'sleep-talk', 'transform', 'counter', 'trick-room']) assert.equal(moveData(id).supported, true, id);
 });
 

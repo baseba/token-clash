@@ -31,6 +31,7 @@ export interface PreviewSeatInput {
 export interface PreviewState {
   mode: string;
   picksPerSide: number;
+  slots?: 1 | 2;
   sides: PreviewSide[];
   revealed?: boolean;
 }
@@ -39,14 +40,17 @@ export function createPreview({
   sides,
   mode = 'team',
   picks = BATTLE_SIZE,
+  slots = 1,
 }: {
   sides: PreviewSeatInput[];
   mode?: string;
   picks?: number;
+  slots?: 1 | 2;
 }): PreviewState {
   return {
     mode,
     picksPerSide: picks,
+    ...(slots === 2 ? { slots } : {}),
     sides: sides.map((s) => ({
       trainerId: s.trainerId,
       name: s.name,

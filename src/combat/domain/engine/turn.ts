@@ -3,7 +3,7 @@ import type { BattleEvent, BattleSide, BattleState, Mover, PausedTurn, Position,
 import { useMove } from './use-move.js';
 import { residual } from './residual.js';
 import { doSwitch, entryOrder, runEntry, settle, wakeAbilities } from './switching.js';
-import { activeFighters, benchFor, emit, fighterAt, hasBench, nameOf, positions, samePosition, slotAt, whereAt } from './state.js';
+import { activeFighters, benchFor, emit, fighterAt, hasBench, nameOf, positionOf, positions, samePosition, slotAt, whereAt } from './state.js';
 import { chain, run, speedOf } from './ability-engine.js';
 import { movePriority } from './effects.js';
 import { conflict } from '../../../shared/domain/errors.js';
@@ -106,8 +106,11 @@ export function resolveTurn(battle: BattleState): BattleEvent[] {
 function continueTurn(battle: BattleState, events: BattleEvent[], movers: Mover[], from: number): BattleEvent[] {
   for (let i = from; i < movers.length; i++) {
     const mover = movers[i];
-    if (fighterAt(battle, mover.at) !== mover.fighter) continue;
+    const at = positionOf(battle, mover.fighter);
+    if (!at) continue;
+    mover.at = at;
     useMove(battle, mover.fighter, mover, mover.prio, mover.why);
+    reorderRest(movers, i + 1);
     settle(battle);
     if (checkEnd(battle)) return done(battle, events);
     const others = positions(battle).filter((at) => !samePosition(at, mover.at));
@@ -124,6 +127,16 @@ function continueTurn(battle: BattleState, events: BattleEvent[], movers: Mover[
   }
   afterTurn(battle);
   return done(battle, events);
+}
+
+function reorderRest(movers: Mover[], from: number): void {
+  for (const order of ['last', 'next'] as const) {
+    const at = movers.findIndex((mover, i) => i >= from && mover.fighter.volatiles.turnOrder === order);
+    if (at === -1) continue;
+    const [mover] = movers.splice(at, 1);
+    delete mover.fighter.volatiles.turnOrder;
+    movers.splice(order === 'next' ? from : movers.length, 0, mover);
+  }
 }
 
 function pauseForSwitch(battle: BattleState, order: Position[], movers: Mover[], next: number): boolean {

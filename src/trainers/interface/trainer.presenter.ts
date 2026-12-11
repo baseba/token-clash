@@ -1,6 +1,7 @@
 import { abilityInfo } from '../../catalog/domain/abilities.js';
 import { abilityOptions, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData } from '../../catalog/domain/creatures.js';
 import { buildFighter, movepool, movesetFor, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
+import { onlyInDoubles } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import type { Trainer } from '../domain/trainer.js';
 import { isContributor } from '../domain/contributors.js';
@@ -73,6 +74,7 @@ export function monDetail(entry: RosterEntry) {
       priority: m.priority,
       contact: m.flags.includes('contact'),
       supported: m.supported,
+      doublesOnly: onlyInDoubles(m.key),
       chosen: chosen.has(m.key),
     })),
     abilityOptions: abilityOptions(entry).map((a) => ({ ...abilityInfo(a.key), hidden: a.hidden })),

@@ -64,6 +64,7 @@ export interface MoveRuleApi {
   hazard(fighter: BattleFighter, kind: keyof Hazards | 'toxicspikes'): boolean;
   clearHazards(sideIndex: number): boolean;
   courtChange(): boolean;
+  allySwitch(fighter: BattleFighter): boolean;
   cureTeam(fighter: BattleFighter): boolean;
   hasBench(fighter: BattleFighter): boolean;
   switchOut(fighter: BattleFighter, pass?: { boosts?: boolean; volatiles?: boolean; substitute?: number } | null): void;
@@ -93,8 +94,7 @@ export interface MoveRule {
 
 
 export const IMPOSSIBLE_MOVES = new Set([
-  'belch', 'bestow', 'fling', 'natural-gift', 'recycle', 'stuff-cheeks', 'switcheroo', 'trick', 'teatime', 'embargo', 'magic-room',
-  'after-you', 'ally-switch', 'follow-me', 'rage-powder', 'helping-hand', 'magnetic-flux',
+  'belch', 'bestow', 'fling', 'natural-gift', 'recycle', 'stuff-cheeks', 'switcheroo', 'trick', 'teatime', 'embargo', 'magic-room', 'magnetic-flux',
 ]);
 
 const SIDE_TURNS: Record<string, number> = { tailwind: 4, safeguard: 5, mist: 5, 'lucky-chant': 5 };
@@ -172,6 +172,20 @@ function setVol<K extends keyof Volatiles>(
   if (fighter.volatiles[key]) return false;
   fighter.volatiles[key] = value;
   api.volatile(fighter, kind, extra);
+  return true;
+}
+
+function moveTurn(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, order: 'next' | 'last', kind: string): boolean {
+  if (target === me || api.moved(target) || !api.chosen(target)) return api.nothing(me);
+  target.volatiles.turnOrder = order;
+  api.volatile(target, kind);
+  return true;
+}
+
+function drawAttention(api: MoveRuleApi, me: BattleFighter, powder: boolean): boolean {
+  if (api.actives().length < 3) return api.nothing(me);
+  me.volatiles.attention = { turn: api.turn(), powder };
+  api.volatile(me, powder ? 'ragepowder' : 'followme');
   return true;
 }
 
@@ -479,7 +493,15 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       return true;
     },
   },
-  quash: { useOn: (api, me, target) => (api.moved(target) ? api.nothing(me) : (api.volatile(target, 'quash'), true)) },
+  quash: { useOn: (api, me, target) => moveTurn(api, me, target, 'last', 'quash') },
+  'after-you': { useOn: (api, me, target) => moveTurn(api, me, target, 'next', 'afteryou') },
+  'helping-hand': { useOn: (api, me, target) => (target === me ? api.nothing(me) : (target.volatiles.helpingHand = api.turn(), api.volatile(target, 'helpinghand'), true)) },
+  'follow-me': { use: (api, me) => drawAttention(api, me, false) },
+  'rage-powder': { use: (api, me) => drawAttention(api, me, true) },
+  'ally-switch': { use: (api, me) => api.allySwitch(me) || api.nothing(me) },
+  'dragon-cheer': {
+    useOn: (api, me, target) => (target === me ? api.nothing(me) : setVol(api, target, 'dragonCheer', target.types.includes('dragon') ? 2 : 1, 'dragoncheer') || api.nothing(me)),
+  },
 
   'role-play': { useOn: (api, me, target) => copyAbility(api, me, target.ability) || api.nothing(me) },
   doodle: { useOn: (api, me, target) => copyAbility(api, me, target.ability) || api.nothing(me) },
