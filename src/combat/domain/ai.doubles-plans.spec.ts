@@ -5,7 +5,7 @@ import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
 import { chooseOrder } from './ai.js';
 
-const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 }, learned: moves, moveset: moves });
+const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, learned: moves, moveset: moves });
 
 type Roster = [number, string[]][];
 
@@ -36,12 +36,15 @@ function reveal(battle, position, { ability, moves = [] }: { ability?: string; m
 }
 
 test('from medium up, the AI heals a partner under half health with each move that heals a target', () => {
-  for (const move of ['heal-pulse', 'floral-healing', 'pollen-puff']) {
+  const hurtPartner = (move: string) => {
     const battle = pair([[113, [move, 'leech-seed']], [143, ['tackle']]], [[143, ['tackle']], [143, ['tackle']]]);
     const partner = fighterAt(battle, PARTNER);
     partner.hp = Math.floor(partner.stats.hp * 0.3);
-    assert.deepEqual(chooseOrder(battle, 0, 'mid', () => 0)[0], { type: 'move', move: 0, aim: PARTNER }, move);
-  }
+    return battle;
+  };
+  for (const move of ['heal-pulse', 'floral-healing', 'pollen-puff'])
+    assert.deepEqual(chooseOrder(hurtPartner(move), 0, 'mid', () => 0)[0], { type: 'move', move: 0, aim: PARTNER }, move);
+  assert.deepEqual(chooseOrder(hurtPartner('heal-pulse'), 0, 'easy', () => 0)[0], { type: 'move', move: 0, aim: LEFT_FOE });
 });
 
 test("from medium up, the AI does not use a spread move that every foe's ability or type absorbs", () => {
@@ -49,11 +52,12 @@ test("from medium up, the AI does not use a spread move that every foe's ability
   reveal(levitating, LEFT_FOE, { ability: 'levitate' });
   reveal(levitating, RIGHT_FOE, { ability: 'levitate' });
   assert.deepEqual(chooseOrder(levitating, 0, 'mid', () => 0)[0], { type: 'move', move: 1 });
-  const flying = pair([[51, ['earthquake', 'growl']], [18, ['tackle']]], [[18, ['tackle']], [142, ['tackle']]]);
-  assert.deepEqual(chooseOrder(flying, 0, 'mid', () => 0)[0], { type: 'move', move: 1 });
+  const flying = () => pair([[51, ['earthquake', 'growl']], [18, ['tackle']]], [[18, ['tackle']], [142, ['tackle']]]);
+  assert.deepEqual(chooseOrder(flying(), 0, 'mid', () => 0)[0], { type: 'move', move: 1 });
+  assert.deepEqual(chooseOrder(flying(), 0, 'easy', () => 0)[0], { type: 'move', move: 0 }, 'the easy AI does not check');
 });
 
-test('from medium up, a spread move that exactly knocks out one foe and hurts the other beats a single knock out', () => {
+test('a spread move that exactly knocks out one foe and hurts the other beats a single knock out', () => {
   const order = (leftHealth: number) => {
     const battle = pair([[143, ['earthquake', 'body-slam']], [18, ['splash']]], [[65, ['psychic']], [65, ['psychic']]]);
     fighterAt(battle, at(0, 0)).stats.atk = 157;
@@ -71,7 +75,7 @@ test('the hard AI still sets up against foes that cannot hurt it', () => {
   assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0.99)[0], { type: 'move', move: 0 });
 });
 
-test("from medium up, the AI fears the foe that can hurt it, not the one whose attack its ability absorbs", () => {
+test("the AI fears the foe that can hurt it, not the one whose attack its ability absorbs", () => {
   const battle = pair([[94, ['swords-dance', 'leech-seed']], [143, ['tackle']]], [[51, ['earthquake']], [65, ['psychic']]]);
   fighterAt(battle, at(0, 0)).ability = 'levitate';
   reveal(battle, LEFT_FOE, { moves: ['earthquake'] });
@@ -84,10 +88,10 @@ test('between two foes that hit as hard, the hard AI answers the first one', () 
   reveal(battle, LEFT_FOE, { moves: ['flamethrower'] });
   reveal(battle, RIGHT_FOE, { moves: ['flamethrower'] }).hp = 1;
   fighterAt(battle, at(0, 0)).hp = 20;
-  assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0.99)[0], { type: 'switch', to: 2 }, 'the left foe, at full health, knocks it out first');
+  assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0.99)[0], { type: 'switch', to: 2 }, 'both foes knock it out, and the tie goes to the left one');
 });
 
-test('from medium up, the AI does not use a move for its partner when the partner is down', () => {
+test('the AI does not use a move for its partner when the partner is down', () => {
   for (const move of ['aromatic-mist', 'acupressure']) {
     const battle = pair([[113, [move, 'growl']], [143, ['tackle']]], [[143, ['tackle']], [143, ['tackle']]]);
     fighterAt(battle, PARTNER).hp = 0;
@@ -95,11 +99,16 @@ test('from medium up, the AI does not use a move for its partner when the partne
   }
 });
 
-test('from medium up, two attackers do not share a foe that the faster one knocks out exactly', () => {
-  const battle = pair([[143, ['dragon-rage']], [143, ['dragon-rage']]], [[143, ['tackle']], [143, ['tackle']]]);
-  fighterAt(battle, LEFT_FOE).hp = 40;
-  const order = chooseOrder(battle, 0, 'mid', () => 0.99);
-  assert.deepEqual(order, [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
+test('two attackers do not share a foe that the faster one knocks out exactly, but share one that only the slower one does', () => {
+  const aims = (mine: Roster) => {
+    const battle = pair(mine, [[143, ['tackle']], [143, ['tackle']]]);
+    fighterAt(battle, LEFT_FOE).hp = 40;
+    return chooseOrder(battle, 0, 'mid', () => 0.99).map((action) => (action.type === 'move' ? action.aim : null));
+  };
+  assert.deepEqual(aims([[143, ['dragon-rage']], [143, ['dragon-rage']]]), [LEFT_FOE, RIGHT_FOE]);
+  assert.deepEqual(aims([[135, ['dragon-rage']], [143, ['tackle']]]), [LEFT_FOE, RIGHT_FOE], 'fast Jolteon knocks it out first');
+  assert.deepEqual(aims([[143, ['dragon-rage']], [135, ['tackle']]]), [LEFT_FOE, LEFT_FOE], 'fast Jolteon hits before slow Snorlax knocks it out');
+  assert.deepEqual(aims([[135, ['tackle']], [143, ['dragon-rage']]]), [LEFT_FOE, LEFT_FOE]);
 });
 
 test("an attack the foe's ability absorbs never counts as a knock out when two attackers pick their foe", () => {
@@ -118,7 +127,7 @@ test('two fighters in trouble do not both switch to the one fighter left on the 
   assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0.99), [{ type: 'switch', to: 2 }, { type: 'move', move: 0, aim: LEFT_FOE }]);
 });
 
-test('two fighters with nobody on the bench both attack', () => {
+test('two attack plans make one order with both attacks', () => {
   const battle = pair([[68, ['cross-chop']], [68, ['cross-chop']]], [[143, ['tackle']], [143, ['tackle']]]);
   const order = chooseOrder(battle, 0, 'mid', () => 0);
   assert.deepEqual(order.map((action) => action.type), ['move', 'move']);
@@ -142,16 +151,16 @@ const lineup = (mine: Roster, theirs: Roster, seed: string) =>
     ],
   });
 
-test('the very hard AI opens with X-Scissor rather than U-turn against this lineup', () => {
+test('the very hard AI judges U-turn by the state it leaves mid-turn, so against this lineup it opens with X-Scissor', () => {
   const battle = lineup(
     [[123, ['u-turn', 'x-scissor']], [135, ['volt-switch', 'thunderbolt']], [9, ['surf']], [6, ['flamethrower']]],
     [[143, ['body-slam']], [65, ['psychic']], [76, ['rock-slide']], [94, ['shadow-ball']]],
     'r0:0',
   );
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('0:0:0')), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 1, aim: LEFT_FOE }]);
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng(1)), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 1, aim: LEFT_FOE }]);
 });
 
-test('two very hard AIs replay the same doubles game, down to where each attack aims on turn 5', () => {
+test('in a seeded doubles game between two very hard AIs, the second one aims both attacks this way on turn 5', () => {
   const battle = lineup(
     [[12, ['u-turn', 'psychic']], [26, ['volt-switch', 'thunderbolt']], [130, ['waterfall']], [3, ['vine-whip']]],
     [[68, ['cross-chop']], [112, ['earthquake']], [131, ['ice-beam']], [149, ['dragon-claw']]],
