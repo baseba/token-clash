@@ -215,7 +215,6 @@ function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): vo
 
 function stealBoosts(battle: BattleState, me: BattleFighter, target: BattleFighter): void {
   const stolen: Boosts = Object.fromEntries((Object.entries(target.boosts) as [BoostKey, number][]).filter(([, v]) => v > 0));
-  if (!Object.keys(stolen).length) return;
   for (const [stat, stages] of Object.entries(stolen) as [BoostKey, number][]) {
     target.boosts[stat] = 0;
     emit(battle, { type: 'boost', ...where(battle, target), name: nameOf(target), stat, by: -stages, stage: 0 });
