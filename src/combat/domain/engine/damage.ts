@@ -11,7 +11,7 @@ import { abilityDef, anyActiveHas, flag, otherActiveHas, showAbility } from './a
 const accuracyMult = (stage: number): number => (stage >= 0 ? (3 + stage) / 3 : 3 / (3 - stage));
 
 export function bypassesSub(battle: BattleState, me: BattleFighter, move: AnyMove): boolean {
-  return move.flags.includes('sound') || move.flags.includes('bypasssub') || flag(battle, me, 'infiltrates');
+  return move.flags.includes('bypasssub') || flag(battle, me, 'infiltrates');
 }
 
 export function blockedByProtection(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean {
