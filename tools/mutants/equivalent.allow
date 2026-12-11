@@ -25,7 +25,6 @@ src/combat/domain/engine/use-move.ts:442:9-442:27 ConditionalExpression "true" i
 src/combat/domain/rules/move-rules.ts:806:145-806:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
-src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
 src/stats/domain/achievements.ts:181:166-181:238 ObjectLiteral "{}" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
 src/stats/domain/achievements.ts:181:174-181:236 StringLiteral "``" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
 src/stats/domain/achievements.ts:181:229-181:233 StringLiteral "\"\"" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
@@ -72,15 +71,15 @@ src/trainers/domain/save-file.ts:76:121-76:123 ArrayDeclaration "[\"Stryker was 
 src/trainers/domain/save-file.ts:103:38-103:52 OptionalChaining "species.stage" unreachable with the catalog: finalForms only returns species the catalog has
 src/trainers/domain/save-file.ts:103:64-103:81 OptionalChaining "species.chainLen" unreachable with the catalog: finalForms only returns species the catalog has
 src/trainers/domain/save-file.ts:107:62-107:101 OptionalChaining "speciesData(entry.finalID).evolvesFrom" unreachable with the catalog: every regional-form evolution is in the catalog
-src/stats/domain/achievements.ts:182:56-182:67 ConditionalExpression "true" unreachable with the catalog: every species name in CLASS_TRAINERS and SIGNATURE is in the Pokédex
-src/stats/domain/achievements.ts:183:32-183:53 OptionalChaining "speciesData(id).name" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
-src/stats/domain/achievements.ts:183:57-183:65 StringLiteral "``" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
-src/stats/domain/achievements.ts:205:28-205:76 MethodExpression "aim.names.map(speciesIdByName)" unreachable with the catalog: every species name in CLASS_TRAINERS is in the Pokédex
-src/stats/domain/achievements.ts:230:7-230:14 ConditionalExpression "false" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
-src/stats/domain/achievements.ts:230:34-230:79 StringLiteral "``" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
-src/stats/domain/achievements.ts:350:36-350:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
-src/stats/domain/achievements.ts:350:11-350:16 ConditionalExpression "false" unreachable with the catalog: every trainer sold in the shop has its item
-src/stats/domain/achievements.ts:353:164-353:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
+src/stats/domain/achievements.ts:183:56-183:67 ConditionalExpression "true" unreachable with the catalog: every species name in CLASS_TRAINERS and SIGNATURE is in the Pokédex
+src/stats/domain/achievements.ts:184:32-184:53 OptionalChaining "speciesData(id).name" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:184:57-184:65 StringLiteral "``" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:206:28-206:76 MethodExpression "aim.names.map(speciesIdByName)" unreachable with the catalog: every species name in CLASS_TRAINERS is in the Pokédex
+src/stats/domain/achievements.ts:231:7-231:14 ConditionalExpression "false" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:231:34-231:79 StringLiteral "``" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:351:36-351:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:351:11-351:16 ConditionalExpression "false" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:354:164-354:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
 src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
 src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null
