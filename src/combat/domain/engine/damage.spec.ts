@@ -316,14 +316,16 @@ const withoutAbilities = (battle: BattleState): BattleState => {
 
 const TANK_HP = 5000;
 
-const plainDuel = (mine: RosterEntry | RosterEntry[], theirs: RosterEntry | RosterEntry[], roll = 0.5): BattleState => {
-  const battle = withoutAbilities(duel(mine, theirs, () => roll));
+const withTankFoes = (battle: BattleState): BattleState => {
   for (const foe of battle.sides[1].team) {
     foe.stats.hp = TANK_HP;
     foe.hp = TANK_HP;
   }
   return battle;
 };
+
+const plainDuel = (mine: RosterEntry | RosterEntry[], theirs: RosterEntry | RosterEntry[], roll = 0.5): BattleState =>
+  withTankFoes(withoutAbilities(duel(mine, theirs, () => roll)));
 
 const ratio = (boosted: number, plain: number): number => {
   assert.ok(plain > 0, `the plain hit dealt ${plain}`);
@@ -373,8 +375,8 @@ test('touching a protecting shield punishes the attacker, and a move that does n
     return { events, attacker };
   };
   const spiked = touched('spiky-shield');
-  const spikes = spiked.events.filter((event) => event.type === 'hurt' && event.side === 0);
-  assert.deepEqual(spikes.map((event) => event.type === 'hurt' && [event.cause, event.amount]), [['spikyshield', Math.floor(spiked.attacker.stats.hp / 8)]]);
+  const spikes = spiked.events.flatMap((event) => (event.type === 'hurt' && event.side === 0 ? [[event.cause, event.amount]] : []));
+  assert.deepEqual(spikes, [['spikyshield', Math.floor(spiked.attacker.stats.hp / 8)]]);
   const untouched = touched('spiky-shield', 'ember');
   assert.ok(!untouched.events.some((event) => event.type === 'hurt' && event.side === 0));
   assert.equal(untouched.attacker.hp, untouched.attacker.stats.hp);
@@ -388,8 +390,8 @@ test('a crashing move that runs into Protect costs its user half its HP', () => 
   const battle = plainDuel(mon(68, ['high-jump-kick']), snorlax(['protect']));
   const events = playTurn(battle, 'high-jump-kick', 'protect');
   const jumper = activeOf(battle, 0);
-  const crashes = events.filter((event) => event.type === 'hurt' && event.side === 0);
-  assert.deepEqual(crashes.map((event) => event.type === 'hurt' && [event.cause, event.amount]), [['crash', Math.floor(jumper.stats.hp / 2)]]);
+  const crashes = events.flatMap((event) => (event.type === 'hurt' && event.side === 0 ? [[event.cause, event.amount]] : []));
+  assert.deepEqual(crashes, [['crash', Math.floor(jumper.stats.hp / 2)]]);
 });
 
 test('Synchronoise hits a foe that shares only one of its types', () => {
@@ -397,9 +399,9 @@ test('Synchronoise hits a foe that shares only one of its types', () => {
   assert.ok(damageTo(playTurn(battle, 'synchronoise', 'splash'), 1) > 0);
 });
 
-test('Captivate needs two known and different genders, and says which one was missing', () => {
+test('Captivate needs two known and different genders, and says why it failed', () => {
   const captivate = (user: RosterEntry, target: RosterEntry) => {
-    const battle = plainDuel({ ...user, moveset: ['captivate'], learned: ['captivate'] }, target);
+    const battle = plainDuel(user, target);
     const events = playTurn(battle, 'captivate', 'splash');
     const refusal = events.find((event) => event.type === 'nothing' && event.side === 0);
     return refusal?.type === 'nothing' ? refusal.reason : activeOf(battle, 1).boosts.satk;
@@ -465,7 +467,7 @@ test('Revenge doubles when the foe hit its user first this turn', () => {
 
 test('in a two-slot battle Assurance doubles against a foe already hurt this turn', () => {
   const assurance = (allyMove: string) => {
-    const battle = withoutAbilities(createBattle({
+    const battle = withTankFoes(withoutAbilities(createBattle({
       id: 'assurance',
       slots: 2,
       random: () => 0.5,
@@ -473,7 +475,7 @@ test('in a two-slot battle Assurance doubles against a foe already hurt this tur
         { trainerId: 'a', name: 'Ana', entries: [mon(135, [allyMove]), mon(143, ['assurance'])] },
         { trainerId: 'b', name: 'Beto', entries: [avalugg(), avalugg()] },
       ],
-    }));
+    })));
     const aim = { side: 1, slot: 0 };
     submit(battle, 0, allyMove === 'splash' ? { type: 'move', move: 0 } : { type: 'move', move: 0, aim }, { type: 'move', move: 0, aim });
     const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
@@ -593,7 +595,7 @@ test('a trapping move keeps the foe in, and only Jaw Lock traps its user too', (
   assert.deepEqual(trap('jaw-lock'), { trappedEvent: true, user: false, foe: false });
 });
 
-test('Stone Axe scatters Stealth Rock on the side across from its user, on either side', () => {
+test('Stone Axe scatters Stealth Rock on the side across from its user', () => {
   const battle = plainDuel(snorlax(), mon(76, ['stone-axe'], { battleLevel: 30 }));
   const events = playTurn(battle, 'splash', 'stone-axe');
   assert.equal(battle.sides[0].hazards.stealthrock, true);
