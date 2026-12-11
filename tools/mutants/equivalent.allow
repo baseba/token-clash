@@ -74,3 +74,7 @@ src/combat/domain/ai.ts:37:154-37:159 StringLiteral "\"\"" unreachable with the 
 src/combat/domain/ai.ts:37:167-37:169 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so sleep still has no immune type
 src/combat/domain/engine/damage.ts:11:50-11:60 EqualityOperator "stage > 0" at stage 0 both branches give 1
 src/combat/domain/engine/switching.ts:115:7-115:17 LogicalOperator "by || move" faint gets the attacker and its move together or neither, so || and && only differ when exactly one is missing
+src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was here\"]" a slot with no action adds nothing that resolveTurn reads: both the switch loop and the movers pick their actions by type
+src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
+src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
+src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
