@@ -34,14 +34,8 @@ export const INERT: Record<string, string> = {
 
 export function abilityInfo(key: string | null | undefined): AbilityInfo | null {
   if (!key) return null;
-  const info = CATALOG[key];
   const inert = INERT[key];
-  return {
-    key,
-    name: info?.name ?? key,
-    desc: info?.desc ?? '',
-    ...(inert ? { inert: INERT_REASONS[inert] } : {}),
-  };
+  return { key, ...CATALOG[key], ...(inert ? { inert: INERT_REASONS[inert] } : {}) };
 }
 
 export function knownAbility(key: string): boolean {

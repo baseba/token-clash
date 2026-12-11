@@ -12,14 +12,14 @@ const CHECKS_EACH_HIT = new Set(['triple-axel', 'population-bomb']);
 const SPECIAL_STATUS_MOVES = new Set(['rest', 'synthesis', 'morning-sun', 'moonlight', 'shore-up']);
 const GRASSY_HALVED = new Set(['earthquake', 'bulldoze', 'magnitude']);
 const SCREEN_MOVES: Record<string, string> = { reflect: 'reflect', 'light-screen': 'lightscreen', 'aurora-veil': 'auroraveil' };
-const SCREEN_BREAKERS = new Set(['brick-break', 'psychic-fangs', 'raging-bull']);
+const SCREEN_BREAKERS = new Set(['brick-break', 'psychic-fangs']);
 const FIRST_TURN_ONLY = new Set(['fake-out', 'first-impression']);
 const RAMPAGE = new Set(['outrage', 'thrash', 'petal-dance', 'raging-fury']);
-const BINDING = new Set(['bind', 'wrap', 'fire-spin', 'whirlpool', 'sand-tomb', 'clamp', 'infestation', 'magma-storm', 'thunder-cage', 'snap-trap']);
+const BINDING = new Set(['bind', 'wrap', 'fire-spin', 'whirlpool', 'sand-tomb', 'clamp', 'infestation', 'magma-storm', 'thunder-cage']);
 const TRAPPING = new Set(['jaw-lock', 'anchor-shot', 'spirit-shackle', 'thousand-waves']);
 const SELF_SWITCH = new Set(['u-turn', 'volt-switch', 'flip-turn']);
 const FORCE_SWITCH = new Set(['dragon-tail', 'circle-throw']);
-const LEAVES_ONE = new Set(['false-swipe', 'hold-back']);
+const LEAVES_ONE = new Set(['false-swipe']);
 const CRASHES = new Set(['high-jump-kick', 'jump-kick', 'axe-kick', 'supercell-slam']);
 const IGNORES_DEF_BOOSTS = new Set(['sacred-sword', 'darkest-lariat', 'chip-away']);
 const HITS_PHYSICAL_DEF = new Set(['psyshock', 'psystrike', 'secret-sword']);
@@ -41,11 +41,10 @@ const HIDDEN_POWER = 60;
 
 export { hiddenPowerType };
 
-export function moveFor(id: string, owner: { nature?: string | null; types?: string[] }): MoveData | null {
-  const move = moveData(id);
-  if (!move) return null;
+export function moveFor(id: string, owner: { nature: string | null; types: string[] }): MoveData {
+  const move = moveData(id) as MoveData;
   if (id === 'hidden-power') return { ...move, type: hiddenPowerType(owner.nature), power: HIDDEN_POWER };
-  if (id === 'revelation-dance' && owner.types?.length) return { ...move, type: owner.types[0] };
+  if (id === 'revelation-dance') return { ...move, type: owner.types[0] };
   if (id === 'return' || id === 'frustration') return { ...move, power: FULL_FRIENDSHIP_POWER };
   return move;
 }
@@ -81,8 +80,7 @@ export function moveData(id: string): MoveData | null {
   if (IGNORES_ABILITY.has(id)) move.ignoresAbility = true;
   if (CHECKS_EACH_HIT.has(id)) move.checksEachHit = true;
   if (id === 'foul-play') move.usesTargetAttack = true;
-  if (id === 'toxic') move.status = 'tox';
-  if (SCREEN_MOVES[id]) move.screen = SCREEN_MOVES[id];
+  move.screen = SCREEN_MOVES[id];
   if (SCREEN_BREAKERS.has(id)) move.breaksScreens = true;
   if (id === 'defog') {
     move.boosts = { eva: -1 };
@@ -98,9 +96,9 @@ export function moveData(id: string): MoveData | null {
   if (CRASHES.has(id)) move.crashes = true;
   if (IGNORES_DEF_BOOSTS.has(id)) move.ignoresDefBoosts = true;
   if (HITS_PHYSICAL_DEF.has(id)) move.hitsPhysicalDef = true;
-  if (LOSES_TYPE[id]) move.losesType = LOSES_TYPE[id];
-  if (SELF_COST[id]) move.selfCost = SELF_COST[id];
-  if (AIMABLE[id]) move.aimable = AIMABLE[id];
+  move.losesType = LOSES_TYPE[id];
+  move.selfCost = SELF_COST[id];
+  move.aimable = AIMABLE[id];
   if (id === 'body-press') move.usesDefense = true;
   if (id === 'flying-press') move.extraType = 'flying';
   if (id === 'clanging-scales') move.self = { def: -1 };
