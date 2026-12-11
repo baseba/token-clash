@@ -143,6 +143,9 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
+src/combat/domain/rules/move-rules.ts:624:14-624:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Wish always announces itself first
+src/combat/domain/rules/move-rules.ts:641:14-641:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Shed Tail always pays its cost first, which Magic Guard does not stop
+src/combat/domain/rules/move-rules.ts:649:14-649:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Parting Shot only gets here after a stat dropped, which it announces
 src/combat/domain/rules/ability-effects.ts:946:13-946:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
 src/combat/domain/rules/ability-effects.ts:632:73-632:78 EqualityOperator "v <= 0" boost only reports the stages it actually moved, so a change of zero never reaches Defiant
 src/combat/domain/rules/ability-effects.ts:359:47-359:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll

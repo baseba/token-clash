@@ -622,7 +622,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'healing-wish': { use: (api, me) => api.sacrifice(me, 'healingwish') },
   'lunar-dance': { use: (api, me) => api.sacrifice(me, 'lunardance') },
   'revival-blessing': { use: (api, me) => api.revive(me) },
-  splash: { use: (api, me) => (api.nothing(me, 'splash'), true) },
+  splash: { use: (api, me) => api.nothing(me, 'splash') },
   teleport: { use: (api, me) => (api.hasBench(me) ? (api.switchOut(me), true) : api.nothing(me, 'noBench')) },
   'baton-pass': {
     use: (api, me) => (api.hasBench(me) ? (api.switchOut(me, { boosts: true, volatiles: true }), true) : api.nothing(me, 'noBench')),
@@ -640,7 +640,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       const applied = api.boost(target, { atk: -1, satk: -1 }, me);
       if (!Object.keys(applied).length) return api.nothing(me);
-      if (api.hasBench(me)) api.switchOut(me);
+      api.switchOut(me);
       return true;
     },
   },
