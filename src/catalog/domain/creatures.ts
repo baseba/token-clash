@@ -101,14 +101,14 @@ const RAW_SPECIES = z.strictObject({
   abilities: z.array(z.string()),
   hiddenAbility: z.string().nullable(),
   learnset: z.array(LEARNED_AT),
-  teachable: z.partialRecord(z.string(), z.array(z.string())).optional(),
+  teachable: z.partialRecord(z.string(), z.array(z.string())),
   genderRate: z.number().optional(),
   weight: z.number().optional(),
   height: z.number().optional(),
   genus: z.string().nullable().optional(),
   dexEntry: z.string().nullable().optional(),
-  stage: z.number().optional(),
-  chainLen: z.number().optional(),
+  stage: z.number(),
+  chainLen: z.number(),
   evolvesFrom: z.number().optional(),
   evolvesAt: z.number().optional(),
 });
@@ -164,13 +164,12 @@ const POKEAPI = POKEAPI_FILE.species;
 const FORMS = POKEAPI_FILE.forms ?? {};
 const AIRBORNE = AIRBORNE_FILE_SCHEMA.parse(readCatalog('airborne.json'));
 const AIRBORNE_IDS = new Set(AIRBORNE.airborne);
-const FLOATING_ABILITIES = new Set(['levitate', 'eelevate']);
 
 export function floats(id: number): boolean {
   if (id <= AIRBORNE.coversUpTo) return AIRBORNE_IDS.has(id);
   const species = POKEAPI[id];
   if (!species) return false;
-  return species.types.includes('flying') || [...species.abilities, species.hiddenAbility].some((a) => FLOATING_ABILITIES.has(a as string));
+  return species.types.includes('flying') || [...species.abilities, species.hiddenAbility].includes('levitate');
 }
 
 export function speciesData(id: number): SpeciesData | null {
@@ -215,14 +214,18 @@ export function lineage(id: number): number[] {
 
 const CHILDREN = new Map<number, number[]>();
 for (const [id, species] of Object.entries(POKEAPI))
-  if (species.evolvesFrom) CHILDREN.set(species.evolvesFrom, [...(CHILDREN.get(species.evolvesFrom) ?? []), Number(id)]);
+  if (species.evolvesFrom) CHILDREN.set(species.evolvesFrom, [...childrenOf(species.evolvesFrom), Number(id)]);
+
+function childrenOf(id: number): number[] {
+  return CHILDREN.get(id) ?? [];
+}
 
 export function family(id: number): { id: number; stage: number }[] {
   const root = lineage(id).at(-1) ?? id;
   const out: { id: number; stage: number }[] = [];
   const visit = (cur: number, stage: number) => {
     out.push({ id: cur, stage });
-    for (const next of CHILDREN.get(cur) ?? []) visit(next, stage + 1);
+    for (const next of childrenOf(cur)) visit(next, stage + 1);
   };
   visit(root, 0);
   return out;
@@ -230,14 +233,14 @@ export function family(id: number): { id: number; stage: number }[] {
 
 export const REGIONAL_FORM_EVOLUTIONS: ReadonlySet<number> = new Set([862, 863, 864, 865, 866, 867, 902, 903, 904, 980]);
 
-export function finalForms(id: number, maxId = Infinity): number[] {
+export function finalForms(id: number): number[] {
   const finals: number[] = [];
   const visit = (cur: number) => {
-    const next = (CHILDREN.get(cur) ?? []).filter((child) => child <= maxId && !REGIONAL_FORM_EVOLUTIONS.has(child));
+    const next = childrenOf(cur).filter((child) => !REGIONAL_FORM_EVOLUTIONS.has(child));
     if (!next.length) finals.push(cur);
     next.forEach(visit);
   };
-  if (POKEAPI[id]) visit(id);
+  visit(id);
   return finals;
 }
 
@@ -247,7 +250,7 @@ export function lineageLearnset(id: number): Map<string, { level: number; from: 
     for (const [move, level] of POKEAPI[speciesId].learnset) {
       const known = best.get(move);
       if (!known) best.set(move, { level, from: speciesId });
-      else if (level < known.level) known.level = level;
+      else known.level = Math.min(known.level, level);
     }
   }
   return best;
@@ -263,10 +266,12 @@ export function moveOrigins(entry: EntryLike): Map<string, MoveOrigin> {
   for (const [id, learned] of byLevel) out.set(id, { origin: 'level', level: learned.level });
   const line = lineage(entry.finalID);
   for (const origin of TEACH_ORIGINS) {
-    const ids = new Set(line.flatMap((speciesId) => POKEAPI[speciesId].teachable?.[origin] ?? []));
+    const ids = new Set(line.flatMap((speciesId) => POKEAPI[speciesId].teachable[origin] ?? []));
     for (const id of [...ids].sort()) if (!out.has(id)) out.set(id, { origin, level: null });
   }
-  for (const id of entry.learned ?? []) if (!out.has(id)) out.set(id, { origin: 'other', level: null });
+  entry.learned?.forEach((id) => {
+    if (!out.has(id)) out.set(id, { origin: 'other', level: null });
+  });
   for (const id of out.keys()) if (!MOVEDEX[id]) out.delete(id);
   return out;
 }
@@ -275,12 +280,12 @@ export function learnedMoves(entry: EntryLike): string[] {
   return [...moveOrigins(entry).keys()];
 }
 
-export const usableAbility = (key: string | null | undefined): boolean => !!key && knownAbility(key) && !INERT[key];
+export const usableAbility = (key: string): boolean => knownAbility(key) && !INERT[key];
 
 export function abilityOptions(entry: EntryLike): AbilityOption[] {
   const data = speciesData(entry.finalID);
   if (!data) return [];
-  return [...data.abilities.map((key) => ({ key, hidden: false })), ...(data.hiddenAbility ? [{ key: data.hiddenAbility, hidden: true }] : [])].filter((a) => knownAbility(a.key));
+  return [...data.abilities.map((key) => ({ key, hidden: false })), ...(data.hiddenAbility ? [{ key: data.hiddenAbility, hidden: true }] : [])];
 }
 
 const NATURES: Record<string, [StatKey, StatKey]> = {
@@ -353,7 +358,7 @@ export function abilityFor(entry: EntryLike): string | null {
   if (!data?.abilities.length) return null;
   const saved = savedAbility(entry, data);
   if (usableAbility(saved)) return saved;
-  const others = abilityOptions(entry).map((a) => a.key).filter((key) => key !== saved && usableAbility(key));
+  const others = abilityOptions(entry).map((a) => a.key).filter(usableAbility);
   if (!others.length) return null;
   return others[Math.floor(rng(`ab:${entry.id ?? entry.finalID}:${saved}`)() * others.length)];
 }
@@ -371,7 +376,7 @@ export function genderFor(entry: EntryLike): Gender | null {
 type IvsLike = Pick<Ivs, 'hp' | 'atk' | 'def' | 'spd'> & Partial<Pick<Ivs, 'satk' | 'sdef'>>;
 
 export function statsFor(bases: readonly number[], iv: IvsLike, level: number, nature: string | null = null, evs: Partial<Ivs> = {}): Stats {
-  const [up, down] = NATURES[nature as string] ?? [];
+  const { up, down } = natureInfo(nature as string);
   const ivOf: Record<StatKey, number> = { hp: iv.hp, atk: iv.atk, def: iv.def, satk: iv.satk ?? iv.atk, sdef: iv.sdef ?? iv.def, spd: iv.spd };
   const stat = (key: StatKey, index: number) => statValue(key, bases[index], ivOf[key], evs[key] ?? 0, level, key === up ? 1.1 : key === down ? 0.9 : 1);
   return { hp: stat('hp', 0), atk: stat('atk', 1), def: stat('def', 2), satk: stat('satk', 3), sdef: stat('sdef', 4), spd: stat('spd', 5) };

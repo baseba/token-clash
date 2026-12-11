@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abilityOptions, ALL_MOVE_IDS, finalForms, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, REGIONAL_FORM_EVOLUTIONS, speciesData, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { abilityFor, abilityOptions, ALL_MOVE_IDS, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, REGIONAL_FORM_EVOLUTIONS, species, speciesData, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { knownAbility } from './abilities.js';
+import { DEX_LIMIT } from './pokedex.js';
 
 test('a species carries its whole pre-evolution line', () => {
   assert.deepEqual(lineage(26), [26, 25, 172]);
@@ -88,4 +90,91 @@ test('a species the catalog does not know offers no ability and keeps the gender
   assert.deepEqual(abilityOptions({ finalID: UNKNOWN_SPECIES }), []);
   assert.equal(genderFor({ finalID: UNKNOWN_SPECIES, gender: 'female' }), 'female');
   assert.equal(genderFor({ finalID: UNKNOWN_SPECIES }), null);
+});
+
+const COPIES = Array.from({ length: 20 }, (_, index) => `copy-${index + 1}`);
+
+test('an unknown species gets the same normal-type stats every time, spread around the base of its rarity', () => {
+  const unknown = species({ finalID: 4321, rarity: 'rare' });
+  assert.deepEqual(unknown, { id: 4321, name: '#4321', sprite: '4321', types: ['normal'], floats: false, stats: { hp: 67, atk: 64, def: 68, satk: 75, sdef: 80, spd: 77 } });
+  assert.deepEqual(species({ finalID: 3000, rarity: 'legendary' }).stats, { hp: 101, atk: 101, def: 97, satk: 85, sdef: 90, spd: 97 });
+  const commons = Array.from({ length: 5000 - DEX_LIMIT }, (_, index) => species({ finalID: DEX_LIMIT + 1 + index }).stats);
+  const spread = (key: keyof (typeof commons)[number]) => [Math.min(...commons.map((stats) => stats[key])), Math.max(...commons.map((stats) => stats[key]))];
+  assert.deepEqual(spread('hp'), [41, 69]);
+  for (const key of ['atk', 'def', 'satk', 'sdef'] as const) assert.deepEqual(spread(key), [39, 71], key);
+  assert.deepEqual(spread('spd'), [37, 73]);
+});
+
+test('a species past the airborne list floats when it can have Levitate or is flying', () => {
+  assert.equal(floats(330), true, 'Flygon can have Levitate');
+  assert.equal(floats(164), true, 'Noctowl is flying');
+  assert.equal(floats(152), false, 'Chikorita stands on the ground');
+});
+
+test('the family starts at the first stage and counts each evolution as one more stage', () => {
+  assert.deepEqual(family(6), [{ id: 4, stage: 0 }, { id: 5, stage: 1 }, { id: 6, stage: 2 }]);
+});
+
+test('every ability a species lists is in the ability catalog', () => {
+  for (let id = 1; id <= DEX_LIMIT; id++) {
+    const data = speciesData(id);
+    for (const key of [...data.abilities, ...(data.hiddenAbility ? [data.hiddenAbility] : [])]) assert.ok(knownAbility(key), `#${id}: ${key}`);
+  }
+});
+
+test('a species offers its regular abilities first and its hidden one last', () => {
+  assert.deepEqual(abilityOptions({ finalID: 11 }), [{ key: 'shed-skin', hidden: false }]);
+  assert.deepEqual(abilityOptions({ finalID: 26 }), [{ key: 'static', hidden: false }, { key: 'lightning-rod', hidden: true }]);
+});
+
+test('an ability is usable only when the catalog knows it and it does something in battle', () => {
+  assert.equal(usableAbility('guts'), true);
+  assert.equal(usableAbility('not-an-ability'), false);
+});
+
+test('a move the entry learned some other way shows as other, and a move it already knows keeps its origin', () => {
+  const origins = moveOrigins({ finalID: 26, learned: ['hydro-pump', 'thunder-shock', 'not-a-move'] });
+  assert.deepEqual(origins.get('hydro-pump'), { origin: 'other', level: null });
+  assert.equal(origins.get('thunder-shock').origin, 'level');
+  assert.equal(origins.has('not-a-move'), false);
+  assert.equal(moveOrigins({ finalID: 26 }).has('hydro-pump'), false);
+});
+
+test('a saved ability slot picks that regular ability, whatever the copy', () => {
+  for (const id of COPIES) {
+    assert.equal(abilityFor({ id, finalID: 16, abilitySlot: 1 }), 'keen-eye', id);
+    assert.equal(abilityFor({ id, finalID: 16, abilitySlot: 2 }), 'tangled-feet', id);
+  }
+});
+
+test('copies of a species without a saved ability roll their own, so they do not all match', () => {
+  assert.deepEqual(new Set(COPIES.map((id) => abilityFor({ id, finalID: 16 }))), new Set(['keen-eye', 'tangled-feet']));
+});
+
+test('a copy saved with an ability that does nothing gets one of the others, and copies spread over them', () => {
+  const picks = COPIES.map((id) => abilityFor({ id, finalID: 19, ability: 'run-away' }));
+  assert.deepEqual(new Set(picks), new Set(['guts', 'hustle']));
+});
+
+test('a stored gender holds unless the species allows only the other one', () => {
+  for (const id of COPIES) {
+    assert.equal(genderFor({ id, finalID: 29, gender: 'male' }), 'female', id);
+    assert.equal(genderFor({ id, finalID: 1, gender: 'male' }), 'male', id);
+    assert.equal(genderFor({ id, finalID: 1, gender: 'female' }), 'female', id);
+  }
+});
+
+test('a chosen nature wins over the caught one only when it is a real nature', () => {
+  assert.equal(natureFor({ nature: 'bold', natureChoice: 'timid' }), 'timid');
+  assert.equal(natureFor({ nature: 'bold', natureChoice: 'not-a-nature' }), 'bold');
+});
+
+test('the special IVs count on their own, and a save without them copies the physical ones', () => {
+  const bases = [100, 100, 100, 100, 100, 100];
+  const physicalOnly = statsFor(bases, { hp: 31, atk: 31, def: 31, spd: 31 }, 50);
+  assert.equal(physicalOnly.satk, physicalOnly.atk);
+  assert.equal(physicalOnly.sdef, physicalOnly.def);
+  const lowSpecial = statsFor(bases, { hp: 31, atk: 31, def: 31, satk: 0, sdef: 0, spd: 31 }, 50);
+  assert.ok(lowSpecial.satk < lowSpecial.atk);
+  assert.ok(lowSpecial.sdef < lowSpecial.def);
 });

@@ -169,6 +169,7 @@ const displayName = (key: string) =>
     .replace(/_([mf])(?=$|_)/, (_, g: string) => (g === 'm' ? ' ♂' : ' ♀'))
     .replace(/_/g, ' ')
     .replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+const trainerName = (key: string) => CLASS_TRAINERS[key]?.title ?? displayName(key);
 const typeName = (type: string) => TYPES[type].label;
 const goal = (text: string, have: number | boolean, need = 1): Goal => ({ text, have: Math.min(Number(have), need), need });
 const ofType = (type: string, need: number): GoalRule => (r) => goal(`Pokémon tipo ${typeName(type)} en tu colección`, r.speciesByType[type] ?? 0, need);
@@ -294,7 +295,7 @@ function buildUnlocks(): Map<string, Unlock> {
     const progress = rule(record);
     return progress.have >= progress.need;
   };
-  const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${displayName(base)}`, unlockOf(base).ways.some((way) => way.every((rule) => reached(rule, r))), 1);
+  const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${trainerName(base)}`, unlockOf(base).ways.some((way) => way.every((rule) => reached(rule, r))), 1);
   const variantOf = (key: string, base: string, ...extras: GoalRule[]) => {
     const original = unlockOf(base);
     add([key], { group: original.group, title: `${original.title} · variante de colores`, ways: extras.map((extra) => [hasOriginal(base), extra]) });
@@ -350,7 +351,7 @@ export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
       if (!item) throw unavailable(`${key} se vende en la tienda pero no tiene artículo.`);
       const owned = record.owned.has(item.id);
       const buy = { text: `Comprarlo en tu perfil por ${(item.price / 1_000_000).toLocaleString('es')} M de tokens`, have: owned ? 1 : 0, need: 1 };
-      const first = item.requires ? [{ text: `Desbloquear a ${displayName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];
+      const first = item.requires ? [{ text: `Desbloquear a ${trainerName(item.requires)}`, have: owned || isUnlocked(record, item.requires) ? 1 : 0, need: 1 }] : [];
       const goals = [...first, buy];
       return { key, group: 'shop', rarity: trainerRarity(key), title: `Tienda · ${RARITIES[item.rarity].label}`, unlocked: owned, goals, ways: [goals] };
     }

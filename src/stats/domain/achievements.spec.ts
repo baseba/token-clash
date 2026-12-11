@@ -144,6 +144,13 @@ test('a recolor on sale unlocks when it is bought, and asks to unlock the origin
   assert.equal(shadow.goals[0].text, 'Desbloquear a Leon');
 });
 
+test('the step to unlock the original names a class trainer by its Spanish title', () => {
+  const firstStepOf = (key: string) => spriteProgress(record()).find((sprite) => sprite.key === key)!.goals[0].text;
+  assert.equal(firstStepOf('mysterious_sisters__magenta'), 'Desbloquear a Hermanas misteriosas', 'a recolor on sale');
+  assert.equal(firstStepOf('mysterious_sisters_pecharunt'), 'Desbloquear a Hermanas misteriosas', 'a recolor that is earned');
+  assert.equal(firstStepOf('mysterious_sisters_pecharunt_shiny'), 'Desbloquear a Hermanas misteriosas', 'a shiny recolor');
+});
+
 test('a locked sprite shows the way closest to done', () => {
   const progress = spriteProgress(record({ roster: [entry(27)] })).find((p) => p.key === 'giovanni')!;
   assert.equal(progress.unlocked, false);
@@ -301,8 +308,8 @@ test('each kind of goal tells the player what it counts and how many it needs', 
     dancer: [[['Tener a Hitmontop o Ludicolo en tu colección', 1, 'Cuentan: Hitmontop, Ludicolo']]],
     young_couple: [[['Tener 2 de Luvdisc, Volbeat o Illumise en tu colección', 2, 'Cuentan: Luvdisc, Volbeat, Illumise']]],
     nate: [[['Iniciales de Teselia evolucionados en tu colección', 2, 'Cuentan: Serperior, Emboar, Samurott']]],
-    ace_trainer_m__forest: [[['Desbloquear a Ace Trainer ♂', 1], ['Pokémon tipo Planta en tu colección', 5]]],
-    ace_trainer_f__forest: [[['Desbloquear a Ace Trainer ♀', 1], ['Pokémon tipo Planta en tu colección', 5]]],
+    ace_trainer_m__forest: [[['Desbloquear a Entrenador guay', 1], ['Pokémon tipo Planta en tu colección', 5]]],
+    ace_trainer_f__forest: [[['Desbloquear a Entrenadora guay', 1], ['Pokémon tipo Planta en tu colección', 5]]],
   };
   const progress = spriteProgress(record());
   for (const [key, ways] of Object.entries(expected)) assert.deepEqual(waysOf(key, progress), ways, key);
@@ -443,9 +450,9 @@ test('each trainer shows its group, its title and every way to unlock it', () =>
     emmet: ['special', 'Especial', [[['Victoria sin que se debilite ninguno de tus Pokémon', 1]]]],
     bede: ['special', 'Especial', [[['Victoria con Pokémon de nivel menor a 30 en tu save', 1]]]],
     lusamine_nihilego: ['villain', 'Jefe de equipo villano · variante de colores', [[['Desbloquear a Lusamine', 1], ['Tener a Nihilego en tu colección', 1]], [['Desbloquear a Lusamine', 1], ['Ultraentes distintos en tu colección', 3, 'Cuentan: Nihilego, Buzzwole, Pheromosa, Xurkitree, Celesteela, Kartana, Guzzlord, Poipole, Naganadel, Stakataka, Blacephalon']]]],
-    hiker_ting_lu: ['class', 'Montañero · variante de colores', [[['Desbloquear a Hiker', 1], ['Tener a Ting-Lu en tu colección', 1]], [['Desbloquear a Hiker', 1], ['Tesoros funestos distintos en tu colección', 2, 'Cuentan: Wo-Chien, Chien-Pao, Ting-Lu, Chi-Yu']]]],
+    hiker_ting_lu: ['class', 'Montañero · variante de colores', [[['Desbloquear a Montañero', 1], ['Tener a Ting-Lu en tu colección', 1]], [['Desbloquear a Montañero', 1], ['Tesoros funestos distintos en tu colección', 2, 'Cuentan: Wo-Chien, Chien-Pao, Ting-Lu, Chi-Yu']]]],
     red_charizard_shiny: ['champion', 'Campeón · variante shiny', [[['Desbloquear a Red', 1], ['Tener a Charizard shiny en tu colección', 1]]]],
-    ace_trainer_m__forest: ['variant', 'Variante Bosque', [[['Desbloquear a Ace Trainer ♂', 1], ['Pokémon tipo Planta en tu colección', 5]]]],
+    ace_trainer_m__forest: ['variant', 'Variante Bosque', [[['Desbloquear a Entrenador guay', 1], ['Pokémon tipo Planta en tu colección', 5]]]],
     iris__sapphire: ['shop', 'Tienda · Mítico', [[['Desbloquear a Iris', 1], ['Comprarlo en tu perfil por 1000 M de tokens', 1]]]],
   };
   const progress = spriteProgress(record());
