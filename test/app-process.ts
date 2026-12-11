@@ -44,7 +44,7 @@ export function appProcess(env: Record<string, string>, ports: number): AppProce
         env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR: dataDir, ...env },
         stdio: ['ignore', 'ignore', 'inherit'],
       });
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 300; i++) {
         try {
           if ((await fetch(`${base}/healthz`)).ok) return;
         } catch {}

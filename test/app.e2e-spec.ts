@@ -69,8 +69,8 @@ after(() => {
 
 const newAccount = () => ({ password: 'contraseña-segura' });
 
-async function call(path: string, { method = 'GET', body = undefined as unknown, token = undefined as string | undefined, ip = undefined as string | undefined } = {}): Promise<{ status: number; data: any; headers: Headers }> {
-  const res = await fetch(base + path, {
+async function call(path: string, { method = 'GET', body = undefined as unknown, token = undefined as string | undefined, ip = undefined as string | undefined, server = app } = {}): Promise<{ status: number; data: any; headers: Headers }> {
+  const res = await fetch(server.base + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(ip ? { 'CF-Connecting-IP': ip } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -705,18 +705,21 @@ test('a player who surrenders loses at once, and it counts in the ranking', asyn
   assert.equal((await call('/api/me', { token: b.data.token })).data.me.wins, 1);
 });
 
-test('timeouts auto-play so a battle always ends', async () => {
-  const a = await call('/api/import', { method: 'POST', body: { name: 'Lento', save, ...newAccount() } });
-  const b = await call('/api/import', { method: 'POST', body: { name: 'Ausente', save, ...newAccount() } });
-  const id = (await call('/api/challenges', { method: 'POST', token: a.data.token, body: {} })).data.challenge.id;
-  await call(`/api/challenges/${id}/accept`, { method: 'POST', token: b.data.token });
+test('timeouts auto-play so a battle always ends', async (context) => {
+  const fast = appProcess({ ...FAST_TIMINGS, TURN_MS: '150', PREVIEW_MS: '150', ABSENT_MS: '150', MATCH_MS: '100', REVEAL_MS: '50', TRUST_CF_CONNECTING_IP: '1', JEV_API_KEY: '', JEV_API_URL: '' }, 23000);
+  context.after(() => fast.kill());
+  await fast.start();
+  const a = await call('/api/import', { method: 'POST', body: { name: 'Lento', save, ...newAccount() }, server: fast });
+  const b = await call('/api/import', { method: 'POST', body: { name: 'Ausente', save, ...newAccount() }, server: fast });
+  const id = (await call('/api/challenges', { method: 'POST', token: a.data.token, body: {}, server: fast })).data.challenge.id;
+  await call(`/api/challenges/${id}/accept`, { method: 'POST', token: b.data.token, server: fast });
   const presses = [a, b].map((p) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+    const ws = new WebSocket(`ws://127.0.0.1:${fast.port}/ws`);
     ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', room: id, token: p.data.token })));
     ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.type === 'lobby' && !m.players[m.you].ready) ws.send(JSON.stringify({ type: 'set-ready', ready: true })); });
     return ws;
   });
-  const watcher = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const watcher = new WebSocket(`ws://127.0.0.1:${fast.port}/ws`);
   watcher.on('open', () => watcher.send(JSON.stringify({ type: 'hello', room: id })));
   const end = await new Promise<any>((r) => watcher.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.state?.status === 'finished') r(m); }));
   assert.ok(end.state.winner === 0 || end.state.winner === 1);

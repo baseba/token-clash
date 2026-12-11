@@ -44,6 +44,11 @@ export const strykerValidationSchema = {
 
 const emptyCoverage = (): MutantCoverage => ({ static: {}, perTest: {} });
 
+const sourceOfTestId = (id: string): string => {
+  const separator = id.indexOf(' > ');
+  return separator === -1 ? id : id.slice(0, separator);
+};
+
 function withFileScopeSpread(coverage: MutantCoverage, tests: readonly TestResult[]): MutantCoverage {
   const perTest: MutantCoverage['perTest'] = {};
   for (const test of tests) perTest[test.id] = { ...coverage.perTest[test.id] };
@@ -58,10 +63,14 @@ function withFileScopeSpread(coverage: MutantCoverage, tests: readonly TestResul
 export class NodeTestRunner implements TestRunner {
   static inject = tokens(commonTokens.options);
   private readonly specs: ReadonlyMap<string, string>;
+  private readonly compiledBySource: ReadonlyMap<string, string>;
+  private readonly fileDuration = new Map<string, number>();
   private readonly rounds: ModuleRounds;
 
   constructor(options: Readonly<Record<string, unknown>>) {
-    this.specs = new Map(NodeTestOptions.parse(options).nodeTest.testFiles.map(({ compiled, source }) => [resolve(compiled), source]));
+    const entries = NodeTestOptions.parse(options).nodeTest.testFiles.map(({ compiled, source }) => [resolve(compiled), source] as const);
+    this.specs = new Map(entries);
+    this.compiledBySource = new Map(entries.map(([compiled, source]) => [source, compiled]));
     this.rounds = new ModuleRounds(this.specs);
   }
 
@@ -82,6 +91,11 @@ export class NodeTestRunner implements TestRunner {
     global.mutantCoverage = coverage;
     try {
       const tests = await this.round([...this.specs.keys()], undefined, false, options.timeout);
+      this.fileDuration.clear();
+      for (const test of tests) {
+        const source = sourceOfTestId(test.id);
+        this.fileDuration.set(source, (this.fileDuration.get(source) ?? 0) + test.timeSpentMs);
+      }
       return { status: DryRunStatus.Complete, tests, mutantCoverage: options.coverageAnalysis === 'off' ? undefined : withFileScopeSpread(coverage, tests) };
     } catch (error) {
       return { status: DryRunStatus.Error, errorMessage: error instanceof Error ? error.message : String(error) };
@@ -95,7 +109,7 @@ export class NodeTestRunner implements TestRunner {
     global.hitCount = options.hitLimit === undefined ? undefined : 0;
     global.mutantCoverage = emptyCoverage();
     const selected = options.testFilter === undefined ? undefined : new Set(options.testFilter);
-    const files = [...this.specs].filter(([, source]) => selected === undefined || [...selected].some((id) => id.startsWith(testId(source, '')))).map(([compiled]) => compiled);
+    const files = this.orderedFiles(options.testFilter);
     try {
       const tests = await this.round(files, selected, !options.disableBail, options.timeout);
       return toMutantRunResult(determineHitLimitReached(global.hitCount, global.hitLimit) ?? { status: DryRunStatus.Complete, tests }, options.disableBail);
@@ -104,6 +118,25 @@ export class NodeTestRunner implements TestRunner {
     } finally {
       global.activeMutant = undefined;
     }
+  }
+
+  private orderedFiles(testFilter: readonly string[] | undefined): string[] {
+    if (testFilter === undefined) {
+      return [...this.specs]
+        .sort(([, first], [, second]) => (this.fileDuration.get(first) ?? 0) - (this.fileDuration.get(second) ?? 0))
+        .map(([compiled]) => compiled);
+    }
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    for (const id of testFilter) {
+      const source = sourceOfTestId(id);
+      if (seen.has(source)) continue;
+      const compiled = this.compiledBySource.get(source);
+      if (compiled === undefined) continue;
+      seen.add(source);
+      ordered.push(compiled);
+    }
+    return ordered;
   }
 
   private async round(files: readonly string[], selected: ReadonlySet<string> | undefined, bail: boolean, timeout: number): Promise<TestResult[]> {
