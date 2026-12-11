@@ -87,11 +87,8 @@ function statusEffectOf(move: AnyMove): StatusMoveEffect {
   if (move.heal || HEALS_WITH_WEATHER[move.id] || move.id === 'rest') return { effect: 'heal' };
   if (move.weather || move.terrain) return { effect: 'weather' };
   if (move.screen) return { effect: 'boost', stat: move.screen === 'lightscreen' ? 'sdef' : 'def' };
-  if (move.target === 'self' && move.boosts) {
-    const up = Object.entries(move.boosts).find(([, v]) => v > 0);
-    return { effect: up ? 'boost' : 'debuff', stat: (up ?? Object.entries(move.boosts)[0])[0] };
-  }
-  return { effect: 'debuff' };
+  const raised = move.target === 'self' && move.boosts ? Object.entries(move.boosts).find(([, v]) => v > 0) : undefined;
+  return raised ? { effect: 'boost', stat: raised[0] } : { effect: 'debuff' };
 }
 
 const ALWAYS_PRESSURED = new Set(['imprison', 'snatch', 'spikes', 'stealth-rock', 'toxic-spikes', 'tera-blast']);
