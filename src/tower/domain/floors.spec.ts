@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOM_KINDS, type RoomKind, type TwistKey } from '../../catalog/domain/tower-cast.js';
 import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
-import { CLASS_LINES } from '../../catalog/domain/tower-lines.js';
+import { CLASS_LINES, PAIR_LINES, ROOM_LINES, TYPE_LINES, type Line } from '../../catalog/domain/tower-lines.js';
 import { NAMES, START_LEVEL, TYPE_SCENES } from '../../catalog/domain/tower-cast.js';
 import { displayName, fitToParty, floorAt, floorKind, foeLevel, isLeader, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
 
@@ -247,6 +247,23 @@ test('every route trainer has a voice of its own, and the classes met most three
     assert.ok((CLASS_LINES[base]?.length ?? 0) >= 2, `${base} has a voice`);
     if (count / battles >= 0.014) assert.ok(CLASS_LINES[base].length >= 3, `${base} is met often`);
   }
+});
+
+test('a route rival speaks for its class, as a pair, for its way or for its type, and no line of those voices goes unsaid', () => {
+  const ways = ['trainer', 'tough', 'calm'] as const;
+  const heard = new Set<string>();
+  for (const seed of Array.from({ length: 150 }, (_, index) => `unsaid${index}`))
+    for (let floor = 1; floor < 25; floor++)
+      for (const way of ways) {
+        const drawn = floorAt(floor, 50, 'mid', seed, way);
+        if (drawn.kind === 'trainer') heard.add(`${way}:${drawn.lines.hello}`);
+      }
+  const unsaid = (way: (typeof ways)[number], voice: readonly Line[]) =>
+    voice.map(([hello]) => hello).filter((hello) => !['o', 'a'].some((ending) => heard.has(`${way}:${hello.replaceAll('{o}', ending)}`)));
+  for (const way of ['tough', 'calm'] as const) assert.deepEqual(unsaid(way, [...ROOM_LINES[way], ...TYPE_LINES.normal, ...PAIR_LINES]), [], way);
+  assert.deepEqual(unsaid('tough', CLASS_LINES.ace_trainer), []);
+  assert.deepEqual(unsaid('calm', CLASS_LINES.youngster), []);
+  assert.deepEqual(unsaid('trainer', [...TYPE_LINES.normal, ...PAIR_LINES, ...CLASS_LINES.biker]), []);
 });
 
 test('trainers go by their own names, with the few that need a fix', () => {

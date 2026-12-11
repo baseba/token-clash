@@ -228,9 +228,10 @@ function linesFor(key: string, type: string | null, at: string, room: RoomKind |
   const typed = TYPE_LINES[type ?? 'normal'];
   const roomVoice = room === 'tough' || room === 'calm' ? ROOM_LINES[room] : null;
   const classVoice = CLASS_LINES[classBase(key)];
-  const voices: readonly Line[] =
-    own ?? (classVoice && hash(`${at}:voice`) % 2 ? classVoice : PAIR_CLASSES[key] ? PAIR_LINES : roomVoice && hash(`${at}:mood`) % 2 ? roomVoice : typed);
-  const [hello, lose, win] = pick(voices, `${at}:line`).map((text) => agree(text, isFemale(key)));
+  const random = rng(`${at}:lines`);
+  const below = (count: number) => Math.floor(random() * count);
+  const voices: readonly Line[] = own ?? (classVoice && below(2) ? classVoice : PAIR_CLASSES[key] ? PAIR_LINES : roomVoice && below(2) ? roomVoice : typed);
+  const [hello, lose, win] = voices[below(voices.length)].map((text) => agree(text, isFemale(key)));
   return { hello, lose, win };
 }
 
