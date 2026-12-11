@@ -227,6 +227,15 @@ test('a held item reward suits the party: a type booster only for who attacks wi
   assert.ok(items.every((reward) => !['mystic-water', 'magnet'].includes(reward.item)));
 });
 
+test('an Eviolite only fits who can still evolve, and a fully evolved party is never offered one', () => {
+  const isEviolite = (reward: Reward) => 'item' in reward && reward.item === 'eviolite';
+  const rare = { ...plain, floor: 30, minTier: 'rare' as const };
+  const eviolites = offered([target('a', 'Charmander', [], 10, 'Charizard'), target('b', 'Charizard')], rare, 300).filter(isEviolite);
+  assert.ok(eviolites.length > 0);
+  for (const offer of eviolites) assert.deepEqual(offer.fits, ['a']);
+  assert.equal(offered([target('b', 'Charizard')], rare, 300).filter(isEviolite).length, 0);
+});
+
 test('a reward that leaves the battle stats as they are still says what it changes', () => {
   const machop = target('a', 'Machop', [], 1);
   const mint = offered([{ ...machop, nature: 'jolly' }], { ...plain, ...TWIST_REWARDS.training }).find((offer) => offer.kind === 'idealMint');
