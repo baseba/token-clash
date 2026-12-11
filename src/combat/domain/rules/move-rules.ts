@@ -294,8 +294,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       const open = STATS.filter((k) => target.boosts[k] < 6);
       if (!open.length) return api.nothing(me);
-      api.boost(target, { [pick(api, open)]: 2 }, me);
-      return true;
+      return Object.keys(api.boost(target, { [pick(api, open)]: 2 }, me)).length > 0;
     },
   },
   'belly-drum': {
