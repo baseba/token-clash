@@ -330,11 +330,24 @@ test('Aftermath hurts the foe whose contact move knocks its user out', () => {
   assert.ok(events.some((event) => event.type === 'ability' && event.side === 0));
 });
 
-test('Moxie raises the Attack of a fighter that knocks out a foe, unless recoil knocked it out too', () => {
-  const standing = knockedOut('splash', 'tackle', (_target, attacker) => (attacker.ability = 'moxie'));
-  assert.equal(standing.attacker.boosts.atk, 1);
-  const fallen = knockedOut('splash', 'double-edge', (_target, attacker) => Object.assign(attacker, { ability: 'moxie', hp: 1 }));
-  assert.equal(fallen.attacker.boosts.atk, 0);
+test('Moxie raises the Attack of a fighter that knocks out a foe', () => {
+  assert.equal(knockedOut('splash', 'tackle', (_target, attacker) => (attacker.ability = 'moxie')).attacker.boosts.atk, 1);
+});
+
+test('Battle Bond stays unused when its fighter falls to recoil on the blow that knocks out the foe', () => {
+  const { events, attacker } = knockedOut('splash', 'double-edge', (_target, attacker) => Object.assign(attacker, { ability: 'battle-bond', hp: 1 }));
+  assert.equal(attacker.hp, 0);
+  assert.equal(attacker.battleBondUsed, undefined);
+  assert.deepEqual(eventsOf(events, 'ability', 1), []);
+});
+
+test('a Grudge user that faints to poison takes no move from anyone', () => {
+  const battle = duel([entry('grudger', 143, ['grudge']), entry('bench', 143, ['splash'])], [entry('rival', 143, ['splash'])]);
+  const grudger = sideActive(battle, 0);
+  Object.assign(grudger, { hp: 1, status: { kind: 'psn', turns: 0 } });
+  const events = playTurn(battle, 'grudge', 'splash');
+  assert.equal(grudger.hp, 0);
+  assert.deepEqual(eventsOf(events, 'grudge', 1), []);
 });
 
 const roared = (setUp: (battle: BattleState) => void, bench = 2) => {
@@ -346,9 +359,9 @@ const roared = (setUp: (battle: BattleState) => void, bench = 2) => {
 const failed = (events: BattleEvent[]) => events.some((event) => event.type === 'nothing' && event.side === 0);
 
 test('Roar drags in a random fighter from the bench, which takes the hazards, and does not fail', () => {
-  const { battle, events } = roared((setUp) => {
-    setUp.sides[1].hazards.stealthrock = true;
-    setUp.random = () => 0.99;
+  const { battle, events } = roared((roaring) => {
+    roaring.sides[1].hazards.stealthrock = true;
+    roaring.random = () => 0.99;
   });
   assert.equal(battle.sides[1].slots[0].fighter, 2);
   assert.equal(hurtBy(events, 'stealthrock').length, 1);
@@ -361,8 +374,8 @@ test('Roar fails against Suction Cups, Ingrain or an empty bench', () => {
   assert.ok(failed(roared(() => {}, 0).events), 'empty bench');
 });
 
-test('stats shared by Power Split or swapped by Speed Swap wear off when the fighter leaves the field', () => {
-  for (const move of ['power-split', 'speed-swap']) {
+test('stats shared by Power Split or Guard Split or swapped by Speed Swap wear off when the fighter leaves the field', () => {
+  for (const move of ['power-split', 'guard-split', 'speed-swap']) {
     const battle = duel([entry('splitter', 143, [move]), entry('bench', 143, ['splash'])], [entry('rival', 25, ['splash'])]);
     const splitter = battle.sides[0].team[0];
     const own = { ...splitter.stats };
@@ -382,4 +395,24 @@ test('Palafin keeps its Hero Form when it leaves the field again', () => {
   assert.equal(palafin.form, 'palafin-hero');
   playTurn(battle, 1, 'splash');
   assert.equal(palafin.form, 'palafin-hero');
+});
+
+test('the attacker Destiny Bond takes down faints right after the bond, before the other fighters its spread move knocked out', () => {
+  const battle = createBattle({
+    id: 'switching-doubles',
+    slots: 2,
+    random: rng(1),
+    sides: [
+      { trainerId: 'a', name: 'A', entries: [entry('bonded', 143, ['destiny-bond']), entry('partner', 143, ['splash']), entry('bench-a', 143, ['splash']), entry('bench-b', 143, ['splash'])] },
+      { trainerId: 'b', name: 'B', entries: [entry('slider', 143, ['rock-slide']), entry('idle', 143, ['splash']), entry('bench-c', 143, ['splash']), entry('bench-d', 143, ['splash'])] },
+    ],
+  });
+  const [bonded, partner] = [fighterAt(battle, { side: 0, slot: 0 }), fighterAt(battle, { side: 0, slot: 1 })];
+  Object.assign(bonded, { hp: 1, stats: { ...bonded.stats, spd: 999 } });
+  partner.hp = 1;
+  battle.random = () => 0.5;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  const order = events.flatMap((event) => (event.type === 'faint' || event.type === 'destinyBond' ? [`${event.type} ${event.side}:${'slot' in event ? event.slot : ''}`] : []));
+  assert.deepEqual(order, ['faint 0:0', 'destinyBond 1:0', 'faint 1:0', 'faint 0:1']);
 });
