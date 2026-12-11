@@ -1,8 +1,16 @@
 # Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
-src/combat/domain/engine/move-rule-api.ts:190:14-190:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a revive always emits
-src/combat/domain/engine/move-rule-api.ts:203:11-203:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
+src/combat/domain/engine/move-rule-api.ts:99:14-99:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a boost swap always shows both new boosts
+src/combat/domain/engine/move-rule-api.ts:105:14-105:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a stat split always shows both new stats
+src/combat/domain/engine/move-rule-api.ts:112:14-112:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a raised protection always shows itself
+src/combat/domain/engine/move-rule-api.ts:120:14-120:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a raised guard always shows itself
+src/combat/domain/engine/move-rule-api.ts:135:14-135:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a laid hazard always shows itself
+src/combat/domain/engine/move-rule-api.ts:143:14-143:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a court change always shows itself
+src/combat/domain/engine/move-rule-api.ts:177:13-177:17 ConditionalExpression "true" only Baton Pass and Shed Tail pass anything on, and both are used by their user from its slot on the field, so it always has one
+src/combat/domain/engine/move-rule-api.ts:197:14-197:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a revive always emits
+src/combat/domain/engine/move-rule-api.ts:229:14-229:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a copied move always shows what was learned
+src/combat/domain/engine/move-rule-api.ts:212:11-212:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change clamps to the stage the fighter already has, so Mist deleting it changes nothing
 src/combat/domain/engine/effects.ts:133:144-133:191 ObjectLiteral "{}" Leech Seed only lands on a fighter on the field, so its position is never missing
 src/combat/domain/engine/effects.ts:40:9-40:15 EqualityOperator "by >= 0" applied only keeps changes that moved the stage, so by is never 0
