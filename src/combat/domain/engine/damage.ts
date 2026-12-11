@@ -210,7 +210,7 @@ function afterSelf(battle: BattleState, me: BattleFighter, move: BattleMove): vo
     emit(battle, { type: 'fieldStart', kind: 'iondeluge' });
   }
   if (move.id === 'glaive-rush') me.volatiles.glaiveRush = battle.turn;
-  if (move.selfSwitch && me.hp > 0 && hasBench(battle, me)) me.volatiles.switchNow = true;
+  if (move.selfSwitch && hasBench(battle, me)) me.volatiles.switchNow = true;
 }
 
 function stealBoosts(battle: BattleState, me: BattleFighter, target: BattleFighter): void {
