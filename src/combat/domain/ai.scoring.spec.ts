@@ -95,12 +95,17 @@ test('from medium up, the AI stops raising stats already at the top, but not a m
   assert.ok(allMaxed['shell-smash'] < fresh['shell-smash'] - 50, 'the stats Shell Smash lowers do not count');
 });
 
-test('from medium up, the AI does not lower a stat already at the bottom', () => {
-  const battle = duel([mon('snorlax', 143, ['growl', 'tackle'])], [mon('machamp', 68, ['tackle'])]);
-  const fresh = scoresFor(battle, 'mid').growl;
-  assert.ok(fresh > 90);
-  activeOf(battle, 1).boosts.atk = -6;
-  assert.ok(scoresFor(battle, 'mid').growl < fresh - 50);
+test('from medium up, the AI does not lower stats already at the bottom, but still lowers one that is not', () => {
+  const battle = duel([mon('snorlax', 143, ['growl', 'tickle', 'tackle'])], [mon('machamp', 68, ['tackle'])]);
+  const machamp = activeOf(battle, 1);
+  const fresh = scoresFor(battle, 'mid');
+  assert.ok(fresh.growl > 90);
+  machamp.boosts.atk = -6;
+  const attackDown = scoresFor(battle, 'mid');
+  assert.ok(attackDown.growl < fresh.growl - 50);
+  assert.equal(attackDown.tickle, fresh.tickle, 'Tickle still lowers Defense');
+  machamp.boosts.def = -6;
+  assert.ok(scoresFor(battle, 'mid').tickle < fresh.tickle - 50);
 });
 
 test('from medium up, the AI does not seed, confuse or infatuate a foe that already has it or is immune', () => {
