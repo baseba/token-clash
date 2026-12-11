@@ -233,3 +233,13 @@ src/tower/domain/growth.ts:54:9-54:26 OptionalChaining "data.evolvesFrom" unreac
 src/tower/domain/lab.ts:32:103-32:125 OptionalChaining "speciesData(id).types" unreachable: every form of a line in the collection is a species in the catalog
 src/tower/domain/lab.ts:58:23-58:35 EqualityOperator "round <= size" no third has more than size entries, so after size rounds an extra one finds none left to pick
 src/combat/domain/battle.ts:95:21-95:43 ObjectLiteral "{}" Echoed Voice reads the count only when the remembered turn is the current or the previous one, and turns start at 1, so neither -1 nor a missing turn ever matches
+src/catalog/domain/creatures.ts:23:44-23:69 ConditionalExpression "true" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:24:44-24:69 ConditionalExpression "true" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:27:33-27:138 ConditionalExpression "true" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:27:33-27:138 LogicalOperator "Array.isArray(value) && value.length === guards.length || guards.every((matches, i) => matches(value[i]))" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:27:33-27:87 ConditionalExpression "true" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:27:33-27:87 LogicalOperator "Array.isArray(value) || value.length === guards.length" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:27:57-27:87 ConditionalExpression "true" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:27:91-27:138 MethodExpression "guards.some((matches, i) => matches(value[i]))" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
+src/catalog/domain/creatures.ts:217:7-217:26 ConditionalExpression "true" only species without a pre-evolution reach the false side, and nothing asks for the children of a missing id
+src/catalog/domain/creatures.ts:269:93-269:95 ArrayDeclaration "[\"Stryker was here\"]" a species that teaches no move of an origin adds nothing, and an id that is not in the movedex is dropped from the result a few lines below
