@@ -598,7 +598,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   scrappy: merge(ignoresIntimidate, { hitsGhost: true }),
   'storm-drain': absorb('water', { boost: { satk: 1 } }),
   'ice-body': {
-    weatherImmune: ['snow', 'hail'],
+    weatherImmune: ['hail'],
     onEndTurn: (engine, me) => isIcy(engine.weather()) && engine.heal(me, fraction(me, 1 / 16)),
   },
   'solid-rock': { breakable: true, onDefenderFinal: (_engine, _me, _move, _attacker, { eff }) => (eff > 1 ? 0.75 : 1) },
@@ -634,8 +634,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   defeatist: { onAttack: (_engine, me) => (me.hp <= me.stats.hp / 2 ? 0.5 : 1) },
   'cursed-body': {
     onDamagingHit(engine, me, move, attacker) {
-      if (attacker.hp > 0 && move.key && !attacker.volatiles.disabled && engine.rand() < 0.3)
-        engine.addVolatile(attacker, 'disable', me, { ability: me, move });
+      if (engine.rand() < 0.3) engine.addVolatile(attacker, 'disable', me, { ability: me, move });
     },
   },
   'weak-armor': hitBoost(physical, { def: -1, spd: 2 }),

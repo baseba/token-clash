@@ -140,6 +140,7 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
+src/combat/domain/rules/ability-effects.ts:632:73-632:78 EqualityOperator "v <= 0" boost only reports the stages it actually moved, so a change of zero never reaches Defiant
 src/combat/domain/rules/ability-effects.ts:359:47-359:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll
 src/combat/domain/rules/ability-effects.ts:359:47-359:63 EqualityOperator "attacker.hp < 0" a fainted attacker takes no status, so the check only spares the roll
 src/combat/domain/rules/ability-effects.ts:198:9-198:21 ConditionalExpression "true" an absorber that only heals boosts by nothing, which moves no stage, shows nothing and gives Opportunist nothing to copy
