@@ -39,9 +39,7 @@ src/stats/domain/achievements.ts:348:122-348:124 ArrayDeclaration "[\"Stryker wa
 src/stats/domain/achievements.ts:348:25-348:126 ObjectLiteral "{}" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
 src/stats/domain/achievements.ts:348:39-348:46 StringLiteral "\"\"" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
 src/stats/domain/achievements.ts:348:99-348:103 BooleanLiteral "false" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/trainers/domain/contributors.ts:17:157-17:163 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
-src/trainers/domain/trainer.ts:202:33-202:35 ArrayDeclaration "[\"Stryker was here\"]" unreachable: retired is empty, and the method returned, unless owned is set
-src/trainers/domain/save-file.ts:136:91-136:93 StringLiteral "\"Stryker was here!\"" no variant key is that string, so the lookup misses either way
+src/trainers/domain/contributors.ts:18:74-18:80 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
 src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
 src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null
