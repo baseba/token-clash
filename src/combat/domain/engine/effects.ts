@@ -330,30 +330,22 @@ export function breakIllusion(fighter: BattleFighter): boolean {
 
 export function speedOfWithTriggers(triggers: AbilityTriggers, battle: BattleState, fighter: BattleFighter): number {
   let spd = fighter.stats.spd * stageMult(fighter.boosts.spd);
-  if (battle.sides[sideIndexOf(battle, fighter)]?.conds.tailwind) spd *= 2;
+  if (battle.sides[sideIndexOf(battle, fighter)].conds.tailwind) spd *= 2;
   spd = triggers.chain(fighter, 'onSpeed', spd);
   if (fighter.status?.kind === 'par' && !flag(battle, fighter, 'ignoresParalysisSpeed')) spd *= 0.5;
   return spd;
 }
 
 export function typeEffectiveness(battle: BattleState, move: AnyMove, attacker: BattleFighter, target: BattleFighter): number {
-  if (!move.type) return 1;
   if (move.type === 'ground' && !move.hitsAirborne && (target.volatiles.magnetRise || target.volatiles.telekinesis) && !grounded(battle, target)) return 0;
   let eff = 1;
   for (const type of defendingTypes(battle, target)) {
-    let multiplier = effectiveness(move.type, [type]);
-    if (move.extraType) multiplier *= effectiveness(move.extraType, [type]);
+    let multiplier = effectiveness(move.type, [type]) * effectiveness(move.extraType, [type]);
     if (move.id === 'freeze-dry' && type === 'water') multiplier = 2;
-    if (multiplier === 0
-      && type === 'flying'
-      && move.type === 'ground'
-      && (move.hitsAirborne || target.volatiles.smackedDown || target.volatiles.ingrain || battle.field.rooms.gravity))
-      multiplier = 1;
-    if (multiplier === 0 && type === 'ghost' && (move.type === 'normal' || move.type === 'fighting') && target.volatiles.foresight) multiplier = 1;
-    if (multiplier === 0 && type === 'dark' && move.type === 'psychic' && target.volatiles.miracleEye) multiplier = 1;
-    if (multiplier === 0 && type === 'ghost' && (move.type === 'normal' || move.type === 'fighting') && flag(battle, attacker, 'hitsGhost'))
-      multiplier = 1;
-    if (multiplier > 1 && type === 'flying' && currentWeather(battle) === 'winds') multiplier = 1;
+    if (type === 'flying' && move.type === 'ground' && (move.hitsAirborne || grounded(battle, target))) multiplier = 1;
+    if (type === 'ghost' && (move.type === 'normal' || move.type === 'fighting') && (target.volatiles.foresight || flag(battle, attacker, 'hitsGhost'))) multiplier = 1;
+    if (type === 'dark' && move.type === 'psychic' && target.volatiles.miracleEye) multiplier = 1;
+    if (type === 'flying' && currentWeather(battle) === 'winds') multiplier = Math.min(multiplier, 1);
     eff *= multiplier;
   }
   return move.type === 'fire' && target.volatiles.tarShot ? eff * 2 : eff;
