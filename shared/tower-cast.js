@@ -45,7 +45,14 @@ export const NAMES = {
   f: ['Javiera', 'Antonia', 'Catalina', 'Florencia', 'Isidora', 'Martina', 'Josefa', 'Trinidad', 'Amanda', 'Emilia', 'Fernanda', 'Renata', 'Constanza', 'Valentina', 'Paz', 'Sofía', 'Agustina', 'Magdalena', 'Ignacia', 'Francisca', 'Daniela', 'Camila', 'Rocío', 'Belén', 'Macarena', 'Pía', 'Colomba', 'Laura', 'Elisa', 'Julieta', 'Olivia', 'Maite', 'Carolina', 'Bárbara', 'Gabriela', 'Montserrat', 'Violeta', 'Ana', 'Lucía', 'Inés', 'Clara', 'Rosario', 'Teresa', 'Alma', 'Victoria'],
 };
 
-export const FEMALE_CLASSES = ['parasol_lady', 'jacinthe_holo', 'hex_maniac', 'aroma_lady', 'beauty', 'beauty_2', 'fairy_tale_girl', 'baker', 'maid', 'vicky', 'vivi', 'lass', 'picnicker', 'battle_girl', 'lady', 'socialite', 'nurse', 'kimono_girl', 'idol', 'cowgirl', 'madame'];
+export const FEMALE_TRAINERS = [
+  'parasol_lady', 'jacinthe_holo', 'hex_maniac', 'aroma_lady', 'beauty', 'beauty_2', 'fairy_tale_girl', 'baker', 'maid', 'vicky', 'vivi', 'lass', 'picnicker', 'battle_girl', 'lady', 'socialite', 'nurse', 'kimono_girl', 'idol', 'cowgirl', 'madame',
+  'misty', 'erika', 'janine', 'sabrina', 'lorelei', 'agatha', 'whitney', 'jasmine', 'clair', 'karen', 'roxanne', 'flannery', 'winona', 'liza', 'phoebe', 'glacia',
+  'gardenia', 'maylene', 'fantina', 'candice', 'bertha', 'cynthia', 'lenora', 'elesa', 'skyla', 'iris', 'roxie', 'shauntal', 'caitlin', 'viola', 'korrina', 'valerie',
+  'olympia', 'malva', 'drasna', 'diantha', 'olivia', 'acerola', 'kahili', 'nessa', 'bea', 'opal', 'melony', 'katy', 'iono', 'tulip', 'rika', 'poppy', 'geeta',
+  'nemona', 'amarys', 'lacey', 'courtney', 'shelly', 'tabitha', 'mars', 'jupiter', 'ariana', 'bryony', 'aliana', 'celosia', 'mable', 'plumeria', 'lusamine', 'oleana',
+  'penny', 'mela', 'eri', 'cheryl', 'mira', 'marley', 'mysterious_sisters', 'twins', 'sis_and_bro',
+];
 export const PAIR_CLASSES = { twins: 'ff', mysterious_sisters: 'ff', young_couple: 'mf', hooligans: 'mm', interviewers: 'mf', sis_and_bro: 'fm' };
 export const NAMED_CLASSES = { jacinthe_holo: 'Jacinthe', vicky: 'Vicky', vito: 'Vito', vivi: 'Vivi', nate: 'Nate', rosa: 'Rosa', victor: 'Victor', victoria: 'Victoria', benga: 'Benga' };
 

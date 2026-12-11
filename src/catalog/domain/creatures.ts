@@ -107,8 +107,8 @@ const RAW_SPECIES = z.strictObject({
   height: z.number().optional(),
   genus: z.string().nullable().optional(),
   dexEntry: z.string().nullable().optional(),
-  stage: z.number().optional(),
-  chainLen: z.number().optional(),
+  stage: z.number(),
+  chainLen: z.number(),
   evolvesFrom: z.number().optional(),
   evolvesAt: z.number().optional(),
 });
