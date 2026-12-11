@@ -146,12 +146,12 @@ const STAT_NAMES: Record<StatKey, string> = { hp: 'PS', atk: 'Ataque', def: 'Def
 
 const teachable = (target: RewardTarget, origins: readonly string[]): string[] =>
   [...moveOrigins({ finalID: target.speciesId })]
-    .filter(([id, origin]) => origins.includes(origin.origin) && !target.known.includes(id) && moveData(id)?.supported)
+    .filter(([id, origin]) => origins.includes(origin.origin) && !target.known.includes(id))
     .map(([id]) => id);
 
 const useful = (id: string): boolean => {
   const move = moveData(id);
-  if (!move) return false;
+  if (!move?.supported) return false;
   if (alwaysDamages(id)) return move.power >= USEFUL_POWER;
   const raisesOwnStats = move.target === 'self' && Object.values(move.boosts ?? {}).some((stages) => stages > 0);
   return raisesOwnStats || !!(move.heal || move.status || move.screen);
@@ -175,7 +175,7 @@ function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
     case 'supportTm':
       return moves.filter((id) => !alwaysDamages(id));
     case 'memory':
-      return attacks.filter((id) => !ofOwnType(id) && power(id) >= USEFUL_POWER);
+      return attacks.filter((id) => !ofOwnType(id));
     case 'gem':
       return attacks.filter((id) => !ofOwnType(id) && power(id) > 0 && power(id) <= LIGHT_MOVE);
     case 'quickClaw':
@@ -188,7 +188,7 @@ function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
   }
 }
 
-const worthTeaching = (kind: RewardKind, id: string): boolean => (kind === 'gem' || kind === 'quickClaw' ? alwaysDamages(id) : useful(id));
+const worthTeaching = (kind: RewardKind, id: string): boolean => kind === 'gem' || kind === 'quickClaw' || useful(id);
 
 export function idealNature(speciesId: number): string {
   const [, attack, , specialAttack, , speed] = speciesData(speciesId)?.stats ?? [0, 0, 0, 0, 0, 0];
@@ -240,8 +240,8 @@ export function train(change: TrainingChange, target: TrainingTarget): Training 
   }
 }
 
-const TRAINING_KINDS: Readonly<Record<TrainingKind, true>> = { vitamin: true, feather: true, machoBrace: true, vitaminBag: true, weights: true, bottleCap: true, goldCap: true, idealMint: true };
-const isTraining = (effect: RewardEffect): effect is TrainingChange => Object.hasOwn(TRAINING_KINDS, effect.kind);
+const TRAINING_KINDS: ReadonlySet<RewardKind> = new Set<TrainingKind>(['vitamin', 'feather', 'machoBrace', 'vitaminBag', 'weights', 'bottleCap', 'goldCap', 'idealMint']);
+const isTraining = (effect: RewardEffect): effect is TrainingChange => TRAINING_KINDS.has(effect.kind);
 
 export const trainingAfter = (effect: RewardEffect, target: TrainingTarget): Training | null => (isTraining(effect) ? train(effect, target) : null);
 
