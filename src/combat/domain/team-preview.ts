@@ -58,8 +58,8 @@ export function createPreview({
       ...(s.frame ? { frame: s.frame } : {}),
       entries: s.entries.slice(0, PARTY_SIZE),
       picks: null,
-      ...(s.side === undefined ? {} : { side: s.side }),
-      ...(s.needed === undefined ? {} : { needed: s.needed }),
+      side: s.side,
+      needed: s.needed,
     })),
   };
 }
@@ -70,7 +70,7 @@ export const picksNeeded = (preview: PreviewState, sideIndex: number): number =>
 };
 
 export const partnersIn = (preview: PreviewState, seat: number): boolean[] => {
-  const own = preview.sides[seat]?.side;
+  const own = preview.sides[seat].side;
   return preview.sides.map((side, index) => own !== undefined && index !== seat && side.side === own);
 };
 
@@ -159,7 +159,7 @@ export function previewView(preview: PreviewState, viewer: number | null = null)
     sides: preview.sides.map((side, sideIndex) => {
       const fighters = side.entries.map((e) => buildFighter(e));
       const own = viewer === sideIndex;
-      const partner = partners[sideIndex] === true;
+      const partner = !!partners[sideIndex];
       const watching = viewer === null || partner;
       return {
         trainerId: side.trainerId,
@@ -174,7 +174,7 @@ export function previewView(preview: PreviewState, viewer: number | null = null)
         locked: watching && !!side.picks ? side.picks : null,
         canReroll: canReroll(preview, sideIndex),
         rerolled: side.rerolled ?? null,
-        ...(seated && side.side !== undefined ? { side: side.side } : {}),
+        ...(seated ? { side: side.side } : {}),
         ...(partner ? { partner: true as const } : {}),
       };
     }),

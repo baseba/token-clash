@@ -6,7 +6,7 @@ import { invalid } from '../../shared/domain/errors.js';
 import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotChoice, SlotCount, SwitchAction } from './battle-types.js';
 import { resolveReplacements, resolveSwitchOut, resolveTurn } from './engine/turn.js';
 import { failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
-import { entryOrder, prepareEntry, runEntry, settle } from './engine/switching.js';
+import { entryOrder, prepareEntry, runEntry } from './engine/switching.js';
 import { asleep } from './engine/effects.js';
 import { activeOf, benchFor, fighterAt, foeOf, foesOf, freshBoosts, onField, positions, samePosition, slotAt, slotsOf } from './engine/state.js';
 import { targetOptions } from './engine/targeting.js';
@@ -78,7 +78,7 @@ function buildSide(input: BattleSideInput, sideIndex: number, slots: SlotCount, 
 export function createBattle({ id, slots = 1, sides, random = Math.random }: { id: string; slots?: SlotCount; sides: BattleSideInput[]; random?: () => number }): BattleState {
   const partners = sides.flatMap((input, sideIndex) => (input.partner ? [seatOf(input.partner, sideIndex)] : []));
   const partnerSeat = (sideIndex: number) => sides.length + partners.findIndex((seat) => seat.side === sideIndex);
-  const init: Omit<BattleState, 'intro'> = {
+  const init: Omit<BattleState, 'intro' | 'events'> = {
     id,
     random,
     status: 'active',
@@ -89,7 +89,6 @@ export function createBattle({ id, slots = 1, sides, random = Math.random }: { i
     slots,
     seats: [...sides.map(seatOf), ...partners],
     sides: sides.map((input, sideIndex) => buildSide(input, sideIndex, slots, partnerSeat(sideIndex))),
-    events: [],
     moved: new Set(),
     moldBreaker: null,
     chosen: new Map(),
@@ -100,7 +99,6 @@ export function createBattle({ id, slots = 1, sides, random = Math.random }: { i
     const leads = entryOrder(battle, positions(battle));
     for (const at of leads) prepareEntry(battle, at);
     for (const at of leads) runEntry(battle, at);
-    settle(battle);
   });
   return battle;
 }
@@ -109,7 +107,6 @@ function withEvents(battle: BattleState, fn: () => void): BattleEvent[] {
   const events: BattleEvent[] = [];
   battle.events = events;
   fn();
-  battle.events = [];
   return events;
 }
 
@@ -140,8 +137,7 @@ function userCantUse(battle: BattleState, fighter: BattleFighter, move: AnyMove)
   if (move.id === 'spit-up' || move.id === 'swallow') return !fighter.volatiles.stockpile?.count;
   if (move.firstTurnOnly) return !!fighter.volatiles.acted;
   if (move.losesType) return !fighter.types.includes(move.losesType);
-  if (move.selfCost) return fighter.hp <= Math.floor(fighter.stats.hp * move.selfCost);
-  return false;
+  return fighter.hp <= Math.floor(fighter.stats.hp * (move.selfCost ?? 0));
 }
 
 function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveData; slot: number }[] {
@@ -154,7 +150,7 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
         && !moveBlocked(battle, fighter, move)
         && !userCantUse(battle, fighter, move));
   const lock = fighter.volatiles.lockedMove;
-  if (lock != null && abilityKey(battle, fighter) === 'gorilla-tactics') {
+  if (abilityKey(battle, fighter) === 'gorilla-tactics') {
     const locked = ok.filter(({ move }) => move.key === lock);
     if (locked.length) return locked;
   }
@@ -163,9 +159,8 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
 
 function encoreMove(fighter: BattleFighter): number | undefined {
   const { encore } = fighter.volatiles;
-  if (!encore) return undefined;
-  const slot = fighter.moves.findIndex((m) => m.key === encore.key);
-  return slot >= 0 && (fighter.pp[encore.key] ?? 0) > 0 ? slot : undefined;
+  // The end of the turn lifts Encore once its move runs out of PP, so an encored move always has PP here.
+  return encore && fighter.moves.findIndex((m) => m.key === encore.key);
 }
 
 function lockedInMove(fighter: BattleFighter): number | null | undefined {
@@ -220,12 +215,11 @@ function actionsAt(battle: BattleState, at: Position): Action[] {
   return moves.concat(trapped(battle, fighter) ? [] : switches);
 }
 
-const sameAction = (a: Action, b: Action): boolean => (a.type === 'move' ? b.type === 'move' && a.move === b.move : b.type === 'switch' && a.to === b.to);
+const actionKey = (action: Action): string => (action.type === 'move' ? `move ${action.move}` : `switch ${action.to}`);
 
 function moveAction(battle: BattleState, at: Position, action: MoveAction): MoveAction {
-  const aimable = moveAt(fighterAt(battle, at), action.move).aimable;
-  if (battle.slots === 2) return aimedAction(battle, at, action, !!aimable);
-  return aimable && (action.target === 'self' || action.target === 'foe') ? { type: 'move', move: action.move, target: action.target } : { type: 'move', move: action.move };
+  if (battle.slots === 2) return aimedAction(battle, at, action, !!moveAt(fighterAt(battle, at), action.move).aimable);
+  return action.target ? { type: 'move', move: action.move, target: action.target } : { type: 'move', move: action.move };
 }
 
 function aimedAction(battle: BattleState, at: Position, action: MoveAction, aimable: boolean): MoveAction {
@@ -243,7 +237,7 @@ export function submit(battle: BattleState, seat: number, ...actions: (Action | 
   if (!slots.length || actions.length !== slots.length) throw invalid('Acción inválida');
   const orders = slots.map((at, i) => {
     const action = actions[i];
-    if (!action || !actionsAt(battle, at).some((v) => sameAction(v, action))) throw invalid('Acción inválida');
+    if (!action || !actionsAt(battle, at).some((v) => actionKey(v) === actionKey(action))) throw invalid('Acción inválida');
     return { at, action: action.type === 'move' ? moveAction(battle, at, action) : ({ type: 'switch', to: action.to } satisfies SwitchAction) };
   });
   const incoming = orders.flatMap(({ action }) => (action.type === 'switch' ? [action.to] : []));
@@ -264,47 +258,40 @@ export function autoOrder(battle: BattleState, seat: number): Action[] {
   return owed(battle, seat).flatMap((at) => {
     const action = autoActionAt(battle, at, taken);
     if (action?.type === 'switch') taken.add(action.to);
-    return action ? [action] : [];
+    return action ?? [];
   });
 }
 
 export function timeOut(battle: BattleState): BattleEvent[] {
   const late = battle.seats.flatMap((_, seat) => (needsAction(battle, seat) ? [seat] : []));
-  const events: BattleEvent[] = [];
-  for (const seat of late) {
-    const order = autoOrder(battle, seat);
-    if (order.length && needsAction(battle, seat)) events.push(...(submit(battle, seat, ...order) ?? []));
-  }
-  return events;
+  return late.flatMap((seat) => submit(battle, seat, ...autoOrder(battle, seat)) ?? []);
 }
 
 function autoActionAt(battle: BattleState, at: Position, taken: ReadonlySet<number>): Action | null {
-  const opts = actionsAt(battle, at).filter((option) => option.type !== 'switch' || !taken.has(option.to));
-  if (!opts.length) return null;
-  const moves = opts.filter((o) => o.type === 'move');
-  if (moves.length) {
-    const me = fighterAt(battle, at);
-    const foe = foeOf(battle, me) ?? activeOf(battle, 1 - at.side);
-    let best = moves[0];
-    let bestScore = -1;
-    for (const action of moves) {
-      const move = moveAt(me, action.move);
-      const score = move.kind === 'status'
-        ? 15 + battle.random() * 30
-        : (move.power || 60)
-          * effectiveness(move.type, foe.types)
-          * ((move.accuracy ?? 100) / 100)
-          * (move.type && me.types.includes(move.type) ? 1.5 : 1)
-          + battle.random() * 10;
-      if (score > bestScore) [best, bestScore] = [action, score];
-    }
-    return best;
+  if (battle.phase !== 'choose') {
+    const free = benchFor(battle, at).filter((to) => !taken.has(to));
+    return free.length ? { type: 'switch', to: free[Math.floor(battle.random() * free.length)] } : null;
   }
-  return opts[Math.floor(battle.random() * opts.length)];
+  const me = fighterAt(battle, at);
+  const foe = foeOf(battle, me) ?? activeOf(battle, 1 - at.side);
+  const moves = actionsAt(battle, at).filter((option) => option.type === 'move');
+  let best = moves[0];
+  let bestScore = -1;
+  for (const action of moves) {
+    const move = moveAt(me, action.move);
+    const score = move.kind === 'status'
+      ? 15 + battle.random() * 30
+      : (move.power || 60)
+        * effectiveness(move.type, foe.types)
+        * ((move.accuracy ?? 100) / 100)
+        * (move.type && me.types.includes(move.type) ? 1.5 : 1)
+        + battle.random() * 10;
+    if (score > bestScore) [best, bestScore] = [action, score];
+  }
+  return best;
 }
 
 export function moveWillFail(battle: BattleState, me: BattleFighter, idx: number, foe: BattleFighter | null): boolean {
-  if (idx === STRUGGLE_MOVE) return false;
   const move = me.moves[idx];
   if (!move || move.id === 'sucker-punch' || move.id === 'thunderclap' || move.id === 'focus-punch' || move.id === 'shell-trap') return false;
   return failReason(battle, me, foe, move, !me.volatiles.acted) !== null;
