@@ -12,15 +12,16 @@ const seated = () => {
   challenge.join(beto, { guestTeam: [] });
   return challenge;
 };
-const kindOf = (run: () => void) => {
+const refusal = (run: () => void) => {
   try {
     run();
   } catch (error) {
-    if (error instanceof DomainError) return error.kind;
+    if (error instanceof DomainError) return [error.kind, error.message];
     throw error;
   }
   return null;
 };
+const kindOf = (run: () => void) => refusal(run)?.[0] ?? null;
 const entry: RosterEntry = { id: 'r1', finalID: 1, baseID: 1, rarity: 'common', shiny: false, level: 50, ivs: { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 } };
 const result = { winnerId: 'ana', turns: 3, final: { winner: 0, sides: [] }, at: 2 };
 
@@ -326,4 +327,75 @@ test('a battle against the AI keeps how it is staged, and one without staging ha
   const versusAi = (extra = {}) => Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard' }, aiTeam: [], mode: 'team', lineup: SINGLES, at: 1, ...extra });
   assert.deepEqual(versusAi({ staging }).staging, staging);
   assert.ok(!('staging' in versusAi().state));
+});
+
+test('an AI name says its difficulty in Spanish, and a level without a translation keeps its key', () => {
+  const named = (level: string) => aiName(level, [], () => 0.99).name;
+  assert.deepEqual(['easy', 'mid', 'hard', 'veryhard', 'skynet', 'legend'].map(named), ['alvaro ai - fácil', 'alvaro ai - media', 'alvaro ai - difícil', 'alvaro ai - muy difícil', 'alvaro ai - skynet', 'alvaro ai - legend']);
+  assert.equal(aiName('easy', [], () => 0.5).base, AI_NAMES[7]);
+  assert.equal(aiName('easy', undefined, () => 0).base, AI_NAMES[0]);
+});
+
+test('a 2 vs 2 lineup without partners is refused, and every lineup refusal says why', () => {
+  assert.deepEqual(refusal(() => lineupFor('duo', { opponent: 'queue' })), ['invalid', 'Faltan jugadores en la sala 2 vs 2.']);
+  assert.deepEqual(refusal(() => lineupFor('duo', { opponent: 'ai' })), ['invalid', 'El 2 vs 2 se arma en su sala: invita a tus amigos, busca jugadores o siéntate con IAs.']);
+  assert.deepEqual(refusal(() => lineupFor('doubles', { opponent: 'room' })), ['invalid', 'Por ahora los dobles se juegan contra la IA o en la solocola.']);
+  const singles = () => Challenge.queued({ id: 'q1', home: { ...ana, team: [entry, entry] }, away: { ...beto, team: [entry, entry] }, lineup: SINGLES, at: 7 });
+  assert.deepEqual(refusal(singles), ['invalid', 'La cola es solo de dobles.']);
+});
+
+test('a tournament match against an AI is an AI battle, and one between two AIs is played by nobody', () => {
+  const match = (hostAi: string | null, guestAi: string | null) =>
+    Challenge.tournamentMatch({ id: 'm1', host: { ...ana, team: [], ai: hostAi }, guest: { ...beto, team: [], ai: guestAi }, mode: 'team', tournamentId: 'T1', round: 0, match: 0, at: 1 });
+  assert.deepEqual([match('hard', null).ai, match('hard', null).aiOnly], ['hard', false]);
+  assert.deepEqual([match(null, 'easy').ai, match(null, 'easy').aiOnly], ['easy', false]);
+  assert.deepEqual([match('hard', 'easy').ai, match('hard', 'easy').aiOnly], ['easy', true]);
+  assert.deepEqual([match(null, null).ai, match(null, null).aiOnly], [null, false]);
+});
+
+test('a challenge that does not know its whole place in the bracket has none', () => {
+  const restored = (spot: Partial<ChallengeState>) => Challenge.restore({ ...open().state, ...spot } as ChallengeState).bracketSpot;
+  assert.equal(restored({ tournamentId: 'T1', round: 1 }), null);
+  assert.equal(restored({ tournamentId: 'T1', match: 0 }), null);
+  assert.equal(restored({ round: 1, match: 0 }), null);
+  assert.deepEqual(restored({ tournamentId: 'T1', round: 0, match: 0 }), { tournamentId: 'T1', round: 0, index: 0 });
+});
+
+test('only someone seated in the battle is one of its players', () => {
+  const challenge = seated();
+  assert.deepEqual([challenge.isPlayer('ana'), challenge.isPlayer('beto'), challenge.isPlayer('caro'), challenge.isPlayer(null)], [true, true, false, false]);
+});
+
+test('an open room lets a rival in, and every room that cannot be joined says why', () => {
+  assert.equal(open().joinBlocker('beto'), null);
+  const versusAi = Challenge.againstAi({ id: 'c2', host: ana, hostTeam: [], ai: { id: 'ai:hard', level: 'hard' }, aiTeam: [], mode: 'team', lineup: SINGLES, at: 1 });
+  assert.deepEqual([versusAi.joinBlocker('beto')?.kind, versusAi.joinBlocker('beto')?.message], ['conflict', 'Esa pelea es contra la IA: no se puede entrar.']);
+  const expired = open();
+  expired.expire(1 + ROOM_MAX_AGE_MS, { readyCheck: false });
+  assert.deepEqual([expired.joinBlocker('beto')?.kind, expired.joinBlocker('beto')?.message], ['gone', 'Esta sala se cerró sola: pasaron 20 minutos sin que empezara la pelea.']);
+});
+
+test('a team room that reopens keeps the host team', () => {
+  const team = Challenge.open({ id: 'c1', host: ana, hostTeam: [entry], mode: 'team', visibility: 'private', at: 1 });
+  team.join(beto, { guestTeam: [] });
+  team.reopen();
+  assert.deepEqual([team.status, team.hostTeam], ['open', [entry]]);
+});
+
+test('a finished battle is neither closed nor expired, even during a ready check', () => {
+  const done = seated();
+  done.finish(result);
+  assert.deepEqual(refusal(() => done.cancel('ana', { readyCheck: true })), ['forbidden', 'No puedes cerrar esta sala.']);
+  assert.equal(done.expire(10 * ROOM_MAX_AGE_MS, { readyCheck: true }), false);
+  assert.equal(done.status, 'finished');
+  assert.deepEqual(refusal(() => open().finish(result)), ['conflict', 'Esta pelea no está en curso.']);
+});
+
+test('a restart leaves the host team of a finished battle as it was', () => {
+  const twin: RosterEntry = { ...entry, id: 'r2' };
+  const done = Challenge.open({ id: 'c1', host: ana, hostTeam: [entry, twin], mode: 'team', visibility: 'private', at: 1 });
+  done.join(beto, { guestTeam: [] });
+  done.finish(result);
+  assert.equal(done.recoverAfterRestart(), false);
+  assert.deepEqual(done.hostTeam, [entry, twin]);
 });

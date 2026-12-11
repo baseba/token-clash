@@ -92,20 +92,12 @@ export class Party {
 
   search(byId: string | null, at: number, present: (memberId: string) => boolean = () => true): void {
     this.assertLeads(byId, 'buscar jugadores');
-    switch (this.#state.kind) {
-      case 'searching':
-        return;
-      case 'gathering': {
-        if (!this.solo && this.full) throw conflict('La sala ya está completa.');
-        const away = this.members.find((member) => !present(member.id));
-        if (away) throw conflict(`${away.name} no está conectado: espera a que vuelva para buscar jugadores.`);
-        this.#state = { kind: 'searching', since: at };
-        return;
-      }
-      case 'matched':
-      case 'closed':
-        throw conflict('Esta cola ya no está buscando.');
-    }
+    if (this.#state.kind === 'searching') return;
+    if (this.#state.kind !== 'gathering') throw conflict('Esta cola ya no está buscando.');
+    if (!this.solo && this.full) throw conflict('La sala ya está completa.');
+    const away = this.members.find((member) => !present(member.id));
+    if (away) throw conflict(`${away.name} no está conectado: espera a que vuelva para buscar jugadores.`);
+    this.#state = { kind: 'searching', since: at };
   }
 
   stop(byId: string | null): void {
@@ -139,8 +131,7 @@ export class Party {
   addAi(byId: string | null, seat: number, level: AiLevel, random: () => number = Math.random): void {
     this.assertLeads(byId, 'agregar IAs');
     this.assertOpenSeat(seat);
-    const taken = this.#seats.flatMap((held) => (held?.aiBase ? [held.aiBase] : []));
-    const { base, name } = aiName(level, taken, random);
+    const { base, name } = aiName(level, this.#seats.map((held) => held?.aiBase), random);
     let number = 1;
     while (this.#seats.some((held) => held?.id === aiSeatId(level, number))) number += 1;
     this.#seats[seat] = { id: aiSeatId(level, number), name, ai: level, aiBase: base };
@@ -174,8 +165,7 @@ export class Party {
       return;
     }
     const at = this.seatOf(memberId);
-    if (at === -1 || this.#seats[at]?.ai) return;
-    this.#seats[at] = null;
+    if (at !== -1) this.#seats[at] = null;
   }
 
   freeSeatsOn(side: 0 | 1): number[] {
