@@ -12,6 +12,7 @@ src/combat/domain/engine/use-move.ts:154:3-154:29 CallExpression ";" the move AP
 src/combat/domain/engine/use-move.ts:241:105-241:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
 src/combat/domain/engine/use-move.ts:203:53-203:68 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
 src/combat/domain/engine/use-move.ts:324:7-324:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
+src/combat/domain/engine/use-move.ts:441:9-441:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
