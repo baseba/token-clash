@@ -2,7 +2,7 @@ import { type BoostKey, type Boosts, effectiveness, formData, type MajorStatus, 
 import type { AbilityHook, BoostChanges, BoostOptions, ChainArgs, ChainHook, Hook, HookArgs } from '../rules/ability-effects.js';
 import { isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleState } from '../battle-types.js';
-import { across, activeFighters, clamp, emit, foesOf, nameOf, positionOf, sideIndexOf, where } from './state.js';
+import { activeFighters, clamp, emit, foesOf, nameOf, positionOf, sideIndexOf, where } from './state.js';
 import { anyActiveHas, flag, showAbility } from './abilities.js';
 import { publicMoves } from './fighter-view.js';
 
@@ -130,7 +130,7 @@ export function addVolatileWithTriggers(
   else if (kind === 'disable' && opts.move) fighter.volatiles.disabled = { key: opts.move.key, name: opts.move.name, turns: 4 };
   else if (kind === 'perish') fighter.volatiles.perish = 4;
   else if (kind === 'charge') fighter.volatiles.charge = true;
-  else if (kind === 'leechseed') fighter.volatiles.leechSeed = (source && positionOf(battle, source)) ?? across(positionOf(battle, fighter) ?? { side: sideIndexOf(battle, fighter), slot: 0 });
+  else if (kind === 'leechseed') fighter.volatiles.leechSeed = (source && positionOf(battle, source)) ?? undefined;
   else if (kind === 'tarshot') fighter.volatiles.tarShot = true;
   if (kind !== 'flinch')
     emit(battle, { type: 'volatile', ...where(battle, fighter), name: nameOf(fighter), kind, ...(kind === 'disable' && opts.move ? { move: opts.move.name } : {}) });

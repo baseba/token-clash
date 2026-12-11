@@ -45,6 +45,22 @@ test('a move for the whole team raises the user and each ally, except an ally wh
   assert.deepEqual([howler.boosts.atk, gholdengo.boosts.atk], [1, 0]);
 });
 
+test('Mold Breaker, Teravolt and Turboblaze carry a move for the whole team past the Contrary or Simple of an ally', () => {
+  const attackAfterHowl = (userAbility: string, allyAbility: string) => {
+    const battle = battleOf(2, [mon('user', 143, ['howl']), mon('ally', 143, ['splash'])], [mon('foe', 143, ['splash']), mon('other', 143, ['splash'])]);
+    const [user, ally] = battle.sides[0].team;
+    user.ability = userAbility;
+    ally.ability = allyAbility;
+    use(battle, user, 'howl');
+    return { user: user.boosts.atk, ally: ally.boosts.atk };
+  };
+  assert.deepEqual(attackAfterHowl('inner-focus', 'contrary'), { user: 1, ally: -1 });
+  assert.deepEqual(attackAfterHowl('inner-focus', 'simple'), { user: 1, ally: 2 });
+  for (const breaker of ['mold-breaker', 'teravolt', 'turboblaze']) {
+    for (const allyAbility of ['contrary', 'simple']) assert.deepEqual(attackAfterHowl(breaker, allyAbility), { user: 1, ally: 1 }, `${breaker} with a ${allyAbility} ally`);
+  }
+});
+
 test('Mold Breaker stops ignoring abilities once its status move is over', () => {
   const afterHowl = battleOf(2, [mon('user', 143, ['howl']), mon('ally', 143, ['splash'])], [mon('foe', 143, ['earthquake']), mon('other', 143, ['splash'])]);
   const [howler, floating] = afterHowl.sides[0].team;

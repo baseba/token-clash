@@ -12,7 +12,6 @@ src/combat/domain/engine/move-rule-api.ts:197:14-197:18 BooleanLiteral "false" t
 src/combat/domain/engine/move-rule-api.ts:229:14-229:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a copied move always shows what was learned
 src/combat/domain/engine/move-rule-api.ts:212:11-212:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change clamps to the stage the fighter already has, so Mist deleting it changes nothing
-src/combat/domain/engine/effects.ts:133:144-133:191 ObjectLiteral "{}" Leech Seed only lands on a fighter on the field, so its position is never missing
 src/combat/domain/engine/effects.ts:40:9-40:15 EqualityOperator "by >= 0" applied only keeps changes that moved the stage, so by is never 0
 src/combat/domain/engine/effects.ts:134:12-134:30 ConditionalExpression "true" callers only add the eight volatiles handled here, and every other one matched an earlier branch, so only Tar Shot reaches this one
 src/combat/domain/engine/use-move.ts:90:102-90:107 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the first raised stat is the same
@@ -31,7 +30,6 @@ src/combat/domain/rules/move-rules.ts:342:14-342:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:357:14-357:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Stockpile always announces the new count
 src/combat/domain/rules/move-rules.ts:366:14-366:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Swallow always shows the stockpile ending
 src/combat/domain/engine/use-move.ts:325:7-325:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
-src/combat/domain/engine/use-move.ts:442:9-442:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:181:166-181:238 ObjectLiteral "{}" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
@@ -51,10 +49,10 @@ src/trainers/domain/contributors.ts:17:157-17:163 StringLiteral "\"\"" without a
 src/trainers/domain/trainer.ts:202:33-202:35 ArrayDeclaration "[\"Stryker was here\"]" unreachable: retired is empty, and the method returned, unless owned is set
 src/trainers/domain/save-file.ts:136:91-136:93 StringLiteral "\"Stryker was here!\"" no variant key is that string, so the lookup misses either way
 src/tower/domain/floors.ts:214:120-214:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/floors.ts:364:108-364:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
-src/tower/domain/floors.ts:321:45-321:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
-src/tower/domain/floors.ts:322:66-322:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
-src/tower/domain/floors.ts:335:136-335:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
+src/tower/domain/floors.ts:365:108-365:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
+src/tower/domain/floors.ts:322:45-322:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
+src/tower/domain/floors.ts:323:66-323:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
+src/tower/domain/floors.ts:336:136-336:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
 src/tower/domain/floors.ts:166:46-166:56 EqualityOperator "roll <= 0.5" rng() lands on exactly 0.5 once in 2^32 draws, and only then would a floor offer three ways instead of four
 src/tower/domain/floors.ts:166:63-166:73 EqualityOperator "roll <= 0.8" the roll is a float from rng(), so it never lands exactly on 0.8
 src/tower/domain/floors.ts:188:45-188:76 EqualityOperator "roll <= BOTH_ROUTES_AFTER_DETOUR" the roll is a float from rng(), so it never lands exactly on 0.45
@@ -66,9 +64,7 @@ src/tower/domain/floors.ts:207:59-207:136 MethodExpression "names.map(name => sp
 src/tower/domain/floors.ts:214:94-214:116 OptionalChaining "speciesData(id).types" every species id in a theme comes from the Pokédex
 src/tower/domain/floors.ts:217:47-217:130 MethodExpression "goal.kind === 'type' ? [goal.type] : typesOfSpecies(speciesOf(goal.names))" no two themed classes in the catalog list the same types in a different order
 src/tower/domain/floors.ts:229:21-229:56 ConditionalExpression "true" ROOM_LINES only has tough and calm, so any other room finds no lines either way
-src/tower/domain/floors.ts:232:112-232:134 ArithmeticOperator "hash(`${at}:mood`) * 2" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
-src/tower/domain/floors.ts:232:117-232:129 StringLiteral "``" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
-src/tower/domain/floors.ts:272:56-272:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
+src/tower/domain/floors.ts:273:56-273:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
 src/tower/domain/floors.ts:255:121-255:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
 src/tower/domain/floors.ts:320:59-320:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:320:66-320:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
@@ -166,10 +162,7 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
-src/combat/domain/rules/move-rules.ts:805:11-805:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
-src/combat/domain/rules/move-rules.ts:660:20-660:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:741:20-741:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:749:20-749:58 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Uproar only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:797:11-797:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
 src/combat/domain/rules/move-rules.ts:814:14-814:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Instruct always announces the move it calls
 src/combat/domain/rules/ability-effects.ts:1103:38-1103:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1143:80-1143:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
@@ -205,16 +198,16 @@ src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
 src/combat/domain/rules/move-rules.ts:611:14-611:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
 src/combat/domain/rules/move-rules.ts:614:133-614:137 BooleanLiteral "false" the result only matters when the move emitted nothing, and Refresh has just cured the user
-src/combat/domain/rules/move-rules.ts:133:10-133:14 BooleanLiteral "false" setSide announces the side condition before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:141:12-141:16 BooleanLiteral "false" setRoom announces the room ending before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:155:10-155:14 BooleanLiteral "false" setRoom announces the room starting before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:178:10-178:14 BooleanLiteral "false" Quash and After You announce the new turn order before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:185:10-185:14 BooleanLiteral "false" Follow Me and Rage Powder announce the attention before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:196:10-196:14 BooleanLiteral "false" setBoosts always announces the new stages, Haze and Psych Up ignore its result, and for Topsy-Turvy a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:221:14-221:18 BooleanLiteral "false" Substitute announces its HP cost and the doll before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:256:14-256:18 BooleanLiteral "false" Haze announces every reset stage before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:263:14-263:18 BooleanLiteral "false" Psych Up announces the copied stages before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:249:14-249:44 ConditionalExpression "false" when Tidy Up raises a stat it has announced the boost, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:132:10-132:14 BooleanLiteral "false" setSide announces the side condition before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:140:12-140:16 BooleanLiteral "false" setRoom announces the room ending before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:154:10-154:14 BooleanLiteral "false" setRoom announces the room starting before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:177:10-177:14 BooleanLiteral "false" Quash and After You announce the new turn order before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:184:10-184:14 BooleanLiteral "false" Follow Me and Rage Powder announce the attention before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:195:10-195:14 BooleanLiteral "false" setBoosts always announces the new stages, Haze and Psych Up ignore its result, and for Topsy-Turvy a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:220:14-220:18 BooleanLiteral "false" Substitute announces its HP cost and the doll before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:255:14-255:18 BooleanLiteral "false" Haze announces every reset stage before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:262:14-262:18 BooleanLiteral "false" Psych Up announces the copied stages before returning, and a status move only shows a failure when its rule returns false without emitting anything
+src/combat/domain/rules/move-rules.ts:248:14-248:44 ConditionalExpression "false" when Tidy Up raises a stat it has announced the boost, and a status move only shows a failure when its rule returns false without emitting anything
 src/combat/domain/rules/move-rules.ts:397:82-397:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
 src/combat/domain/rules/move-rules.ts:398:14-398:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Spite always shows the PP it took
 src/combat/domain/rules/move-rules.ts:424:14-424:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Mean Look always announces the trap
@@ -263,3 +256,7 @@ src/combat/domain/engine/state.ts:62:10-62:21 ConditionalExpression "true" every
 src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both branches give 1 at stage 0: (2 + 0) / 2 and 2 / (2 - 0)
 src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
+src/combat/domain/rules/move-rules.ts:805:11-805:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
+src/combat/domain/rules/move-rules.ts:660:20-660:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:741:20-741:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:749:20-749:58 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Uproar only ever meets its own kind of lock
