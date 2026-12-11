@@ -60,6 +60,60 @@ test('Mold Breaker stops ignoring abilities once its status move is over', () =>
   use(afterGrowl, growler, 'growl');
   const quake = use(afterGrowl, ally, 'earthquake');
   assert.ok(!damaged(quake, 1, 0) && !damaged(quake, 1, 1));
+
+  const afterLeer = duel(mon('user', 143, ['leer']), mon('foe', 143, ['swords-dance']));
+  const contrary = fighterOf(afterLeer, 1);
+  fighterOf(afterLeer, 0).ability = 'mold-breaker';
+  contrary.ability = 'contrary';
+  use(afterLeer, fighterOf(afterLeer, 0), 'leer');
+  use(afterLeer, contrary, 'swords-dance');
+  assert.deepEqual([contrary.boosts.def, contrary.boosts.atk], [-1, -2]);
+});
+
+test('Mold Breaker, Teravolt and Turboblaze carry a status move past the ability of its target', () => {
+  const outcome = (userAbility: string, key: string, foeAbility: string) => {
+    const battle = duel(mon('user', 143, [key]), mon('foe', 143, ['splash']));
+    const [user, foe] = [fighterOf(battle, 0), fighterOf(battle, 1)];
+    user.ability = userAbility;
+    foe.ability = foeAbility;
+    use(battle, user, key);
+    return { userDefense: user.boosts.def, foeDefense: foe.boosts.def, foeStatus: foe.status?.kind ?? null };
+  };
+  const untouched = { userDefense: 0, foeDefense: 0, foeStatus: null };
+  assert.deepEqual(outcome('inner-focus', 'leer', 'contrary'), { ...untouched, foeDefense: 1 });
+  assert.deepEqual(outcome('inner-focus', 'leer', 'big-pecks'), untouched);
+  assert.deepEqual(outcome('inner-focus', 'leer', 'clear-body'), untouched);
+  assert.deepEqual(outcome('inner-focus', 'leer', 'mirror-armor'), { ...untouched, userDefense: -1 });
+  assert.deepEqual(outcome('inner-focus', 'thunder-wave', 'limber'), untouched);
+  for (const breaker of ['mold-breaker', 'teravolt', 'turboblaze']) {
+    for (const foeAbility of ['contrary', 'big-pecks', 'clear-body', 'mirror-armor'])
+      assert.deepEqual(outcome(breaker, 'leer', foeAbility), { ...untouched, foeDefense: -1 }, `${breaker} into ${foeAbility}`);
+    assert.deepEqual(outcome(breaker, 'thunder-wave', 'limber'), { ...untouched, foeStatus: 'par' }, `${breaker} into limber`);
+  }
+});
+
+test('a status move sent back by Magic Coat ignores abilities only when the fighter behind the coat has Mold Breaker', () => {
+  const sentBack = (foeAbility: string) => {
+    const battle = duel(mon('user', 143, ['growl']), mon('foe', 143, ['splash']));
+    const [user, foe] = [fighterOf(battle, 0), fighterOf(battle, 1)];
+    user.ability = 'clear-body';
+    foe.ability = foeAbility;
+    foe.volatiles.magicCoat = battle.turn;
+    use(battle, user, 'growl');
+    return [user.boosts.atk, foe.boosts.atk];
+  };
+  assert.deepEqual(sentBack('inner-focus'), [0, 0]);
+  assert.deepEqual(sentBack('mold-breaker'), [-1, 0]);
+});
+
+test('a move called by Instruct from a Mold Breaker user still answers to the ability of the fighter that repeats it', () => {
+  const battle = duel(mon('user', 143, ['instruct']), mon('foe', 143, ['swords-dance']));
+  const [user, foe] = [fighterOf(battle, 0), fighterOf(battle, 1)];
+  user.ability = 'mold-breaker';
+  foe.ability = 'contrary';
+  use(battle, foe, 'swords-dance');
+  use(battle, user, 'instruct');
+  assert.equal(foe.boosts.atk, -4);
 });
 
 test('Clangorous Soul does nothing and costs no HP when every stat is already maxed', () => {
