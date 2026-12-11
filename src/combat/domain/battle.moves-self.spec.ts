@@ -65,6 +65,15 @@ test('Acupressure only raises a stat that is not maxed out, and fails when all o
   assert.ok(!events.some((event) => event.type === 'boost'));
 });
 
+test('Acupressure fails on a Contrary user whose only open stat is already at the bottom', () => {
+  const battleState = battle(snorlax(['acupressure']), charizard(['splash']));
+  const user = active(battleState, 0);
+  user.ability = 'contrary';
+  user.boosts = { atk: 6, def: -6, satk: 6, sdef: 6, spd: 6, acc: 6, eva: 6 };
+  assert.ok(failed(turn(battleState, 'acupressure', 'splash'), 0));
+  assert.equal(user.boosts.def, -6);
+});
+
 test('Belly Drum spends half the max HP to max out Attack', () => {
   const battleState = battle(snorlax(['belly-drum']), charizard(['splash']));
   const drummer = active(battleState, 0);
