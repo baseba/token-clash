@@ -1,7 +1,7 @@
 import type { AiLevel } from '../../combat/domain/ai.js';
 import { speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { hash, rng, shuffled } from '../../shared/domain/random.js';
-import { CLASS_TRAINERS, SIGNATURE, STARTER_IDS, type ClassTrainer } from '../../catalog/domain/trainer-goals.js';
+import { CLASS_TRAINERS, FIRST_STARTER, SIGNATURE, type ClassTrainer } from '../../catalog/domain/trainer-goals.js';
 import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, TRAINER_VARIANTS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import {
   BOSS_LINES,
@@ -279,8 +279,8 @@ const routeScene = (floor: number): string => ROUTE_SCENES[Math.floor((floor - 1
 
 function starterOf(goal: ClassTrainer['goal'], at: string): number[] {
   if (goal.kind !== 'starter') return [];
-  const own = goal.region ? STARTER_IDS[goal.region] : null;
-  const [first] = own ?? pick(Object.values(STARTER_IDS), `${at}:region`);
+  const own = goal.region ? FIRST_STARTER[goal.region] : null;
+  const first = own ?? pick(Object.values(FIRST_STARTER), `${at}:region`);
   return [first + 3 * (hash(`${at}:starter`) % 3)];
 }
 

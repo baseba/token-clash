@@ -12,7 +12,6 @@ src/combat/domain/engine/move-rule-api.ts:197:14-197:18 BooleanLiteral "false" t
 src/combat/domain/engine/move-rule-api.ts:229:14-229:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a copied move always shows what was learned
 src/combat/domain/engine/move-rule-api.ts:212:11-212:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change clamps to the stage the fighter already has, so Mist deleting it changes nothing
-src/combat/domain/engine/effects.ts:133:144-133:191 ObjectLiteral "{}" Leech Seed only lands on a fighter on the field, so its position is never missing
 src/combat/domain/engine/effects.ts:40:9-40:15 EqualityOperator "by >= 0" applied only keeps changes that moved the stage, so by is never 0
 src/combat/domain/engine/effects.ts:134:12-134:30 ConditionalExpression "true" callers only add the eight volatiles handled here, and every other one matched an earlier branch, so only Tar Shot reaches this one
 src/combat/domain/engine/use-move.ts:90:102-90:107 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the first raised stat is the same
