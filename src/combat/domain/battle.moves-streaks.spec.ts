@@ -102,9 +102,9 @@ test('Present rolls 40, 80 or 120 power when it does not heal', () => {
   assert.deepEqual([0.2, 0.59, 0.6, 0.89, 0.9].map(powerFor), [40, 40, 80, 80, 120]);
 });
 
-test('Beat Up hits once for every teammate that can still fight and has no status', () => {
+test('Beat Up hits once for every teammate that can still fight and has no status, in team order', () => {
   const user = { hp: 10, status: null, baseAttack: 110 };
-  const crew = [user, { hp: 10, status: null, baseAttack: 55 }, { hp: 0, status: null, baseAttack: 90 }, { hp: 10, status: { kind: 'psn' }, baseAttack: 90 }];
+  const crew = [user, { hp: 0, status: null, baseAttack: 90 }, { hp: 10, status: null, baseAttack: 55 }, { hp: 10, status: { kind: 'psn' }, baseAttack: 90 }];
   const api: any = { sideOf: () => 0, side: () => ({ team: crew }), baseAttack: (member: any) => member.baseAttack };
   const beatUp = MOVE_RULES['beat-up'];
   assert.equal(beatUp.hits?.(api, user as any), 2);
