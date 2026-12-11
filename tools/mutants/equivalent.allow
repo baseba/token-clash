@@ -61,9 +61,7 @@ src/tower/domain/floors.ts:229:21-229:56 ConditionalExpression "true" ROOM_LINES
 src/tower/domain/floors.ts:232:112-232:134 ArithmeticOperator "hash(`${at}:mood`) * 2" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
 src/tower/domain/floors.ts:232:117-232:129 StringLiteral "``" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
 src/tower/domain/floors.ts:272:56-272:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
-src/tower/domain/floors.ts:216:120-216:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:255:121-255:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
-src/tower/domain/floors.ts:271:42-271:44 ArrayDeclaration "[\"Stryker was here\"]" unreachable: rolled() already checked that the room has mixed classes
 src/tower/domain/floors.ts:320:59-320:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:320:66-320:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:320:67-320:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
@@ -86,7 +84,6 @@ src/stats/domain/achievements.ts:353:164-353:166 ArrayDeclaration "[\"Stryker wa
 src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
 src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null
-src/tower/domain/floors.ts:263:121-263:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
 src/tower/domain/floors.ts:279:42-279:44 ArrayDeclaration "[\"Stryker was here\"]" unreachable: rolled() already checked that the room has mixed classes
 src/tower/domain/floors.ts:328:59-328:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
