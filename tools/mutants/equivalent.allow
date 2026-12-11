@@ -73,8 +73,6 @@ src/tower/domain/tower-run.ts:292:68-292:70 StringLiteral "\"Stryker was here!\"
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:472:69-472:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
-src/combat/domain/ai.ts:219:11-221:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
-src/combat/domain/ai.ts:220:13-220:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
 src/combat/domain/ai.ts:714:144-714:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
 src/combat/domain/ai.ts:725:50-725:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
 src/combat/domain/ai.ts:469:63-469:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
