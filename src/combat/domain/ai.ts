@@ -452,12 +452,12 @@ function evaluate(battle: BattleState, sideIndex: number): number {
   return sideValue(battle.sides[sideIndex]) - sideValue(battle.sides[1 - sideIndex]);
 }
 
-function simulate(battle: BattleState, sideIndex: number, mine: Action, theirs: Action | null, seed: string): number {
+function simulate(battle: BattleState, sideIndex: number, mine: Action, theirs: Action, seed: string): number {
   const { random, ...state } = battle;
   const copy = structuredClone(state) as BattleState;
   copy.random = rng(seed);
   submit(copy, sideIndex, mine);
-  if (theirs && needsAction(copy, 1 - sideIndex)) submit(copy, 1 - sideIndex, theirs);
+  submit(copy, 1 - sideIndex, theirs);
   return evaluate(copy, sideIndex);
 }
 
@@ -465,8 +465,7 @@ const SEARCH_SEEDS = 2;
 
 function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
   const rival = battle.sides[1 - sideIndex].team;
-  const theirs = validActions(battle, 1 - sideIndex).filter((a) => a.type !== 'switch' || rival[a.to].seen);
-  const replies: (Action | null)[] = theirs.length ? theirs : [null];
+  const replies = validActions(battle, 1 - sideIndex).filter((a) => a.type !== 'switch' || rival[a.to].seen);
   let best: Action | null = null;
   let bestValue = -Infinity;
   for (const mine of options) {
@@ -524,7 +523,6 @@ function shouldSwitch(
   if (!switches.length || !has(profile, 'smartSwitching') || random() < profile.switchFailure) return null;
   const side = battle.sides[sideIndex];
   if (justCameIn(battle, me)) return null;
-  if (!foe || foe.hp <= 0) return null;
   const canKo = bestDamage(battle, me, foe, true) >= foe.hp;
   const doomed = bestDamage(battle, foe, me, true) >= me.hp && speedOf(foe) > speedOf(me);
   const stuck = best < BASE_SCORE;
@@ -549,7 +547,7 @@ export function chooseAction(battle: BattleState, sideIndex: number, level: AiLe
 
   if (!options.some((o) => o.type === 'move')) return chooseReplacement(belief, sideIndex, foe, profile, switches, random);
   const scored = scoreMoves(belief, sideIndex, me, foe, profile, random, options).sort((x, y) => y.score - x.score);
-  if (has(profile, 'lookahead') && belief.phase === 'choose' && foe && foe.hp > 0) {
+  if (has(profile, 'lookahead')) {
     const shortlist = [...scored.map((x) => x.action), ...(justCameIn(belief, me) ? [] : switches)];
     const chosen = safeLookahead(belief, sideIndex, shortlist);
     if (chosen) return chosen;
@@ -569,7 +567,7 @@ interface Plan {
   action: Action;
   score: number;
   target: BattleFighter | null;
-  kos: boolean;
+  kos?: boolean;
 }
 
 interface Order {
@@ -577,10 +575,9 @@ interface Order {
   score: number;
 }
 
-const QUIET: AiProfile = { ...AI_PROFILES.veryhard, modules: AI_PROFILES.veryhard.modules.filter((module) => module !== 'lookahead') };
-const smartIn = (profile: AiProfile): boolean => has(profile, 'tryToFaint') || has(profile, 'checkViability');
+const smartIn = (profile: AiProfile): boolean => has(profile, 'checkViability');
 const noiseOf = (profile: AiProfile, random: Random): number => random() * (profile.noise || 0.01);
-const plain = (action: Action, score: number): Plan => ({ action, score, target: null, kos: false });
+const plain = (action: Action, score: number): Plan => ({ action, score, target: null });
 
 function mostThreatening(battle: BattleState, me: BattleFighter, foes: BattleFighter[]): BattleFighter | null {
   let worst: BattleFighter | null = null;
@@ -638,7 +635,7 @@ function movePlans(
         const aimed = { ...action, aim };
         if (target === me) return plain(aimed, against(threat));
         if (sideIndexOf(battle, target) === sideIndexOf(battle, me)) return allyPlan(me, aimed, target, profile, random);
-        return { action: aimed, score: against(target), target, kos: move.kind !== 'status' && estimateDamage(battle, me, target, move, true) >= target.hp };
+        return { action: aimed, score: against(target), target, kos: estimateDamage(battle, me, target, move, true) >= target.hp };
       });
     }
     case 'every':
@@ -704,28 +701,28 @@ function plannedOrders(battle: BattleState, seat: number, profile: AiProfile, ra
   return jointOrders(owed.map((choice) => slotPlans(battle, sideIndex, choice, profile, random)), fighters);
 }
 
-function playOut(battle: BattleState, seat: number, mine: Action[], rival: number | null, reply: Action[] | null, seed: string): number {
+function playOut(battle: BattleState, seat: number, mine: Action[], rival: number, reply: Action[], seed: string): number {
   const { random, ...state } = battle;
   const copy = structuredClone(state) as BattleState;
   copy.random = rng(seed);
   submit(copy, seat, ...mine);
-  if (rival !== null && reply && needsAction(copy, rival)) submit(copy, rival, ...reply);
+  submit(copy, rival, ...reply);
   for (let other = 0; other < copy.seats.length; other++)
-    if (copy.phase === 'choose' && needsAction(copy, other)) submit(copy, other, ...(plannedOrders(copy, other, QUIET, () => 0)[0]?.actions ?? []));
+    if (copy.phase === 'choose' && needsAction(copy, other)) submit(copy, other, ...plannedOrders(copy, other, AI_PROFILES.veryhard, () => 0)[0].actions);
   return evaluate(copy, battle.seats[seat].side);
 }
 
 function searchOrders(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
   const sideIndex = battle.seats[seat].side;
   const rival = battle.seats.findIndex((other, index) => other.side !== sideIndex && needsAction(battle, index));
-  const replies = rival === -1 ? [null] : plannedOrders(battle, rival, QUIET, () => 0).slice(0, RIVAL_REPLIES).map((order) => order.actions);
+  const replies = plannedOrders(battle, rival, AI_PROFILES.veryhard, () => 0).slice(0, RIVAL_REPLIES).map((order) => order.actions);
   let best: Action[] | null = null;
   let bestValue = -Infinity;
   for (const mine of orders) {
-    const outcomes = (replies.length ? replies : [null]).map((reply) => {
+    const outcomes = replies.map((reply) => {
       let total = 0;
       for (let seed = 0; seed < SEARCH_SEEDS; seed++)
-        total += playOut(battle, seat, mine.actions, rival === -1 ? null : rival, reply, `${battle.turn}:${seed}:${JSON.stringify(mine.actions)}:${JSON.stringify(reply)}`);
+        total += playOut(battle, seat, mine.actions, rival, reply, `${battle.turn}:${seed}:${JSON.stringify(mine.actions)}:${JSON.stringify(reply)}`);
       return total / SEARCH_SEEDS;
     });
     const value = 0.6 * Math.min(...outcomes) + 0.4 * (outcomes.reduce((sum, x) => sum + x, 0) / outcomes.length) + mine.score / 1e5;
@@ -751,7 +748,7 @@ export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, r
   const belief = beliefOf(battle, battle.seats[seat].side);
   const orders = plannedOrders(belief, seat, profile, random, choices(battle, seat));
   if (!orders.length) return [];
-  if (has(profile, 'lookahead') && belief.phase === 'choose' && orders.length > 1) {
+  if (has(profile, 'lookahead') && belief.phase === 'choose') {
     const searched = safeSearch(belief, seat, orders.slice(0, ORDERS_SEARCHED));
     if (searched) return searched;
   }
