@@ -772,7 +772,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'sleep-talk': {
     call(api, me) {
       if (me.status?.kind !== 'slp' && !api.flag(me, 'comatose')) return { fail: 'notAsleepSelf' };
-      const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.key !== 'sleep-talk' && m.supported);
+      const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.supported);
       return options.length ? { key: pick(api, options).key } : {};
     },
   },
