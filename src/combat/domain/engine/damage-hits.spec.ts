@@ -38,7 +38,7 @@ const hitCount = (events: BattleEvent[], side: number): number => events.filter(
 const snorlax = (moves: string[] = ['splash']) => mon(143, moves);
 const avalugg = (moves: string[] = ['splash']) => mon(713, moves);
 
-test('Dire Claw leaves a status on half of its hits', () => {
+test('Dire Claw leaves a status half the time', () => {
   const clawed = (roll: number) => {
     const battle = duel(mon(68, ['dire-claw']), snorlax(), roll);
     playTurn(battle, 'dire-claw', 'splash');
@@ -91,6 +91,16 @@ test('Burn Up takes away only the Fire type, and a user that faints with its tar
   };
   assert.deepEqual(burned('splash'), { types: ['flying'], retyped: true });
   assert.deepEqual(burned('destiny-bond'), { types: ['fire', 'flying'], retyped: false });
+});
+
+test('a U-turn user knocked out by a Rocky Helmet is replaced like any fainted fighter instead of switching out', () => {
+  const uTurn = (userHp: number | null) => {
+    const battle = duel([mon(68, ['u-turn']), snorlax(), mon(25, ['splash'])], [mon(143, ['splash'], { heldItem: 'rocky-helmet' }), snorlax()]);
+    if (userHp !== null) activeOf(battle, 0).hp = userHp;
+    return playTurn(battle, 'u-turn', 'splash').flatMap((event) => (['switchOut', 'faint', 'replace'].includes(event.type) ? [event.type] : []));
+  };
+  assert.deepEqual(uTurn(null), ['switchOut']);
+  assert.deepEqual(uTurn(1), ['faint', 'replace']);
 });
 
 test('two Plasma Fists in one turn start the ion deluge once', () => {
