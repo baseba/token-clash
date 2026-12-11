@@ -30,10 +30,8 @@ src/combat/domain/rules/move-rules.ts:327:14-327:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:342:14-342:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Roost only gets here after showing the HP it healed
 src/combat/domain/rules/move-rules.ts:357:14-357:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Stockpile always announces the new count
 src/combat/domain/rules/move-rules.ts:366:14-366:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Swallow always shows the stockpile ending
-src/combat/domain/rules/move-rules.ts:805:145-805:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
 src/combat/domain/engine/use-move.ts:325:7-325:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
 src/combat/domain/engine/use-move.ts:442:9-442:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
-src/combat/domain/rules/move-rules.ts:806:145-806:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
@@ -101,24 +99,54 @@ src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with 
 src/tower/domain/floors.ts:328:67-328:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/foe-team.ts:46:104-46:106 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/foe-team.ts:126:50-126:52 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/rewards.ts:153:21-153:26 BooleanLiteral "true" unreachable: useful only sees moves the catalog knows
+src/tower/domain/rewards.ts:153:7-153:23 ConditionalExpression "false" no move a Pokémon can learn but the battle does not support has power, healing, a status, a screen or a self boost, so useful turns it down anyway
+src/tower/domain/rewards.ts:153:8-153:23 OptionalChaining "move.supported" useful only sees moves from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:155:102-155:112 ConditionalExpression "true" every self-targeted move with boosts in the catalog raises at least one stat
+src/tower/domain/rewards.ts:155:102-155:112 EqualityOperator "stages >= 0" no move in the catalog changes a stat by zero stages, and every self-targeted one with boosts raises a stat
+src/tower/domain/rewards.ts:159:39-159:58 OptionalChaining "moveData(id).power" power only reads moves from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:166:20-166:56 OptionalChaining "speciesData(target.speciesId).types" every species a climb holds is in the catalog
 src/tower/domain/rewards.ts:166:60-166:62 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/rewards.ts:168:55-168:73 OptionalChaining "moveData(id).type" ofOwnType only reads moves from a learnset, and every learnset move is in the catalog
 src/tower/domain/rewards.ts:168:77-168:79 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
+src/tower/domain/rewards.ts:181:38-181:60 OptionalChaining "moveData(id).priority" a Quick Claw only reads moves from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:193:48-193:77 OptionalChaining "speciesData(speciesId).stats" every species a climb holds is in the catalog
 src/tower/domain/rewards.ts:193:81-193:99 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:200:39-200:68 OptionalChaining "speciesData(speciesId).stats" every species a climb holds is in the catalog
 src/tower/domain/rewards.ts:200:72-200:84 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:248:12-248:48 OptionalChaining "speciesData(target.speciesId).stats" every species a climb holds is in the catalog
 src/tower/domain/rewards.ts:248:52-248:70 ArrayDeclaration "[]" unreachable: every species a climb holds is in the catalog
 src/tower/domain/rewards.ts:270:100-270:103 StringLiteral "\"\"" unreachable: the form a level brings is a species in the catalog
 src/tower/domain/rewards.ts:276:57-276:59 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:278:44-278:46 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
 src/tower/domain/rewards.ts:288:130-288:132 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
-src/tower/domain/rewards.ts:401:69-401:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
-src/tower/domain/rewards.ts:452:84-452:86 StringLiteral "\"Stryker was here!\"" unreachable: a Mint fits everyone, so no reason why not is ever asked
-src/tower/domain/rewards.ts:471:69-471:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
+src/tower/domain/rewards.ts:270:73-270:96 OptionalChaining "speciesData(form).name" the form a level brings is a species in the catalog
+src/tower/domain/rewards.ts:276:17-276:53 OptionalChaining "speciesData(target.speciesId).types" every species a climb holds is in the catalog
+src/tower/domain/rewards.ts:277:72-277:93 OptionalChaining "moveData(known).type" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:288:108-288:126 OptionalChaining "moveData(id).type" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:298:82-298:100 OptionalChaining "moveData(id).type" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:300:64-300:82 OptionalChaining "moveData(id).name" every move a Pokémon knows comes from a learnset, and every learnset move is in the catalog
+src/tower/domain/rewards.ts:301:41-301:70 OptionalChaining "HELD_ITEMS[target.item].name" a Pokémon in a climb only holds an item a reward gave, and every reward item is in HELD_ITEMS
+src/tower/domain/rewards.ts:307:21-307:49 OptionalChaining "speciesData(next).evolvesAt" the next form in an evolution path is a species in the catalog
+src/tower/domain/rewards.ts:308:10-308:20 ConditionalExpression "true" without a next form or an evolution level, target.level < at is already false
+src/tower/domain/rewards.ts:308:10-308:20 LogicalOperator "next || at" without a next form or an evolution level, target.level < at is already false
+src/tower/domain/rewards.ts:321:16-321:44 OptionalChaining "speciesData(next).evolvesAt" the next form in an evolution path is a species in the catalog
+src/tower/domain/rewards.ts:400:42-400:65 OptionalChaining "speciesData(next).name" the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:400:69-400:72 StringLiteral "\"\"" unreachable: the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:400:95-400:123 OptionalChaining "speciesData(next).evolvesAt" the evolution a Linking Cord brings is a species in the catalog
+src/tower/domain/rewards.ts:470:42-470:65 OptionalChaining "speciesData(next).name" the evolution a stone brings is a species in the catalog
+src/tower/domain/rewards.ts:470:69-470:72 StringLiteral "\"\"" unreachable: the evolution a stone brings is a species in the catalog
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
 src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
+src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
+src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
+src/combat/domain/ai.ts:713:144-713:146 ArrayDeclaration "[\"Stryker was here\"]" a seat that needs an action always gets at least one planned order, so the empty fallback never runs
+src/combat/domain/ai.ts:724:50-724:56 ArrayDeclaration "[]" a rival that needs an action always gets at least one planned order, so its replies are never empty
+src/combat/domain/ai.ts:468:63-468:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
+src/combat/domain/ai.ts:720:34-720:40 ArrayDeclaration "[]" the belief clears the rival's chosen actions and the search only runs in the choose phase, where a rival with a fighter standing always needs an action
 src/combat/domain/ai.ts:470:22-470:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:480:11-482:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
 src/combat/domain/ai.ts:620:57-620:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
@@ -143,6 +171,8 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
+src/combat/domain/rules/move-rules.ts:798:11-798:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
+src/combat/domain/rules/move-rules.ts:814:14-814:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Instruct always announces the move it calls
 src/combat/domain/rules/ability-effects.ts:1103:38-1103:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1143:80-1143:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
 src/combat/domain/rules/move-rules.ts:624:14-624:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Wish always announces itself first
