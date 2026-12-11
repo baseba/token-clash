@@ -33,19 +33,20 @@ test('every reward kind comes in its own tier', () => {
   }
 });
 
-test('a rumour offers each of its favoured kinds more often', () => {
+test('a rumour offers each of its favoured kinds more often than the rest of its tier', () => {
   const rumours = [
-    ['caps', ['bottleCap', 'goldCap', 'weights'], 'common'],
-    ['items', ['commonItem', 'rareItem', 'epicItem', 'quickClaw'], 'common'],
-    ['meteor', ['stone', 'linkingCord', 'candyJar'], 'epic'],
-    ['breeding', ['egg', 'goldenEgg', 'eggMove'], 'epic'],
-    ['training', ['vitamin', 'feather', 'idealMint', 'mint', 'machoBrace', 'vitaminBag'], 'common'],
+    ['caps', [['bottleCap', 'rare'], ['goldCap', 'epic'], ['weights', 'common']]],
+    ['items', [['commonItem', 'common'], ['rareItem', 'rare'], ['epicItem', 'epic'], ['quickClaw', 'rare']]],
+    ['meteor', [['stone', 'epic'], ['linkingCord', 'epic'], ['candyJar', 'epic']]],
+    ['breeding', [['egg', 'epic'], ['goldenEgg', 'epic'], ['eggMove', 'rare']]],
+    ['training', [['vitamin', 'common'], ['feather', 'common'], ['idealMint', 'common'], ['mint', 'rare'], ['machoBrace', 'rare'], ['vitaminBag', 'rare']]],
   ] as const;
-  for (const [twist, kinds, minTier] of rumours) {
-    const calm = offers(climbers, rest({ minTier }));
-    const rumoured = offers(climbers, rest({ minTier, ...TWIST_REWARDS[twist] }));
-    for (const kind of kinds) assert.ok(countOf(rumoured, kind) > countOf(calm, kind), `${twist} ${kind}`);
-  }
+  for (const [twist, kinds] of rumours)
+    for (const [kind, tier] of kinds) {
+      const calm = offers(climbers, rest({ minTier: tier, maxTier: tier, count: 1 }));
+      const rumoured = offers(climbers, rest({ minTier: tier, maxTier: tier, count: 1, ...TWIST_REWARDS[twist] }));
+      assert.ok(countOf(rumoured, kind) > 2 * countOf(calm, kind), `${twist} ${kind}`);
+    }
 });
 
 test('common rewards grow scarcer as the climb goes up', () => {
@@ -106,15 +107,9 @@ test('a tie between both attacks counts as physical, and 80 Speed as fast', () =
 const learners = [member('a', 'Charmander', 30, 'Charizard'), member('b', 'Squirtle', 30, 'Blastoise'), member('c', 'Pikachu', 30), member('d', 'Machop', 20, 'Machamp'), member('e', 'Abra', 15, 'Alakazam')];
 const MOVE_TIERS = { tm: 'rare', tutor: 'rare', eggMove: 'rare', supportTm: 'rare', memory: 'rare', quickClaw: 'rare', gem: 'common', mushroom: 'common', powerTm: 'epic', teraShard: 'epic' } as const;
 type MoveKind = keyof typeof MOVE_TIERS;
-const taughtCache = new Map<MoveKind, (Reward & { move: string })[]>();
-
 function taught(kind: MoveKind, party: readonly RewardTarget[] = learners): (Reward & { move: string })[] {
-  const cached = party === learners ? taughtCache.get(kind) : undefined;
-  if (cached) return cached;
   const tier = MOVE_TIERS[kind];
-  const rewards = offers(party, rest({ floor: 30, minTier: tier, maxTier: tier, count: 1, favored: [kind] })).flatMap((reward) => (reward.kind === kind && 'move' in reward ? [reward] : []));
-  if (party === learners) taughtCache.set(kind, rewards);
-  return rewards;
+  return offers(party, rest({ floor: 30, minTier: tier, maxTier: tier, count: 1, favored: [kind] })).flatMap((reward) => (reward.kind === kind && 'move' in reward ? [reward] : []));
 }
 
 const powerOf = (move: string): number => moveData(move)?.power ?? 0;
