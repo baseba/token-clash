@@ -132,9 +132,18 @@ test('Me First fails against a status move', () => {
   assert.deepEqual(calledBy(events, 0), []);
 });
 
-test('Instruct makes the target repeat its last move even when it knows others', () => {
-  const battle = duel(charizard(['instruct']), snorlax(['tackle', 'growl']));
-  turn(battle, 'instruct', 'tackle');
-  const events = turn(battle, 'instruct', 'tackle');
-  assert.deepEqual(calledBy(events, 1), ['tackle']);
+for (const [refused, why] of [['kings-shield', 'a move Instruct cannot call'], ['meteor-beam', 'a move that charges first']]) {
+  test(`Instruct fails when the last move of the target is ${why}`, () => {
+    const battle = duel(charizard(['instruct']), snorlax([refused]));
+    turn(battle, 'instruct', refused);
+    const events = turn(battle, 'instruct', refused);
+    assert.ok(failed(events, 0));
+    assert.deepEqual(calledBy(events, 1), []);
+  });
+}
+
+test('Copycat fails after a Struggle, which it cannot copy', () => {
+  const battle = duel(snorlax(['copycat']), charizard(['tackle']));
+  fighter(battle, 1).pp.tackle = 0;
+  assert.ok(failed(turn(battle, 'copycat', 'struggle'), 0));
 });
