@@ -23,22 +23,6 @@ src/combat/domain/engine/use-move.ts:203:53-203:68 ConditionalExpression "true" 
 src/combat/domain/engine/use-move.ts:324:7-324:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
 src/combat/domain/engine/use-move.ts:441:9-441:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
 src/combat/domain/rules/move-rules.ts:806:145-806:159 ObjectLiteral "{}" a call that returns no key fails with the same plain message whether or not it carries a null reason
-src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
-src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
-src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
-src/stats/domain/achievements.ts:181:166-181:238 ObjectLiteral "{}" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
-src/stats/domain/achievements.ts:181:174-181:236 StringLiteral "``" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
-src/stats/domain/achievements.ts:181:229-181:233 StringLiteral "\"\"" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
-src/stats/domain/achievements.ts:199:161-199:201 StringLiteral "``" unreachable with the catalog: no class with a team of Pokémon needs more than one but fewer than all of them
-src/stats/domain/achievements.ts:223:36-223:81 StringLiteral "``" unreachable with the catalog: every trainer unlockOf is asked about has an unlock
-src/stats/domain/achievements.ts:287:181-287:185 BooleanLiteral "false" unreachable with the catalog: every variant names a trainer that has an unlock
-src/stats/domain/achievements.ts:340:36-340:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
-src/stats/domain/achievements.ts:343:164-343:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
-src/stats/domain/achievements.ts:348:112-348:114 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:348:122-348:124 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:348:25-348:126 ObjectLiteral "{}" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:348:39-348:46 StringLiteral "\"\"" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:348:99-348:103 BooleanLiteral "false" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
 src/trainers/domain/contributors.ts:18:74-18:80 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
 src/trainers/domain/save-file.ts:7:27-7:35 StringLiteral "\"\"" a rarity missing from the set falls back to common, so dropping common from it reads the same rarity
 src/trainers/domain/save-file.ts:25:54-25:79 ConditionalExpression "true" NATURE_NAMES only holds strings, and Set.has never matches a value of another type
@@ -46,6 +30,15 @@ src/trainers/domain/save-file.ts:76:121-76:123 ArrayDeclaration "[\"Stryker was 
 src/trainers/domain/save-file.ts:103:38-103:52 OptionalChaining "species.stage" unreachable with the catalog: finalForms only returns species the catalog has
 src/trainers/domain/save-file.ts:103:64-103:81 OptionalChaining "species.chainLen" unreachable with the catalog: finalForms only returns species the catalog has
 src/trainers/domain/save-file.ts:107:62-107:101 OptionalChaining "speciesData(entry.finalID).evolvesFrom" unreachable with the catalog: every regional-form evolution is in the catalog
+src/stats/domain/achievements.ts:182:56-182:67 ConditionalExpression "true" unreachable with the catalog: every species name in CLASS_TRAINERS and SIGNATURE is in the Pokédex
+src/stats/domain/achievements.ts:183:32-183:53 OptionalChaining "speciesData(id).name" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:183:57-183:65 StringLiteral "``" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
+src/stats/domain/achievements.ts:205:28-205:76 MethodExpression "aim.names.map(speciesIdByName)" unreachable with the catalog: every species name in CLASS_TRAINERS is in the Pokédex
+src/stats/domain/achievements.ts:230:7-230:14 ConditionalExpression "false" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:230:34-230:79 StringLiteral "``" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:350:36-350:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:350:11-350:16 ConditionalExpression "false" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:353:164-353:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
 src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
 src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null
@@ -94,3 +87,23 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
+src/combat/domain/rules/move-rules.ts:483:14-483:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Snatch has just announced itself
+src/combat/domain/rules/move-rules.ts:490:14-490:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Coat has just announced itself
+src/combat/domain/rules/move-rules.ts:495:131-495:135 BooleanLiteral "false" the result only matters when the move emitted nothing, and Helping Hand has just announced the partner it helps
+src/combat/domain/rules/move-rules.ts:508:144-508:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Simple Beam has just changed the target ability
+src/combat/domain/rules/move-rules.ts:515:14-515:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Worry Seed has just changed the target ability
+src/combat/domain/rules/move-rules.ts:525:14-525:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Skill Swap has just changed both abilities
+src/combat/domain/rules/move-rules.ts:529:151-529:155 BooleanLiteral "false" the result only matters when the move emitted nothing, and Soak has just changed the target types
+src/combat/domain/rules/move-rules.ts:531:149-531:153 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Powder has just changed the target types
+src/combat/domain/rules/move-rules.ts:533:153-533:157 BooleanLiteral "false" the result only matters when the move emitted nothing, and Forest's Curse has just changed the target types
+src/combat/domain/rules/move-rules.ts:534:154-534:158 BooleanLiteral "false" the result only matters when the move emitted nothing, and Trick-or-Treat has just changed the target types
+src/combat/domain/rules/move-rules.ts:535:87-535:91 BooleanLiteral "false" the result only matters when the move emitted nothing, and Reflect Type has just changed the user types
+src/combat/domain/rules/move-rules.ts:541:14-541:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion has just changed the user types
+src/combat/domain/rules/move-rules.ts:550:14-550:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion 2 has just changed the user types
+src/combat/domain/rules/move-rules.ts:558:14-558:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Camouflage has just changed the user types
+src/combat/domain/rules/move-rules.ts:563:144-563:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Transform has just announced the transformation
+src/combat/domain/rules/move-rules.ts:569:77-569:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
+src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Psycho Shift has just set and cured a status
+src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
+src/combat/domain/rules/move-rules.ts:611:14-611:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
+src/combat/domain/rules/move-rules.ts:614:133-614:137 BooleanLiteral "false" the result only matters when the move emitted nothing, and Refresh has just cured the user
