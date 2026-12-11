@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState } from '../battle-types.js';
 import { createBattle, submit } from '../battle.js';
+import { moveData } from '../moves.js';
 import { rng } from '../../../shared/domain/random.js';
+import { residual } from './residual.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const mon = (id: string, finalID: number): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: ['splash'], moveset: ['splash'] });
@@ -16,6 +18,15 @@ const endTurn = (battle: BattleState): BattleEvent[] => {
 };
 const hurtBy = (events: BattleEvent[], sideIndex: number, cause: string) =>
   events.flatMap((event) => (event.type === 'hurt' && event.side === sideIndex && event.cause === cause ? [event.amount] : []));
+
+const quietDuel = (theirs = 143) => {
+  const state = duel(theirs);
+  state.battle.events = [];
+  return state;
+};
+const healedBy = (events: BattleEvent[], sideIndex: number) => events.flatMap((event) => (event.type === 'heal' && event.side === sideIndex ? [event.amount] : []));
+const indexOf = (events: BattleEvent[], type: string) => events.findIndex((event) => event.type === type);
+const inUse = (id: string): any => ({ ...moveData(id), slot: 0 });
 
 test('Leech Seed on a Liquid Ooze fighter hurts the seeder by what it drained', () => {
   const { battle, user, rival } = duel(73);
@@ -45,4 +56,248 @@ test('Nightmare takes a quarter of the HP while its target sleeps and ends once 
   awake.rival.volatiles.nightmare = true;
   assert.deepEqual(hurtBy(endTurn(awake.battle), 1, 'nightmare'), []);
   assert.equal(awake.rival.volatiles.nightmare, undefined);
+});
+
+test('sand spares Rock, Ground and Steel types and the abilities immune to it', () => {
+  const spared = (theirs: number, ability: string | null) => {
+    const { battle, rival } = quietDuel(theirs);
+    battle.field.weather = 'sand';
+    if (ability) rival.ability = ability;
+    residual(battle);
+    return hurtBy(battle.events, 1, 'sand').length === 0;
+  };
+  assert.equal(spared(143, null), false);
+  assert.equal(spared(185, null), true);
+  assert.equal(spared(27, null), true);
+  assert.equal(spared(81, null), true);
+  assert.equal(spared(143, 'sand-force'), true);
+});
+
+test('hail spares Ice types and the abilities immune to it', () => {
+  const spared = (theirs: number, ability: string | null) => {
+    const { battle, rival } = quietDuel(theirs);
+    battle.field.weather = 'hail';
+    if (ability) rival.ability = ability;
+    residual(battle);
+    return hurtBy(battle.events, 1, 'hail').length === 0;
+  };
+  assert.equal(spared(143, null), false);
+  assert.equal(spared(131, null), true);
+  assert.equal(spared(143, 'ice-body'), true);
+});
+
+test('a burn takes a sixteenth of the HP, or a thirty-second with Heatproof', () => {
+  for (const [ability, share] of [[null, 16], ['heatproof', 32]] as const) {
+    const { battle, rival } = quietDuel();
+    rival.ability = ability;
+    rival.status = { kind: 'brn', turns: 0 };
+    residual(battle);
+    assert.deepEqual(hurtBy(battle.events, 1, 'brn'), [Math.floor(rival.stats.hp / share)], `${ability}`);
+  }
+});
+
+test('bad poison takes one more sixteenth of the HP each turn', () => {
+  const { battle, rival } = quietDuel();
+  rival.ability = null;
+  rival.status = { kind: 'tox', turns: 0 };
+  residual(battle);
+  residual(battle);
+  assert.deepEqual(hurtBy(battle.events, 1, 'tox'), [Math.floor(rival.stats.hp / 16), Math.floor((rival.stats.hp * 2) / 16)]);
+});
+
+test('Poison Heal stays quiet once sand has knocked its holder out', () => {
+  const { battle, rival } = quietDuel();
+  rival.ability = 'poison-heal';
+  rival.status = { kind: 'tox', turns: 0 };
+  rival.hp = 1;
+  battle.field.weather = 'sand';
+  residual(battle);
+  assert.equal(rival.hp, 0);
+  assert.equal(battle.events.some((event) => event.type === 'ability'), false);
+});
+
+test('a Wish lands only on its turn and is lost on a fainted fighter', () => {
+  const { battle, rival } = quietDuel();
+  rival.hp = 10;
+  battle.sides[1].slots[0].wish = { at: battle.turn + 1, amount: 50, name: 'Snorlax' };
+  residual(battle);
+  assert.equal(indexOf(battle.events, 'wish'), -1);
+  battle.turn += 1;
+  residual(battle);
+  assert.deepEqual(healedBy(battle.events, 1), [50]);
+  const fainted = quietDuel();
+  fainted.rival.hp = 0;
+  fainted.battle.sides[1].slots[0].wish = { at: fainted.battle.turn, amount: 50, name: 'Snorlax' };
+  residual(fainted.battle);
+  assert.equal(indexOf(fainted.battle.events, 'wish'), -1);
+  assert.equal(fainted.battle.sides[1].slots[0].wish, undefined);
+});
+
+test('Future Sight landing on a Dark type does nothing but say so', () => {
+  const { battle, user, rival } = quietDuel(197);
+  battle.sides[1].slots[0].future = { at: battle.turn, user, move: inUse('future-sight'), name: 'Future Sight' };
+  residual(battle);
+  assert.equal(rival.hp, rival.stats.hp);
+  assert.deepEqual(battle.events.find((event) => event.type === 'immune'), { type: 'immune', side: 1 });
+});
+
+test('Leech Seed heals nobody when Magic Guard keeps its target from losing HP', () => {
+  const { battle, user, rival } = quietDuel();
+  rival.ability = 'magic-guard';
+  rival.volatiles.leechSeed = { side: 0, slot: 0 };
+  user.hp = 10;
+  residual(battle);
+  assert.equal(user.hp, 10);
+  assert.deepEqual(healedBy(battle.events, 0), []);
+});
+
+test('a binding move hurts each turn until its count runs out', () => {
+  const { battle, user, rival } = quietDuel();
+  rival.volatiles.bound = { turns: 2, by: user, move: 'Wrap' };
+  residual(battle);
+  assert.deepEqual(hurtBy(battle.events, 1, 'bound'), [Math.floor(rival.stats.hp / 8)]);
+  battle.events = [];
+  residual(battle);
+  assert.deepEqual(hurtBy(battle.events, 1, 'bound'), []);
+  assert.equal(rival.volatiles.bound, undefined);
+  assert.ok(battle.events.some((event) => event.type === 'volatileEnd' && event.kind === 'bound'));
+});
+
+test('a binding move says nothing more once sand has knocked its target out', () => {
+  const { battle, user, rival } = quietDuel();
+  rival.volatiles.bound = { turns: 1, by: user, move: 'Wrap' };
+  rival.hp = 1;
+  battle.field.weather = 'sand';
+  residual(battle);
+  assert.equal(battle.events.some((event) => event.type === 'volatileEnd'), false);
+});
+
+test('Aqua Ring and Ingrain each heal a sixteenth of the HP, and a curse takes a quarter', () => {
+  for (const key of ['aquaRing', 'ingrain'] as const) {
+    const { battle, rival } = quietDuel();
+    rival.hp = 10;
+    rival.volatiles[key] = true;
+    residual(battle);
+    assert.deepEqual(healedBy(battle.events, 1), [Math.floor(rival.stats.hp / 16)], key);
+  }
+  const { battle, rival } = quietDuel();
+  rival.volatiles.curse = true;
+  residual(battle);
+  assert.deepEqual(hurtBy(battle.events, 1, 'curse'), [Math.floor(rival.stats.hp / 4)]);
+});
+
+test('Octolock lowers Defense and Special Defense each turn while its user stands, and ends once it faints', () => {
+  const { battle, user, rival } = quietDuel();
+  rival.volatiles.octolock = user;
+  residual(battle);
+  assert.deepEqual([rival.boosts.def, rival.boosts.sdef], [-1, -1]);
+  user.hp = 0;
+  residual(battle);
+  assert.deepEqual([rival.boosts.def, rival.boosts.sdef], [-1, -1]);
+  assert.equal(rival.volatiles.octolock, undefined);
+});
+
+test('a fighter knocked out by the weather faints before the side conditions wear off', () => {
+  const { battle, rival } = quietDuel();
+  rival.hp = 1;
+  battle.field.weather = 'sand';
+  battle.sides[1].conds.tailwind = 1;
+  residual(battle);
+  assert.ok(indexOf(battle.events, 'faint') !== -1);
+  assert.ok(indexOf(battle.events, 'faint') < indexOf(battle.events, 'sideEnd'));
+});
+
+test('a fighter knocked out by Future Sight faints before the rooms wear off', () => {
+  const { battle, user, rival } = quietDuel();
+  rival.hp = 1;
+  battle.sides[1].slots[0].future = { at: battle.turn, user, move: inUse('future-sight'), name: 'Future Sight' };
+  battle.field.rooms.trickroom = 1;
+  residual(battle);
+  assert.ok(indexOf(battle.events, 'faint') !== -1);
+  assert.ok(indexOf(battle.events, 'faint') < indexOf(battle.events, 'fieldEnd'));
+});
+
+test('a fighter knocked out by its own ability at the end of the turn faints before Perish Song counts down', () => {
+  const { battle, user, rival } = quietDuel();
+  user.ability = 'solar-power';
+  user.hp = 1;
+  battle.field.weather = 'sun';
+  battle.field.weatherTurns = 5;
+  rival.volatiles.perish = 3;
+  residual(battle);
+  assert.ok(indexOf(battle.events, 'faint') !== -1);
+  assert.ok(indexOf(battle.events, 'faint') < indexOf(battle.events, 'perish'));
+});
+
+test('Yawn puts its target to sleep at the end of the next turn', () => {
+  const { battle, rival } = quietDuel();
+  rival.ability = null;
+  rival.volatiles.yawn = 2;
+  residual(battle);
+  assert.equal(rival.status, null);
+  residual(battle);
+  assert.equal(rival.status?.kind, 'slp');
+  assert.equal(rival.volatiles.yawn, undefined);
+});
+
+test('an Encore ends early once the encored move runs out of PP', () => {
+  const { battle, rival } = quietDuel();
+  rival.volatiles.encore = { key: 'splash', turns: 3 };
+  residual(battle);
+  assert.deepEqual(rival.volatiles.encore, { key: 'splash', turns: 2 });
+  rival.pp.splash = 0;
+  residual(battle);
+  assert.equal(rival.volatiles.encore, undefined);
+  assert.ok(battle.events.some((event) => event.type === 'volatileEnd' && event.kind === 'encore'));
+});
+
+test('Wide Guard and the other guards last only for the turn', () => {
+  const { battle } = quietDuel();
+  battle.sides[0].guards.add('wideguard');
+  residual(battle);
+  assert.equal(battle.sides[0].guards.size, 0);
+});
+
+test('a side condition counts down and is announced when it ends', () => {
+  const { battle } = quietDuel();
+  battle.sides[0].conds.tailwind = 2;
+  residual(battle);
+  assert.equal(battle.sides[0].conds.tailwind, 1);
+  assert.equal(indexOf(battle.events, 'sideEnd'), -1);
+  residual(battle);
+  assert.equal(battle.sides[0].conds.tailwind, undefined);
+  assert.deepEqual(battle.events.filter((event) => event.type === 'sideEnd'), [{ type: 'sideEnd', side: 0, kind: 'tailwind' }]);
+});
+
+test('a room counts down and is announced when it ends', () => {
+  const { battle } = quietDuel();
+  battle.field.rooms.trickroom = 2;
+  residual(battle);
+  assert.equal(battle.field.rooms.trickroom, 1);
+  assert.equal(indexOf(battle.events, 'fieldEnd'), -1);
+  residual(battle);
+  assert.equal(battle.field.rooms.trickroom, undefined);
+  assert.deepEqual(battle.events.filter((event) => event.type === 'fieldEnd'), [{ type: 'fieldEnd', kind: 'trickroom' }]);
+});
+
+test('Perish Song announces each count and knocks its target out at zero', () => {
+  const { battle, rival } = quietDuel();
+  rival.volatiles.perish = 2;
+  residual(battle);
+  assert.deepEqual(battle.events.filter((event) => event.type === 'perish'), [{ type: 'perish', side: 1, name: rival.name, count: 1 }]);
+  assert.equal(indexOf(battle.events, 'faint'), -1);
+  residual(battle);
+  assert.equal(rival.hp, 0);
+  assert.ok(battle.events.some((event) => event.type === 'faint' && event.side === 1));
+});
+
+test('Disable wears off after its turns and names the move it freed', () => {
+  const { battle, rival } = quietDuel();
+  rival.volatiles.disabled = { key: 'splash', name: 'Splash', turns: 2 };
+  residual(battle);
+  assert.deepEqual(rival.volatiles.disabled, { key: 'splash', name: 'Splash', turns: 1 });
+  assert.equal(indexOf(battle.events, 'volatileEnd'), -1);
+  residual(battle);
+  assert.equal(rival.volatiles.disabled, undefined);
+  assert.deepEqual(battle.events.filter((event) => event.type === 'volatileEnd'), [{ type: 'volatileEnd', side: 1, name: rival.name, kind: 'disable', move: 'Splash' }]);
 });
