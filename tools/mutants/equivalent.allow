@@ -232,3 +232,4 @@ src/tower/domain/growth.ts:52:20-52:41 EqualityOperator "id < HIGHEST_SPECIES" t
 src/tower/domain/growth.ts:54:9-54:26 OptionalChaining "data.evolvesFrom" unreachable: the catalog has every species from 1 to the highest
 src/tower/domain/lab.ts:32:103-32:125 OptionalChaining "speciesData(id).types" unreachable: every form of a line in the collection is a species in the catalog
 src/tower/domain/lab.ts:58:23-58:35 EqualityOperator "round <= size" no third has more than size entries, so after size rounds an extra one finds none left to pick
+src/combat/domain/battle.ts:95:21-95:43 ObjectLiteral "{}" Echoed Voice reads the count only when the remembered turn is the current or the previous one, and turns start at 1, so neither -1 nor a missing turn ever matches
