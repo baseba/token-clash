@@ -586,7 +586,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       const avg = Math.floor((me.hp + target.hp) / 2);
       for (const fighter of [me, target]) {
         if (avg > fighter.hp) api.heal(fighter, avg - fighter.hp);
-        else if (avg < fighter.hp) api.hurt(fighter, fighter.hp - Math.min(avg, fighter.stats.hp), 'painsplit');
+        else if (avg < fighter.hp) api.hurt(fighter, fighter.hp - avg, 'painsplit');
       }
       return true;
     },
@@ -595,9 +595,8 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     useOn(api, me, target) {
       if (target.boosts.atk <= -6) return api.nothing(me);
       const amount = Math.floor(target.stats.atk * stageMult(target.boosts.atk));
-      api.boost(target, { atk: -1 }, me);
-      api.heal(me, amount);
-      return true;
+      const lowered = Object.keys(api.boost(target, { atk: -1 }, me)).length > 0;
+      return api.heal(me, amount) > 0 || lowered || api.nothing(me);
     },
   },
   'floral-healing': {
