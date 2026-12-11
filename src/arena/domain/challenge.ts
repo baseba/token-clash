@@ -69,9 +69,7 @@ export interface Partners {
   guest: Guest | null;
 }
 
-const NO_PARTNERS: Partners = { host: null, guest: null };
-
-export function lineupFor(format: MatchFormat, { opponent, partners = NO_PARTNERS }: { opponent: Opponent; partners?: Partners }): Lineup {
+export function lineupFor(format: MatchFormat, { opponent, partners }: { opponent: Opponent; partners?: Partners }): Lineup {
   switch (format) {
     case 'singles':
       return SINGLES;
@@ -83,10 +81,10 @@ export function lineupFor(format: MatchFormat, { opponent, partners = NO_PARTNER
   }
 }
 
-function duoLineup(opponent: Opponent, { host, guest }: Partners): Lineup {
+function duoLineup(opponent: Opponent, partners: Partners | undefined): Lineup {
   if (opponent !== 'queue') throw invalid('El 2 vs 2 se arma en su sala: invita a tus amigos, busca jugadores o siéntate con IAs.');
-  if (!host || !guest) throw invalid('Faltan jugadores en la sala 2 vs 2.');
-  return { format: 'duo', hostPartner: host, guestPartner: guest };
+  if (!partners?.host || !partners.guest) throw invalid('Faltan jugadores en la sala 2 vs 2.');
+  return { format: 'duo', hostPartner: partners.host, guestPartner: partners.guest };
 }
 
 export function picksFor(format: MatchFormat, { partnered }: { partnered: boolean }): number {
@@ -156,7 +154,7 @@ type ClosedChallenge = Closed & (Seated | Unseated);
 
 export type ChallengeState = OpenChallenge | PlayingChallenge | FinishedChallenge | ClosedChallenge;
 
-export function aiName(level: string, taken: string[] = [], random = Math.random): { base: string; name: string } {
+export function aiName(level: string, taken?: readonly (string | undefined)[], random = Math.random): { base: string; name: string } {
   const used = new Set(taken);
   const free = AI_NAMES.filter((n) => !used.has(n));
   const pool = free.length ? free : AI_NAMES;
@@ -179,8 +177,7 @@ const basicsOf = ({ status, guestId, guestName, guestTeam, winnerId, turns, fina
 
 const guestOf = (state: Seated): Guest => ({ id: state.guestId, name: state.guestName, team: state.guestTeam });
 
-const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null =>
-  guestId !== undefined && guestName !== undefined && guestTeam !== undefined ? { guestId, guestName, guestTeam } : null;
+const seatedIn = ({ guestId, guestName, guestTeam }: ChallengeState): Seated | null => (guestId === undefined ? null : { guestId, guestName, guestTeam });
 
 export function seatsOf(state: ChallengeState): Seat[] {
   const seated = seatedIn(state);
@@ -195,7 +192,6 @@ export function seatsOf(state: ChallengeState): Seat[] {
 }
 
 export function sideOf(state: ChallengeState, trainerId: string | null | undefined): 0 | 1 | null {
-  if (!trainerId) return null;
   return seatsOf(state).find((seat) => seat.id === trainerId)?.side ?? null;
 }
 

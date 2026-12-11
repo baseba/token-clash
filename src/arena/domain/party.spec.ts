@@ -5,15 +5,16 @@ import { Party, sideOfSeat } from './party.js';
 
 const ana = { id: 'ana', name: 'Ana' };
 const solo = () => Party.open({ id: 'p1', format: 'doubles', leader: ana });
-const kindOf = (run: () => void) => {
+const refusal = (run: () => void) => {
   try {
     run();
   } catch (error) {
-    if (error instanceof DomainError) return error.kind;
+    if (error instanceof DomainError) return [error.kind, error.message];
     throw error;
   }
   return null;
 };
+const kindOf = (run: () => void) => refusal(run)?.[0] ?? null;
 
 test('a solo queue entry is a party of one, full at birth and gathering until it searches', () => {
   const party = solo();
@@ -184,4 +185,59 @@ test('the leader leaving closes the party, and a closed party never searches or 
   assert.equal(kindOf(() => party.search('ana', 20)), 'conflict');
   assert.equal(kindOf(() => party.matched('battle-1')), 'conflict');
   assert.equal(party.aiBlocker('ana')?.kind, 'conflict');
+});
+
+test('a solo queue entry always matches by itself, even when it did not ask for matchmaking', () => {
+  assert.equal(Party.open({ id: 'p1', format: 'doubles', leader: ana, matchmaking: false }).matchmaking, true);
+});
+
+test('every refusal of a 2 vs 2 room tells the player what went wrong', () => {
+  const party = duo();
+  party.join(beto);
+  assert.deepEqual(refusal(() => party.search('beto', 10)), ['forbidden', 'Solo quien armó la sala puede buscar jugadores.']);
+  assert.deepEqual(refusal(() => party.stop('beto')), ['forbidden', 'Solo quien armó la sala puede dejar de buscar.']);
+  assert.deepEqual(refusal(() => party.search('ana', 10, (memberId) => memberId !== 'beto')), ['conflict', 'Beto no está conectado: espera a que vuelva para buscar jugadores.']);
+  assert.deepEqual(refusal(() => party.removeSeat('ana', 3)), ['invalid', 'Ese asiento no se puede liberar.']);
+  assert.deepEqual(refusal(() => party.seatAll([{ member: caro, seat: 1 }])), ['conflict', 'Ese asiento ya está ocupado.']);
+  party.addAi('ana', 2, 'easy', () => 0);
+  party.addAi('ana', 3, 'easy', () => 0);
+  assert.deepEqual(refusal(() => party.search('ana', 10)), ['conflict', 'La sala ya está completa.']);
+  party.matched('battle-1');
+  assert.deepEqual(refusal(() => party.matched('battle-2')), ['conflict', 'Esta sala ya no está buscando.']);
+  assert.deepEqual(refusal(() => party.search('ana', 20)), ['conflict', 'Esta cola ya no está buscando.']);
+});
+
+test('once a 2 vs 2 room is matched its seats stay as they are', () => {
+  const party = duo();
+  party.join(beto);
+  party.addAi('ana', 2, 'easy', () => 0);
+  party.matched('battle-1');
+  assert.deepEqual(refusal(() => party.removeSeat('ana', 2)), ['conflict', 'Esta sala ya no está buscando jugadores.']);
+  assert.deepEqual(refusal(() => party.addAi('ana', 3, 'easy')), ['conflict', 'Esta sala ya no está buscando jugadores.']);
+  assert.deepEqual(seated(party), ['ana', 'beto', 'ai:easy#1', null]);
+});
+
+test('an AI only sits on a seat of the room: a whole number from the first to the fourth, and not a taken one', () => {
+  const party = duo();
+  for (const seat of [-1, 1.5, 4]) assert.deepEqual(refusal(() => party.addAi('ana', seat, 'easy')), ['invalid', 'Ese asiento no existe.'], `seat ${seat}`);
+  assert.deepEqual(refusal(() => party.addAi('ana', 0, 'easy')), ['conflict', 'Ese asiento ya está ocupado.']);
+  assert.deepEqual(seated(party), ['ana', null, null, null]);
+  assert.deepEqual(refusal(() => solo().addAi('ana', 0, 'easy')), ['invalid', 'Ese asiento no existe.']);
+});
+
+test('a solo queue entry is refused to others and its AI waits for the leader to be connected', () => {
+  const party = solo();
+  assert.deepEqual(refusal(() => party.join(beto)), ['forbidden', 'Esta cola es de otro jugador.']);
+  const blocked = party.aiBlocker('beto');
+  assert.deepEqual([blocked?.kind, blocked?.message], ['forbidden', 'Solo quien armó la cola puede elegir la IA.']);
+  const away = party.aiBlocker('ana', () => false);
+  assert.deepEqual([away?.kind, away?.message], ['conflict', 'Ana no está conectado: espera a que vuelva para jugar contra la IA.']);
+});
+
+test('someone who is not in the room leaving changes nothing', () => {
+  const party = duo();
+  party.join(beto, 1);
+  assert.equal(party.seatOf('eva'), -1);
+  party.leave('eva');
+  assert.deepEqual(party.seats, [{ ...ana, ai: null }, null, { ...beto, ai: null }, null]);
 });
