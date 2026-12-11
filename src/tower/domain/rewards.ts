@@ -146,12 +146,12 @@ const STAT_NAMES: Record<StatKey, string> = { hp: 'PS', atk: 'Ataque', def: 'Def
 
 const teachable = (target: RewardTarget, origins: readonly string[]): string[] =>
   [...moveOrigins({ finalID: target.speciesId })]
-    .filter(([id, origin]) => origins.includes(origin.origin) && !target.known.includes(id) && moveData(id)?.supported)
+    .filter(([id, origin]) => origins.includes(origin.origin) && !target.known.includes(id))
     .map(([id]) => id);
 
 const useful = (id: string): boolean => {
   const move = moveData(id);
-  if (!move) return false;
+  if (!move?.supported) return false;
   if (alwaysDamages(id)) return move.power >= USEFUL_POWER;
   const raisesOwnStats = move.target === 'self' && Object.values(move.boosts ?? {}).some((stages) => stages > 0);
   return raisesOwnStats || !!(move.heal || move.status || move.screen);
@@ -175,7 +175,7 @@ function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
     case 'supportTm':
       return moves.filter((id) => !alwaysDamages(id));
     case 'memory':
-      return attacks.filter((id) => !ofOwnType(id) && power(id) >= USEFUL_POWER);
+      return attacks.filter((id) => !ofOwnType(id));
     case 'gem':
       return attacks.filter((id) => !ofOwnType(id) && power(id) > 0 && power(id) <= LIGHT_MOVE);
     case 'quickClaw':
@@ -188,7 +188,7 @@ function teachableBy(kind: MoveKind, target: RewardTarget): string[] {
   }
 }
 
-const worthTeaching = (kind: RewardKind, id: string): boolean => (kind === 'gem' || kind === 'quickClaw' ? alwaysDamages(id) : useful(id));
+const worthTeaching = (kind: RewardKind, id: string): boolean => kind === 'gem' || kind === 'quickClaw' || useful(id);
 
 export function idealNature(speciesId: number): string {
   const [, attack, , specialAttack, , speed] = speciesData(speciesId)?.stats ?? [0, 0, 0, 0, 0, 0];
@@ -240,8 +240,8 @@ export function train(change: TrainingChange, target: TrainingTarget): Training 
   }
 }
 
-const TRAINING_KINDS: Readonly<Record<TrainingKind, true>> = { vitamin: true, feather: true, machoBrace: true, vitaminBag: true, weights: true, bottleCap: true, goldCap: true, idealMint: true };
-const isTraining = (effect: RewardEffect): effect is TrainingChange => Object.hasOwn(TRAINING_KINDS, effect.kind);
+const TRAINING_KINDS: ReadonlySet<RewardKind> = new Set<TrainingKind>(['vitamin', 'feather', 'machoBrace', 'vitaminBag', 'weights', 'bottleCap', 'goldCap', 'idealMint']);
+const isTraining = (effect: RewardEffect): effect is TrainingChange => TRAINING_KINDS.has(effect.kind);
 
 export const trainingAfter = (effect: RewardEffect, target: TrainingTarget): Training | null => (isTraining(effect) ? train(effect, target) : null);
 
@@ -285,11 +285,11 @@ const canStillEvolve = (target: Pick<RewardTarget, 'speciesId' | 'finalId'>): bo
   return path.indexOf(target.speciesId) < path.length - 1;
 };
 
-function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string | null {
+function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string {
   const attackTypes = [...new Set(party.flatMap((target) => target.known.filter(alwaysDamages).map((id) => moveData(id)?.type ?? '')))];
-  const boosters = new Set(attackTypes.map((type) => boosterOf(type)).filter((key): key is string => !!key));
+  const boosters = new Set(attackTypes.map((type) => boosterOf(type)));
   const options = Object.values(HELD_ITEMS).filter((item) => item.tier === tier && (!item.boosts || boosters.has(item.key)) && (!item.unevolved || party.some(canStillEvolve)));
-  return options.length ? options[Math.floor(random() * options.length)].key : null;
+  return options[Math.floor(random() * options.length)].key;
 }
 
 function itemFit(key: string, target: RewardTarget): string | null {
@@ -320,8 +320,7 @@ export function stoneEvolution(target: Pick<RewardTarget, 'speciesId' | 'finalId
   const path = evolutionPath(target.finalId);
   const next = path[path.indexOf(target.speciesId) + 1];
   if (!next || speciesData(next)?.evolvesAt) return null;
-  const level = evolutionLevel(next);
-  return level !== null && target.level >= level - STONE_REACH ? next : null;
+  return target.level >= (evolutionLevel(next) ?? Infinity) - STONE_REACH ? next : null;
 }
 
 export const lockedAbilities = (target: Pick<RewardTarget, 'speciesId' | 'abilities'>, hidden: boolean): string[] =>
@@ -450,7 +449,7 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       return { ...base(kind, `:${move}`), move, ...judgement };
     }
     case 'mint':
-      return { ...base(kind), ...judged(party, () => 'Cambia su naturaleza', () => '') };
+      return { ...base(kind), fits: party.map((target) => target.uid), reasons: Object.fromEntries(party.map((target) => [target.uid, 'Cambia su naturaleza'])) };
     case 'capsule':
     case 'patch': {
       const hidden = kind === 'patch';
@@ -482,7 +481,6 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     case 'rareItem':
     case 'epicItem': {
       const item = heldItemFor(ITEM_REWARDS[kind], party, random);
-      if (!item) return null;
       const judgement = judged(party, (target) => itemFit(item, target), (target) => (target.item === item ? 'Ya lo lleva' : HELD_ITEMS[item].unevolved ? 'Ya no evoluciona' : 'No tiene ataques de ese tipo'));
       return judgement.fits.length ? { ...base(kind, `:${item}`), item, ...judgement } : null;
     }
