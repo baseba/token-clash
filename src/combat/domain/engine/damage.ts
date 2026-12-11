@@ -11,7 +11,7 @@ import { abilityDef, anyActiveHas, flag, otherActiveHas, showAbility } from './a
 const accuracyMult = (stage: number): number => (stage >= 0 ? (3 + stage) / 3 : 3 / (3 - stage));
 
 export function bypassesSub(battle: BattleState, me: BattleFighter, move: AnyMove): boolean {
-  return move.flags.includes('sound') || move.flags.includes('bypasssub') || flag(battle, me, 'infiltrates');
+  return move.flags.includes('bypasssub') || flag(battle, me, 'infiltrates');
 }
 
 export function blockedByProtection(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean {
@@ -26,7 +26,7 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
     (guards.has('craftyshield') && status);
   if (!shielded && !guarded) return false;
   emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
-  if (shielded && move.flags.includes('contact') && me.hp > 0) {
+  if (shielded && move.flags.includes('contact')) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
     if (prot === 'kings-shield') boost(battle, me, { atk: -1 }, target);
     if (prot === 'obstruct') boost(battle, me, { def: -2 }, target);
@@ -34,7 +34,7 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
     if (prot === 'baneful-bunker') setStatus(battle, me, 'psn', target);
     if (prot === 'burning-bulwark') setStatus(battle, me, 'brn', target);
   }
-  if (move.crashes && me.hp > 0) hurt(battle, me, me.stats.hp / 2, 'crash');
+  if (move.crashes) hurt(battle, me, me.stats.hp / 2, 'crash');
   return true;
 }
 
@@ -99,11 +99,11 @@ function basePower(battle: BattleState, me: BattleFighter, target: BattleFighter
     case 'fury-cutter':
       return Math.min(160, power * 2 ** (me.volatiles.furyCutter ?? 0));
     case 'echoed-voice':
-      return Math.min(200, power * (battle.memory.echo.turn === battle.turn ? battle.memory.echo.count : 1));
+      return Math.min(200, power * battle.memory.echo.count);
     case 'retaliate':
       return side.faintedTurn === battle.turn - 1 ? power * 2 : power;
     case 'last-respects':
-      return power + 50 * side.team.filter((o) => o !== me && o.hp <= 0).length;
+      return power + 50 * side.team.filter((o) => o.hp <= 0).length;
     case 'rage-fist':
       return Math.min(350, power + 50 * (me.timesHit ?? 0));
     case 'rising-voltage':
@@ -161,7 +161,7 @@ function afterHit(battle: BattleState, me: BattleFighter, target: BattleFighter,
     afterHitOnTarget(battle, me, target, move);
   }
   if (move.id === 'stone-axe') setStealthRock(battle, 1 - sideIndexOf(battle, me));
-  if (move.id === 'fell-stinger' && target.hp <= 0 && me.hp > 0) boost(battle, me, { atk: 3 }, me);
+  if (move.id === 'fell-stinger' && target.hp <= 0) boost(battle, me, { atk: 3 }, me);
 }
 
 const DIRE_CLAW_CHANCE = 0.5;
