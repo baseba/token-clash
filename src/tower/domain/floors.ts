@@ -229,9 +229,9 @@ function linesFor(key: string, type: string | null, at: string, room: RoomKind |
   return { hello, lose, win };
 }
 
-function nameFor(key: string, seed: string, floor: number, room: RoomKind | null): string {
+function nameFor(key: string, seed: string, floor: number, room: RoomKind): string {
   if (NAMED_CLASSES[key]) return NAMED_CLASSES[key];
-  const slot = floor * WAY_ORDER.length + Math.max(0, WAY_ORDER.indexOf(room ?? 'trainer'));
+  const slot = floor * WAY_ORDER.length + WAY_ORDER.indexOf(room);
   const nameAt = (gender: 'm' | 'f', offset: number) => {
     const list = shuffled([...NAMES[gender]], rng(`${seed}:names:${gender}`));
     return list[(slot * 2 + offset) % list.length];
@@ -280,7 +280,7 @@ function starterOf(goal: ClassTrainer['goal'], at: string): number[] {
   return [first + 3 * (hash(`${at}:starter`) % 3)];
 }
 
-function themedTrainer(key: string, cls: ClassTrainer, at: string, seed: string, floor: number, room: RoomKind | null) {
+function themedTrainer(key: string, cls: ClassTrainer, at: string, seed: string, floor: number, room: RoomKind) {
   const named = cls.goal.kind === 'species' ? speciesOf(cls.goal.names) : starterOf(cls.goal, at);
   const types = cls.goal.kind === 'type' ? [cls.goal.type] : cls.goal.kind === 'species' ? typesOfSpecies(named) : [];
   const name = nameFor(key, seed, floor, room);
