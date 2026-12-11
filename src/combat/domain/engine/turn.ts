@@ -115,7 +115,6 @@ function continueTurn(battle: BattleState, events: BattleEvent[], movers: Mover[
     if (pauseForSwitch(battle, [mover.at, ...positions(battle)], movers, i + 1)) return done(battle, events);
   }
   residual(battle);
-  settle(battle);
   if (checkEnd(battle)) return done(battle, events);
   battle.turn += 1;
   if (battle.turn > TURN_LIMIT) {
