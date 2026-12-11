@@ -207,6 +207,21 @@ test('Eelevate makes the Pokémon immune to Ground attacks, but not to other att
   assert.ok(floating.hp < floating.stats.hp);
 });
 
+test('Levitate and Eelevate let Ground attacks hit once Smack Down or Gravity brings the Pokémon down', () => {
+  for (const ability of ['levitate', 'eelevate']) {
+    for (const grounding of ['smack-down', 'gravity']) {
+      const battle = battleOf(pokemon(143, 'thick-fat', ['growl']), pokemon(143, 'thick-fat', [grounding, 'earthquake']));
+      const floating = activeOn(battle, 0);
+      grant(floating, ability);
+      play(battle, 'growl', grounding);
+      const hpBeforeEarthquake = floating.hp;
+      const events = play(battle, 'growl', 'earthquake');
+      assert.ok(floating.hp < hpBeforeEarthquake, `${ability} after ${grounding}`);
+      assert.deepEqual(eventsOn(events, 'immune', 0), [], `${ability} after ${grounding}`);
+    }
+  }
+});
+
 test('Eelevate raises the highest stat after a knockout', () => {
   const battle = battleOf(pokemon(291, 'speed-boost', ['tackle']), [pokemon(143, 'thick-fat'), pokemon(143, 'thick-fat')]);
   const attacker = activeOn(battle, 0);
