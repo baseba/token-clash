@@ -48,6 +48,8 @@ function foeItem(moves: readonly string[], floorNumber: number, random: Random):
   return options[Math.floor(random() * options.length)];
 }
 
+const typesOf = (speciesId: number): string[] => speciesData(speciesId)?.types ?? [];
+
 const powerCap = (level: number): number => 300 + level * 8;
 const STRONG_BONUS = 40;
 const GHOSTS_FROM_LEVEL = 15;
@@ -55,14 +57,13 @@ const GHOSTS_FROM_LEVEL = 15;
 function candidates(floor: Floor): number[] {
   const legends = floor.kind === 'champion' || floor.number >= LEGENDS_FROM_FLOOR;
   const all = towerSpecies().filter((id) => legends || baseStatTotal(id) < LEGENDARY_TOTAL);
-  const themed = floor.types.length ? all.filter((id) => speciesData(id)?.types.some((type) => floor.types.includes(type))) : all;
-  const strength = (id: number) => baseStatTotal(formAtLevel(id, floor.level));
-  const beatable = themed.filter((id) => floor.level >= GHOSTS_FROM_LEVEL || !speciesData(formAtLevel(id, floor.level))?.types.includes('ghost'));
+  const themed = floor.types.length ? all.filter((id) => typesOf(id).some((type) => floor.types.includes(type))) : all;
+  const beatable = themed.filter((id) => floor.level >= GHOSTS_FROM_LEVEL || !typesOf(formAtLevel(id, floor.level)).includes('ghost'));
   const pool = beatable.length ? beatable : themed;
   const cap = powerCap(floor.level) + (floor.strength === 'strong' ? STRONG_BONUS : 0);
-  const fitting = pool.filter((id) => strength(id) <= cap);
-  const usable = fitting.length >= FEWEST_CHOICES ? fitting : [...pool].sort((a, b) => strength(a) - strength(b)).slice(0, Math.max(FEWEST_CHOICES, fitting.length));
-  const ranked = [...usable].sort((a, b) => strength(b) - strength(a) || a - b);
+  const rated = pool.map((id) => ({ id, strength: baseStatTotal(formAtLevel(id, floor.level)) })).sort((a, b) => a.strength - b.strength);
+  const fitting = rated.filter(({ strength }) => strength <= cap).length;
+  const ranked = rated.slice(0, Math.max(FEWEST_CHOICES, fitting)).sort((a, b) => b.strength - a.strength || a.id - b.id).map(({ id }) => id);
   return floor.strength === 'weak' ? ranked.slice(-Math.max(FEWEST_CHOICES, Math.ceil(ranked.length / 2))) : ranked;
 }
 
@@ -84,12 +85,10 @@ export interface PartyStats {
 const averageOf = (values: readonly number[], fallback: number): number => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : fallback);
 
 function foeIvs(party: readonly PartyStats[], edge: number, random: Random): Ivs {
-  const ivs = { ...NO_STATS };
-  for (const stat of STATS) {
+  return STATS.reduce((ivs, stat) => {
     const spread = Math.round((random() * 2 - 1) * IV_SPREAD);
-    ivs[stat] = Math.min(MAX_IV, Math.max(0, Math.round(averageOf(party.map((mon) => mon.ivs[stat] ?? 0), UNKNOWN_IV)) + edge + spread));
-  }
-  return ivs;
+    return { ...ivs, [stat]: Math.min(MAX_IV, Math.max(0, Math.round(averageOf(party.map((mon) => mon.ivs[stat] ?? 0), UNKNOWN_IV)) + edge + spread)) };
+  }, NO_STATS);
 }
 
 const NO_STATS: Ivs = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
@@ -115,19 +114,19 @@ function taughtSlots(floor: Floor, difficulty: AiLevel): number {
   return Math.min(boss ? TAUGHT_LIMIT.boss : TAUGHT_LIMIT.route, count);
 }
 
-const moveScore = (id: string, types: readonly string[]): number => {
+const moveScore = (id: string, types: readonly string[], cap = Infinity): number => {
   const move = moveData(id);
-  if (!move || !alwaysDamages(id)) return 0;
+  if (!move || !alwaysDamages(id) || move.power > cap) return 0;
   return move.power * ((move.accuracy ?? 100) / 100) * (move.type && types.includes(move.type) ? STAB : 1);
 };
 
 function withTaughtMoves(speciesId: number, level: number, floor: number, moves: readonly string[], slots: number, random: Random): string[] {
   if (!slots) return [...moves];
-  const types = speciesData(speciesId)?.types ?? [];
+  const types = typesOf(speciesId);
   const origins = floor >= TUTORS_FROM_FLOOR ? ['machine', 'tutor', 'egg'] : ['machine'];
   const cap = taughtPowerCap(level);
   const offered = [...moveOrigins({ finalID: speciesId })]
-    .filter(([id, origin]) => origins.includes(origin.origin) && !moves.includes(id) && (moveData(id)?.power ?? 0) > 0 && (moveData(id)?.power ?? Infinity) <= cap && moveScore(id, types) > 0)
+    .filter(([id, origin]) => origins.includes(origin.origin) && !moves.includes(id) && moveScore(id, types, cap) > 0)
     .map(([id]) => id)
     .sort((a, b) => moveScore(b, types) - moveScore(a, types) || a.localeCompare(b));
   const known = [...moves];
@@ -143,17 +142,18 @@ function withTaughtMoves(speciesId: number, level: number, floor: number, moves:
   return known;
 }
 
-export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party: readonly PartyStats[] = [], metLines: readonly number[] = []): RosterEntry[] {
+export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party: readonly PartyStats[] = [], metLines?: readonly number[]): RosterEntry[] {
   const slots = floor.teamSize - (floor.signature ? 1 : 0);
-  const forms = new Set<number>(floor.signature ? [formAtLevel(floor.signature, floor.level)] : []);
+  const forms = new Set<number>();
+  if (floor.signature) forms.add(formAtLevel(floor.signature, floor.level));
   const finals: number[] = [];
   const add = (id: number) => {
     const form = formAtLevel(id, floor.level);
-    if (finals.length >= slots || forms.has(form) || id === floor.signature) return;
+    if (finals.length >= slots || forms.has(form)) return;
     forms.add(form);
     finals.push(id);
   };
-  const themed = floor.species.map((id) => shuffled(finalForms(id), random)[0] ?? id).filter((id) => speciesData(id));
+  const themed = floor.species.map((id) => shuffled(finalForms(id), random)[0]);
   for (const id of shuffled(themed, random).slice(0, 1 + Math.floor(random() * OWN_SPECIES))) add(id);
   const options = candidates(floor);
   const lean = LEAN[isLeader(floor) ? 'leader' : floor.strength];
@@ -187,27 +187,26 @@ export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party
   });
 }
 
-const battleWorth = (mon: RosterEntry): number => (baseStatTotal(mon.finalID) * (mon.battleLevel ?? mon.level)) / 100;
+const battleWorth = (mon: RosterEntry): number => baseStatTotal(mon.finalID) * (mon.battleLevel ?? mon.level);
 
 function matchup(speciesId: number, rivals: readonly number[]): number {
   if (!rivals.length) return 0;
-  const mine = speciesData(speciesId)?.types ?? [];
+  const mine = typesOf(speciesId);
   return rivals.reduce((sum, rival) => {
-    const theirs = speciesData(rival)?.types ?? [];
+    const theirs = typesOf(rival);
     const dealt = Math.max(...mine.map((type) => effectiveness(type, theirs)));
     const taken = Math.max(...theirs.map((type) => effectiveness(type, mine)));
     return sum + Math.log2(Math.max(dealt, 0.25)) - Math.log2(Math.max(taken, 0.25));
   }, 0) / rivals.length;
 }
 
-export function foePicks(floor: Pick<Floor, 'kind' | 'room' | 'signature'>, team: readonly RosterEntry[], difficulty: AiLevel, random: Random, count: number, rivals: readonly number[] = []): number[] {
+export function foePicks(floor: Pick<Floor, 'kind' | 'room' | 'signature'>, team: readonly RosterEntry[], difficulty: AiLevel, random: Random, count: number, rivals: readonly number[]): number[] {
   const worth = team.map((mon) => battleWorth(mon));
   const top = Math.max(...worth, 1);
   const score = team.map((mon, index) => worth[index] / top + MATCHUP_WEIGHT * matchup(mon.finalID, rivals));
   const picks: number[] = isLeader(floor) && team.length ? [team.length - 1] : [];
   const options = team.map((_, index) => index).filter((index) => !picks.includes(index));
-  const best = Math.max(...options.map((index) => score[index]));
-  const weights = options.map((index) => Math.exp(PICK_SKILL[difficulty] * (score[index] - best)));
+  const weights = options.map((index) => Math.exp(PICK_SKILL[difficulty] * score[index]));
   while (picks.length < Math.min(count, team.length)) picks.push(drawWeighted(options, weights, random));
   return picks;
 }

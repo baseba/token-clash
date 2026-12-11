@@ -97,7 +97,6 @@ src/tower/domain/floors.ts:328:59-328:61 ArrayDeclaration "[\"Stryker was here\"
 src/tower/domain/floors.ts:328:66-328:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:328:67-328:73 StringLiteral "\"\"" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/foe-team.ts:46:104-46:106 StringLiteral "\"Stryker was here!\"" unreachable: every move in the catalog has a type
-src/tower/domain/foe-team.ts:126:50-126:52 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/rewards.ts:153:7-153:23 ConditionalExpression "false" no move a Pokémon can learn but the battle does not support has power, healing, a status, a screen or a self boost, so useful turns it down anyway
 src/tower/domain/rewards.ts:153:8-153:23 OptionalChaining "move.supported" useful only sees moves from a learnset, and every learnset move is in the catalog
 src/tower/domain/rewards.ts:155:102-155:112 ConditionalExpression "true" every self-targeted move with boosts in the catalog raises at least one stat
@@ -137,8 +136,6 @@ src/tower/domain/rewards.ts:470:69-470:72 StringLiteral "\"\"" unreachable: the 
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
-src/tower/domain/foe-team.ts:194:49-194:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/foe-team.ts:196:49-196:51 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
 src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
@@ -242,3 +239,9 @@ src/catalog/domain/creatures.ts:27:57-27:87 ConditionalExpression "true" every t
 src/catalog/domain/creatures.ts:27:91-27:138 MethodExpression "guards.some((matches, i) => matches(value[i]))" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
 src/catalog/domain/creatures.ts:217:7-217:26 ConditionalExpression "true" only species without a pre-evolution reach the false side, and nothing asks for the children of a missing id
 src/catalog/domain/creatures.ts:269:93-269:95 ArrayDeclaration "[\"Stryker was here\"]" a species that teaches no move of an origin adds nothing, and an id that is not in the movedex is dropped from the result a few lines below
+src/tower/domain/foe-team.ts:46:82-46:100 OptionalChaining "moveData(id).type" unreachable: alwaysDamages only passes moves of the catalog
+src/tower/domain/foe-team.ts:51:50-51:79 OptionalChaining "speciesData(speciesId).types" unreachable: every caller passes a species of the catalog, from the tower pool, its forms or the party
+src/tower/domain/foe-team.ts:51:83-51:85 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/foe-team.ts:66:110-66:121 ArithmeticOperator "a.id + b.id" ties already stand by ascending id, since the tower lists its species that way and both sorts are stable, and a positive answer on a tie keeps them in that order
+src/tower/domain/foe-team.ts:120:24-120:52 ArithmeticOperator "(move.accuracy ?? 100) * 100" scores are only compared with each other and with 0, and scaling all of them by the same factor keeps the order of every pair of attacks in the catalog
+src/tower/domain/foe-team.ts:148:7-148:22 ConditionalExpression "true" without a signature the set gets the form of no species, which no drawn species has
