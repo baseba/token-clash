@@ -15,16 +15,16 @@ export interface ClassTrainer {
   goal: ClassGoal;
 }
 
-export const STARTER_IDS: Readonly<Record<StarterRegion, readonly [number, number]>> = {
-  kanto: [1, 9],
-  johto: [152, 160],
-  hoenn: [252, 260],
-  sinnoh: [387, 395],
-  unova: [495, 503],
-  kalos: [650, 658],
-  alola: [722, 730],
-  galar: [810, 818],
-  paldea: [906, 914],
+export const FIRST_STARTER: Readonly<Record<StarterRegion, number>> = {
+  kanto: 1,
+  johto: 152,
+  hoenn: 252,
+  sinnoh: 387,
+  unova: 495,
+  kalos: 650,
+  alola: 722,
+  galar: 810,
+  paldea: 906,
 };
 
 export const TYPE_NEED: Readonly<Record<TrainerRarity, number>> = { common: 3, rare: 5, epic: 8, legendary: 12 };
