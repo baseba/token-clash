@@ -51,10 +51,10 @@ src/trainers/domain/contributors.ts:17:157-17:163 StringLiteral "\"\"" without a
 src/trainers/domain/trainer.ts:202:33-202:35 ArrayDeclaration "[\"Stryker was here\"]" unreachable: retired is empty, and the method returned, unless owned is set
 src/trainers/domain/save-file.ts:136:91-136:93 StringLiteral "\"Stryker was here!\"" no variant key is that string, so the lookup misses either way
 src/tower/domain/floors.ts:214:120-214:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/floors.ts:364:108-364:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
-src/tower/domain/floors.ts:321:45-321:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
-src/tower/domain/floors.ts:322:66-322:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
-src/tower/domain/floors.ts:335:136-335:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
+src/tower/domain/floors.ts:365:108-365:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
+src/tower/domain/floors.ts:322:45-322:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
+src/tower/domain/floors.ts:323:66-323:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
+src/tower/domain/floors.ts:336:136-336:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
 src/tower/domain/floors.ts:166:46-166:56 EqualityOperator "roll <= 0.5" rng() lands on exactly 0.5 once in 2^32 draws, and only then would a floor offer three ways instead of four
 src/tower/domain/floors.ts:166:63-166:73 EqualityOperator "roll <= 0.8" the roll is a float from rng(), so it never lands exactly on 0.8
 src/tower/domain/floors.ts:188:45-188:76 EqualityOperator "roll <= BOTH_ROUTES_AFTER_DETOUR" the roll is a float from rng(), so it never lands exactly on 0.45
@@ -66,9 +66,7 @@ src/tower/domain/floors.ts:207:59-207:136 MethodExpression "names.map(name => sp
 src/tower/domain/floors.ts:214:94-214:116 OptionalChaining "speciesData(id).types" every species id in a theme comes from the Pokédex
 src/tower/domain/floors.ts:217:47-217:130 MethodExpression "goal.kind === 'type' ? [goal.type] : typesOfSpecies(speciesOf(goal.names))" no two themed classes in the catalog list the same types in a different order
 src/tower/domain/floors.ts:229:21-229:56 ConditionalExpression "true" ROOM_LINES only has tough and calm, so any other room finds no lines either way
-src/tower/domain/floors.ts:232:112-232:134 ArithmeticOperator "hash(`${at}:mood`) * 2" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
-src/tower/domain/floors.ts:232:117-232:129 StringLiteral "``" hash is FNV-1a, whose lowest bit is the parity of the text, so the mood coin always lands opposite the voice coin, and since every class met on a tough or calm way has class lines the room voice speaks whenever it is reached
-src/tower/domain/floors.ts:272:56-272:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
+src/tower/domain/floors.ts:273:56-273:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
 src/tower/domain/floors.ts:255:121-255:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
 src/tower/domain/floors.ts:320:59-320:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:320:66-320:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog
