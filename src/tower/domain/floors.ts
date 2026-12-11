@@ -7,7 +7,7 @@ import {
   BOSS_LINES,
   CLASS_LINES,
   ELITE_FLOORS,
-  FEMALE_CLASSES,
+  FEMALE_TRAINERS,
   GYM_EVERY,
   LEAGUE_BLOCK,
   MAX_LEVEL,
@@ -105,17 +105,11 @@ const TWIST_WEIGHTS: Partial<Record<TwistKey, Partial<Record<RoomKind, number>>>
 const NIGHT_SCENES = ['beach', 'cave', 'desert', 'lake', 'mountain', 'ocean', 'path', 'snow', 'tall-grass'];
 const WAY_ORDER: readonly RoomKind[] = ['trainer', 'tough', 'calm', 'hideout'];
 const EARLY_ROOMS: readonly RoomKind[] = ['tough', 'calm', 'rest', 'den'];
-const FEMALE = new Set([
-  'misty', 'erika', 'janine', 'sabrina', 'lorelei', 'agatha', 'whitney', 'jasmine', 'clair', 'karen', 'roxanne', 'flannery', 'winona', 'liza', 'phoebe', 'glacia',
-  'gardenia', 'maylene', 'fantina', 'candice', 'bertha', 'cynthia', 'lenora', 'elesa', 'skyla', 'iris', 'roxie', 'shauntal', 'caitlin', 'viola', 'korrina', 'valerie',
-  'olympia', 'malva', 'drasna', 'diantha', 'olivia', 'acerola', 'kahili', 'nessa', 'bea', 'opal', 'melony', 'katy', 'iono', 'tulip', 'rika', 'poppy', 'geeta',
-  'nemona', 'amarys', 'lacey', 'courtney', 'shelly', 'tabitha', 'mars', 'jupiter', 'ariana', 'bryony', 'aliana', 'celosia', 'mable', 'plumeria', 'lusamine', 'oleana',
-  'penny', 'mela', 'eri', 'cheryl', 'mira', 'marley', 'mysterious_sisters', 'twins', 'sis_and_bro',
-]);
+const FEMALE = new Set(FEMALE_TRAINERS);
 
 const REGION_OF = new Map<string, Region>(Object.entries(REGIONS).flatMap(([region, keys]) => keys.map((key) => [key, region as Region] as const)));
 const regionOf = (key: string): Region => REGION_OF.get(key) ?? 'kanto';
-const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key) || FEMALE_CLASSES.includes(key);
+const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key);
 const pick = <T>(list: readonly T[], seed: string): T => list[hash(seed) % list.length];
 
 const NAME_FIXES: Record<string, string> = { lt_surge: 'Lt. Surge', crasher_wake: 'Crasher Wake', rocket_boss_giovanni_1: 'Giovanni' };
