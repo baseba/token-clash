@@ -110,6 +110,52 @@ test('Dragon Cheer raises the critical-hit odds of the partner, more for a drago
   assert.equal(fighterAt(dragon, ALLY).volatiles.dragonCheer, 2);
 });
 
+const failedAt = (events: BattleEvent[], at: { side: number; slot: number }) =>
+  events.some((event) => event.type === 'nothing' && event.side === at.side && event.slot === at.slot);
+const volatileOn = (events: BattleEvent[], at: { side: number; slot: number }, kind: string) =>
+  events.some((event) => event.type === 'volatile' && event.side === at.side && event.slot === at.slot && event.kind === kind);
+
+test('Helping Hand and After You tell the partner what they did', () => {
+  const helped = duel([mon(SNORLAX, ['helping-hand']), mon(SNORLAX), mon(SNORLAX), mon(SNORLAX)]);
+  assert.ok(volatileOn(play(helped, [aimAt(ALLY), FIRST]), ALLY, 'helpinghand'));
+  const hurried = duel([mon(SNORLAX, ['after-you']), mon(SNORLAX), mon(SNORLAX), mon(SNORLAX)]);
+  assert.ok(volatileOn(play(hurried, [aimAt(ALLY), FIRST]), ALLY, 'afteryou'));
+});
+
+test('Follow Me draws a grass-type attacker too, and Rage Powder draws one that is not', () => {
+  const follow = duel([mon(SNORLAX, ['follow-me']), mon(SNORLAX), mon(SNORLAX), mon(SNORLAX)], [mon(BULBASAUR, ['tackle']), mon(SNORLAX, ['splash']), mon(SNORLAX), mon(SNORLAX)]);
+  play(follow, [FIRST, FIRST], [aimAt(ALLY), FIRST]);
+  assert.equal(lost(follow, ALLY), 0);
+  assert.ok(lost(follow, USER) > 0);
+  const powder = duel([mon(SNORLAX, ['rage-powder']), mon(SNORLAX), mon(SNORLAX), mon(SNORLAX)], [mon(SNORLAX, ['tackle']), mon(SNORLAX, ['splash']), mon(SNORLAX), mon(SNORLAX)]);
+  play(powder, [FIRST, FIRST], [aimAt(ALLY), FIRST]);
+  assert.equal(lost(powder, ALLY), 0);
+  assert.ok(lost(powder, USER) > 0);
+});
+
+test('Ally Switch does not report a failure when it swaps', () => {
+  const battle = duel([mon(SNORLAX, ['ally-switch']), mon(SNORLAX), mon(SNORLAX), mon(SNORLAX)]);
+  const switcher = fighterAt(battle, USER);
+  const events = play(battle, [FIRST, FIRST]);
+  assert.equal(fighterAt(battle, ALLY), switcher);
+  assert.ok(!failedAt(events, ALLY));
+});
+
+test('Dragon Cheer fails on a partner already cheered and on its own user moved into the aimed spot', () => {
+  const battle = duel([mon(SNORLAX, ['dragon-cheer']), mon(SNORLAX), mon(SNORLAX), mon(SNORLAX)]);
+  const cheered = play(battle, [aimAt(ALLY), FIRST]);
+  assert.ok(volatileOn(cheered, ALLY, 'dragoncheer'));
+  assert.ok(!failedAt(cheered, USER));
+  assert.ok(failedAt(play(battle, [aimAt(ALLY), FIRST]), USER));
+
+  const swapped = duel([mon(SNORLAX, ['dragon-cheer']), mon(SNORLAX, ['ally-switch']), mon(SNORLAX), mon(SNORLAX)]);
+  const cheerer = fighterAt(swapped, USER);
+  const events = play(swapped, [aimAt(ALLY), FIRST]);
+  assert.equal(fighterAt(swapped, ALLY), cheerer);
+  assert.ok(failedAt(events, ALLY));
+  assert.equal(cheerer.volatiles.dragonCheer, undefined);
+});
+
 test('a move that only works with a partner cannot be used in singles but can in doubles', () => {
   for (const id of ['helping-hand', 'follow-me', 'rage-powder', 'ally-switch', 'after-you', 'dragon-cheer']) {
     const move = moveData(id);

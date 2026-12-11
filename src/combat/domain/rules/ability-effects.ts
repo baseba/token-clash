@@ -348,7 +348,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     breakable: true,
     levitates: true,
     onTryHit(engine, me, move) {
-      if (move.type !== 'ground' || !isAttack(move) || engine.grounded(me)) return false;
+      if (move.type !== 'ground' || !isAttack(move) || move.hitsAirborne || engine.grounded(me)) return false;
       engine.show(me);
       engine.immune(me);
       return true;
@@ -1021,13 +1021,12 @@ const EFFECTS: Record<string, AbilityEffect> = {
       if (!contact(engine, move, attacker) || attacker.volatiles.perish || attacker.hp <= 0) return;
       engine.show(me);
       engine.addVolatile(attacker, 'perish', me);
-      if (!me.volatiles.perish && me.hp > 0) engine.addVolatile(me, 'perish', me);
+      engine.addVolatile(me, 'perish', me);
     },
   },
   'wandering-spirit': {
     onDamagingHit(engine, me, move, attacker) {
-      if (!contact(engine, move, attacker) || !attacker.ability || EFFECTS[attacker.ability]?.unsuppressable || EFFECTS[attacker.ability]?.noTrace)
-        return;
+      if (!contact(engine, move, attacker) || !attacker.ability || EFFECTS[attacker.ability]?.noTrace) return;
       engine.show(me);
       const theirs = attacker.ability;
       engine.setAbility(attacker, me.ability);
@@ -1075,7 +1074,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'seed-sower': {
     onDamagingHit(engine, me) {
-      if (engine.terrain() !== 'grassy') engine.setTerrain('grassy', me);
+      engine.setTerrain('grassy', me);
     },
   },
   'thermal-exchange': merge(blockStatus((s) => s === 'brn'), hitBoost((m) => m.type === 'fire', { atk: 1 })),
@@ -1216,7 +1215,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       breakable: true,
       levitates: true,
       onTryHit(engine, me, move) {
-        if (move.type !== 'ground' || !isAttack(move) || engine.grounded(me)) return false;
+        if (move.type !== 'ground' || !isAttack(move) || move.hitsAirborne || engine.grounded(me)) return false;
         engine.show(me);
         engine.immune(me);
         return true;
