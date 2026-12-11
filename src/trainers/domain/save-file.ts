@@ -46,9 +46,9 @@ function ivsFrom(profile: Json | null, seedKey: string): Ivs {
 }
 
 function chainInfo(chain: unknown, finalID: number, stageHint?: number): { stage?: number; chainLen?: number } {
-  if (!Array.isArray(chain) || chain.length < 1 || chain.length > 10 || !chain.every(Number.isInteger)) return {};
+  if (!Array.isArray(chain) || chain.length > 10 || !chain.every(Number.isInteger)) return {};
   const stage = Number.isInteger(stageHint) ? (stageHint as number) : chain.indexOf(finalID);
-  if (stage < 0 || stage >= chain.length) return {};
+  if (stage < 0) return {};
   return { stage, chainLen: chain.length };
 }
 
@@ -71,8 +71,8 @@ function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain
   const species = finalID as number;
   const base = Number.isInteger(baseID) && (baseID as number) >= 1 && (baseID as number) <= 5000 ? (baseID as number) : species;
   const profile = isObject(raw.profile) ? raw.profile : null;
-  let id = typeof raw.id === 'string' ? raw.id : profile && typeof profile.instanceID === 'string' ? profile.instanceID : '';
-  if (!UUID.test(id)) id = fallbackId;
+  const givenId = typeof raw.id === 'string' ? raw.id : profile?.instanceID;
+  const id = typeof givenId === 'string' && UUID.test(givenId) ? givenId : fallbackId;
   const moves = Array.isArray(profile?.moves) ? profile.moves.map((m: unknown) => (isObject(m) ? m.name : undefined)) : [];
   const current = currentMovesOf(profile);
   return {
@@ -100,13 +100,13 @@ export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry
   if (!later.length) return entry;
   const finalID = later[hash(entry.id) % later.length];
   const species = speciesData(finalID);
-  return { ...entry, finalID, ...(species?.stage != null && species.chainLen != null ? { stage: species.stage, chainLen: species.chainLen } : {}) };
+  return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
 }
 
 export function withoutRegionalEvolution(entry: RosterEntry): RosterEntry {
   const from = REGIONAL_FORM_EVOLUTIONS.has(entry.finalID) ? speciesData(entry.finalID)?.evolvesFrom : undefined;
   if (!from) return entry;
-  const shorter = (value: number | undefined) => (value != null && value > 0 ? value - 1 : value);
+  const shorter = (value: number | undefined) => (value === undefined ? value : Math.max(0, value - 1));
   const reverted: RosterEntry = { ...entry, finalID: from, stage: shorter(entry.stage), chainLen: shorter(entry.chainLen) };
   return Object.fromEntries(Object.entries(reverted).filter(([, value]) => value !== undefined)) as RosterEntry;
 }
@@ -114,7 +114,6 @@ export function withoutRegionalEvolution(entry: RosterEntry): RosterEntry {
 export interface CaughtCandidate {
   entry: RosterEntry;
   caught: number;
-  order: number;
 }
 
 export function firstOfEachSpecies(candidates: CaughtCandidate[]): RosterEntry[] {
@@ -122,7 +121,7 @@ export function firstOfEachSpecies(candidates: CaughtCandidate[]): RosterEntry[]
   for (const candidate of candidates) {
     const key = variantKey(candidate.entry);
     const prev = first.get(key);
-    if (!prev || candidate.caught < prev.caught || (candidate.caught === prev.caught && candidate.order < prev.order)) first.set(key, candidate);
+    if (!prev || candidate.caught < prev.caught) first.set(key, candidate);
   }
   return [...first.values()]
     .sort((x, y) => x.entry.finalID - y.entry.finalID || Number(!!x.entry.shiny) - Number(!!y.entry.shiny))
@@ -131,9 +130,9 @@ export function firstOfEachSpecies(candidates: CaughtCandidate[]): RosterEntry[]
 
 export function carryTeam(team: string[], before: RosterEntry[], after: RosterEntry[]): string[] {
   const kept = new Map(after.map((e) => [e.id, e]));
-  const keptByVariant = new Map(after.map((e) => [variantKey(e), e]));
+  const keptByVariant = new Map<string | undefined, RosterEntry>(after.map((e) => [variantKey(e), e]));
   const variantOf = new Map(before.map((e) => [e.id, variantKey(e)]));
-  const carried = team.map((id) => kept.get(id) ?? keptByVariant.get(variantOf.get(id) ?? '')).filter((e): e is RosterEntry => !!e);
+  const carried = team.map((id) => kept.get(id) ?? keptByVariant.get(variantOf.get(id))).filter((e): e is RosterEntry => !!e);
   return uniqueSpecies(carried).map((e) => e.id);
 }
 
@@ -157,11 +156,10 @@ export function parseSave(text: string): ParsedSave {
     if (!entry || seenIds.has(entry.id)) return;
     seenIds.add(entry.id);
     const time = Date.parse(caughtAt as string);
-    candidates.push({ entry, caught: Number.isFinite(time) ? time : Infinity, order: candidates.length });
+    candidates.push({ entry, caught: Number.isFinite(time) ? time : Infinity });
   };
 
-  const dex = Array.isArray(state.dex) ? state.dex : [];
-  dex.forEach((seen: unknown, i: number) => {
+  if (Array.isArray(state.dex)) state.dex.forEach((seen: unknown, i: number) => {
     if (!isObject(seen) || seen.releasedAt) return;
     const entry = entryFrom(seen, {
       finalID: seen.finalID,
@@ -198,7 +196,7 @@ export function parseSave(text: string): ParsedSave {
   const roster = firstOfEachSpecies(candidates);
   const kept = new Set(roster.map((entry) => entry.id));
   const duplicates = candidates
-    .filter(({ entry }) => !kept.has(entry.id) && !entry.active && roster.some((first) => variantKey(first) === variantKey(entry)))
+    .filter(({ entry }) => !kept.has(entry.id) && !entry.active)
     .map(({ entry }) => toDuplicate(entry))
     .slice(0, MAX_DUPLICATES);
 
@@ -208,6 +206,6 @@ export function parseSave(text: string): ParsedSave {
   return {
     roster,
     duplicates,
-    totalTokens: Number.isFinite(used) && used > 0 ? Math.min(used, 1e15) : 0,
+    totalTokens: Number.isFinite(used) ? Math.min(Math.max(used, 0), 1e15) : 0,
   };
 }

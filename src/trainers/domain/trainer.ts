@@ -195,11 +195,12 @@ export class Trainer implements TrainerState {
   }
 
   refundRetired(prices: Readonly<Record<string, number>>): number {
-    const retired = (this.owned ?? []).filter((id) => id in prices);
     for (const kind of EQUIP_KINDS) if (this.equipped?.[kind] && `${kind}:${this.equipped[kind]}` in prices) this.equip(kind, null);
+    const kept = this.owned?.filter((id) => !(id in prices));
+    const retired = this.owned?.filter((id) => id in prices) ?? [];
     if (!retired.length) return 0;
     const refund = retired.reduce((sum, id) => sum + prices[id], 0);
-    this.owned = (this.owned ?? []).filter((id) => !retired.includes(id));
+    this.owned = kept;
     this.shopSpent = Math.max(0, (this.shopSpent ?? 0) - refund);
     return refund;
   }
@@ -208,7 +209,7 @@ export class Trainer implements TrainerState {
     const moved = (key: string) => renames[key] ?? key;
     const owned = [...new Set((this.owned ?? []).map((id) => (id.startsWith('trainer:') ? `trainer:${moved(id.slice('trainer:'.length))}` : id)))];
     const avatar = this.avatar && moved(this.avatar);
-    const changed = owned.length !== (this.owned ?? []).length || owned.some((id, i) => id !== this.owned?.[i]) || avatar !== this.avatar;
+    const changed = owned.join() !== (this.owned ?? []).join() || avatar !== this.avatar;
     if (!changed) return false;
     if (this.owned) this.owned = owned;
     this.avatar = avatar;
@@ -232,24 +233,23 @@ export class Trainer implements TrainerState {
   }
 
   get recyclable(): Duplicate[] {
-    const done = new Set((this.recycled ?? []).map((record) => record.id));
+    const done = new Set(this.recycled?.map((record) => record.id));
     return (this.duplicates ?? []).filter((duplicate) => !done.has(duplicate.id));
   }
 
   topUpRecycled(): number {
     let added = 0;
     this.recycled = (this.recycled ?? []).map((record) => {
-      const owed = recycleReward(record);
-      if (record.tokens >= owed) return record;
-      added += owed - record.tokens;
-      return { ...record, tokens: owed };
+      const tokens = Math.max(record.tokens, recycleReward(record));
+      added += tokens - record.tokens;
+      return { ...record, tokens };
     });
     return added;
   }
 
   recycle(entryId: string, at: number): RecycledRecord {
-    if ((this.recycled ?? []).some((record) => record.id === entryId)) throw conflict('Ese Pokémon ya pasó por la trituradora.');
-    const duplicate = (this.duplicates ?? []).find((entry) => entry.id === entryId);
+    if (this.recycled?.some((record) => record.id === entryId)) throw conflict('Ese Pokémon ya pasó por la trituradora.');
+    const duplicate = this.duplicates?.find((entry) => entry.id === entryId);
     if (!duplicate) throw notFound('Ese Pokémon no está entre tus repetidos.');
     const record: RecycledRecord = { id: duplicate.id, finalID: duplicate.finalID, rarity: duplicate.rarity, shiny: duplicate.shiny, tokens: recycleReward(duplicate), at };
     this.recycled = [...(this.recycled ?? []), record];
@@ -257,7 +257,7 @@ export class Trainer implements TrainerState {
   }
 
   owns(itemId: string): boolean {
-    return isFreeItem(itemId) || (this.owned ?? []).includes(itemId);
+    return isFreeItem(itemId) || (this.owned?.includes(itemId) ?? false);
   }
 
   get ball(): string {
