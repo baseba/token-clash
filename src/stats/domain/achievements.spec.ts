@@ -9,6 +9,7 @@ const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${e
 const GROUND = [27, 50, 74, 95, 104, 111, 194, 207, 231, 246, 259, 290, 322, 328, 339];
 const record = ({ roster = [], wins = 0, losses = 0, challenges = [], tournaments = [], rankedFirst = false, team = [], totalTokens = 0 }: any = {}) =>
   recordOf({ trainer: { id: 'me', roster, wins, losses, totalTokens }, team, challenges, tournaments, rankedFirst });
+const IRIS_CROWN = { id: 't4', status: 'finished', size: 4, champion: 0, seats: [{ id: 'me' }] };
 const NO_TEAMS = { winner: 0, sides: [{ team: [] }, { team: [] }] };
 const duel = (n: number, winnerId: string, extra: any = {}): any => ({ id: `c${n}`, hostId: 'me', hostName: 'Yo', guestId: 'rival', guestName: 'Rival', hostTeam: [], guestTeam: [], lineup: { format: 'singles' }, status: 'finished', mode: 'team', createdAt: n, finishedAt: n, winnerId, final: NO_TEAMS, ...extra });
 const waysOf = (key: string, progress = spriteProgress(record())) => progress.find((sprite) => sprite.key === key)!.ways.map((way) => way.map((goal) => (goal.hint === undefined ? [goal.text, goal.need] : [goal.text, goal.need, goal.hint])));
@@ -210,9 +211,8 @@ test('a trainer with several ways to unlock lists all of them, not only the clos
 });
 
 test('the shop sells a color variant only once its original trainer is unlocked', () => {
-  const irisCrown = { id: 't4', status: 'finished', size: 4, champion: 0, seats: [{ id: 'me' }] };
   assert.equal(buyBlocker(record(), 'trainer:iris__sapphire'), 'Primero desbloquea al entrenador original.');
-  assert.equal(buyBlocker(record({ tournaments: [irisCrown] }), 'trainer:iris__sapphire'), null);
+  assert.equal(buyBlocker(record({ tournaments: [IRIS_CROWN] }), 'trainer:iris__sapphire'), null);
   assert.equal(buyBlocker(record(), 'ball:gb'), null, 'an item with no original is never blocked here');
   assert.equal(buyBlocker(record(), 'ball:nope'), null, 'an unknown item is left for the purchase itself to reject as not found');
 });
@@ -402,4 +402,80 @@ test('a trainer shows as unlocked once any one of its ways is done, or once it i
   assert.equal(spriteProgress(legends).find((sprite) => sprite.key === 'cyrus')!.unlocked, true);
   const granted = recordOf({ trainer: { id: 'me', roster: [], wins: 0, losses: 0, owned: ['trainer:giovanni'] }, team: [], challenges: [], tournaments: [], rankedFirst: false });
   assert.equal(spriteProgress(granted).find((sprite) => sprite.key === 'giovanni')!.unlocked, true);
+});
+
+test('each trainer shows its group, its title and every way to unlock it', () => {
+  const expected: Record<string, [string, string, unknown[][][]]> = {
+    lenora: ['gym', 'Líder de gimnasio · Normal', [[['Pokémon tipo Normal en tu colección', 10]], [['Tener a Watchog en tu colección', 1], ['Pokémon tipo Normal en tu colección', 5]]]],
+    kabu: ['gym', 'Líder de gimnasio · Fuego', [[['Pokémon tipo Fuego en tu colección', 15], ['Pokémon shiny tipo Fuego', 1]], [['Tener a Centiskorch en tu colección', 1], ['Pokémon tipo Fuego en tu colección', 8]]]],
+    clay: ['gym', 'Líder de gimnasio · Tierra', [[['Pokémon tipo Tierra en tu colección', 6]], [['Tener a Excadrill en tu colección', 1], ['Pokémon tipo Tierra en tu colección', 3]]]],
+    grimsley: ['elite', 'Alto Mando · Siniestro', [[['Pokémon tipo Siniestro en tu colección', 12], ['Victorias contra otros jugadores', 10]], [['Tener a Kingambit en tu colección', 1], ['Pokémon tipo Siniestro en tu colección', 6]]]],
+    wallace: ['champion', 'Campeón', [[['Pokémon legendario de Hoenn', 1]], [['Tener a Ludicolo en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    diantha: ['champion', 'Campeón', [[['Torneos ganados', 2]]]],
+    kukui: ['champion', 'Campeón', [[['Victorias contra otros jugadores', 25]], [['Tener a Lycanroc en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    hau: ['champion', 'Campeón', [[['Peleas contra otros jugadores', 50]], [['Tener a Decidueye en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    leon: ['champion', 'Campeón', [[['Victorias seguidas contra otros jugadores', 10]], [['Tener a Charizard en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    geeta: ['champion', 'Campeón', [[['Torneos ganados', 3]], [['Tener a Glimmora en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    nemona: ['champion', 'Campeón', [[['Peleas contra otros jugadores', 100]], [['Tener a Pawmot en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    kieran: ['champion', 'Campeón', [[['Torneos de 16 jugadores ganados', 1]]]],
+    red: ['champion', 'Campeón', [[['Primer lugar del ranking', 1], ['Victorias contra otros jugadores', 15]], [['Especies registradas en la Pokédex', 250]], [['Tener a Snorlax en tu colección', 1], ['Victorias contra otros jugadores', 10]]]],
+    archer: ['villain', 'Comandante de equipo villano', [[['Ganarle a la IA en Difícil o más difícil', 1]], [['Tener a Houndoom en tu colección', 1], ['Ganarle a la IA en Normal o más difícil', 1]]]],
+    archie: ['villain', 'Jefe de equipo villano', [[['Ganarle a la IA en Muy difícil o más difícil', 1]], [['Tener a Sharpedo en tu colección', 1], ['Ganarle a la IA en Difícil o más difícil', 1]]]],
+    ghetsis: ['villain', 'Jefe legendario', [[['Ganarle a la IA en Skynet o más difícil', 1]], [['Tener a Hydreigon en tu colección', 1], ['Ganarle a la IA en Muy difícil o más difícil', 1]]]],
+    atticus: ['villain', 'Jefe del Team Star', [[['Victorias contra la IA en batalla aleatoria', 5]], [['Tener a Revavroom en tu colección', 1], ['Ganarle a la IA en Normal o más difícil', 1]]]],
+    cheryl: ['villain', 'Compañero de Sinnoh', [[['Victoria contra la IA en batalla aleatoria', 1]]]],
+    cyrus: ['villain', 'Jefe de equipo villano', [[['Ganarle a la IA en Muy difícil o más difícil', 1]], [['Pokémon legendarios en tu colección', 3]], [['Tener a Honchkrow en tu colección', 1], ['Ganarle a la IA en Difícil o más difícil', 1]]]],
+    lusamine: ['villain', 'Jefe de equipo villano', [[['Ganarle a la IA en Muy difícil o más difícil', 1]], [['Pokémon legendarios en tu colección', 3]], [['Tener a Bewear en tu colección', 1], ['Ganarle a la IA en Difícil o más difícil', 1]]]],
+    rose: ['villain', 'Jefe legendario', [[['Ganarle a la IA en Skynet o más difícil', 1]], [['Tokens en PokeTokenBar (10.000 millones)', 10_000_000_000]], [['Tener a Copperajah en tu colección', 1], ['Ganarle a la IA en Muy difícil o más difícil', 1]]]],
+    collector: ['special', 'Especial', [[['Pokémon shiny en tu colección', 1]]]],
+    colress: ['special', 'Especial', [[['Pokémon shiny en tu colección', 5]]]],
+    mustard: ['special', 'Especial', [[['Pokémon shiny en tu colección', 15]]]],
+    rich_m: ['special', 'Especial', [[['Tokens en PokeTokenBar (1.000 millones)', 1_000_000_000]]]],
+    rich_f: ['special', 'Especial', [[['Tokens en PokeTokenBar (1.000 millones)', 1_000_000_000]]]],
+    cheren: ['special', 'Especial', [[['Equipo de 6 sin tipos repetidos', 1]]]],
+    emmet: ['special', 'Especial', [[['Victoria sin que se debilite ninguno de tus Pokémon', 1]]]],
+    bede: ['special', 'Especial', [[['Victoria con Pokémon de nivel menor a 30 en tu save', 1]]]],
+    lusamine_nihilego: ['villain', 'Jefe de equipo villano · variante de colores', [[['Desbloquear a Lusamine', 1], ['Tener a Nihilego en tu colección', 1]], [['Desbloquear a Lusamine', 1], ['Ultraentes distintos en tu colección', 3, 'Cuentan: Nihilego, Buzzwole, Pheromosa, Xurkitree, Celesteela, Kartana, Guzzlord, Poipole, Naganadel, Stakataka, Blacephalon']]]],
+    hiker_ting_lu: ['class', 'Montañero · variante de colores', [[['Desbloquear a Hiker', 1], ['Tener a Ting-Lu en tu colección', 1]], [['Desbloquear a Hiker', 1], ['Tesoros funestos distintos en tu colección', 2, 'Cuentan: Wo-Chien, Chien-Pao, Ting-Lu, Chi-Yu']]]],
+    red_charizard_shiny: ['champion', 'Campeón · variante shiny', [[['Desbloquear a Red', 1], ['Tener a Charizard shiny en tu colección', 1]]]],
+    ace_trainer_m__forest: ['variant', 'Variante Bosque', [[['Desbloquear a Ace Trainer ♂', 1], ['Pokémon tipo Planta en tu colección', 5]]]],
+    iris__sapphire: ['shop', 'Tienda · Mítico', [[['Desbloquear a Iris', 1], ['Comprarlo en tu perfil por 1000 M de tokens', 1]]]],
+  };
+  const progress = spriteProgress(record());
+  for (const [key, [group, title, ways]] of Object.entries(expected)) {
+    const sprite = progress.find((candidate) => candidate.key === key)!;
+    assert.deepEqual([sprite.group, sprite.title, waysOf(key, progress)], [group, title, ways], key);
+  }
+});
+
+test('a recolor takes the rarity of its original trainer', () => {
+  const rarities = Object.fromEntries(spriteProgress(record()).map((sprite) => [sprite.key, sprite.rarity]));
+  assert.deepEqual([rarities.mysterious_sisters_pecharunt, rarities.ace_trainer_m, rarities.brock], ['epic', 'rare', 'rare']);
+});
+
+test('a locked trainer shows the way closest to done, and the first one while none has started', () => {
+  const rock = record({ roster: [74, 75, 76, 95].map((id) => entry(id)) });
+  assert.deepEqual(spriteProgress(rock).find((sprite) => sprite.key === 'gordie')!.goals.map((goal) => [goal.text, goal.have]), [['Tener a Coalossal en tu colección', 0], ['Pokémon tipo Roca en tu colección', 4]]);
+  assert.deepEqual(spriteProgress(record()).find((sprite) => sprite.key === 'cyrus')!.goals.map((goal) => goal.text), ['Ganarle a la IA en Muy difícil o más difícil']);
+});
+
+test('a recolor needs one whole way of its original, not a goal from each', () => {
+  assert.ok(!isUnlocked(record({ roster: [entry(9)], rankedFirst: true }), 'red_blue'), 'first in the ranking without the 15 wins');
+});
+
+test('a bought shop recolor, or one whose original is unlocked, marks the original step as done', () => {
+  const firstStep = (source: any) => spriteProgress(source).find((sprite) => sprite.key === 'iris__sapphire')!.goals[0].have;
+  assert.equal(firstStep(record({ tournaments: [IRIS_CROWN] })), 1, 'Iris unlocked');
+  const bought = recordOf({ trainer: { id: 'me', roster: [], wins: 0, losses: 0, owned: ['trainer:iris__sapphire'] }, team: [], challenges: [], tournaments: [], rankedFirst: false });
+  assert.equal(firstStep(bought), 1, 'bought before Iris was unlocked');
+});
+
+test('villain bosses unlock by beating the AI at their level, or with their Pokémon and a win one level lower', () => {
+  const beat = (ai: string, roster: any[] = []) => record({ roster, challenges: [duel(1, 'me', { ai, guestId: `ai:${ai}` })] });
+  assert.ok(isUnlocked(beat('veryhard'), 'cyrus'));
+  assert.ok(isUnlocked(beat('veryhard'), 'lusamine'));
+  assert.ok(isUnlocked(beat('skynet'), 'rose'));
+  assert.ok(isUnlocked(beat('veryhard', [entry(635)]), 'ghetsis'), 'Hydreigon and a win on Muy difícil');
+  assert.ok(isUnlocked(beat('hard', [entry(319)]), 'archie'), 'Sharpedo and a win on Difícil');
+  assert.ok(isUnlocked(beat('mid', [entry(966)]), 'atticus'), 'Revavroom and a win on Normal');
 });

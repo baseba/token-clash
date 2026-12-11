@@ -225,19 +225,21 @@ export const trainerRarity = (key: string): TrainerRarity => {
   return CLASS_TRAINERS[base]?.rarity ?? originalTier(base);
 };
 
+function unlockIn(unlocks: ReadonlyMap<string, Unlock>, key: string): Unlock {
+  const unlock = unlocks.get(key);
+  if (!unlock) throw unavailable(`${key} todavía no tiene cómo desbloquearse.`);
+  return unlock;
+}
+
 function buildUnlocks(): Map<string, Unlock> {
   const unlocks = new Map<string, Unlock>();
   const add = (keys: readonly string[], unlock: Unlock) => keys.forEach((key) => unlocks.set(key, unlock));
-  const unlockOf = (key: string): Unlock => {
-    const unlock = unlocks.get(key);
-    if (!unlock) throw unavailable(`${key} todavía no tiene cómo desbloquearse.`);
-    return unlock;
-  };
-  const gymNeed = new Map<string, number>();
+  const unlockOf = (key: string) => unlockIn(unlocks, key);
+  const gyms = new Map<string, { type: string; need: number }>();
   for (const [type, leaders] of Object.entries(GYM_LEADERS))
     leaders.forEach((key, i) => {
       const step = i === 0 ? 0 : i === 1 ? 1 : i === leaders.length - 1 && leaders.length >= 4 ? 3 : 2;
-      gymNeed.set(key, GYM_STEPS[step]);
+      gyms.set(key, { type, need: GYM_STEPS[step] });
       add([key], { group: 'gym', title: `Líder de gimnasio · ${typeName(type)}`, ways: [[ofType(type, GYM_STEPS[step]), ...(step === 3 ? [shinyOfType(type)] : [])]] });
     });
   for (const [key, type] of Object.entries(ELITE_FOUR)) add([key], { group: 'elite', title: `Alto Mando · ${typeName(type)}`, ways: [[ofType(type, ELITE_SPECIES), rankedWins(ELITE_WINS)]] });
@@ -268,16 +270,14 @@ function buildUnlocks(): Map<string, Unlock> {
   unlocks.set('rose', { ...unlockOf('rose'), ways: [[beatAi('skynet', 'Skynet')], [tokens(10_000_000_000, '10.000 millones')]] });
   const special = (key: string, ways: GoalRule[][]) => add([key], { group: 'special', title: 'Especial', ways });
   for (const [key, trainer] of Object.entries(CLASS_TRAINERS)) add([key], { group: 'class', title: trainer.title, ways: [[classRule(trainer)]] });
-  const typeOfGym = new Map(Object.entries(GYM_LEADERS).flatMap(([type, leaders]) => leaders.map((key) => [key, type] as const)));
   const villainLevel = (key: string): [AiLevel, string] =>
     VILLAINS.legend.includes(key) ? ['veryhard', 'Muy difícil'] : VILLAINS.boss.includes(key) ? ['hard', 'Difícil'] : ['mid', 'Normal'];
   for (const [key, ace] of Object.entries(SIGNATURE)) {
-    const unlock = unlocks.get(key);
-    if (!unlock || !available(speciesIdByName(ace))) continue;
-    const gymType = typeOfGym.get(key);
+    const unlock = unlockOf(key);
+    const gym = gyms.get(key);
     const second =
-      unlock.group === 'gym' && gymType ? ofType(gymType, Math.max(2, Math.ceil((gymNeed.get(key) ?? 4) / 2)))
-      : unlock.group === 'elite' ? ofType(ELITE_FOUR[key as keyof typeof ELITE_FOUR], ELITE_SPECIES / 2)
+      gym ? ofType(gym.type, Math.ceil(gym.need / 2))
+      : unlock.group === 'elite' ? ofType(ELITE_FOUR[key], ELITE_SPECIES / 2)
       : unlock.group === 'champion' ? rankedWins(10)
       : beatAi(...villainLevel(key));
     unlocks.set(key, { ...unlock, ways: [...unlock.ways, [ownsNamed(ace), second]] });
@@ -294,7 +294,7 @@ function buildUnlocks(): Map<string, Unlock> {
     const progress = rule(record);
     return progress.have >= progress.need;
   };
-  const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${displayName(base)}`, unlocks.get(base)?.ways.some((way) => way.every((rule) => reached(rule, r))) ?? true, 1);
+  const hasOriginal = (base: string): GoalRule => (r) => goal(`Desbloquear a ${displayName(base)}`, unlockOf(base).ways.some((way) => way.every((rule) => reached(rule, r))), 1);
   const variantOf = (key: string, base: string, ...extras: GoalRule[]) => {
     const original = unlockOf(base);
     add([key], { group: original.group, title: `${original.title} · variante de colores`, ways: extras.map((extra) => [hasOriginal(base), extra]) });
@@ -334,7 +334,7 @@ export interface SpriteProgress {
   key: string;
   group: Unlock['group'] | 'shop';
   rarity: TrainerRarity;
-  title: string | null;
+  title: string;
   unlocked: boolean;
   goals: Goal[];
   ways: Goal[][];
@@ -354,8 +354,7 @@ export function spriteProgress(record: PlayerRecord): SpriteProgress[] {
       const goals = [...first, buy];
       return { key, group: 'shop', rarity: trainerRarity(key), title: `Tienda · ${RARITIES[item.rarity].label}`, unlocked: owned, goals, ways: [goals] };
     }
-    const unlock = UNLOCKS.get(key);
-    if (!unlock) return { key, group: 'class', rarity: trainerRarity(key), title: null, unlocked: true, goals: [], ways: [] };
+    const unlock = unlockIn(UNLOCKS, key);
     const ways = unlock.ways.map((way) => way.map((rule) => rule(record)));
     const best = ways.find(done) ?? ways.reduce((a, b) => (share(b) > share(a) ? b : a));
     return { key, group: unlock.group, rarity: trainerRarity(key), title: unlock.title, unlocked: record.owned.has(`trainer:${key}`) || ways.some(done), goals: best, ways };
