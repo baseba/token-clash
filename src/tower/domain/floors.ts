@@ -7,7 +7,7 @@ import {
   BOSS_LINES,
   CLASS_LINES,
   ELITE_FLOORS,
-  FEMALE_CLASSES,
+  FEMALE_TRAINERS,
   GYM_EVERY,
   LEAGUE_BLOCK,
   MAX_LEVEL,
@@ -88,8 +88,7 @@ export interface FloorLines {
 
 const LEVELS_PER_FLOOR = 1.9;
 const BOSS_LEVELS: Record<FloorKind, number> = { trainer: 0, gym: 0, elite: 0, champion: 1 };
-const ROUTE_LEVELS_BELOW = 2;
-const LEVELS_BELOW: Partial<Record<RoomKind, number>> = { calm: 4, tough: 0, hideout: 0 };
+const LEVELS_BELOW: Record<RoomKind, number> = { trainer: 2, tough: 0, calm: 4, rest: 2, den: 2, hideout: 0, deal: 2 };
 const LEADER_LEVELS = 1;
 const LEGENDS_IN_HIDEOUT_FROM = 30;
 const MIXED_CHANCE: Partial<Record<RoomKind, number>> = { trainer: 0.2, calm: 0.4, tough: 0.35 };
@@ -105,20 +104,13 @@ const TWIST_WEIGHTS: Partial<Record<TwistKey, Partial<Record<RoomKind, number>>>
 const NIGHT_SCENES = ['beach', 'cave', 'desert', 'lake', 'mountain', 'ocean', 'path', 'snow', 'tall-grass'];
 const WAY_ORDER: readonly RoomKind[] = ['trainer', 'tough', 'calm', 'hideout'];
 const EARLY_ROOMS: readonly RoomKind[] = ['tough', 'calm', 'rest', 'den'];
-const FEMALE = new Set([
-  'misty', 'erika', 'janine', 'sabrina', 'lorelei', 'agatha', 'whitney', 'jasmine', 'clair', 'karen', 'roxanne', 'flannery', 'winona', 'liza', 'phoebe', 'glacia',
-  'gardenia', 'maylene', 'fantina', 'candice', 'bertha', 'cynthia', 'lenora', 'elesa', 'skyla', 'iris', 'roxie', 'shauntal', 'caitlin', 'viola', 'korrina', 'valerie',
-  'olympia', 'malva', 'drasna', 'diantha', 'olivia', 'acerola', 'kahili', 'nessa', 'bea', 'opal', 'melony', 'katy', 'iono', 'tulip', 'rika', 'poppy', 'geeta',
-  'nemona', 'amarys', 'lacey', 'courtney', 'shelly', 'tabitha', 'mars', 'jupiter', 'ariana', 'bryony', 'aliana', 'celosia', 'mable', 'plumeria', 'lusamine', 'oleana',
-  'penny', 'mela', 'eri', 'cheryl', 'mira', 'marley', 'mysterious_sisters', 'twins', 'sis_and_bro',
-]);
+const FEMALE = new Set(FEMALE_TRAINERS);
 
-const REGION_OF = new Map<string, Region>(Object.entries(REGIONS).flatMap(([region, keys]) => keys.map((key) => [key, region as Region] as const)));
-const regionOf = (key: string): Region => REGION_OF.get(key) ?? 'kanto';
-const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key) || FEMALE_CLASSES.includes(key);
+const REGION_OF: Readonly<Record<string, Region>> = Object.fromEntries(Object.entries(REGIONS).flatMap(([region, keys]) => keys.map((key) => [key, region as Region] as const)));
+const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key);
 const pick = <T>(list: readonly T[], seed: string): T => list[hash(seed) % list.length];
 
-const NAME_FIXES: Record<string, string> = { lt_surge: 'Lt. Surge', crasher_wake: 'Crasher Wake', rocket_boss_giovanni_1: 'Giovanni' };
+const NAME_FIXES: Record<string, string> = { lt_surge: 'Lt. Surge', rocket_boss_giovanni_1: 'Giovanni' };
 export const displayName = (key: string): string => NAME_FIXES[key] ?? key.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
 
 function variantOf(base: string, seed: string): string {
@@ -133,10 +125,10 @@ export function stretchStart(floor: number): number {
   return lastBoss ? levelCap(lastBoss) : START_LEVEL - 2;
 }
 
-export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, room: RoomKind | null = null): number {
+export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, room: RoomKind = 'trainer'): number {
   const cap = levelCap(floor);
   const start = Math.min(stretchStart(floor), cap);
-  const route = Math.max(start, cap - (LEVELS_BELOW[room ?? 'trainer'] ?? ROUTE_LEVELS_BELOW));
+  const route = Math.max(start, cap - LEVELS_BELOW[room]);
   const level = kind === 'trainer' ? route : cap + BOSS_LEVELS[kind];
   return Math.min(MAX_LEVEL, Math.max(2, level + DIFFICULTY_LEVELS[difficulty]));
 }
@@ -144,10 +136,10 @@ export function foeLevel(floor: number, kind: FloorKind, difficulty: AiLevel, ro
 export function fitToParty(floor: Floor, partyLevels: readonly number[]): Floor {
   if (!partyLevels.length) return floor;
   const ceiling = Math.max(...partyLevels) + (isLeader(floor) ? LEADER_LEVELS : 0);
-  return floor.level > ceiling ? { ...floor, level: Math.max(2, ceiling) } : floor;
+  return { ...floor, level: Math.min(floor.level, Math.max(2, ceiling)) };
 }
 
-export const isLeader = (floor: Pick<Floor, 'kind' | 'room' | 'signature'>): boolean => isBoss(floor.kind) || (floor.room === 'hideout' && floor.signature !== null);
+export const isLeader = (floor: Pick<Floor, 'kind' | 'signature'>): boolean => isBoss(floor.kind) || floor.signature !== null;
 
 export function teamSize(floor: number, kind: FloorKind, room: RoomKind | null = null): number {
   if (kind === 'champion' || kind === 'elite') return 6;
@@ -237,9 +229,9 @@ function linesFor(key: string, type: string | null, at: string, room: RoomKind |
   return { hello, lose, win };
 }
 
-function nameFor(key: string, seed: string, floor: number, room: RoomKind | null): string {
+function nameFor(key: string, seed: string, floor: number, room: RoomKind): string {
   if (NAMED_CLASSES[key]) return NAMED_CLASSES[key];
-  const slot = floor * WAY_ORDER.length + Math.max(0, WAY_ORDER.indexOf(room ?? 'trainer'));
+  const slot = floor * WAY_ORDER.length + WAY_ORDER.indexOf(room);
   const nameAt = (gender: 'm' | 'f', offset: number) => {
     const list = shuffled([...NAMES[gender]], rng(`${seed}:names:${gender}`));
     return list[(slot * 2 + offset) % list.length];
@@ -288,7 +280,7 @@ function starterOf(goal: ClassTrainer['goal'], at: string): number[] {
   return [first + 3 * (hash(`${at}:starter`) % 3)];
 }
 
-function themedTrainer(key: string, cls: ClassTrainer, at: string, seed: string, floor: number, room: RoomKind | null) {
+function themedTrainer(key: string, cls: ClassTrainer, at: string, seed: string, floor: number, room: RoomKind) {
   const named = cls.goal.kind === 'species' ? speciesOf(cls.goal.names) : starterOf(cls.goal, at);
   const types = cls.goal.kind === 'type' ? [cls.goal.type] : cls.goal.kind === 'species' ? typesOfSpecies(named) : [];
   const name = nameFor(key, seed, floor, room);
@@ -366,7 +358,7 @@ function bossFloor(floor: number, kind: BossKind, length: number | null, difficu
     species: [],
     signature: signatureOf(key),
     scene: kind === 'champion' ? pick(['snow-night', 'cave-2', 'mountain-night'], at) : sceneFor(type, at, 'path'),
-    music: MUSIC[kind][regionOf(key)],
+    music: MUSIC[kind][REGION_OF[key]],
     lines: linesFor(key, type, at),
   };
 }
