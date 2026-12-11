@@ -46,9 +46,11 @@ test('Bide waits two turns and then returns double the damage it took', () => {
   const first = turn(battleState, 'bide', 'tackle');
   assert.ok(first.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === 'bide'));
   assert.equal(dealt(first, 1), 0);
+  assert.equal(failed(first, 0), undefined);
   const second = turn(battleState, 'bide', 'tackle');
   assert.ok(second.some((event) => event.type === 'bide' && event.side === 0));
   assert.equal(dealt(second, 1), 0);
+  assert.equal(failed(second, 0), undefined);
   const third = turn(battleState, 'bide', 'tackle');
   assert.equal(dealt(third, 1), 2 * (dealt(first, 0) + dealt(second, 0)));
 });
