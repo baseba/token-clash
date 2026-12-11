@@ -102,6 +102,13 @@ test('when the turn clock runs out, only the seats that were late play, and ever
   assert.ok(needsAction(battle, 1), 'the seat that was on time still picks its own replacements');
 });
 
+test('a seat that ran out of time moves with both of its slots', () => {
+  const battle = doubles();
+  submit(battle, 1, SPLASH, SPLASH);
+  const slotsThatMoved = timeOut(battle).flatMap((event) => (event.type === 'move' && event.side === 0 ? [event.slot] : []));
+  assert.deepEqual(slotsThatMoved.sort(), [0, 1]);
+});
+
 test('with one slot, a late seat that knocks out the foe leaves the foe its own replacement', () => {
   const battle = createBattle({
     id: 'late',
