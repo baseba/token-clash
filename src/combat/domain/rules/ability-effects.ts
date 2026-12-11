@@ -5,7 +5,6 @@ import type { AbilityDetails, AnyMove, BattleFighter, BattleMove, BattleState, L
 export type BoostChanges = Record<string, number>;
 
 export interface BoostOptions {
-  cap?: number;
   ability?: BattleFighter;
   effect?: string;
 }
@@ -120,7 +119,7 @@ export interface AbilityEffect {
   onEvasion?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter, acc: number): number;
   onFaint?(engine: AbilityEngine, me: BattleFighter, by: BattleFighter | null, move: BattleMove | null, lastHit: number): void;
   onFlinch?(engine: AbilityEngine, me: BattleFighter): void;
-  onFoeBoost?(engine: AbilityEngine, me: BattleFighter, foe: BattleFighter, ups: Boosts, effect?: string): void;
+  onFoeBoost?(engine: AbilityEngine, me: BattleFighter, foe: BattleFighter, changes: Boosts, effect?: string): void;
   onFoeFaint?(engine: AbilityEngine, me: BattleFighter, fainted: BattleFighter): void;
   onDance?(engine: AbilityEngine, me: BattleFighter, user: BattleFighter, move: BattleMove): void;
   onFractionalPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData): number;
