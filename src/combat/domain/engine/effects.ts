@@ -18,7 +18,7 @@ export interface AbilityTriggers {
 }
 
 const MAX_TOXIC_SPIKES = 2;
-const DIRECT_DAMAGE = new Set(['confusion', 'cost', 'painsplit']);
+const DIRECT_DAMAGE = new Set<string | null | undefined>(['confusion', 'cost', 'painsplit']);
 
 export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState, fighter: BattleFighter, changes: Boosts, source: BattleFighter | null = null, opts: BoostOptions = {}): Boosts {
   if (fighter.hp <= 0) return {};
@@ -29,9 +29,8 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
   triggers.run(fighter, 'onChangeBoost', ch);
   const applied: Boosts = {};
   for (const [stat, by] of Object.entries(ch) as [BoostKey, number][]) {
-    if (!by) continue;
     const cur = fighter.boosts[stat];
-    const next = clamp(cur + by, -STAGE_LIMIT, by > 0 ? (opts.cap ?? STAGE_LIMIT) : STAGE_LIMIT);
+    const next = clamp(cur + by, -STAGE_LIMIT, STAGE_LIMIT);
     if (next !== cur) applied[stat] = next - cur;
   }
   const changed = Object.entries(applied) as [BoostKey, number][];
@@ -42,10 +41,8 @@ export function boostWithTriggers(triggers: AbilityTriggers, battle: BattleState
     else fighter.loweredOnTurn = battle.turn;
     emit(battle, { type: 'boost', ...where(battle, fighter), stat, by, stage: fighter.boosts[stat] });
   }
-  if (source && source !== fighter && ((Object.values(applied) as number[]).some((v) => v < 0) || opts.effect === 'intimidate'))
-    triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
-  const ups: Boosts = Object.fromEntries((Object.entries(applied) as [BoostKey, number][]).filter(([, v]) => v > 0));
-  if (Object.keys(ups).length) for (const foe of foesOf(battle, fighter)) triggers.run(foe, 'onFoeBoost', fighter, ups, opts.effect);
+  triggers.run(fighter, 'onAfterEachBoost', applied, source, opts.effect);
+  for (const foe of foesOf(battle, fighter)) triggers.run(foe, 'onFoeBoost', fighter, applied, opts.effect);
   return applied;
 }
 
@@ -142,7 +139,7 @@ export function addVolatileWithTriggers(
 
 export function hurt(battle: BattleState, fighter: BattleFighter, amount: number, cause?: string | null): number {
   if (fighter.hp <= 0) return 0;
-  if (!DIRECT_DAMAGE.has(cause ?? '') && flag(battle, fighter, 'noIndirectDamage')) return 0;
+  if (!DIRECT_DAMAGE.has(cause) && flag(battle, fighter, 'noIndirectDamage')) return 0;
   const dealt = Math.min(fighter.hp, Math.max(1, Math.floor(amount)));
   fighter.hp -= dealt;
   emit(battle, { type: 'hurt', ...where(battle, fighter), amount: dealt, hp: fighter.hp, max: fighter.stats.hp, cause });
@@ -330,30 +327,22 @@ export function breakIllusion(fighter: BattleFighter): boolean {
 
 export function speedOfWithTriggers(triggers: AbilityTriggers, battle: BattleState, fighter: BattleFighter): number {
   let spd = fighter.stats.spd * stageMult(fighter.boosts.spd);
-  if (battle.sides[sideIndexOf(battle, fighter)]?.conds.tailwind) spd *= 2;
+  if (battle.sides[sideIndexOf(battle, fighter)].conds.tailwind) spd *= 2;
   spd = triggers.chain(fighter, 'onSpeed', spd);
   if (fighter.status?.kind === 'par' && !flag(battle, fighter, 'ignoresParalysisSpeed')) spd *= 0.5;
   return spd;
 }
 
 export function typeEffectiveness(battle: BattleState, move: AnyMove, attacker: BattleFighter, target: BattleFighter): number {
-  if (!move.type) return 1;
   if (move.type === 'ground' && !move.hitsAirborne && (target.volatiles.magnetRise || target.volatiles.telekinesis) && !grounded(battle, target)) return 0;
   let eff = 1;
   for (const type of defendingTypes(battle, target)) {
-    let multiplier = effectiveness(move.type, [type]);
-    if (move.extraType) multiplier *= effectiveness(move.extraType, [type]);
+    let multiplier = effectiveness(move.type, [type]) * effectiveness(move.extraType, [type]);
     if (move.id === 'freeze-dry' && type === 'water') multiplier = 2;
-    if (multiplier === 0
-      && type === 'flying'
-      && move.type === 'ground'
-      && (move.hitsAirborne || target.volatiles.smackedDown || target.volatiles.ingrain || battle.field.rooms.gravity))
-      multiplier = 1;
-    if (multiplier === 0 && type === 'ghost' && (move.type === 'normal' || move.type === 'fighting') && target.volatiles.foresight) multiplier = 1;
-    if (multiplier === 0 && type === 'dark' && move.type === 'psychic' && target.volatiles.miracleEye) multiplier = 1;
-    if (multiplier === 0 && type === 'ghost' && (move.type === 'normal' || move.type === 'fighting') && flag(battle, attacker, 'hitsGhost'))
-      multiplier = 1;
-    if (multiplier > 1 && type === 'flying' && currentWeather(battle) === 'winds') multiplier = 1;
+    if (type === 'flying' && move.type === 'ground' && (move.hitsAirborne || grounded(battle, target))) multiplier = 1;
+    if (type === 'ghost' && (move.type === 'normal' || move.type === 'fighting') && (target.volatiles.foresight || flag(battle, attacker, 'hitsGhost'))) multiplier = 1;
+    if (type === 'dark' && move.type === 'psychic' && target.volatiles.miracleEye) multiplier = 1;
+    if (type === 'flying' && currentWeather(battle) === 'winds') multiplier = Math.min(multiplier, 1);
     eff *= multiplier;
   }
   return move.type === 'fire' && target.volatiles.tarShot ? eff * 2 : eff;
