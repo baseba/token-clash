@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createBracket, nextMatch, recordWinner, roundName, matchNumber, totalMatches, tournamentMatchFor, Tournament, type TournamentState } from './tournament.js';
 import { aiLevelOf } from '../../combat/domain/ai.js';
 import { DomainError } from '../../shared/domain/errors.js';
+import { AI_NAMES } from './challenge.js';
 
 const tournament = (size = 4, extra = {}) => Tournament.restore({ id: 't', hostId: 'h', mode: 'team', size, visibility: 'public', status: 'open', createdAt: 0, seats: [{ id: 'h', name: 'Host', ai: null, ready: false }], ...extra });
 const lobby = () => {
@@ -266,4 +267,73 @@ test('only a running tournament records results, and a coin flip needs both seat
   assert.deepEqual(refusal(() => fourAis.matchFinished({ round: 0, index: 0 }, 'h', { now: 0, nextMatchAt: 0 })), ['conflict', 'El torneo no está en curso.']);
   fourAis.startIfReady(startNow());
   assert.deepEqual(refusal(() => fourAis.matchFinished({ round: 1, index: 0 }, null, { now: 0, nextMatchAt: 0 })), ['conflict', 'Esa pelea todavía no tiene a sus dos asientos.']);
+});
+
+test('a player who arrives late or to a closed tournament is told which one it is', () => {
+  const late = (status: TournamentState['status']) => refusal(() => tournament(4, { status }).join({ id: 'p', name: 'Pía' }));
+  assert.deepEqual(late('running'), ['conflict', 'Llegaste tarde: este torneo ya partió.']);
+  assert.deepEqual(late('finished'), ['conflict', 'Llegaste tarde: este torneo ya partió.']);
+  assert.deepEqual(late('cancelled'), ['conflict', 'Este torneo se cerró.']);
+  assert.deepEqual(late('abandoned'), ['conflict', 'Este torneo se cerró.']);
+});
+
+test('a player who leaves the lobby gives the seat back', () => {
+  const left = lobby();
+  assert.equal(left.leave('p'), true);
+  assert.deepEqual(left.seats.map((seat) => seat.id), ['h']);
+  left.join({ id: 'p', name: 'Pía' });
+  assert.equal(left.seatOf('p'), 1);
+});
+
+test('a full tournament takes no more AIs', () => {
+  const full = fullOfAis(4);
+  assert.deepEqual(refusal(() => full.addAis('h', 'easy', 1)), ['conflict', 'El torneo ya está lleno.']);
+  assert.equal(full.seats.length, 4);
+});
+
+test('every AI of a tournament gets a name of its own while the names last', () => {
+  const names = fullOfAis(AI_NAMES.length + 1).seats.filter((seat) => seat.ai).map((seat) => seat.aiBase);
+  assert.equal(new Set(names).size, AI_NAMES.length);
+});
+
+test('a tournament search only offers tournaments of the same mode, and tells a seated player where they sit', () => {
+  const seats = (...ids: string[]) => ids.map((id) => ({ id, name: id, ai: null, ready: false }));
+  const randomMode = tournament(4, { id: 'random', hostId: 'r', mode: 'random', seats: seats('r') });
+  const joined = tournament(4, { id: 'joined', hostId: 'd', seats: seats('d', 'me') });
+  const fit = tournament(4, { id: 'fit', hostId: 'c', seats: seats('c') });
+  const found = tournamentMatchFor([randomMode, joined, fit], { trainerId: 'me', mode: 'team', size: 4 });
+  assert.deepEqual([found.own, found.rival?.id, found.seated?.id], [null, 'fit', 'joined']);
+});
+
+test('the next match is the first one with both players and no winner', () => {
+  const open = (seatA: number | null, seatB: number | null) => ({ seatA, seatB, winner: null, challengeId: null });
+  assert.deepEqual(nextMatch([[open(null, 1), open(2, 3)]]), { round: 0, index: 1, seatA: 2, seatB: 3 });
+  assert.deepEqual(nextMatch([[open(0, null), open(2, 3)]]), { round: 0, index: 1, seatA: 2, seatB: 3 });
+  assert.equal(nextMatch([[open(0, null)]]), null);
+});
+
+test('a match without a known winner is decided by a coin flip between its two seats, and a known winner needs none', () => {
+  const flipped = (roll: number) => {
+    const started = fullOfAis(4);
+    started.startIfReady(startNow());
+    started.matchFinished({ round: 0, index: 0 }, null, { now: 0, nextMatchAt: 0, random: () => roll });
+    return started.bracket![0][0];
+  };
+  assert.deepEqual([flipped(0.49).winner, flipped(0.49).coinFlip], [0, true]);
+  assert.deepEqual([flipped(0.5).winner, flipped(0.5).coinFlip], [1, true]);
+  const known = fullOfAis(4);
+  known.startIfReady(startNow());
+  known.matchFinished({ round: 0, index: 0 }, 'ai:easy#1', { now: 0, nextMatchAt: 0, random: () => 0 });
+  assert.deepEqual([known.bracket![0][0].winner, known.bracket![0][0].coinFlip], [1, undefined]);
+});
+
+test('a final with only one finalist cannot be decided by a coin flip', () => {
+  const halfway = fullOfAis(4);
+  halfway.startIfReady(startNow());
+  halfway.matchFinished({ round: 0, index: 0 }, 'h', { now: 0, nextMatchAt: 0 });
+  assert.deepEqual(refusal(() => halfway.matchFinished({ round: 1, index: 0 }, null, { now: 0, nextMatchAt: 0 })), ['conflict', 'Esa pelea todavía no tiene a sus dos asientos.']);
+  const otherHalf = fullOfAis(4);
+  otherHalf.startIfReady(startNow());
+  otherHalf.matchFinished({ round: 0, index: 1 }, 'ai:easy#3', { now: 0, nextMatchAt: 0 });
+  assert.deepEqual(refusal(() => otherHalf.matchFinished({ round: 1, index: 0 }, null, { now: 0, nextMatchAt: 0 })), ['conflict', 'Esa pelea todavía no tiene a sus dos asientos.']);
 });
