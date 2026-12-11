@@ -293,7 +293,7 @@ export function estimateDamage(
   if (isSun(weather)) dmg *= move.type === 'fire' ? 1.5 : move.type === 'water' ? 0.5 : 1;
   if (isRain(weather)) dmg *= move.type === 'water' ? 1.5 : move.type === 'fire' ? 0.5 : 1;
   if (attacker.status?.kind === 'brn' && physical && attacker.ability !== 'guts') dmg *= 0.5;
-  const screens: Record<string, number> = battle.sides[battle.sides.findIndex((s) => s.team.includes(target))]?.screens ?? {};
+  const { screens } = battle.sides[sideIndexOf(battle, target)];
   if (screens.auroraveil || (physical ? screens.reflect : screens.lightscreen)) dmg *= 0.5;
   return dmg;
 }
@@ -350,7 +350,7 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
   if (move.kind !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
   if (move.status) return statusImmune(foe, move.status);
   if (move.heal) return hpShare(me) >= 1;
-  if (move.screen) return !!side.screens?.[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
+  if (move.screen) return !!side.screens[move.screen] || (move.screen === 'auroraveil' && !['hail', 'snow'].includes(battle.field.weather as string));
   if (move.weather && battle.field.weather === move.weather) return true;
   if (move.terrain && battle.field.terrain === move.terrain) return true;
   if (move.clearsScreens && rivalHasScreens(battle, sideIndex)) return false;
@@ -359,9 +359,9 @@ function badMove(battle: BattleState, sideIndex: number, idx: number, me: Battle
     return !ups.length || ups.every(([k]) => (me.boosts[k] ?? 0) >= 6);
   }
   if (move.boosts) return (Object.keys(move.boosts) as (keyof BattleFighter['boosts'])[]).every((k) => (foe.boosts[k] ?? 0) <= -6);
-  if (move.volatile === 'leechseed') return foe.types.includes('grass') || !!foe.volatiles?.leechSeed;
-  if (move.volatile === 'confusion') return !!foe.volatiles?.confusion;
-  if (move.volatile === 'attract') return !!foe.volatiles?.attract;
+  if (move.volatile === 'leechseed') return foe.types.includes('grass') || !!foe.volatiles.leechSeed;
+  if (move.volatile === 'confusion') return !!foe.volatiles.confusion;
+  if (move.volatile === 'attract') return !!foe.volatiles.attract;
   return false;
 }
 
@@ -393,9 +393,8 @@ export function scoreMoves(
   legal: Action[] = validActions(battle, sideIndex),
 ): { action: MoveAction; score: number }[] {
   const actions = legal.filter((o): o is MoveAction => o.type === 'move');
-  const smart = has(profile, 'tryToFaint') || has(profile, 'checkViability');
   if (!foe || foe.hp <= 0) return actions.map((action) => ({ action, score: BASE_SCORE }));
-  const threat = smart ? bestDamage(battle, foe, me, true) / Math.max(1, me.hp) : 0;
+  const threat = bestDamage(battle, foe, me, true) / Math.max(1, me.hp);
   const damages = actions.map((action) => estimateDamage(battle, me, foe, moveAt(me, action.move), true));
   const strongest = Math.max(...damages);
   const firstTurn = !me.volatiles.acted;

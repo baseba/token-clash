@@ -133,6 +133,7 @@ src/catalog/domain/pokedex.ts:63:56-63:78 OptionalChaining "abilityInfo(key).nam
 src/combat/domain/ai.ts:37:153-37:160 ArrayDeclaration "[]" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
 src/combat/domain/ai.ts:37:154-37:159 StringLiteral "\"\"" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
 src/combat/domain/ai.ts:37:167-37:169 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so sleep still has no immune type
+src/combat/domain/ai.ts:365:110-365:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
 src/combat/domain/engine/damage.ts:11:50-11:60 EqualityOperator "stage > 0" at stage 0 both branches give 1
 src/combat/domain/engine/switching.ts:115:7-115:17 LogicalOperator "by || move" faint gets the attacker and its move together or neither, so || and && only differ when exactly one is missing
 src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was here\"]" a slot with no action adds nothing that resolveTurn reads: both the switch loop and the movers pick their actions by type
