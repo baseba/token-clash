@@ -15,7 +15,7 @@ export type MatchFormat = (typeof MATCH_FORMATS)[number];
 export const MATCH_RULES: Record<MatchFormat, { slots: 1 | 2; picks: number; partySize: 1 | 2 }> = {
   singles: { slots: 1, picks: 3, partySize: 1 },
   doubles: { slots: 2, picks: 4, partySize: 1 },
-  duo: { slots: 2, picks: 2, partySize: 2 },
+  duo: { slots: 2, picks: 3, partySize: 2 },
 };
 export interface Staging {
   scene: string;
@@ -84,10 +84,8 @@ export function lineupFor(format: MatchFormat, { opponent, partners = NO_PARTNER
 }
 
 function duoLineup(opponent: Opponent, { host, guest }: Partners): Lineup {
-  if (opponent === 'room') throw invalid('Los dobles en pareja se juegan en la duocola.');
-  if (!host) throw invalid('Falta tu compañero para pelear en pareja.');
-  if (opponent === 'ai') return { format: 'duo', hostPartner: host, guestPartner: null };
-  if (!guest) throw invalid('A la otra pareja le falta su compañero.');
+  if (opponent !== 'queue') throw invalid('El 2 vs 2 se arma en su sala: invita a tus amigos, busca jugadores o siéntate con IAs.');
+  if (!host || !guest) throw invalid('Faltan jugadores en la sala 2 vs 2.');
   return { format: 'duo', hostPartner: host, guestPartner: guest };
 }
 
@@ -349,7 +347,7 @@ export class Challenge {
     });
   }
 
-  static queued(input: { id: string; home: Player & { team: RosterEntry[] }; away: Player & { team: RosterEntry[] }; lineup: Lineup; at: number }): Challenge {
+  static queued(input: { id: string; home: Player & { team: RosterEntry[] }; away: Player & { team: RosterEntry[] }; lineup: Lineup; mode?: BattleMode; at: number }): Challenge {
     const { home, away, lineup } = input;
     if (lineup.format === 'singles') throw invalid('La cola es solo de dobles.');
     const blocked = teamBlocker(lineup.format, home.team) ?? teamBlocker(lineup.format, away.team) ?? partnersBlocker(lineup);
@@ -362,7 +360,7 @@ export class Challenge {
       guestId: away.id,
       guestName: away.name,
       guestTeam: away.team,
-      mode: 'team',
+      mode: input.mode ?? 'team',
       visibility: 'private',
       lineup,
       status: 'active',

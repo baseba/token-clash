@@ -9,7 +9,8 @@ import type { Trainer } from '../../trainers/domain/trainer.js';
 import type { Challenge } from '../domain/challenge.js';
 import type { ChallengeRepository } from '../domain/arena.repositories.js';
 import type { ClientConnection } from './connection.js';
-import type { DuelService, QueuedTeam } from './duel.service.js';
+import type { ArenaViews } from './arena-views.js';
+import type { DuelService, TableSeat } from './duel.service.js';
 import { QueueService } from './queue.service.js';
 
 const GRACE_MS = 30_000;
@@ -70,25 +71,33 @@ function queueWorld() {
   const failures: Error[] = [];
   const aiStarts: string[][] = [];
   const finished = new Map<string, { id: string; side: number }[]>();
-  const trainer = (id: string) => ({ id, name: id, teamSnapshot: (): RosterEntry[] => Array.from({ length: teams.get(id) ?? 4 }, () => ({}) as RosterEntry) }) as unknown as Trainer;
+  const team = (id: string): RosterEntry[] => Array.from({ length: teams.get(id) ?? 4 }, () => ({}) as RosterEntry);
+  const trainer = (id: string) => ({ id, name: id, get roster() { return team(id); }, teamSnapshot: () => team(id) }) as unknown as Trainer;
   const queue = new QueueService(
     AppConfig.fromEnv({ SEAT_GRACE_MS: String(GRACE_MS) }),
     { authenticate: (token: string) => ({ id: token }) } as unknown as AccountsService,
     { byId: (id: string) => trainer(id) } as unknown as TrainersService,
     {
-      startQueued: ({ home, away }: { home: QueuedTeam; away: QueuedTeam }) => {
+      startQueued: ({ home, away }: { home: Trainer; away: Trainer }) => {
         const failure = failures.shift();
         if (failure) throw failure;
-        started.push([home, away].flatMap((team) => [team.leader.id, ...(team.partner ? [team.partner.id] : [])]));
+        started.push([home.id, away.id]);
         return { id: `room-${started.length}` };
       },
-      startAgainstAi: (leader: Trainer, { partner }: { partner?: Trainer | null }) => {
-        aiStarts.push([leader.id, ...(partner ? [partner.id] : [])]);
+      startTable: ({ seats }: { seats: TableSeat[] }) => {
+        const failure = failures.shift();
+        if (failure) throw failure;
+        started.push(seats.map((seat) => ('trainer' in seat ? seat.trainer.id : seat.id)));
+        return { id: `room-${started.length}` };
+      },
+      startAgainstAi: (leader: Trainer) => {
+        aiStarts.push([leader.id]);
         return { id: 'ai-room' };
       },
     } as unknown as DuelService,
     { assertOffered: () => {} } as unknown as SkynetService,
     { findById: (id: string) => (finished.has(id) ? ({ seats: () => finished.get(id) }) as unknown as Challenge : undefined) } as unknown as ChallengeRepository,
+    { avatarOf: () => 'red', frameOf: () => null } as unknown as ArenaViews,
   );
   const connect = (partyId: string, trainerId: string) => {
     const ws = new FakeConnection();
@@ -105,13 +114,11 @@ function queueWorld() {
     ws.open = false;
     queue.left(ws);
   };
-  const pair = (leaderId: string, friendId: string) => {
-    const party = queue.open(trainer(leaderId), { format: 'duo' });
-    const leader = connect(party.id, leaderId);
-    const friend = connect(party.id, friendId);
-    return { partyId: party.id, leader, friend };
+  const table = (leaderId: string, options: { partner?: 'friend' | 'random'; mode?: 'team' | 'random' } = {}) => {
+    const party = queue.open(trainer(leaderId), { format: 'duo', ...options });
+    return { partyId: party.id, leader: connect(party.id, leaderId) };
   };
-  return { queue, teams, started, failures, aiStarts, finished, trainer, connect, searching, blink, pair };
+  return { queue, teams, started, failures, aiStarts, finished, trainer, connect, searching, blink, table };
 }
 
 const refusals = (ws: FakeConnection) => ws.frames.filter((frame) => frame.type === 'party-refused').map((frame) => [frame.action, frame.error]);
@@ -269,276 +276,194 @@ test('each refusal names the action it refuses, so the page can tell a refused A
   world.queue.onModuleDestroy();
 });
 
-const membersOf = (ws: FakeConnection) => (ws.frames.findLast((frame) => frame.party)?.party as { members?: { id: string; online: boolean }[] } | undefined)?.members?.map((member) => [member.id, member.online]);
+interface SeatFrame {
+  id: string;
+  ai: string | null;
+  online: boolean;
+}
 
-test('a friend with the link joins a duo party, both see each other online, and a third trainer is refused', () => {
+const lastParty = (ws: FakeConnection) => ws.frames.findLast((frame) => frame.party)?.party as unknown as { seats: (SeatFrame | null)[]; searching: number; members: { id: string; online: boolean }[] } | undefined;
+const seatsOf = (ws: FakeConnection) => lastParty(ws)?.seats.map((seat) => (seat ? `${seat.id}${seat.online ? '' : '?'}` : null));
+const movedTo = (ws: FakeConnection) => (ws.frames.findLast((frame) => frame.type === 'moved') as unknown as { party: string } | undefined)?.party;
+
+test('friends with the link fill a 2 vs 2 room, beside the leader first, and the battle starts once the four are in', () => {
   const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  assert.deepEqual(membersOf(duo.leader), [['ana', true], ['beto', true]]);
-  assert.deepEqual(membersOf(duo.friend), [['ana', true], ['beto', true]]);
-  const third = world.connect(duo.partyId, 'caro');
-  assert.equal(third.partyId, null);
-  assert.deepEqual(third.frames, [{ type: 'refused', error: 'Esta pareja ya está completa.' }]);
+  const room = world.table('ana');
+  const beto = world.connect(room.partyId, 'beto');
+  const caro = world.connect(room.partyId, 'caro');
+  assert.deepEqual(seatsOf(room.leader), ['ana', 'beto', 'caro', null]);
+  assert.deepEqual(world.started, []);
+  const dani = world.connect(room.partyId, 'dani');
+  assert.deepEqual(world.started, [['ana', 'beto', 'caro', 'dani']]);
+  for (const ws of [room.leader, beto, caro, dani]) assert.deepEqual(ws.lastState, { kind: 'matched', room: 'room-1' });
+  const late = world.connect(room.partyId, 'eva');
+  assert.deepEqual(late.frames, [{ type: 'refused', error: 'Esta sala ya no está buscando jugadores.' }]);
   world.queue.onModuleDestroy();
 });
 
-test('a friend whose team is too small is refused at the door', () => {
+test('the leader seats AIs in the free seats and the battle starts when the room is full, with no search', () => {
+  const world = queueWorld();
+  const room = world.table('ana');
+  world.queue.seatAi(room.leader, 2, 'easy');
+  world.queue.seatAi(room.leader, 3, 'mid');
+  assert.deepEqual(seatsOf(room.leader), ['ana', null, 'ai:easy#1', 'ai:mid#1']);
+  world.queue.freeSeat(room.leader, 3);
+  world.queue.seatAi(room.leader, 1, 'hard');
+  world.queue.seatAi(room.leader, 3, 'easy');
+  assert.deepEqual(world.started, [['ana', 'ai:hard#1', 'ai:easy#1', 'ai:easy#2']]);
+  world.queue.onModuleDestroy();
+});
+
+test('only the leader seats or frees seats, and every refusal names the seat action', () => {
+  const world = queueWorld();
+  const room = world.table('ana');
+  const beto = world.connect(room.partyId, 'beto');
+  world.queue.seatAi(beto, 2, 'easy');
+  world.queue.freeSeat(beto, 0);
+  world.queue.seatAi(room.leader, 1, 'easy');
+  world.queue.seatAi(room.leader, 7, 'easy');
+  assert.deepEqual(refusals(beto), [
+    ['seat', 'Solo quien armó la sala puede agregar IAs.'],
+    ['seat', 'Solo quien armó la sala puede liberar asientos.'],
+  ]);
+  assert.deepEqual(refusals(room.leader), [
+    ['seat', 'Ese asiento ya está ocupado.'],
+    ['seat', 'Ese asiento no existe.'],
+  ]);
+  world.queue.onModuleDestroy();
+});
+
+test('a player the leader frees is told why and hears nothing more from the room', () => {
+  const world = queueWorld();
+  const room = world.table('ana');
+  const beto = world.connect(room.partyId, 'beto');
+  world.queue.freeSeat(room.leader, 1);
+  assert.deepEqual(beto.frames.at(-1), { type: 'gone', reason: 'ana te sacó de la sala.' });
+  const heard = beto.frames.length;
+  world.queue.seatAi(room.leader, 2, 'easy');
+  assert.equal(beto.frames.length, heard);
+  assert.deepEqual(seatsOf(room.leader), ['ana', null, 'ai:easy#1', null]);
+  world.queue.onModuleDestroy();
+});
+
+test('random players searching alone end up in the oldest room, and the fourth starts the battle', () => {
+  const world = queueWorld();
+  const ana = world.table('ana', { partner: 'random' });
+  world.queue.search(ana.leader);
+  const beto = world.table('beto', { partner: 'random' });
+  world.queue.search(beto.leader);
+  assert.equal(movedTo(beto.leader), ana.partyId);
+  assert.deepEqual(seatsOf(ana.leader), ['ana', 'beto?', null, null]);
+  world.connect(ana.partyId, 'beto');
+  for (const id of ['caro', 'dani']) {
+    const next = world.table(id, { partner: 'random' });
+    world.queue.search(next.leader);
+    assert.equal(movedTo(next.leader), ana.partyId);
+    world.connect(ana.partyId, id);
+  }
+  assert.deepEqual(world.started, [['ana', 'beto', 'caro', 'dani']]);
+  world.queue.onModuleDestroy();
+});
+
+test('a pair invited by link searches as one and sits together across from a lone searcher', () => {
+  const world = queueWorld();
+  const solo = world.table('ana', { partner: 'random' });
+  world.queue.search(solo.leader);
+  const pair = world.table('beto');
+  const caro = world.connect(pair.partyId, 'caro');
+  world.queue.search(pair.leader);
+  assert.deepEqual([movedTo(pair.leader), movedTo(caro)], [solo.partyId, solo.partyId]);
+  assert.deepEqual(seatsOf(solo.leader), ['ana', null, 'beto?', 'caro?']);
+  world.queue.onModuleDestroy();
+});
+
+test('rooms only meet in the same battle mode, and each room sees how many others are searching in its mode', () => {
+  const world = queueWorld();
+  const dice = world.table('ana', { partner: 'random', mode: 'random' });
+  world.queue.search(dice.leader);
+  const team = world.table('beto', { partner: 'random' });
+  world.queue.search(team.leader);
+  assert.equal(movedTo(team.leader), undefined);
+  assert.equal(lastParty(dice.leader)?.searching, 0);
+  const pair = world.table('caro', { mode: 'random' });
+  world.connect(pair.partyId, 'dani');
+  world.queue.stop(pair.leader);
+  assert.equal(lastParty(dice.leader)?.searching, 0);
+  world.queue.onModuleDestroy();
+});
+
+test('the battle waits until every seated player is connected, and a player gone for the whole grace frees the seat', () => {
+  const world = queueWorld();
+  const room = world.table('ana');
+  const beto = world.connect(room.partyId, 'beto');
+  world.queue.seatAi(room.leader, 2, 'easy');
+  world.blink(beto);
+  world.queue.seatAi(room.leader, 3, 'easy');
+  assert.deepEqual(world.started, []);
+  assert.deepEqual(seatsOf(room.leader), ['ana', 'beto?', 'ai:easy#1', 'ai:easy#2']);
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual(seatsOf(room.leader), ['ana', null, 'ai:easy#1', 'ai:easy#2']);
+  world.connect(room.partyId, 'caro');
+  assert.deepEqual(world.started, [['ana', 'caro', 'ai:easy#1', 'ai:easy#2']]);
+  world.queue.onModuleDestroy();
+});
+
+test('a member who comes back within the grace keeps the seat and the battle starts', () => {
+  const world = queueWorld();
+  const room = world.table('ana');
+  const beto = world.connect(room.partyId, 'beto');
+  world.queue.seatAi(room.leader, 2, 'easy');
+  world.queue.seatAi(room.leader, 3, 'easy');
+  assert.deepEqual(world.started, [['ana', 'beto', 'ai:easy#1', 'ai:easy#2']]);
+  assert.equal(beto.lastState?.kind, 'matched');
+  world.queue.onModuleDestroy();
+});
+
+test('a leader gone for the whole grace closes the room and the others are told why', () => {
+  const world = queueWorld();
+  const room = world.table('ana');
+  const beto = world.connect(room.partyId, 'beto');
+  world.blink(room.leader);
+  mock.timers.tick(GRACE_MS);
+  assert.deepEqual(beto.frames.at(-1), { type: 'gone', reason: 'ana se desconectó y se cerró la sala.' });
+  world.queue.onModuleDestroy();
+});
+
+test('a player whose collection is too small for a random room is refused at the door', () => {
   const world = queueWorld();
   world.teams.set('beto', 1);
-  const party = world.queue.open({ id: 'ana', name: 'ana', teamSnapshot: () => [{}, {}] } as unknown as Trainer, { format: 'duo' });
-  assert.deepEqual(world.connect(party.id, 'beto').frames, [{ type: 'refused', error: 'Para pelear dobles necesitas al menos 2 Pokémon.' }]);
+  const room = world.table('ana', { mode: 'random' });
+  assert.deepEqual(world.connect(room.partyId, 'beto').frames, [{ type: 'refused', error: 'Para pelear dobles necesitas al menos 2 Pokémon.' }]);
   world.queue.onModuleDestroy();
 });
 
-test('two full duo parties meet, captains and partners together', () => {
+test('the AI-only shortcut stays in the solo queue: a 2 vs 2 room seats its AIs instead', () => {
   const world = queueWorld();
-  const home = world.pair('ana', 'caro');
-  const away = world.pair('beto', 'dani');
-  world.queue.search(home.friend);
-  assert.deepEqual(refusals(home.friend), [['search', 'Solo quien armó la cola puede buscar rival.']]);
-  world.queue.search(home.leader);
-  world.queue.search(away.leader);
-  assert.deepEqual(world.started, [['ana', 'caro', 'beto', 'dani']]);
-  for (const ws of [home.leader, home.friend, away.leader, away.friend]) assert.deepEqual(ws.lastState, { kind: 'matched', room: 'room-1' });
+  const room = world.table('ana');
+  world.queue.playAgainstAi(room.leader, 'easy');
+  assert.deepEqual(refusals(room.leader), [['ai', 'En 2 vs 2 la IA se sienta en un asiento libre de la sala.']]);
   world.queue.onModuleDestroy();
 });
 
-test('a duo leader alone can neither search nor play the AI until the friend arrives', () => {
-  const world = queueWorld();
-  const party = world.queue.open({ id: 'ana', name: 'ana', teamSnapshot: () => [{}, {}] } as unknown as Trainer, { format: 'duo' });
-  const leader = world.connect(party.id, 'ana');
-  world.queue.search(leader);
-  world.queue.playAgainstAi(leader, 'easy');
-  assert.deepEqual(refusals(leader), [['search', 'Falta tu compañero para buscar rival.'], ['ai', 'Falta tu compañero para jugar contra la IA.']]);
-  world.connect(party.id, 'beto');
-  world.queue.playAgainstAi(leader, 'easy');
-  assert.deepEqual(world.aiStarts, [['ana', 'beto']]);
-  assert.deepEqual(leader.lastState, { kind: 'matched', room: 'ai-room' });
-  world.queue.onModuleDestroy();
-});
-
-test('a friend whose last socket closes stops the pair\'s search, so no match is made without them', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.queue.search(duo.leader);
-  world.blink(duo.friend);
-  assert.deepEqual([duo.leader.lastState, membersOf(duo.leader)], [{ kind: 'gathering' }, [['ana', true], ['beto', false]]]);
-  const rivals = world.pair('caro', 'dani');
-  world.queue.search(rivals.leader);
-  assert.deepEqual(world.started, []);
-  world.queue.onModuleDestroy();
-});
-
-test('a friend gone for the whole grace frees the seat and the party stays gathering', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.queue.search(duo.leader);
-  world.blink(duo.friend);
-  mock.timers.tick(GRACE_MS);
-  assert.deepEqual([duo.leader.lastState, membersOf(duo.leader)], [{ kind: 'gathering' }, [['ana', true]]]);
-  const back = world.connect(duo.partyId, 'beto');
-  assert.deepEqual(membersOf(back), [['ana', true], ['beto', true]], 'the seat is free again for the same friend');
-  world.queue.onModuleDestroy();
-});
-
-test('a friend who comes back within the grace keeps the seat, and the leader searches again', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.queue.search(duo.leader);
-  world.blink(duo.friend);
-  mock.timers.tick(GRACE_MS - 1);
-  world.connect(duo.partyId, 'beto');
-  mock.timers.tick(GRACE_MS);
-  assert.deepEqual([duo.leader.lastState?.kind, membersOf(duo.leader)], ['gathering', [['ana', true], ['beto', true]]]);
-  world.queue.search(duo.leader);
-  assert.equal(duo.leader.lastState?.kind, 'searching');
-  world.queue.onModuleDestroy();
-});
-
-test('joining a duo party leaves the party the friend was waiting in', () => {
-  const world = queueWorld();
-  const own = world.searching('beto');
-  const duo = world.pair('ana', 'beto');
-  assert.deepEqual(own.ws.lastState, { kind: 'closed' });
-  assert.deepEqual(world.connect(own.partyId, 'beto').frames, [{ type: 'gone' }]);
-  assert.deepEqual(membersOf(duo.leader), [['ana', true], ['beto', true]]);
-  world.queue.onModuleDestroy();
-});
-
-test('a friend who leaves on purpose frees the seat at once and a leader who leaves closes the party', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.queue.search(duo.leader);
-  world.queue.quit(duo.friend);
-  assert.deepEqual([duo.leader.lastState, membersOf(duo.leader)], [{ kind: 'gathering' }, [['ana', true]]]);
-  world.queue.quit(duo.leader);
-  assert.deepEqual(duo.leader.lastState, { kind: 'closed' });
-  world.queue.onModuleDestroy();
-});
-
-test('a matched pair outlives the friend\'s grace while the leader\'s runs, so either can still find the battle', () => {
-  const world = queueWorld();
-  const home = world.pair('ana', 'beto');
-  const away = world.pair('caro', 'dani');
-  world.queue.search(home.leader);
-  world.queue.search(away.leader);
-  world.blink(home.friend);
-  mock.timers.tick(1_000);
-  world.blink(home.leader);
-  mock.timers.tick(GRACE_MS - 500);
-  assert.deepEqual(world.connect(home.partyId, 'beto').lastState, { kind: 'matched', room: 'room-1' });
-  world.queue.onModuleDestroy();
-});
-
-test('a matched pair is forgotten only once every member has been gone for the whole grace', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.queue.playAgainstAi(duo.leader, 'easy');
-  world.blink(duo.leader);
-  mock.timers.tick(1_000);
-  world.blink(duo.friend);
-  mock.timers.tick(GRACE_MS - 500);
-  const back = world.connect(duo.partyId, 'ana');
-  assert.deepEqual(back.lastState, { kind: 'matched', room: 'ai-room' });
-  world.blink(back);
-  mock.timers.tick(GRACE_MS);
-  assert.deepEqual(world.connect(duo.partyId, 'beto').frames, [{ type: 'gone' }]);
-  world.queue.onModuleDestroy();
-});
-
-test('a leader who cancels as the match lands keeps the battle for the friend', () => {
-  const world = queueWorld();
-  const home = world.pair('ana', 'beto');
-  const away = world.pair('caro', 'dani');
-  world.queue.search(home.leader);
-  world.queue.search(away.leader);
-  world.queue.quit(home.leader);
-  assert.deepEqual(home.leader.lastState, { kind: 'matched', room: 'room-1' });
-  world.blink(home.friend);
-  mock.timers.tick(GRACE_MS / 2);
-  assert.deepEqual(world.connect(home.partyId, 'beto').lastState, { kind: 'matched', room: 'room-1' });
-  world.queue.onModuleDestroy();
-});
-
-test('a friend who left the pair hears nothing more from it', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.queue.quit(duo.friend);
-  const heard = duo.friend.frames.length;
-  world.connect(duo.partyId, 'caro');
-  world.blink(duo.friend);
-  assert.deepEqual([duo.friend.frames.length, membersOf(duo.leader)], [heard, [['ana', true], ['caro', true]]]);
-  mock.timers.tick(GRACE_MS);
-  assert.deepEqual(membersOf(duo.leader), [['ana', true], ['caro', true]], 'the old friend\'s socket closing frees nobody\'s seat');
-  world.queue.onModuleDestroy();
-});
-
-test('a friend whose team shrank while waiting is sent off with the reason, and the leader is told why the search stopped', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  const rivals = world.pair('caro', 'dani');
-  world.teams.set('beto', 1);
-  world.queue.search(duo.leader);
-  world.queue.search(rivals.leader);
-  assert.deepEqual(world.started, []);
-  assert.deepEqual(duo.friend.frames.at(-1), { type: 'gone', reason: 'Para pelear dobles necesitas al menos 2 Pokémon.' });
-  const heard = duo.friend.frames.length;
-  assert.deepEqual([duo.leader.lastState, membersOf(duo.leader)], [{ kind: 'gathering' }, [['ana', true]]]);
-  assert.deepEqual(refusals(duo.leader), [['search', 'Para pelear dobles necesitas al menos 2 Pokémon.']]);
-  world.connect(duo.partyId, 'caro');
-  assert.equal(duo.friend.frames.length, heard);
-  world.queue.onModuleDestroy();
-});
-
-test('a duo rematch joins the pair the partner already opened from that battle, and opens a new one otherwise', () => {
+test('a rematch of a 2 vs 2 rebuilds the room: same sides for whoever comes back, and the AIs seated again', () => {
   const world = queueWorld();
   world.finished.set('old-room', [
     { id: 'ana', side: 0 },
-    { id: 'caro', side: 1 },
-    { id: 'beto', side: 0 },
-    { id: 'dani', side: 1 },
-  ]);
-  const opened = world.queue.open(world.trainer('ana'), { format: 'duo', rematchOf: 'old-room' });
-  assert.equal(opened.leaderId, 'ana');
-  const leader = world.connect(opened.id, 'ana');
-  const joined = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
-  assert.deepEqual([joined.id, joined.leaderId, joined.members.map((member) => member.id)], [opened.id, 'ana', ['ana', 'beto']]);
-  assert.deepEqual(membersOf(leader), [['ana', true], ['beto', false]]);
-  const rival = world.queue.open(world.trainer('caro'), { format: 'duo', rematchOf: 'old-room' });
-  assert.deepEqual([rival.leaderId, rival.members.length], ['caro', 1], 'a rival from that battle opens their own pair');
-  const stranger = world.queue.open(world.trainer('eva'), { format: 'duo', rematchOf: 'old-room' });
-  assert.equal(stranger.leaderId, 'eva');
-  mock.timers.tick(GRACE_MS);
-  assert.deepEqual(membersOf(leader), [['ana', true]], 'a partner whose page never connects frees the seat after the grace');
-  world.queue.onModuleDestroy();
-});
-
-test('a duo rematch joins only a pair opened as a rematch of that same battle', () => {
-  const world = queueWorld();
-  world.finished.set('old-room', [
-    { id: 'ana', side: 0 },
-    { id: 'caro', side: 1 },
-    { id: 'beto', side: 0 },
-    { id: 'dani', side: 1 },
-  ]);
-  world.finished.set('older-room', [
+    { id: 'beto', side: 1 },
     { id: 'caro', side: 0 },
-    { id: 'dani', side: 0 },
+    { id: 'ai:easy#1', side: 1 },
   ]);
-  const fresh = world.queue.open(world.trainer('ana'), { format: 'duo' });
-  world.connect(fresh.id, 'ana');
-  const fromRematch = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
-  assert.deepEqual([fromRematch.leaderId, fromRematch.members.length], ['beto', 1], 'a pair Ana opened for someone else keeps its seat');
-  const rematch = world.queue.open(world.trainer('caro'), { format: 'duo', rematchOf: 'old-room' });
-  world.connect(rematch.id, 'caro');
-  const fromOlder = world.queue.open(world.trainer('dani'), { format: 'duo', rematchOf: 'older-room' });
-  assert.deepEqual([fromOlder.leaderId, fromOlder.members.length], ['dani', 1], 'an older battle does not open the door to a newer rematch');
-  world.queue.onModuleDestroy();
-});
-
-test('a second rematch click from a partner who already joined stays in the same pair and keeps its search', () => {
-  const world = queueWorld();
-  world.finished.set('old-room', [
-    { id: 'ana', side: 0 },
-    { id: 'beto', side: 0 },
-  ]);
-  const opened = world.queue.open(world.trainer('ana'), { format: 'duo', rematchOf: 'old-room' });
-  const leader = world.connect(opened.id, 'ana');
-  world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
-  world.connect(opened.id, 'beto');
-  world.queue.search(leader);
-  const again = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
-  assert.equal(again.id, opened.id);
-  assert.deepEqual([leader.lastState?.kind, membersOf(leader)], ['searching', [['ana', true], ['beto', true]]]);
-  world.queue.onModuleDestroy();
-});
-
-test('a leader cannot start a search while the friend is offline', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.blink(duo.friend);
-  world.queue.search(duo.leader);
-  assert.deepEqual(refusals(duo.leader), [['search', 'beto no está conectado: espera a que vuelva para buscar rival.']]);
-  assert.equal(duo.leader.lastState?.kind, 'gathering');
-  world.queue.onModuleDestroy();
-});
-
-test('a duo leader gone for the whole grace breaks up the pair and the friend is told why', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.blink(duo.leader);
-  mock.timers.tick(GRACE_MS);
-  assert.deepEqual(duo.friend.frames.at(-1), { type: 'gone', reason: 'ana se desconectó y se deshizo la pareja.' });
-  assert.deepEqual(world.connect(duo.partyId, 'beto').frames, [{ type: 'gone' }]);
-  world.queue.onModuleDestroy();
-});
-
-test('a leader cannot start an AI battle while the friend is offline', () => {
-  const world = queueWorld();
-  const duo = world.pair('ana', 'beto');
-  world.blink(duo.friend);
-  world.queue.playAgainstAi(duo.leader, 'easy');
-  assert.deepEqual(refusals(duo.leader), [['ai', 'beto no está conectado: espera a que vuelva para jugar contra la IA.']]);
-  assert.deepEqual(world.aiStarts, []);
+  const opened = world.queue.open(world.trainer('beto'), { format: 'duo', rematchOf: 'old-room' });
+  assert.deepEqual(opened.seats.map((seat) => seat?.id ?? null), ['beto', 'ai:easy#1', null, null]);
+  const leader = world.connect(opened.id, 'beto');
+  const joined = world.queue.open(world.trainer('ana'), { format: 'duo', rematchOf: 'old-room' });
+  assert.equal(joined.id, opened.id);
+  assert.deepEqual(seatsOf(leader), ['beto', 'ai:easy#1', 'ana?', null]);
+  const stranger = world.queue.open(world.trainer('eva'), { format: 'duo', rematchOf: 'old-room' });
+  assert.notEqual(stranger.id, opened.id);
+  world.connect(opened.id, 'ana');
+  world.queue.open(world.trainer('caro'), { format: 'duo', rematchOf: 'old-room' });
+  world.connect(opened.id, 'caro');
+  assert.deepEqual(world.started, [['beto', 'ai:easy#1', 'ana', 'caro']]);
   world.queue.onModuleDestroy();
 });

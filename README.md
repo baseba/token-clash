@@ -20,14 +20,16 @@ En vivo: **https://clash.mirrordev.xyz**
    contraseña entras desde otro dispositivo.
 3. En **Colección** armas tu equipo de 6 y eliges los movimientos y la habilidad de cada uno.
 4. En **Nueva batalla** eliges el modo: con tu equipo o aleatoria (los dados sortean de tu colección), contra otro
-   jugador (sala pública o privada, o dobles en la solocola o en pareja en la duocola), un torneo de 4, 8 o 16, o contra la IA. **La Torre**
+   jugador (sala pública o privada, dobles en la solocola o una sala 2 vs 2), un torneo de 4, 8 o 16, o contra la IA. **La Torre**
    es una subida de pisos con Pokémon de tu colección que crecen en el camino.
 
 Cada uno ve los 6 del otro y elige 3, o 4 en dobles, donde salen dos Pokémon por lado a la vez. Todos pelean a nivel
 100, sin importar el nivel del save: gana la estrategia, no quién quemó más tokens. Fuera de la Torre no hay objetos.
-Los dobles se juegan contra la IA o en la solocola, que te empareja con otro jugador y, mientras esperas, te deja
-pelear contra la IA. En la duocola peleas al lado de un amigo que entra con tu invitación: cada uno elige 2 de sus 6
-y manda solo a su Pokémon, contra otra pareja o contra la IA. Lo demás se ve jugando.
+Los dobles se juegan contra la IA o en la solocola, que te empareja con otro jugador del mismo modo y, mientras
+esperas, te deja pelear contra la IA. En una sala 2 vs 2 se sientan cuatro, dos por lado: quien la arma invita amigos
+por link, busca jugadores al azar o sienta IAs en los asientos libres, y la pelea parte cuando la sala se llena. Cada
+uno elige 3 de sus 6 y manda solo a su Pokémon, y ahí sirven los movimientos que solo funcionan en 2 vs 2, como
+Refuerzo o Señuelo. El 2 vs 2 no cuenta para el ranking. Lo demás se ve jugando.
 
 ## Desarrollo
 
@@ -241,8 +243,8 @@ el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuent
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
-los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), `/cola/:id` (la espera de la solocola y de la duocola,
-con el botón para jugar contra la IA desde el primer segundo y, en pareja, los dos asientos y la invitación), en `web/pages/queue/`, y `/torre` (el laboratorio, los resultados de cada piso, los
+los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), `/cola/:id` (la espera de la solocola,
+con el botón para jugar contra la IA desde el primer segundo, y la sala 2 vs 2 con sus cuatro asientos, las IAs y la invitación), en `web/pages/queue/`, y `/torre` (el laboratorio, los resultados de cada piso, los
 caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
 (señales, almacenamiento, toasts, sonido y manifests de sprites), `theme/` (el tema de colores y el modo retro), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
@@ -272,14 +274,16 @@ inicio. `web/` no empaqueta los módulos de
 `shared/` ni de `public/`: los carga desde la URL versionada que sirve el servidor (`web/served.ts`), así el navegador
 tiene una sola copia de cada uno, también en el Vite de desarrollo (`vite.config.ts`).
 
-La solocola y la duocola viven en `arena` y en memoria, como la presencia y las peleas. `Party`
-(`src/arena/domain/party.ts`) es una cola de un jugador o una pareja con su líder y el amigo que entra por el link,
-`pairUp` (`queue.ts`) junta a las dos que llevan más rato buscando y `QueueService`
-(`src/arena/application/queue.service.ts`) guarda los sockets de cada miembro, arma la pelea con `DuelService` y
-espera al miembro que se desconecta antes de cerrar la cola o liberar su asiento. La revancha en pareja nombra la
-pelea que terminó, y quien la pide segundo entra a la pareja que su compañero ya abrió. En pareja, cada uno manda solo a su
-Pokémon: `LiveBattleService` le pasa a la IA (`partners.ts`) el asiento de quien no vuelve a tiempo y cuenta la
-rendición de un lado como un voto que el compañero confirma.
+La solocola y la sala 2 vs 2 viven en `arena` y en memoria, como la presencia y las peleas. `Party`
+(`src/arena/domain/party.ts`) es una cola de un jugador o una sala de cuatro asientos con su líder, que sienta o saca
+IAs y jugadores. `pairUp` (`queue.ts`) junta a los dos de la solocola que llevan más rato buscando en el mismo modo, y
+`nextMerge` pasa a los jugadores de una sala 2 vs 2 que busca a la sala más antigua con lugar para ellos, sin
+separar a quienes entraron juntos. `QueueService` (`src/arena/application/queue.service.ts`) guarda los sockets de
+cada miembro, avisa con `moved` a quien cambia de sala, arma la pelea con `DuelService` cuando la sala se llena y
+espera al miembro que se desconecta antes de cerrar la sala o liberar su asiento. La revancha de un 2 vs 2 nombra la
+pelea que terminó: el primero que la pide arma la sala con las mismas IAs, y los demás vuelven al lado en que
+pelearon. En 2 vs 2, cada uno manda solo a su Pokémon: `LiveBattleService` le pasa a la IA (`partners.ts`) el asiento
+de quien no vuelve a tiempo y cuenta la rendición de un lado como un voto que el compañero confirma.
 
 ### ¿Por qué no se ve como la guía de Nest?
 

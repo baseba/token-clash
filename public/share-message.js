@@ -32,13 +32,15 @@ export function duelInvite(room, link) {
 
 export function duoInvite(party, link) {
   const leader = party.members[0]?.name ?? 'Alguien';
+  const taken = party.seats.filter(Boolean).length;
+  const free = party.seats.length - taken;
   return invite({
     blocks: [
       [['⚔️ ', bold('TOKEN CLASH')]],
-      [['🤝 ', bold(`${leader} busca pareja para la duocola.`)], '¿Peleas a su lado?'],
-      ['👥 Dos contra dos: cada uno manda a uno de los Pokémon de su lado', '🎒 Cada uno pelea con su equipo'],
+      [['🤝 ', bold(`${leader} armó una sala 2 vs 2.`)], free === 1 ? 'Falta 1. ¿Te sumas?' : `Faltan ${free}. ¿Te sumas?`],
+      [seatBar(taken, party.seats.length), '👥 Dos parejas: cada uno manda a uno de los Pokémon de su lado', ROOM_MODE[party.mode] ?? ROOM_MODE.team],
     ],
-    action: 'Sumarme a la pareja',
+    action: 'Entrar a la sala',
     link,
   });
 }

@@ -60,10 +60,10 @@ test('in a duo countdown each partner counts as a player of their side, and only
     at: 1,
   });
   const player = (id: string, name: string) => ({ id, name, avatar: 'avatar', frame: null, ai: null, wins: 0, losses: 0, rosterSize: 6, shinies: 0 });
-  const players = [player('ana', 'Ana'), player('beto', 'Beto')];
+  const players = [{ ...player('ana', 'Ana'), partner: player('caro', 'Caro') }, { ...player('beto', 'Beto'), partner: player('dani', 'Dani') }];
   const room: Room = { challenge, sockets: new Set(), phase: { kind: 'countdown', startedAt: 1, endsAt: 1, players, tournament: null, waiting: null }, timer: null };
   const youOf = (trainerId: string | null) => frameFor(room, connection(trainerId), { type: 'countdown' }).you;
   assert.deepEqual(['ana', 'beto', 'caro', 'dani', 'eva', null].map(youOf), [0, 1, 0, 1, null, null]);
-  const shown = frameFor(room, connection('caro'), { type: 'countdown' }).players as { name: string; partner?: string }[];
-  assert.deepEqual(shown.map((one) => [one.name, one.partner]), [['Ana', 'Caro'], ['Beto', 'Dani']], 'each side names its pair');
+  const shown = frameFor(room, connection('caro'), { type: 'countdown' }).players as { name: string; partner?: { name: string } }[];
+  assert.deepEqual(shown.map((one) => [one.name, one.partner?.name]), [['Ana', 'Caro'], ['Beto', 'Dani']], 'each side shows its pair');
 });

@@ -42,7 +42,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       kind: 'countdown',
       startedAt: now(),
       endsAt: now() + this.timings.countdownMs,
-      players: [this.views.countdownPlayer(challenge.hostId, challenge.hostName, challenge), this.views.countdownPlayer(guest.id, guest.name, challenge)],
+      players: this.views.countdownPlayers(challenge),
       tournament,
       waiting: null,
     };
@@ -61,6 +61,7 @@ export class TeamPreviewService implements OnModuleDestroy {
       preview: createPreview({
         mode: challenge.mode,
         picks: MATCH_RULES[challenge.lineup.format].picks,
+        slots: MATCH_RULES[challenge.lineup.format].slots,
         sides: seats.map((seat) => ({
           trainerId: seat.id,
           name: this.views.nameOf(seat.id, seat.name),

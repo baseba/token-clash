@@ -262,19 +262,18 @@ test('doubles open against the AI and in the queue, never in a room', () => {
   assert.equal(kindOf(() => lineupFor('doubles', { opponent: 'room' })), 'invalid');
 });
 
-test('duo needs a partner on each human side: two against the AI, or two pairs in the queue, never a room', () => {
+test('a 2 vs 2 lineup comes only from a full room: four seats, never a room or the AI shortcut', () => {
   const caro: Guest = { id: 'caro', name: 'Caro', team: [entry, entry] };
   const dani: Guest = { id: 'dani', name: 'Dani', team: [entry, entry] };
-  assert.deepEqual(lineupFor('duo', { opponent: 'ai', partners: { host: caro, guest: dani } }), { format: 'duo', hostPartner: caro, guestPartner: null });
   assert.deepEqual(lineupFor('duo', { opponent: 'queue', partners: { host: caro, guest: dani } }), { format: 'duo', hostPartner: caro, guestPartner: dani });
-  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'ai' })), 'invalid');
+  assert.equal(kindOf(() => lineupFor('duo', { opponent: 'ai', partners: { host: caro, guest: dani } })), 'invalid');
   assert.equal(kindOf(() => lineupFor('duo', { opponent: 'queue', partners: { host: caro, guest: null } })), 'invalid');
   assert.equal(kindOf(() => lineupFor('duo', { opponent: 'room', partners: { host: caro, guest: dani } })), 'invalid');
 });
 
-test('a duo player picks two, and a seat alone on its side in a duo battle picks four', () => {
+test('a 2 vs 2 player picks three, and a seat alone on its side in an old duo battle picks four', () => {
   assert.deepEqual([picksFor('singles', { partnered: false }), picksFor('doubles', { partnered: false })], [3, 4]);
-  assert.deepEqual([picksFor('duo', { partnered: true }), picksFor('duo', { partnered: false })], [2, 4]);
+  assert.deepEqual([picksFor('duo', { partnered: true }), picksFor('duo', { partnered: false })], [3, 4]);
 });
 
 test('every partner in a duo match needs two Pokémon too', () => {

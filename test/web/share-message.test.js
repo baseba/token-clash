@@ -58,19 +58,20 @@ test('a full tournament invite asks to watch instead', () => {
   assert.match(text, /👉 Ver el torneo: /);
 });
 
-test('a duo invite asks a friend to fight beside the leader and links to the party', () => {
+test('a 2 vs 2 invite names the room, counts its free seats and links to it', () => {
   const link = 'https://clash.example.com/cola/pair';
-  const { text, action } = duoInvite({ members: [{ name: 'Cris' }] }, link);
+  const { text, action } = duoInvite({ members: [{ name: 'Cris' }], mode: 'random', seats: [{ name: 'Cris' }, null, { name: 'IA' }, null] }, link);
   assert.equal(text, [
     '⚔️ *TOKEN CLASH*',
     '',
-    '🤝 *Cris busca pareja para la duocola.*',
-    '¿Peleas a su lado?',
+    '🤝 *Cris armó una sala 2 vs 2.*',
+    'Faltan 2. ¿Te sumas?',
     '',
-    '👥 Dos contra dos: cada uno manda a uno de los Pokémon de su lado',
-    '🎒 Cada uno pelea con su equipo',
+    seatBar(2, 4),
+    '👥 Dos parejas: cada uno manda a uno de los Pokémon de su lado',
+    '🎲 Batalla aleatoria: los dados sortean los Pokémon',
     '',
-    `👉 Sumarme a la pareja: ${link}`,
+    `👉 Entrar a la sala: ${link}`,
   ].join('\n'));
-  assert.equal(action, 'Sumarme a la pareja');
+  assert.equal(action, 'Entrar a la sala');
 });
