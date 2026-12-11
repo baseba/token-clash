@@ -3,7 +3,7 @@ import type { BattleEvent, BattleSide, BattleState, Mover, PausedTurn, Position,
 import { useMove } from './use-move.js';
 import { residual } from './residual.js';
 import { doSwitch, entryOrder, runEntry, settle, wakeAbilities } from './switching.js';
-import { activeFighters, benchFor, emit, fighterAt, hasBench, nameOf, positionOf, positions, samePosition, slotAt, whereAt } from './state.js';
+import { activeFighters, benchFor, emit, fighterAt, nameOf, positionOf, positions, slotAt, whereAt } from './state.js';
 import { chain, run, speedOf } from './ability-engine.js';
 import { movePriority } from './effects.js';
 import { conflict } from '../../../shared/domain/errors.js';
@@ -70,7 +70,6 @@ export function resolveTurn(battle: BattleState): BattleEvent[] {
   }
   for (const at of entryOrder(battle, entered)) runEntry(battle, at);
   settle(battle);
-  if (checkEnd(battle)) return done(battle, events);
 
   const movers: Mover[] = acts
     .filter((a) => a.type === 'move')
@@ -94,7 +93,7 @@ export function resolveTurn(battle: BattleState): BattleEvent[] {
 
   for (const mover of movers) {
     const move = moveAt(mover.fighter, mover.move);
-    if (FOCUS_MOVES.has(move.id) && mover.fighter.hp > 0) {
+    if (FOCUS_MOVES.has(move.id)) {
       mover.fighter.volatiles.focusing = move.id;
       emit(battle, { type: 'focus', ...whereAt(battle, mover.at), name: nameOf(mover.fighter), move: move.name, key: move.id });
     }
@@ -113,8 +112,7 @@ function continueTurn(battle: BattleState, events: BattleEvent[], movers: Mover[
     reorderRest(movers, i + 1);
     settle(battle);
     if (checkEnd(battle)) return done(battle, events);
-    const others = positions(battle).filter((at) => !samePosition(at, mover.at));
-    if (pauseForSwitch(battle, [mover.at, ...others], movers, i + 1)) return done(battle, events);
+    if (pauseForSwitch(battle, [mover.at, ...positions(battle)], movers, i + 1)) return done(battle, events);
   }
   residual(battle);
   settle(battle);
@@ -187,7 +185,6 @@ export function resolveSwitchOut(battle: BattleState, paused: PausedTurn): Battl
   delete battle.pending;
   battle.phase = 'choose';
   selfSwitch(battle, at, to);
-  if (checkEnd(battle)) return done(battle, events);
   if (pauseForSwitch(battle, positions(battle), movers, next)) return done(battle, events);
   return continueTurn(battle, events, movers, next);
 }
@@ -203,10 +200,8 @@ function afterTurn(battle: BattleState): void {
   for (const at of positions(battle)) {
     const slot = slotAt(battle, at);
     const fighter = fighterAt(battle, at);
-    const escaping = fighter.hp > 0 && !!fighter.volatiles.switchNow && hasBench(battle, fighter);
-    delete fighter.volatiles.switchNow;
     const taken = claimed.get(slot.seat) ?? 0;
-    slot.mustSwitch = (fighter.hp <= 0 || escaping) && benchFor(battle, at).length > taken;
+    slot.mustSwitch = fighter.hp <= 0 && benchFor(battle, at).length > taken;
     if (slot.mustSwitch) {
       claimed.set(slot.seat, taken + 1);
       anyReplace = true;
@@ -222,8 +217,8 @@ export function resolveReplacements(battle: BattleState): BattleEvent[] {
   const entered: Position[] = [];
   for (const at of positions(battle)) {
     const slot = slotAt(battle, at);
-    if (slot.mustSwitch && slot.action?.type === 'switch') {
-      if (doSwitch(battle, at, slot.action.to)) wakeAbilities(battle, fighterAt(battle, at));
+    if (slot.mustSwitch) {
+      if (doSwitch(battle, at, (slot.action as SwitchAction).to)) wakeAbilities(battle, fighterAt(battle, at));
       entered.push(at);
     }
     slot.action = null;
@@ -232,9 +227,6 @@ export function resolveReplacements(battle: BattleState): BattleEvent[] {
   for (const at of entryOrder(battle, entered)) runEntry(battle, at);
   settle(battle);
   battle.phase = 'choose';
-  if (!checkEnd(battle)) {
-    const pending = positions(battle).some((at) => fighterAt(battle, at).hp <= 0);
-    if (pending) afterTurn(battle);
-  }
+  if (!checkEnd(battle)) afterTurn(battle);
   return done(battle, events);
 }
