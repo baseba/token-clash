@@ -34,15 +34,11 @@ src/stats/domain/achievements.ts:182:56-182:67 ConditionalExpression "true" unre
 src/stats/domain/achievements.ts:183:32-183:53 OptionalChaining "speciesData(id).name" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
 src/stats/domain/achievements.ts:183:57-183:65 StringLiteral "``" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
 src/stats/domain/achievements.ts:205:28-205:76 MethodExpression "aim.names.map(speciesIdByName)" unreachable with the catalog: every species name in CLASS_TRAINERS is in the Pokédex
-src/stats/domain/achievements.ts:233:36-233:81 StringLiteral "``" unreachable with the catalog: every trainer unlockOf is asked about has an unlock
-src/stats/domain/achievements.ts:297:181-297:185 BooleanLiteral "false" unreachable with the catalog: every variant names a trainer that has an unlock
+src/stats/domain/achievements.ts:230:7-230:14 ConditionalExpression "false" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
+src/stats/domain/achievements.ts:230:34-230:79 StringLiteral "``" unreachable with the catalog: every trainer looked up has an unlock, as a spec checks that every sprite is earned or sold
 src/stats/domain/achievements.ts:350:36-350:90 StringLiteral "``" unreachable with the catalog: every trainer sold in the shop has its item
+src/stats/domain/achievements.ts:350:11-350:16 ConditionalExpression "false" unreachable with the catalog: every trainer sold in the shop has its item
 src/stats/domain/achievements.ts:353:164-353:166 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sold in the shop requires its original
-src/stats/domain/achievements.ts:358:112-358:114 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:358:122-358:124 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:358:25-358:126 ObjectLiteral "{}" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:358:39-358:46 StringLiteral "\"\"" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
-src/stats/domain/achievements.ts:358:99-358:103 BooleanLiteral "false" unreachable with the catalog: every trainer sprite is earned or sold, as a spec checks
 src/tower/domain/floors.ts:117:65-117:72 StringLiteral "\"\"" unreachable with the catalog: every boss has a region
 src/tower/domain/floors.ts:224:120-224:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:242:81-242:90 StringLiteral "\"\"" unreachable: nameFor only runs for route floors, whose room is never null

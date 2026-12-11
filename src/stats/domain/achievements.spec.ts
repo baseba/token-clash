@@ -469,3 +469,13 @@ test('a bought shop recolor, or one whose original is unlocked, marks the origin
   const bought = recordOf({ trainer: { id: 'me', roster: [], wins: 0, losses: 0, owned: ['trainer:iris__sapphire'] }, team: [], challenges: [], tournaments: [], rankedFirst: false });
   assert.equal(firstStep(bought), 1, 'bought before Iris was unlocked');
 });
+
+test('villain bosses unlock by beating the AI at their level, or with their Pokémon and a win one level lower', () => {
+  const beat = (ai: string, roster: any[] = []) => record({ roster, challenges: [duel(1, 'me', { ai, guestId: `ai:${ai}` })] });
+  assert.ok(isUnlocked(beat('veryhard'), 'cyrus'));
+  assert.ok(isUnlocked(beat('veryhard'), 'lusamine'));
+  assert.ok(isUnlocked(beat('skynet'), 'rose'));
+  assert.ok(isUnlocked(beat('veryhard', [entry(635)]), 'ghetsis'), 'Hydreigon and a win on Muy difícil');
+  assert.ok(isUnlocked(beat('hard', [entry(319)]), 'archie'), 'Sharpedo and a win on Difícil');
+  assert.ok(isUnlocked(beat('mid', [entry(966)]), 'atticus'), 'Revavroom and a win on Normal');
+});
