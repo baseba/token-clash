@@ -238,7 +238,7 @@ function rollHits(battle: BattleState, me: BattleFighter, move: BattleMove): num
 export const HIDDEN_BY: Record<string, string> = { fly: 'air', bounce: 'air', 'sky-drop': 'air', dig: 'ground', dive: 'water', 'phantom-force': 'vanished', 'shadow-force': 'vanished' };
 const REACHES_HIDDEN: Record<string, string[]> = { air: ['gust', 'twister', 'thunder', 'sky-uppercut', 'hurricane', 'smack-down', 'thousand-arrows'], ground: ['earthquake', 'magnitude', 'fissure'], water: ['surf', 'whirlpool'], vanished: [] };
 
-export function hiddenFrom(target: BattleFighter, move: AnyMove): boolean {
+function hiddenFrom(target: BattleFighter, move: AnyMove): boolean {
   if (target.volatiles.charging == null) return false;
   const place = HIDDEN_BY[target.moves[target.volatiles.charging]?.id];
   return !!place && !REACHES_HIDDEN[place].includes(move.id);

@@ -9,9 +9,9 @@ src/combat/domain/engine/effects.ts:145:35-145:37 StringLiteral "\"Stryker was h
 src/combat/domain/engine/use-move.ts:90:102-90:107 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the first raised stat is the same
 src/combat/domain/engine/use-move.ts:152:7-152:10 ConditionalExpression "false" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
 src/combat/domain/engine/use-move.ts:154:3-154:29 CallExpression ";" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
-src/combat/domain/engine/use-move.ts:240:105-240:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
-src/combat/domain/engine/use-move.ts:204:53-204:68 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
-src/combat/domain/engine/use-move.ts:323:7-323:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
+src/combat/domain/engine/use-move.ts:241:105-241:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
+src/combat/domain/engine/use-move.ts:203:53-203:68 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
+src/combat/domain/engine/use-move.ts:324:7-324:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:172:57-172:65 StringLiteral "``" unreachable: every id that reaches nameOf is in the Pokédex
