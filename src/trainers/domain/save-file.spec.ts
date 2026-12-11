@@ -105,8 +105,8 @@ test('rejects junk as an invalid request', () => {
 });
 
 test('keeps only the first caught of each species, ordered by Pokédex number', () => {
-  const c = (id, finalID, caught, order): any => ({ entry: { id, finalID }, caught, order });
-  const kept = firstOfEachSpecies([c('late', 25, Date.parse('2026-10-05'), 0), c('bulba', 1, Date.parse('2026-10-09'), 1), c('early', 25, Date.parse('2026-10-01'), 2), c('raising', 25, Infinity, 3), c('nodate-a', 7, Infinity, 4), c('nodate-b', 7, Infinity, 5)]);
+  const candidate = (id, finalID, caught): any => ({ entry: { id, finalID }, caught });
+  const kept = firstOfEachSpecies([candidate('late', 25, Date.parse('2026-10-05')), candidate('bulba', 1, Date.parse('2026-10-09')), candidate('early', 25, Date.parse('2026-10-01')), candidate('raising', 25, Infinity), candidate('nodate-a', 7, Infinity), candidate('nodate-b', 7, Infinity)]);
   assert.deepEqual(kept.map((e) => e.id), ['bulba', 'nodate-a', 'early']);
 
   const twice = JSON.parse(text);
@@ -129,8 +129,8 @@ test('a team slot held by a dropped repeat goes to the one that stays', () => {
 });
 
 test('a shiny and a plain one of the same species both stay in the collection', () => {
-  const c = (id, finalID, shiny, caught, order): any => ({ entry: { id, finalID, shiny }, caught, order });
-  const kept = firstOfEachSpecies([c('plain-late', 25, false, 5, 0), c('shiny-late', 25, true, 6, 1), c('plain-early', 25, false, 1, 2), c('shiny-early', 25, true, 2, 3)]);
+  const candidate = (id, finalID, shiny, caught): any => ({ entry: { id, finalID, shiny }, caught });
+  const kept = firstOfEachSpecies([candidate('plain-late', 25, false, 5), candidate('shiny-late', 25, true, 6), candidate('plain-early', 25, false, 1), candidate('shiny-early', 25, true, 2)]);
   assert.deepEqual(kept.map((e) => e.id), ['plain-early', 'shiny-early']);
   const stored: any[] = [{ id: 'p1', finalID: 25 }, { id: 's1', finalID: 25, shiny: true }, { id: 'p2', finalID: 25 }, { id: 's2', finalID: 25, shiny: true }];
   assert.deepEqual(uniqueVariants(stored).map((e) => e.id), ['p1', 's1']);
@@ -184,4 +184,134 @@ test('the moves set in the save become the moveset: distinct valid move keys, at
 test('a team slot of a Pokémon the old roster never had is dropped', () => {
   const roster: any[] = [{ id: 'bulba', finalID: 1 }];
   assert.deepEqual(carryTeam(['unknown', 'bulba'], roster, roster), ['bulba']);
+});
+
+const saveOf = (state: object) => JSON.stringify({ format: 'poketokenbar.save', schema: 2, state });
+const pikachuId = 'aaaaaaaa-0000-0000-0000-000000000025';
+const caught = (fields: object = {}) => ({ id: pikachuId, baseID: 25, finalID: 25, caughtAt: '2026-11-01T00:00:00Z', ...fields });
+const rosterOf = (...dex: object[]) => parseSave(saveOf({ dex })).roster;
+const only = (fields: object) => rosterOf(caught(fields))[0];
+const rejected = (message: RegExp) => (error: unknown) => error instanceof DomainError && error.kind === 'invalid' && message.test(error.message);
+
+test('a Pokémon keeps the rarity of the save, and an unknown one is common', () => {
+  const rarities = ['common', 'uncommon', 'rare', 'legendary', 'mythic', 7];
+  assert.deepEqual(rarities.map((rarity) => only({ rarity }).rarity), ['common', 'uncommon', 'rare', 'legendary', 'common', 'common']);
+});
+
+test('a Pokémon keeps the id of the save in lower case, and one without a usable id gets one from its place in the dex', () => {
+  const upper = 'AAAAAAAA-0000-0000-0000-0000000000FF';
+  const lower = upper.toLowerCase();
+  assert.equal(only({ id: upper, profile: { instanceID: pikachuId } }).id, lower);
+  assert.equal(only({ id: undefined, profile: { instanceID: upper } }).id, lower);
+  assert.equal(only({ id: 12345678, profile: { instanceID: upper } }).id, lower, 'an id that is not text is skipped for the one in the profile');
+  for (const id of ['zz-aaaaaaaa', 'aaaaaaaa-zz', 'short']) assert.equal(only({ id, profile: { instanceID: upper } }).id, 'dex-0-25', id);
+  for (const profile of [{ instanceID: 12345678 }, { instanceID: 'nope' }, undefined]) assert.equal(only({ id: undefined, profile }).id, 'dex-0-25');
+});
+
+test('an ability is kept only when its key is a valid ability key', () => {
+  assert.deepEqual(['static', 'Static', 'static!', 'lightning rod'].map((abilityName) => only({ profile: { abilityName } }).ability), ['static', null, null, null]);
+});
+
+test('ability slot and gender are kept only when the save has a valid one', () => {
+  assert.deepEqual([1, 2, 3, 4, 0, '2'].map((abilitySlot) => only({ profile: { abilitySlot } }).abilitySlot), [1, 2, 3, null, null, null]);
+  assert.deepEqual(['male', 'female', 'other'].map((gender) => only({ profile: { gender } }).gender), ['male', 'female', null]);
+});
+
+test('the nature of the save wins over the one in its profile, and an unknown one falls back to it', () => {
+  assert.equal(only({ nature: 'jolly', profile: { nature: 'timid' } }).nature, 'jolly');
+  assert.equal(only({ profile: { nature: 'timid' } }).nature, 'timid');
+  assert.equal(only({ nature: 'sleepy', profile: { nature: 'timid' } }).nature, 'timid');
+  assert.equal(only({ nature: 'sleepy' }).nature, null);
+});
+
+test('the moves a Pokémon learned are the valid move keys of the save, its current moves included, at most 120', () => {
+  const moves = [{ name: 'iron-tail' }, { name: 'Thunder' }, { name: 'tackle!' }, { name: 7 }, 'quick-attack', {}, { name: 'a'.repeat(41) }];
+  assert.deepEqual(only({ profile: { level: 50, moves, currentMoves: ['growl', 'iron-tail'] } }).learned, ['iron-tail', 'growl']);
+  const many = Array.from({ length: 125 }, (_, i) => ({ name: `move-${i}` }));
+  const learned = only({ profile: { level: 50, moves: many } }).learned;
+  assert.deepEqual([learned.length, learned[0], learned.at(-1)], [120, 'move-0', 'move-119']);
+});
+
+test('the stage comes from where the Pokémon sits in its saved chain, and a chain that makes no sense gives none', () => {
+  const stageOf = (chainOrder: unknown) => {
+    const entry = only({ chainOrder, profile: { level: 50 } });
+    return [entry.stage, entry.chainLen];
+  };
+  const nine = Array.from({ length: 9 }, (_, i) => i + 1);
+  assert.deepEqual(stageOf([172, 25, 26]), [1, 3]);
+  assert.deepEqual(stageOf([25]), [0, 1]);
+  assert.deepEqual(stageOf([...nine, 25]), [9, 10]);
+  assert.deepEqual(stageOf([...nine, 10, 25]), [undefined, undefined], 'more than ten stages');
+  assert.deepEqual(stageOf([172, 26]), [undefined, undefined], 'the Pokémon is not in its chain');
+  assert.deepEqual(stageOf([172, 'x', 25]), [undefined, undefined]);
+});
+
+test('a Pokédex number outside 1 to 5000 is not read, and a base outside it is the Pokémon itself', () => {
+  const ids = ['aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000003'];
+  const roster = rosterOf(caught({ id: ids[0], finalID: 0 }), caught({ id: ids[1], finalID: 5001 }), caught({ id: ids[2], finalID: 5000, chainOrder: [5000] }));
+  assert.deepEqual(roster.map((entry) => [entry.id, entry.finalID]), [[ids[2], 5000]]);
+  const bases = [403, 1, 5000, 0, 5001, 1.5, 'x'];
+  assert.deepEqual(bases.map((baseID) => only({ baseID }).baseID), [403, 1, 5000, 25, 25, 25, 25]);
+});
+
+test('a Pokémon listed twice with the same id is read once', () => {
+  const roster = rosterOf(caught(), caught({ isShiny: true }));
+  assert.deepEqual(roster.map((entry) => [entry.id, entry.shiny]), [[pikachuId, false]]);
+});
+
+test('a broken file says it is not JSON, and a file of another app says its format is unknown', () => {
+  assert.throws(() => parseSave('nope'), rejected(/^El archivo no es JSON válido\.$/));
+  assert.throws(() => parseSave('{"format":"other"}'), rejected(/^Formato de archivo desconocido\.$/));
+  assert.throws(() => parseSave(saveOf({ dex: [caught({ releasedAt: '2026-10-01T00:00:00Z' })] })), rejected(/^Tu save no tiene Pokémon todavía/));
+});
+
+test('the Pokémon being raised takes its stage from the planned path when it is complete, or else from the path so far', () => {
+  const raising = (fields: object) => parseSave(saveOf({ active: { baseID: 172, pathIDs: [172, 25], stageIndex: 1, profile: { level: 40 }, ...fields } })).roster[0];
+  const stageOf = (fields: object) => {
+    const entry = raising(fields);
+    return [entry.finalID, entry.stage, entry.chainLen];
+  };
+  assert.deepEqual(stageOf({ plannedPathIDs: [172, 25, 26] }), [25, 1, 3]);
+  assert.deepEqual(stageOf({}), [25, 1, 2]);
+  assert.deepEqual(stageOf({ plannedPathIDs: [172] }), [25, 1, 2]);
+  assert.deepEqual(stageOf({ plannedPathIDs: [172, 'x'] }), [25, undefined, undefined]);
+  assert.deepEqual(stageOf({ stageIndex: 5 }), [25, 1, 2], 'a stage past the path is the last one');
+  assert.equal(raising({}).id, 'active-172');
+});
+
+test('a Pokémon being raised with no readable species is skipped', () => {
+  const roster = parseSave(saveOf({ dex: [caught()], active: { baseID: 172, pathIDs: ['x'], stageIndex: 0 } })).roster;
+  assert.deepEqual(roster.map((entry) => [entry.id, entry.active]), [[pikachuId, undefined]]);
+});
+
+test('at most a thousand duplicates are kept', () => {
+  const dex = Array.from({ length: 1002 }, (_, i) => caught({ id: undefined, caughtAt: `2026-11-01T00:00:${String(i % 60).padStart(2, '0')}Z` }));
+  const { roster, duplicates } = parseSave(saveOf({ dex }));
+  assert.deepEqual([roster.length, duplicates.length], [1, 1000]);
+});
+
+test('the tokens used are a finite count from zero up to a quadrillion', () => {
+  const tokensOf = (usedSinceInstall: string) => parseSave(`{"format":"poketokenbar.save","state":{"usedSinceInstall":${usedSinceInstall},"dex":[${JSON.stringify(caught())}]}}`).totalTokens;
+  assert.deepEqual(['-5', '0', '"abc"', '1e999', '2e15', '1234'].map(tokensOf), [0, 0, 0, 0, 1e15, 1234]);
+});
+
+test('a final Pokémon that ended its chain is returned as it was', () => {
+  const venusaur = graduate(3);
+  assert.equal(evolvedGraduate(venusaur, [1, 2, 3]), venusaur);
+});
+
+test('a regional-form evolution with no stage goes back without inventing one', () => {
+  const reverted = withoutRegionalEvolution({ ...graduate(862), stage: undefined, chainLen: undefined });
+  assert.equal(reverted.finalID, 264);
+  assert.ok(!('stage' in reverted) && !('chainLen' in reverted));
+});
+
+test('a plain Pokémon sorts before the shiny one of its species, whichever was caught first', () => {
+  const candidate = (id: string, shiny: boolean | undefined, caughtAt: number): any => ({ entry: { id, finalID: 25, ...(shiny === undefined ? {} : { shiny }) }, caught: caughtAt });
+  assert.deepEqual(firstOfEachSpecies([candidate('shiny', true, 1), candidate('plain', undefined, 2)]).map((entry) => entry.id), ['plain', 'shiny']);
+});
+
+test('a team slot keeps its own Pokémon even when the roster holds another of the same variant', () => {
+  const roster: any[] = [{ id: 'a', finalID: 25 }, { id: 'b', finalID: 25 }];
+  assert.deepEqual(carryTeam(['a'], roster, roster), ['a']);
 });
