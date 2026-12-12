@@ -124,10 +124,10 @@ test('an aimed move hits the aimed fighter, on either side', () => {
   assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), ALLY).targets, [ally]);
 });
 
-test('a spread move hits every adjacent foe, and Earthquake the ally too', () => {
+test('a spread move hits every adjacent foe, and Earthquake hits the ally before them', () => {
   const { battle, user, ally, left, right } = doubles();
   assert.deepEqual(resolveTargets(battle, user, inUse('rock-slide'), null).targets, [left, right]);
-  assert.deepEqual(resolveTargets(battle, user, inUse('earthquake'), null).targets, [left, right, ally]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('earthquake'), null).targets, [ally, left, right]);
   right.hp = 0;
   assert.deepEqual(resolveTargets(battle, user, inUse('rock-slide'), null).targets, [left]);
 });

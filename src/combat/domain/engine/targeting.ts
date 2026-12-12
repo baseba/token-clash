@@ -101,7 +101,7 @@ export function spreadTargets(battle: BattleState, user: BattleFighter, move: Mo
   const rule = reachRule(move);
   if (rule.hits !== 'every') return [];
   const team = activeFighters(battle).filter((fighter) => sameSide(battle, fighter, user) && (fighter === user ? rule.self : rule.ally));
-  return [...(rule.foes ? foesOf(battle, user) : []), ...team];
+  return [...team, ...(rule.foes ? foesOf(battle, user) : [])];
 }
 
 function chosen(battle: BattleState, user: BattleFighter, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): BattleFighter | null {
