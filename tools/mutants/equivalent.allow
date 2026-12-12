@@ -18,7 +18,7 @@ src/combat/domain/engine/use-move.ts:89:102-89:107 EqualityOperator "v >= 0" no 
 src/combat/domain/engine/use-move.ts:154:7-154:10 ConditionalExpression "false" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
 src/combat/domain/engine/use-move.ts:156:3-156:29 CallExpression ";" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
 src/combat/domain/engine/use-move.ts:243:105-243:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
-src/combat/domain/engine/use-move.ts:205:53-205:68 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
+src/combat/domain/engine/use-move.ts:205:58-205:73 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
 src/combat/domain/engine/use-move.ts:439:9-439:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
 src/combat/domain/rules/move-rules.ts:282:14-282:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Speed Swap always shows both new stats
 src/combat/domain/rules/move-rules.ts:290:14-290:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Power Trick always shows the swapped stats

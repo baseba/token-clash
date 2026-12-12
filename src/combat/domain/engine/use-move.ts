@@ -196,24 +196,24 @@ function perform(
   if (!opts.called) (me.volatiles.usedMoves ??= new Set()).add(base.key);
   if (!move.flags.includes('failcopycat')) battle.memory.last = base.key;
   if (move.curls) me.volatiles.defenseCurl = true;
-  let dealt = 0;
+  let targetsHit = 0;
   if (move.kind === 'status') statusOnEach(battle, me, targets, move);
   else if (move.aimable && target && sideIndexOf(battle, target) === sideIndexOf(battle, me)) {
     if (!heal(battle, target, target.stats.hp / 2)) emit(battle, { type: 'nothing', ...where(battle, me) });
   } else {
-    dealt = attack(battle, me, targets, move, moveApi(battle));
-    if (dealt && move.flags.includes('recharge') && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
+    targetsHit = attack(battle, me, targets, move, moveApi(battle));
+    if (targetsHit && move.flags.includes('recharge') && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
     if (move.recoilMaxHp) hurt(battle, me, Math.round(me.stats.hp * move.recoilMaxHp), 'recoil');
-    me.volatiles.lastFailed = !dealt;
+    me.volatiles.lastFailed = !targetsHit;
     if (move.selfDestruct && me.hp > 0) selfDestruct(battle, me);
   }
-  rules?.after?.(moveApi(battle), me, target, move, dealt);
-  if (base.id === 'fury-cutter' && dealt) me.volatiles.furyCutter = Math.min(2, (me.volatiles.furyCutter ?? 0) + 1);
+  rules?.after?.(moveApi(battle), me, target, move, targetsHit);
+  if (base.id === 'fury-cutter' && targetsHit) me.volatiles.furyCutter = Math.min(2, (me.volatiles.furyCutter ?? 0) + 1);
   else delete me.volatiles.furyCutter;
   if (base.rampage && me.hp > 0 && moveIdx != null) {
     const rampage = me.volatiles.rampage;
-    if (!rampage && dealt) me.volatiles.rampage = { move: moveIdx, left: 1 + Math.floor(battle.random() * 2) };
-    if (rampage && (--rampage.left <= 0 || !dealt)) {
+    if (!rampage && targetsHit) me.volatiles.rampage = { move: moveIdx, left: 1 + Math.floor(battle.random() * 2) };
+    if (rampage && (--rampage.left <= 0 || !targetsHit)) {
       delete me.volatiles.rampage;
       if (rampage.left <= 0) addVolatile(battle, me, 'confusion', me);
     }
