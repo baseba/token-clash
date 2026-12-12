@@ -148,8 +148,8 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
-src/combat/domain/rules/move-rules.ts:802:11-802:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
-src/combat/domain/rules/move-rules.ts:814:14-814:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Instruct always announces the move it calls
+src/combat/domain/rules/move-rules.ts:796:11-796:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
+src/combat/domain/rules/move-rules.ts:812:14-812:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Instruct always announces the move it calls
 src/combat/domain/rules/ability-effects.ts:1103:38-1103:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1143:80-1143:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
 src/combat/domain/rules/move-rules.ts:624:14-624:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Wish always announces itself first
@@ -244,7 +244,6 @@ src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" onl
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
 src/combat/domain/rules/move-rules.ts:659:20-659:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
 src/combat/domain/rules/move-rules.ts:740:20-740:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:748:20-748:58 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Uproar only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:468:22-468:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:478:11-480:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice

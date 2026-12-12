@@ -16,7 +16,7 @@
 16 8378fd167bfa6ba74735cf276163ee77749631ff14cbb8e6e94b5e67ab64a3cf battle 16: mid vs veryhard
 17 68c07e4f5d48dc337a8db7b017231a46d03a9c2a5ce9372deae29323f8dbdbc0 battle 17: hard vs skynet
 18 c2e4cdfc553003e26e9557b0d3736d9056283948ff351ac32fba10e1f78ec09d battle 18: veryhard vs easy
-19 2d268688865cac32ba1882575faff439efe7b6ab5df2b21581b17d477fd8ff2e battle 19: skynet vs mid
+19 c2aca0aa1bb48eab8fe63723caf611c32e9ad075e59a908416bb9bdde02af3a9 battle 19: skynet vs mid
 20 62efadf29037eaaa0853f059d8b5563dc7e2e3188437c3bce1d4fcc0cd96d79f battle 20: easy vs hard
 21 d93fdb2a6aaf73dabaae8d6838eec041fb505c59e5d2590dc58eb175af409fe0 battle 21: mid vs veryhard
 22 234beff8ad4ada30508970f589c6adb953c5258a8cd666d8ffa4dcb97348fbc2 battle 22: hard vs skynet
@@ -32,7 +32,7 @@
 32 52d2bfc01018cc4c9e5ba721262aba4af42b46d60b42ddbebe19660a55210d56 battle 32: hard vs skynet
 33 abe96b3c8dca42d9697c7d3bd2cc99a0de75d56737c0dfd47a605d27a77df37a battle 33: veryhard vs easy
 34 ffd68c3c7dc21e565beb0e546564b4c90bb9ee8f369623e5353d52fb3729bfb1 battle 34: skynet vs mid
-35 fc9e7474ac482de51a96a81d880741d77d241957854fee7277cfc59fae3cee33 battle 35: easy vs hard
+35 679e8de310bfa5a3b46f19f692e9cd9704ae6f5e913dd7c68ba140770ce24be4 battle 35: easy vs hard
 36 b24c89ec76a91b49f0a0700a67d7b8d04708259842d1bb03908fb411a00b174e battle 36: mid vs veryhard
 37 48d531b685ddf883af17860b60d7ca674d16efc440f89e701ca1356514c07e66 battle 37: hard vs skynet
 38 872a3f3b03e375b3df87f0ec1228bae96e7f2501a966ca5442a71f3495448166 battle 38: veryhard vs easy
