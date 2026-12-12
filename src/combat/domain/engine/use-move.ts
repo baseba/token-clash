@@ -22,7 +22,6 @@ const HEALS_WITH_WEATHER: Record<string, Weather> = { synthesis: 'sun', 'morning
 
 export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: AnyMove): string | null {
   if (fighter.volatiles.taunt && move.kind === 'status') return 'taunt';
-  if (fighter.volatiles.torment && fighter.volatiles.lastMove === move.key && move.key !== STRUGGLE.key) return 'torment';
   if (fighter.volatiles.healBlock && (move.flags.includes('heal') || move.heal)) return 'healBlock';
   if (battle.field.rooms.gravity && move.flags.includes('gravity')) return 'gravity';
   if (foesOf(battle, fighter).some((foe) => foe.volatiles.imprison && foe.moves.some((x) => x.key === move.key))) return 'imprison';
