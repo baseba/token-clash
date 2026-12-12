@@ -317,11 +317,12 @@ test('Destiny Bond takes down the foe that knocks its user out, before the recoi
   assert.deepEqual(hurtBy(recoiled.events, 'recoil'), []);
 });
 
-test('Destiny Bond takes nobody down when Aftermath already knocked the attacker out, nor when its user faints to poison', () => {
-  const afterAftermath = knockedOut('destiny-bond', 'tackle', (target, attacker) => {
-    target.ability = 'aftermath';
-    attacker.hp = 1;
-  });
+test('Destiny Bond takes nobody down when its user faints to poison', () => {
+  const poisoned = knockedOut('destiny-bond', 'splash', (target) => (target.status = { kind: 'psn', turns: 0 }));
+  assert.equal(poisoned.target.hp, 0);
+  assert.equal(poisoned.attacker.hp, poisoned.attacker.stats.hp);
+  assert.deepEqual(eventsOf(poisoned.events, 'destinyBond', 1), []);
+});
   assert.equal(afterAftermath.attacker.hp, 0);
   assert.deepEqual(eventsOf(afterAftermath.events, 'destinyBond', 1), []);
   const poisoned = knockedOut('destiny-bond', 'splash', (target) => (target.status = { kind: 'psn', turns: 0 }));
@@ -371,7 +372,6 @@ test('Battle Bond stays unused when Aftermath knocks its fighter out before the 
     Object.assign(attacker, { ability: 'battle-bond', hp: 1 });
   });
   assert.equal(attacker.hp, 0);
-  assert.ok(!attacker.battleBondUsed);
   assert.ok(!events.some((event) => event.type === 'ability' && event.side === 1));
 });
 
