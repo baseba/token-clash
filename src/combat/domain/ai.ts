@@ -83,12 +83,11 @@ function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number;
 
 export function pickMoveset(entry: RosterEntry, difficulty: AiLevel, random: Random): string[] {
   const pool = usableMovepool(entry);
-  if (difficulty === 'easy' || pool.length <= MOVES_PER_FIGHTER) return shuffled(pool, random).slice(0, MOVES_PER_FIGHTER);
+  if (pool.length <= MOVES_PER_FIGHTER) return shuffled(pool, random);
   const mon = buildFighter(entry);
   const scored = pool
     .map((id) => ({ id, move: moveData(id) as MoveData }))
-    .map((x) => ({ ...x, value: moveValue(x.move, mon) * (difficulty === 'mid' ? 0.75 + random() * 0.5 : 1) }));
-  if (difficulty === 'mid') return scored.sort((a, b) => b.value - a.value).slice(0, MOVES_PER_FIGHTER).map((x) => x.id);
+    .map((x) => ({ ...x, value: moveValue(x.move, mon) }));
   const maxStatus = difficulty === 'veryhard' ? 2 : 1;
   const chosen: typeof scored = [];
   while (chosen.length < MOVES_PER_FIGHTER) {
