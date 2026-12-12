@@ -138,7 +138,6 @@ const CANT: Record<string, string | ((event: BattleEventOf<'cant'>) => string)> 
   flinch: '¡retrocede y no puede moverse!',
   attract: 'está enamorado y no ataca.',
   taunt: (event) => `está provocado: no puede usar ${event.move}.`,
-  torment: (event) => `no puede usar ${event.move} dos veces seguidas.`,
   twice: (event) => `no puede usar ${event.move} dos veces seguidas.`,
   healBlock: (event) => `no puede curarse: no usa ${event.move}.`,
   throatChop: (event) => `tiene la garganta lastimada: no usa ${event.move}.`,

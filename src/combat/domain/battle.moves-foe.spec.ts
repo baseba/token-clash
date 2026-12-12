@@ -15,6 +15,7 @@ const turn = (battleState: any, mine: string, theirs: string): any[] => {
   return submit(battleState, 1, { type: 'move', move: slotOf(battleState, 1, theirs) }) ?? [];
 };
 const failed = (events: any[], side: number) => events.find((event) => event.type === 'nothing' && event.side === side);
+const stopped = (events: any[], side: number) => events.find((event) => event.type === 'cant' && event.side === side);
 const announced = (events: any[], side: number) => events.filter((event) => event.type === 'volatile' && event.side === side);
 const choosable = (battleState: any, side: number) =>
   validActions(battleState, side).filter((action: any) => action.type === 'move').map((action: any) => active(battleState, side).moves[action.move].key);
@@ -31,6 +32,27 @@ test('Torment keeps the foe from using the same move twice in a row', () => {
   assert.deepEqual(choosable(battleState, 1), ['splash']);
   turn(battleState, 'splash', 'splash');
   assert.deepEqual(choosable(battleState, 1), ['tackle']);
+});
+
+for (const move of ['outrage', 'rollout', 'solar-beam']) {
+  test(`Torment does not stop a foe that has to go on with ${move}`, () => {
+    const battleState = battle(charizard(['torment', 'splash']), snorlax([move, 'splash']));
+    battleState.random = () => 0.5;
+    turn(battleState, 'torment', move);
+    assert.deepEqual(choosable(battleState, 1), [move]);
+    const events = turn(battleState, 'splash', move);
+    assert.equal(stopped(events, 1), undefined);
+    assert.ok(damaged(events, 0));
+  });
+}
+
+test('Torment that lands earlier in the turn does not stop the move the foe already chose', () => {
+  const battleState = battle(charizard(['torment', 'splash']), snorlax(['tackle', 'splash']));
+  turn(battleState, 'splash', 'tackle');
+  const events = turn(battleState, 'torment', 'tackle');
+  assert.equal(stopped(events, 1), undefined);
+  assert.ok(damaged(events, 0));
+  assert.deepEqual(choosable(battleState, 1), ['splash']);
 });
 
 test('Heal Block keeps the foe from healing for five turns', () => {
