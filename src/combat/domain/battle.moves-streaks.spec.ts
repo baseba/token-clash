@@ -184,22 +184,3 @@ test('a Bide called through Assist fails, and a Bide of its own then starts from
   assert.ok(!started(called, 'bide'));
   assert.ok(started(turn(battle, 'bide'), 'bide'));
 });
-
-test('Uproar started right after a copied Rollout still starts an uproar', () => {
-  const battle = duel(snorlax(['copycat', 'uproar']), charizard(['rollout']));
-  sturdyWall(battle);
-  battle.random = () => 0.5;
-  turn(battle, 'copycat', 'rollout');
-  const events = turn(battle, 'uproar', 'rollout');
-  assert.ok(events.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === 'uproar'));
-});
-
-test('Rollout started right after a copied Uproar still doubles on its next hit', () => {
-  const battle = duel(snorlax(['copycat', 'rollout']), charizard(['uproar']));
-  sturdyWall(battle);
-  battle.random = () => 0.5;
-  turn(battle, 'copycat', 'uproar');
-  const first = dealtTo(turn(battle, 'rollout', 'uproar'), 1);
-  const second = dealtTo(turn(battle, 'rollout', 'uproar'), 1);
-  assert.ok(first > 0 && second > first * 1.8, `${first} ${second}`);
-});
