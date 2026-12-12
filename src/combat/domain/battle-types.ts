@@ -338,6 +338,7 @@ interface MoveInUse {
   skinBoost?: boolean;
   powerMult?: number;
   bideDamage?: number;
+  usedAsleep?: boolean;
 }
 
 export type BattleMove = MoveData & MoveInUse;

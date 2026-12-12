@@ -271,6 +271,14 @@ test('a Rollout called through Sleep Talk locks nobody in, so the next one hits 
   assert.equal(dealtTo(turn(battle, 'sleep-talk'), 1), dealtTo(called, 1));
 });
 
+test('a Rollout whose user falls asleep from Effect Spore on the hit still locks it into the streak', () => {
+  const battle = duel(snorlax(['rollout', 'splash']), mon(286, ['splash'], 'effect-spore'));
+  battle.random = () => 0.25;
+  turn(battle, 'rollout');
+  assert.equal(fighter(battle, 0).status?.kind, 'slp');
+  assert.deepEqual(moveChoices(battle), ['rollout']);
+});
+
 test('an Uproar called through Assist wakes the sleepers and locks its user into the three turns of uproar', () => {
   const battle = assisting(['assist', 'splash'], 'uproar');
   fighter(battle, 1).status = { kind: 'slp', turns: 5 };
