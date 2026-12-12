@@ -454,9 +454,9 @@ function evaluate(battle: BattleState, sideIndex: number): number {
 
 const SEARCH_SEEDS = 2;
 
-function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
+function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action {
   const replies = validActions(battle, 1 - sideIndex);
-  let best: Action | null = null;
+  let best = options[0];
   let bestValue = -Infinity;
   for (const mine of options) {
     const outcomes = replies.map((reply) => {
@@ -472,11 +472,11 @@ function lookahead(battle: BattleState, sideIndex: number, options: Action[]): A
   return best;
 }
 
-function safeLookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
+function searchedOrPlanned<Choice>(search: () => Choice, planned: () => Choice): Choice {
   try {
-    return lookahead(battle, sideIndex, options);
+    return search();
   } catch {
-    return null;
+    return planned();
   }
 }
 
@@ -537,12 +537,10 @@ export function chooseAction(battle: BattleState, sideIndex: number, level: AiLe
 
   if (!options.some((o) => o.type === 'move')) return chooseReplacement(belief, sideIndex, foe, profile, switches, random);
   const scored = scoreMoves(belief, sideIndex, me, foe, profile, random, options).sort((x, y) => y.score - x.score);
-  if (has(profile, 'lookahead')) {
-    const shortlist = [...scored.map((x) => x.action), ...(justCameIn(belief, me) ? [] : switches)];
-    const chosen = safeLookahead(belief, sideIndex, shortlist);
-    if (chosen) return chosen;
-  }
-  return shouldSwitch(belief, sideIndex, me, foe, profile, scored[0].score, switches, random) ?? scored[0].action;
+  const planned = () => shouldSwitch(belief, sideIndex, me, foe, profile, scored[0].score, switches, random) ?? scored[0].action;
+  if (!has(profile, 'lookahead')) return planned();
+  const shortlist = [...scored.map((x) => x.action), ...(justCameIn(belief, me) ? [] : switches)];
+  return searchedOrPlanned(() => lookahead(belief, sideIndex, shortlist), planned);
 }
 
 const SPREAD_SHARE = 0.75;
@@ -727,11 +725,11 @@ function playOut(battle: BattleState, seat: number, mine: Action[], rival: numbe
   return evaluate(copy, battle.seats[seat].side);
 }
 
-function searchOrders(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
+function searchOrders(battle: BattleState, seat: number, orders: Order[]): Action[] {
   const sideIndex = battle.seats[seat].side;
   const rival = battle.seats.findIndex((other, index) => other.side !== sideIndex && needsAction(battle, index));
   const replies = plannedOrders(battle, rival, AI_PROFILES.veryhard, () => 0).slice(0, RIVAL_REPLIES).map((order) => order.actions);
-  let best: Action[] | null = null;
+  let best = orders[0].actions;
   let bestValue = -Infinity;
   for (const mine of orders) {
     const outcomes = replies.map((reply) => {
@@ -746,14 +744,6 @@ function searchOrders(battle: BattleState, seat: number, orders: Order[]): Actio
   return best;
 }
 
-function safeSearch(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
-  try {
-    return searchOrders(battle, seat, orders);
-  } catch {
-    return null;
-  }
-}
-
 export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, random: Random = Math.random): Action[] {
   if (battle.slots === 1) {
     const action = chooseAction(battle, seat, level, random);
@@ -763,9 +753,6 @@ export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, r
   const belief = beliefOf(battle, battle.seats[seat].side);
   const orders = plannedOrders(belief, seat, profile, random, choices(battle, seat));
   if (!orders.length) return [];
-  if (has(profile, 'lookahead') && belief.phase === 'choose') {
-    const searched = safeSearch(belief, seat, orders.slice(0, ORDERS_SEARCHED));
-    if (searched) return searched;
-  }
+  if (has(profile, 'lookahead') && belief.phase === 'choose') return searchedOrPlanned(() => searchOrders(belief, seat, orders.slice(0, ORDERS_SEARCHED)), () => orders[0].actions);
   return orders[0].actions;
 }

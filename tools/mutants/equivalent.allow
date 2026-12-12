@@ -85,7 +85,6 @@ src/tower/domain/rewards.ts:470:69-470:72 StringLiteral "\"\"" unreachable: the 
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
-src/combat/domain/ai.ts:725:11-727:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
 src/combat/domain/ai.ts:739:36-739:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
 src/catalog/domain/pokedex.ts:44:38-44:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
 src/catalog/domain/pokedex.ts:51:11-51:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
@@ -155,7 +154,6 @@ src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true"
 src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Rollout only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:461:22-461:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
-src/combat/domain/ai.ts:471:11-473:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
 src/combat/domain/ai.ts:611:57-611:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
 src/combat/domain/ai.ts:673:73-673:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
 src/combat/domain/ai.ts:214:7-214:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
@@ -165,5 +163,3 @@ src/combat/domain/ai.ts:237:31-237:59 OptionalChaining "formData(fighter.form).b
 src/combat/domain/ai.ts:283:75-283:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
 src/combat/domain/ai.ts:359:110-359:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
 src/tower/domain/growth.ts:82:46-82:69 OptionalChaining "moveData(id).supported" unreachable with the catalog: every move a learnset names is in the move catalog
-src/combat/domain/ai.ts:536:9-536:15 ConditionalExpression "true" unreachable: the lookahead comes back empty only when it throws or the foe has no reply, a foe always has one in the choose phase, and since the belief keeps every fighter the state points at on its team, no known battle makes it throw
-src/combat/domain/ai.ts:741:9-741:17 ConditionalExpression "true" unreachable: the doubles search comes back empty only when it throws or the foe has no reply, a foe always has one in the choose phase, and since the belief keeps every fighter the state points at on its team, no known battle makes it throw
