@@ -25,7 +25,6 @@ export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: A
   if (fighter.volatiles.healBlock && (move.flags.includes('heal') || move.heal)) return 'healBlock';
   if (battle.field.rooms.gravity && move.flags.includes('gravity')) return 'gravity';
   if (foesOf(battle, fighter).some((foe) => foe.volatiles.imprison && foe.moves.some((x) => x.key === move.key))) return 'imprison';
-  if (move.flags.includes('cantusetwice') && fighter.volatiles.lastMove === move.key) return 'twice';
   if (fighter.volatiles.throatChop && move.flags.includes('sound')) return 'throatChop';
   return null;
 }

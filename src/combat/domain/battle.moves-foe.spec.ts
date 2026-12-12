@@ -178,6 +178,16 @@ test('Encore that lands before the foe moves does not replace a Struggle', () =>
   assert.deepEqual(used(events, 1), ['struggle']);
 });
 
+test('Encore that lands first makes the foe use Gigaton Hammer twice in a row, and then leaves it only Struggle', () => {
+  const battleState = battle(charizard(['encore', 'splash']), snorlax(['gigaton-hammer', 'tackle']));
+  active(battleState, 0).hp = active(battleState, 0).stats.hp = 100_000;
+  turn(battleState, 'splash', 'gigaton-hammer');
+  const events = turn(battleState, 'encore', 'tackle');
+  assert.deepEqual(used(events, 1), ['gigaton-hammer']);
+  assert.ok(damaged(events, 0));
+  assert.deepEqual(choosable(battleState, 1), ['struggle']);
+});
+
 for (const [limit, encored] of [['torment', 'tackle'], ['disable', 'tackle'], ['taunt', 'growl']]) {
   test(`Encore leaves only Struggle while ${limit} bars the encored move`, () => {
     const battleState = battle(charizard(['encore', limit, 'splash']), snorlax(['tackle', 'growl']));
