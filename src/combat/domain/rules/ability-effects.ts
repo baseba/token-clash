@@ -124,7 +124,7 @@ export interface AbilityEffect {
   onFractionalPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData): number;
   onIncoming?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter): number;
   onInflictStatus?(engine: AbilityEngine, me: BattleFighter, target: BattleFighter, status: MajorStatus): void;
-  onKnockedOut?(engine: AbilityEngine, me: BattleFighter, attacker: BattleFighter, move: BattleMove, taken: number): void;
+  onKnockedOut?(engine: AbilityEngine, me: BattleFighter, attacker: BattleFighter, move: BattleMove, hpLost: number): void;
   onModifyMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
   onModifyPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData, priority: number): number;
   onPrepareMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
@@ -883,10 +883,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'queenly-majesty': blocksPriority(),
   'innards-out': {
-    onKnockedOut(engine, me, attacker, _move, taken) {
+    onKnockedOut(engine, me, attacker, _move, hpLost) {
       if (attacker.hp <= 0) return;
       engine.show(me);
-      engine.damage(attacker, taken, 'ability');
+      engine.damage(attacker, hpLost, 'ability');
     },
   },
   dancer: {
