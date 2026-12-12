@@ -30,7 +30,6 @@ src/combat/domain/rules/move-rules.ts:342:14-342:18 BooleanLiteral "false" the r
 src/combat/domain/rules/move-rules.ts:357:14-357:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Stockpile always announces the new count
 src/combat/domain/rules/move-rules.ts:366:14-366:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Swallow always shows the stockpile ending
 src/combat/domain/engine/use-move.ts:325:7-325:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
-src/combat/domain/engine/use-move.ts:442:9-442:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
 src/stats/domain/achievements.ts:181:166-181:238 ObjectLiteral "{}" unreachable with the catalog: no shiny variant names a Pokémon with more than one final form
@@ -163,7 +162,7 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
-src/combat/domain/rules/move-rules.ts:797:11-797:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
+src/combat/domain/rules/move-rules.ts:802:11-802:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
 src/combat/domain/rules/move-rules.ts:814:14-814:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Instruct always announces the move it calls
 src/combat/domain/rules/ability-effects.ts:1103:38-1103:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1143:80-1143:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
@@ -257,3 +256,6 @@ src/combat/domain/engine/state.ts:62:10-62:21 ConditionalExpression "true" every
 src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both branches give 1 at stage 0: (2 + 0) / 2 and 2 / (2 - 0)
 src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
+src/combat/domain/rules/move-rules.ts:659:20-659:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:740:20-740:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:748:20-748:58 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Uproar only ever meets its own kind of lock
