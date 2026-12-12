@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, submit, validActions } from './battle.js';
+import { createBattle, STRUGGLE_MOVE, submit, validActions } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -18,7 +18,7 @@ const failed = (events: any[], side: number) => events.find((event) => event.typ
 const stopped = (events: any[], side: number) => events.find((event) => event.type === 'cant' && event.side === side);
 const announced = (events: any[], side: number) => events.filter((event) => event.type === 'volatile' && event.side === side);
 const choosable = (battleState: any, side: number) =>
-  validActions(battleState, side).filter((action: any) => action.type === 'move').map((action: any) => active(battleState, side).moves[action.move].key);
+  validActions(battleState, side).filter((action: any) => action.type === 'move').map((action: any) => (action.move === STRUGGLE_MOVE ? 'struggle' : active(battleState, side).moves[action.move].key));
 const canSwitch = (battleState: any, side: number) => validActions(battleState, side).some((action: any) => action.type === 'switch');
 const hurtBy = (events: any[], side: number, cause: string) => events.filter((event) => event.type === 'hurt' && event.side === side && event.cause === cause).map((event) => event.amount);
 const damaged = (events: any[], side: number) => events.some((event) => event.type === 'damage' && event.side === side && event.amount > 0);
@@ -123,6 +123,16 @@ test('Encore holds a foe that already moved for the next three turns, and one th
   turn(movesLater, 'encore', 'growl');
   assert.equal(turnsHeld(movesLater), 2);
 });
+
+for (const [limit, encored] of [['torment', 'tackle'], ['disable', 'tackle'], ['taunt', 'growl']]) {
+  test(`Encore leaves only Struggle while ${limit} bars the encored move`, () => {
+    const battleState = battle(charizard(['encore', limit, 'splash']), snorlax(['tackle', 'growl']));
+    turn(battleState, 'splash', encored);
+    turn(battleState, 'encore', encored);
+    turn(battleState, limit, encored);
+    assert.deepEqual(choosable(battleState, 1), ['struggle']);
+  });
+}
 
 test('Disable bars the last move the foe used, naming it, and fails on a foe that has not moved', () => {
   const battleState = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
