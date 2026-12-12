@@ -698,6 +698,10 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
   rollout: {
+    before(_api, me, _target, move) {
+      move.usedAsleep = me.status?.kind === 'slp';
+      return null;
+    },
     power(_api, me, _target, move) {
       const count = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked.count : 0;
       return move.power * 2 ** count * (me.volatiles.defenseCurl ? 2 : 1);
@@ -707,7 +711,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       if (!targetsHit) delete me.volatiles.locked;
       else if (lock) {
         if (++lock.count >= 5) delete me.volatiles.locked;
-      } else if (me.status?.kind !== 'slp') me.volatiles.locked = { ...move.lock, kind: 'rollout', count: 1 };
+      } else if (!move.usedAsleep) me.volatiles.locked = { ...move.lock, kind: 'rollout', count: 1 };
     },
   },
   uproar: {
