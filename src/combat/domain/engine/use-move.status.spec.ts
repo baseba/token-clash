@@ -372,3 +372,12 @@ test('Defog clears the hazards on both sides, and does nothing when there is not
   fighterOf(clean, 1).boosts.eva = -6;
   assert.equal(nothingFrom(use(clean, fighterOf(clean, 0), 'defog'), 0).length, 1);
 });
+
+test('a status move for an ally reports no target when the ally has fainted', () => {
+  const battle = battleOf(2, [mon('user', 143, ['aromatic-mist']), mon('ally', 143, ['splash'])], [mon('foe', 143, ['splash']), mon('other', 143, ['splash'])]);
+  const [user, ally] = battle.sides[0].team;
+  ally.hp = 0;
+  const events = use(battle, user, 'aromatic-mist');
+  assert.ok(events.some((event) => event.type === 'notarget' && event.side === 0));
+  assert.equal(ally.boosts.sdef, 0);
+});

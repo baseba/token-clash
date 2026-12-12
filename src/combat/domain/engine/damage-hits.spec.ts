@@ -72,6 +72,14 @@ test('Core Enforcer announces that it suppressed the ability of a foe that alrea
   assert.ok(events.some((event) => event.type === 'volatile' && event.side === 1 && event.kind === 'gastroacid'));
 });
 
+test('Core Enforcer also suppresses a foe that already moved when its ability does nothing in battle', () => {
+  const battle = duel(mon(718, ['core-enforcer']), snorlax());
+  activeOf(battle, 1).ability = 'run-away';
+  activeOf(battle, 0).stats.spd = 1;
+  playTurn(battle, 'core-enforcer', 'splash');
+  assert.equal(activeOf(battle, 1).volatiles.gastroAcid, true);
+});
+
 test('Stone Axe scatters Stealth Rock once, and a second axe leaves it as it was', () => {
   const battle = duel(mon(76, ['stone-axe'], { battleLevel: 30 }), [snorlax(), snorlax()]);
   const scattered = (events: BattleEvent[]) => events.filter((event) => event.type === 'sideStart' && event.side === 1 && event.kind === 'stealthrock').length;

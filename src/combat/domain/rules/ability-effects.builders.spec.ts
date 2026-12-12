@@ -89,6 +89,7 @@ test('Weak Armor answers physical hits only', () => {
     const battle = duel([{ moves: [move] }], [{ ability: 'weak-armor' }]);
     playTurn(battle, move, 'splash');
     assert.equal(lead(battle, 1).boosts.spd, answers ? 2 : 0, move);
+    assert.equal(lead(battle, 1).boosts.def, answers ? -1 : 0, move);
   }
 });
 
@@ -111,6 +112,13 @@ test('Static paralyzes on a roll below three tenths and not on a roll of exactly
     playTurn(battle, 'tackle', 'splash');
     assert.equal(lead(battle, 0).status?.kind === 'par', paralyzed, String(roll));
   }
+});
+
+test('Static shows itself when it paralyzes the attacker', () => {
+  const battle = duel([{ moves: ['tackle'] }], [{ ability: 'static' }], () => 0.1);
+  const events = playTurn(battle, 'tackle', 'splash');
+  assert.equal(lead(battle, 0).status?.kind, 'par');
+  assert.ok(shown(events, 1, 'static'));
 });
 
 test('Berserk answers a hit that takes its holder from above half to half or less', () => {
