@@ -140,6 +140,14 @@ test('Galvanize turns Normal moves into Electric moves', () => {
   assert.deepEqual(effectivenessOn(play(battle, 'hyper-voice'), 1), [2]);
 });
 
+test('Galvanize also turns a Normal status move Electric, so Volt Absorb takes it in', () => {
+  const battle = duelWith('galvanize', ['growl'], 'volt-absorb');
+  const events = play(battle, 'growl');
+  assert.equal(activeOn(battle, 1).boosts.atk, 0);
+  assert.equal(eventsOn(events, 'ability', 1).length, 1);
+  assert.equal(eventsOn(events, 'move', 0)[0].moveType, 'electric');
+});
+
 test('Schooling turns Wishiwashi into its School form as it enters, and only once', () => {
   const battle = battleOf(pokemon(746), pokemon(143));
   const wishiwashi = activeOn(battle, 0);

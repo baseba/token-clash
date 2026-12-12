@@ -169,7 +169,7 @@ const weatherSpeed = (test: (weather: Weather | null) => boolean): AbilityEffect
 
 const skin = (type: string): AbilityEffect => ({
   onModifyMove(_engine, _me, move) {
-    if (move.type === 'normal' && isAttack(move) && !picksItsOwnType(move)) {
+    if (move.type === 'normal' && !picksItsOwnType(move)) {
       move.type = type;
       move.skinBoost = true;
     }
