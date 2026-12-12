@@ -217,6 +217,24 @@ test('a Ground-type Lightning Rod holder that draws Thunder Wave absorbs it inst
 const on = (events: BattleEvent[], type: BattleEvent['type'], at: { side: number; slot: number }) =>
   events.filter((event) => event.type === type && 'slot' in event && event.side === at.side && event.slot === at.slot).length;
 
+test('a move that hits both foes costs its Life Orb holder once and heals its Shell Bell holder once, for all its damage', () => {
+  const slide = (item: string) => {
+    const battle = duel([mon(143, ['rock-slide']), mon(143)]);
+    fighterAt(battle, USER).item = item;
+    fighterAt(battle, USER).hp = 100;
+    const events = play(battle, [FIRST, FIRST]);
+    const dealt = events.reduce((sum, event) => sum + (event.type === 'damage' && event.side === LEFT.side ? event.amount : 0), 0);
+    return { battle, events, dealt };
+  };
+  const orb = slide('life-orb');
+  assert.equal(on(orb.events, 'hurt', USER), 1);
+  assert.equal(fighterAt(orb.battle, USER).hp, 100 - Math.floor(fighterAt(orb.battle, USER).stats.hp / 10));
+
+  const bell = slide('shell-bell');
+  assert.equal(on(bell.events, 'heal', USER), 1);
+  assert.equal(fighterAt(bell.battle, USER).hp, 100 + Math.floor(bell.dealt / 8));
+});
+
 test('Wide Guard blocks a spread move on both slots and lets a single-target move through', () => {
   const battle = duel([mon(143, ['wide-guard']), mon(143)], [mon(143, ['rock-slide']), mon(143, ['tackle']), mon(143), mon(143)]);
   const events = play(battle, [FIRST, FIRST], [FIRST, { type: 'move', move: 0, aim: ALLY }]);
