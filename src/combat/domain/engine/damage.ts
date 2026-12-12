@@ -546,10 +546,10 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
     if (dealt > 0) {
       const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
       target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
-      target.timesHit = (target.timesHit ?? 0) + 1;
       if (target.volatiles.locked?.kind === 'bide') target.volatiles.locked.damage += dealt;
-      if (target.volatiles.rage) boost(battle, target, { atk: 1 }, target);
     }
+    target.timesHit = (target.timesHit ?? 0) + 1;
+    if (target.volatiles.rage) boost(battle, target, { atk: 1 }, target);
     if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
     if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact')) setStatus(battle, me, 'brn', target);
     const answer = (): void => {

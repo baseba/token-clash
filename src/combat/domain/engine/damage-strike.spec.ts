@@ -286,6 +286,30 @@ test('Rage raises its user Attack when a foe hits it', () => {
   assert.equal(activeOf(battle, 0).boosts.atk, 1);
 });
 
+test('Rage raises its user Attack on a hit that deals no damage, but not on a hit its substitute takes', () => {
+  const ragingAfter = (foeMove: string, setUp: (user: BattleFighter) => void) => {
+    const battle = duel(mon(68, ['rage']), avalugg([foeMove]));
+    activeOf(battle, 1).stats.spd = 1;
+    setUp(activeOf(battle, 0));
+    const events = playTurn(battle, 'rage', foeMove);
+    return { atk: activeOf(battle, 0).boosts.atk, lost: damageTo(events, 0) };
+  };
+  assert.deepEqual(ragingAfter('false-swipe', (user) => (user.hp = 1)), { atk: 1, lost: 0 });
+  assert.deepEqual(ragingAfter('tackle', (user) => (user.volatiles.substitute = 999)), { atk: 0, lost: 0 });
+});
+
+test('Rage Fist counts a hit that deals no damage, but not a hit its substitute takes', () => {
+  const rageFist = (foeMove: string, setUp: (user: BattleFighter) => void = () => {}) => {
+    const battle = duel(mon(68, ['rage-fist']), avalugg([foeMove]));
+    activeOf(battle, 1).stats.spd = 999;
+    setUp(activeOf(battle, 0));
+    return damageTo(playTurn(battle, 'rage-fist', foeMove), 1);
+  };
+  const unhit = rageFist('splash');
+  near(ratio(rageFist('false-swipe', (user) => (user.hp = 1)), unhit), 2);
+  assert.equal(rageFist('tackle', (user) => (user.volatiles.substitute = 999)), unhit);
+});
+
 test('a Fire move or a thawing move frees a frozen target that survives it, and other moves leave it frozen', () => {
   const thawed = (attacker: RosterEntry, move: string, foeHp: number | null = null) => {
     const battle = duel(attacker, [snorlax(), snorlax()]);
