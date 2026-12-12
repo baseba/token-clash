@@ -460,3 +460,23 @@ test('the attacker Destiny Bond takes down faints right after the bond, before t
   const order = events.flatMap((event) => (event.type === 'faint' || event.type === 'destinyBond' ? [`${event.type} ${event.side}:${'slot' in event ? event.slot : ''}`] : []));
   assert.deepEqual(order, ['faint 0:0', 'destinyBond 1:0', 'faint 1:0', 'faint 0:1']);
 });
+
+test('Destiny Bond does not take down the ally whose Earthquake knocks its user out', () => {
+  const battle = createBattle({
+    id: 'switching-doubles',
+    slots: 2,
+    random: rng(1),
+    sides: [
+      { trainerId: 'a', name: 'A', entries: [entry('bonded', 143, ['destiny-bond']), entry('shaker', 143, ['earthquake']), entry('bench-a', 143, ['splash']), entry('bench-b', 143, ['splash'])] },
+      { trainerId: 'b', name: 'B', entries: [entry('idle', 143, ['splash']), entry('other', 143, ['splash']), entry('bench-c', 143, ['splash']), entry('bench-d', 143, ['splash'])] },
+    ],
+  });
+  const [bonded, shaker] = [fighterAt(battle, { side: 0, slot: 0 }), fighterAt(battle, { side: 0, slot: 1 })];
+  Object.assign(bonded, { hp: 1, stats: { ...bonded.stats, spd: 999 } });
+  battle.random = () => 0.5;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  assert.equal(bonded.hp, 0);
+  assert.equal(shaker.hp, shaker.stats.hp);
+  assert.deepEqual(events.filter((event) => event.type === 'destinyBond'), []);
+});
