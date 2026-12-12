@@ -56,6 +56,22 @@ test('Torment that lands earlier in the turn does not stop the move the foe alre
   assert.deepEqual(choosable(battleState, 1), ['splash']);
 });
 
+test('Taunt bars status moves for three turns, counted from the next turn when the foe had already moved', () => {
+  const turnsBarred = (battleState: any) =>
+    [1, 2, 3, 4].filter(() => {
+      const barred = !choosable(battleState, 1).includes('growl');
+      turn(battleState, 'splash', 'tackle');
+      return barred;
+    }).length;
+  const movedFirst = battle(snorlax(['taunt', 'splash']), charizard(['growl', 'tackle']));
+  turn(movedFirst, 'taunt', 'growl');
+  assert.equal(turnsBarred(movedFirst), 3);
+  const movesLater = battle(charizard(['taunt', 'splash']), snorlax(['growl', 'tackle']));
+  const events = turn(movesLater, 'taunt', 'growl');
+  assert.equal(stopped(events, 1).reason, 'taunt');
+  assert.equal(turnsBarred(movesLater), 2);
+});
+
 test('Heal Block keeps the foe from healing for five turns', () => {
   const battleState = battle(charizard(['heal-block', 'splash']), snorlax(['recover', 'splash']));
   const events = turn(battleState, 'heal-block', 'splash');
