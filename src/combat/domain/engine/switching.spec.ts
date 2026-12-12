@@ -323,13 +323,6 @@ test('Destiny Bond takes nobody down when its user faints to poison', () => {
   assert.equal(poisoned.attacker.hp, poisoned.attacker.stats.hp);
   assert.deepEqual(eventsOf(poisoned.events, 'destinyBond', 1), []);
 });
-  assert.equal(afterAftermath.attacker.hp, 0);
-  assert.deepEqual(eventsOf(afterAftermath.events, 'destinyBond', 1), []);
-  const poisoned = knockedOut('destiny-bond', 'splash', (target) => (target.status = { kind: 'psn', turns: 0 }));
-  assert.equal(poisoned.target.hp, 0);
-  assert.equal(poisoned.attacker.hp, poisoned.attacker.stats.hp);
-  assert.deepEqual(eventsOf(poisoned.events, 'destinyBond', 1), []);
-});
 
 test('Grudge empties the move that knocks its user out, and says nothing when no PP was left', () => {
   const full = knockedOut('grudge', 'tackle');
