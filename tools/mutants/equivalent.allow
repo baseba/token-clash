@@ -2,7 +2,7 @@
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
 src/combat/domain/engine/move-rule-api.ts:170:13-170:17 ConditionalExpression "true" only Baton Pass and Shed Tail pass anything on, and both are used by their user from its slot on the field, so it always has one
-src/combat/domain/engine/move-rule-api.ts:203:11-203:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
+src/combat/domain/engine/move-rule-api.ts:204:11-204:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change clamps to the stage the fighter already has, so Mist deleting it changes nothing
 src/combat/domain/engine/effects.ts:40:9-40:15 EqualityOperator "by >= 0" applied only keeps changes that moved the stage, so by is never 0
 src/combat/domain/engine/effects.ts:134:12-134:30 ConditionalExpression "true" callers only add the eight volatiles handled here, and every other one matched an earlier branch, so only Tar Shot reaches this one
