@@ -89,6 +89,7 @@ export function residual(battle: BattleState): void {
       if (onField(battle, fighter.volatiles.octolock)) boost(battle, fighter, { def: -1, sdef: -1 }, fighter.volatiles.octolock);
       else delete fighter.volatiles.octolock;
     }
+    faint(battle, fighter);
   }
   settle(battle);
   for (const fighter of order()) {
