@@ -344,7 +344,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
 
-  taunt: { useOn: (api, _me, target) => setVol(api, target, 'taunt', { turns: 3 }) },
+  taunt: { useOn: (api, _me, target) => setVol(api, target, 'taunt', { turns: api.moved(target) ? 4 : 3 }) },
   torment: { useOn: (api, _me, target) => setVol(api, target, 'torment', true) },
   'heal-block': { useOn: (api, _me, target) => setVol(api, target, 'healBlock', { turns: 5 }, 'healblock') },
   imprison: {
