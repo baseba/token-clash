@@ -745,19 +745,13 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   },
   uproar: {
     after(api, me, _target, move) {
-      const lock = me.volatiles.locked?.kind === 'uproar' ? me.volatiles.locked : null;
-      if (!lock) {
-        if (move.slot != null) {
-          me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 2 };
-          me.volatiles.uproar = true;
-          api.volatile(me, 'uproar');
-        }
-        for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
-      } else if (--lock.turns <= 0) {
-        delete me.volatiles.locked;
-        delete me.volatiles.uproar;
-        api.volatileEnd(me, 'uproar');
+      if (me.volatiles.locked?.kind === 'uproar') return;
+      if (move.slot != null) {
+        me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 3 };
+        me.volatiles.uproar = true;
+        api.volatile(me, 'uproar');
       }
+      for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
     },
   },
   rage: {

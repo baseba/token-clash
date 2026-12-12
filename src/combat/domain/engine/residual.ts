@@ -147,6 +147,13 @@ export function residual(battle: BattleState): void {
       delete fighter.volatiles.disabled;
     }
     delete fighter.volatiles.flinch;
+    if (fighter.status?.kind === 'slp') delete fighter.volatiles.rampage;
+    const lock = fighter.volatiles.locked;
+    if (lock?.kind === 'uproar' && --lock.turns <= 0) {
+      delete fighter.volatiles.locked;
+      delete fighter.volatiles.uproar;
+      emit(battle, { type: 'volatileEnd', ...where(battle, fighter), name: nameOf(fighter), kind: 'uproar' });
+    }
   }
   battle.sides.forEach((side, sideIndex) => {
     for (const kind of SCREEN_KINDS) {
