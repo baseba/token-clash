@@ -22,6 +22,7 @@ const choosable = (battleState: any, side: number) =>
 const canSwitch = (battleState: any, side: number) => validActions(battleState, side).some((action: any) => action.type === 'switch');
 const hurtBy = (events: any[], side: number, cause: string) => events.filter((event) => event.type === 'hurt' && event.side === side && event.cause === cause).map((event) => event.amount);
 const damaged = (events: any[], side: number) => events.some((event) => event.type === 'damage' && event.side === side && event.amount > 0);
+const used = (events: any[], side: number) => events.filter((event) => event.type === 'move' && event.side === side).map((event) => event.key);
 const charizard = (moves: string[]) => mon(6, moves);
 const snorlax = (moves: string[] = ['splash']) => mon(143, moves);
 const gengar = (moves: string[]) => mon(94, moves);
@@ -122,6 +123,25 @@ test('Encore holds a foe that already moved for the next three turns, and one th
   turn(movesLater, 'splash', 'growl');
   turn(movesLater, 'encore', 'growl');
   assert.equal(turnsHeld(movesLater), 2);
+});
+
+test('Encore that lands before the foe moves makes it use the encored move that same turn', () => {
+  const battleState = battle(charizard(['encore', 'splash']), snorlax(['tackle', 'growl']));
+  turn(battleState, 'splash', 'tackle');
+  const foe = active(battleState, 1);
+  const growlLeft = foe.pp.growl;
+  const events = turn(battleState, 'encore', 'growl');
+  assert.deepEqual(used(events, 1), ['tackle']);
+  assert.equal(foe.pp.growl, growlLeft);
+});
+
+test('Encore that lands before the foe moves does not replace a Struggle', () => {
+  const battleState = battle(charizard(['encore', 'torment']), snorlax(['tackle']));
+  turn(battleState, 'torment', 'tackle');
+  submit(battleState, 0, { type: 'move', move: slotOf(battleState, 0, 'encore') });
+  const events = submit(battleState, 1, { type: 'move', move: STRUGGLE_MOVE }) ?? [];
+  assert.equal(active(battleState, 1).volatiles.encore.key, 'tackle');
+  assert.deepEqual(used(events, 1), ['struggle']);
 });
 
 for (const [limit, encored] of [['torment', 'tackle'], ['disable', 'tackle'], ['taunt', 'growl']]) {

@@ -1,5 +1,5 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
-import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE } from '../moves.js';
+import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { MOVE_RULES, type MoveOutcome, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
@@ -28,6 +28,16 @@ export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: A
   if (move.flags.includes('cantusetwice') && fighter.volatiles.lastMove === move.key) return 'twice';
   if (fighter.volatiles.throatChop && move.flags.includes('sound')) return 'throatChop';
   return null;
+}
+
+export function encoreMove(fighter: BattleFighter): number | undefined {
+  const { encore } = fighter.volatiles;
+  return encore && fighter.moves.findIndex((move) => move.key === encore.key);
+}
+
+function encoreOverride(me: BattleFighter, chosen: MoveAction): MoveAction {
+  const encored = encoreMove(me);
+  return encored == null || encored === chosen.move || chosen.move === STRUGGLE_MOVE ? chosen : { type: 'move', move: encored };
 }
 
 export function lastResortReady(fighter: BattleFighter): boolean {
@@ -257,8 +267,7 @@ function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { 
   perform(battle, me, base, move, aimed, null, false, { called: true });
 }
 
-export function useMove(battle: BattleState, me: BattleFighter, action: MoveAction, priority: number, why: OrderReason | null = null): void {
-  const moveIdx = action.move;
+export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveAction, priority: number, why: OrderReason | null = null): void {
   if (me.hp <= 0) return;
   battle.moved.add(me);
   if (me.volatiles.mustRecharge != null) {
@@ -266,6 +275,8 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
     emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: 'recharge' });
     return;
   }
+  const action = encoreOverride(me, chosen);
+  const moveIdx = action.move;
   const base = moveAt(me, moveIdx);
   const move = { ...base, flags: [...base.flags], effectivePriority: priority, slot: moveIdx, target: aimedTarget(base, action.target) };
   const charged = me.volatiles.charging === moveIdx;

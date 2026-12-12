@@ -92,7 +92,8 @@ test('Encore fails on the moves that cannot be encored, and locks in any other m
     const battleState = battle(jolteon(['encore']), snorlax([lastMove, 'splash']));
     active(battleState, 1).volatiles.lastMove = lastMove;
     const events = turn(battleState, 'encore', 'splash');
-    return { failed: failed(events, 0), encored: !!active(battleState, 1).volatiles.encore };
+    const untilFoeMoves = events.slice(0, events.findIndex((event) => event.type === 'move' && event.side === 1));
+    return { failed: failed(untilFoeMoves, 0), encored: !!active(battleState, 1).volatiles.encore };
   };
   for (const move of ['assist', 'copycat', 'dynamax-cannon', 'encore', 'me-first', 'metronome', 'mimic', 'mirror-move', 'nature-power', 'sketch', 'sleep-talk', 'transform']) {
     assert.deepEqual(encoreAfter(move), { failed: true, encored: false }, move);

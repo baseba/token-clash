@@ -5,7 +5,7 @@ import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { invalid } from '../../shared/domain/errors.js';
 import type { Action, AnyMove, BattleEvent, BattleFighter, BattleSide, BattleSideInput, BattleState, MoveAction, Position, Seat, SeatInput, SlotChoice, SlotCount, SwitchAction } from './battle-types.js';
 import { resolveReplacements, resolveSwitchOut, resolveTurn } from './engine/turn.js';
-import { failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
+import { encoreMove, failReason, lastResortReady, moveBlocked } from './engine/use-move.js';
 import { entryOrder, prepareEntry, runEntry } from './engine/switching.js';
 import { asleep } from './engine/effects.js';
 import { activeOf, benchFor, fighterAt, foeOf, foesOf, freshBoosts, onField, positions, samePosition, slotAt, slotsOf } from './engine/state.js';
@@ -160,11 +160,6 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
     if (locked.length) return locked;
   }
   return ok;
-}
-
-function encoreMove(fighter: BattleFighter): number | undefined {
-  const { encore } = fighter.volatiles;
-  return encore && fighter.moves.findIndex((m) => m.key === encore.key);
 }
 
 function lockedInMove(fighter: BattleFighter): number | null | undefined {
