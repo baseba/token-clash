@@ -197,6 +197,17 @@ test('the very hard AI finishes a foe left at 1 HP instead of sending both attac
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
 });
 
+test('the very hard AI plays the same whatever waits on the bench the rival has not shown, even when a U-turn would bring it in', () => {
+  const orderAgainst = (hidden: number) => {
+    const battle = pair([[80, ['thunderbolt', 'surf']], [143, ['splash']]], [[123, ['u-turn']], [143, ['splash']], [hidden, ['splash']]]);
+    reveal(battle, LEFT_FOE, { moves: ['u-turn'] });
+    reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+    return chooseOrder(battle, 0, 'veryhard', () => 0);
+  };
+  const [gyarados, rhydon] = [130, 112];
+  assert.deepEqual(orderAgainst(gyarados), orderAgainst(rhydon), 'Thunderbolt would knock out a Gyarados that came in for Scyther and do nothing to a Rhydon');
+});
+
 function seededGame(seed: string, steps: number) {
   const battle = lineup(
     [[12, ['u-turn', 'psychic']], [26, ['volt-switch', 'thunderbolt']], [130, ['waterfall']], [3, ['vine-whip']]],
@@ -208,10 +219,17 @@ function seededGame(seed: string, steps: number) {
   return battle;
 }
 
-test('in a seeded doubles game between two very hard AIs, the first one aims both attacks this way on turn 7', () => {
-  const battle = seededGame('r1:1', 9);
-  assert.equal(battle.turn, 7);
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('1:9:0')), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
+test('in a seeded doubles game between two very hard AIs, the second one aims its attacks this way on turn 6', () => {
+  const battle = seededGame('r1:1', 8);
+  submit(battle, 0, ...chooseOrder(battle, 0, 'veryhard', rng('1:8:0')));
+  assert.equal(battle.turn, 6);
+  assert.deepEqual(chooseOrder(battle, 1, 'veryhard', rng('1:8:1')), [{ type: 'move', move: 0, aim: at(0, 1) }, { type: 'move', move: 0, aim: at(0, 0) }]);
+});
+
+test('in another seeded game, the first one aims both attacks this way on turn 3, against the four replies it expects', () => {
+  const battle = seededGame('r9:9', 3);
+  assert.equal(battle.turn, 3);
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('1:3:0')), [{ type: 'move', move: 1, aim: LEFT_FOE }, { type: 'move', move: 0, aim: LEFT_FOE }]);
 });
 
 test('when two orders play out a hair apart, the very hard AI lets the scores it planned them with decide', () => {

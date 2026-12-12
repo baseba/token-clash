@@ -216,8 +216,11 @@ function expectedMoves(fighter: BattleFighter): MoveData[] {
   return moves;
 }
 
+const NO_SEAT = -1;
+const neverSentIn = (fighter: BattleFighter): BattleFighter => ({ ...fighter, seat: NO_SEAT });
+
 function believedFoe(fighter: BattleFighter): BattleFighter {
-  if (!fighter.seen) return fighter;
+  if (!fighter.seen) return neverSentIn(fighter);
   const look = fighter.volatiles.illusion ?? fighter.seenAs;
   let moves = fighter.moves;
   let volatiles = fighter.volatiles;
@@ -452,8 +455,7 @@ function simulate(battle: BattleState, sideIndex: number, mine: Action, theirs: 
 const SEARCH_SEEDS = 2;
 
 function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
-  const rival = battle.sides[1 - sideIndex].team;
-  const replies = validActions(battle, 1 - sideIndex).filter((a) => a.type !== 'switch' || rival[a.to].seen);
+  const replies = validActions(battle, 1 - sideIndex);
   let best: Action | null = null;
   let bestValue = -Infinity;
   for (const mine of options) {
