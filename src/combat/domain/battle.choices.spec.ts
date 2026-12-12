@@ -98,6 +98,15 @@ test('a disabled move is not offered, and sending it anyway is refused', () => {
   assert.throws(() => submit(battle, 1, tackle), /Acción inválida/);
 });
 
+test('Gigaton Hammer is not offered right after it was used, while another move is', () => {
+  const battle = singles(mon(959, ['gigaton-hammer', 'tackle']), snorlax());
+  lead(battle, 1).hp = lead(battle, 1).stats.hp = 100_000;
+  turn(battle, use(battle, 0, 'gigaton-hammer'), use(battle, 1, 'splash'));
+  assert.deepEqual(offered(battle, 0), ['tackle']);
+  turn(battle, use(battle, 0, 'tackle'), use(battle, 1, 'splash'));
+  assert.deepEqual(offered(battle, 0), ['gigaton-hammer', 'tackle']);
+});
+
 test('Gorilla Tactics stops locking the move in once the ability is suppressed', () => {
   const battle = singles(snorlax(['tackle', 'splash']), snorlax(['gastro-acid', 'splash']));
   lead(battle, 0).ability = 'gorilla-tactics';

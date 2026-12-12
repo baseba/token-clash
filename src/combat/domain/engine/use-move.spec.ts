@@ -118,15 +118,6 @@ test('Gravity blocks the moves that leave the ground and lets the rest through',
   assert.equal(moveBlocked(battle, snorlax, knownMove('tackle')), null);
 });
 
-test('Gigaton Hammer cannot be used twice in a row, while another move can', () => {
-  const battle = duel(mon('tinkaton', 959, ['gigaton-hammer', 'tackle']), mon('snorlax', 143, ['splash']));
-  const tinkaton = fighterOf(battle, 0);
-  tinkaton.volatiles.lastMove = 'gigaton-hammer';
-  assert.equal(moveBlocked(battle, tinkaton, knownMove('gigaton-hammer')), 'twice');
-  tinkaton.volatiles.lastMove = 'tackle';
-  assert.equal(moveBlocked(battle, tinkaton, knownMove('tackle')), null);
-});
-
 test('Last Resort is never ready for a fighter that knows no other move', () => {
   const battle = duel(mon('eevee', 133, ['last-resort']), mon('snorlax', 143, ['splash']));
   assert.equal(lastResortReady(fighterOf(battle, 0)), false);

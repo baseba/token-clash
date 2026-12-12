@@ -142,7 +142,7 @@ function userCantUse(battle: BattleState, fighter: BattleFighter, move: AnyMove)
 
 function barred(battle: BattleState, fighter: BattleFighter, move: AnyMove): boolean {
   return fighter.volatiles.disabled?.key === move.key
-    || (!!fighter.volatiles.torment && fighter.volatiles.lastMove === move.key)
+    || (fighter.volatiles.lastMove === move.key && (!!fighter.volatiles.torment || move.flags.includes('cantusetwice')))
     || moveBlocked(battle, fighter, move) !== null;
 }
 
