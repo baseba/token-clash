@@ -161,11 +161,11 @@ test('the very hard AI plays the turn on after U-turn, so it stays in when the E
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 1, aim: LEFT_FOE }, 'Earthquake misses Scyther, but not the Jolteon or Raichu that would take its place');
 });
 
-test('the very hard AI leaves with U-turn when whoever comes in resists the Ice Beam aimed at its slot', () => {
-  const battle = pair([[123, PIVOT_MOVES], [143, ['body-slam']], [87, ['surf']], [91, ['surf']]], [[131, ['ice-beam']], [143, ['splash']]]);
+test('the very hard AI leaves with U-turn counting on the fighter it would send in, the one that resists the Ice Beam aimed at its slot', () => {
+  const battle = pair([[123, PIVOT_MOVES], [143, ['body-slam']], [149, ['dragon-claw']], [87, ['surf']]], [[131, ['ice-beam']], [143, ['splash']]]);
   reveal(battle, LEFT_FOE, { moves: ['ice-beam'] });
   reveal(battle, RIGHT_FOE, { moves: ['splash'] });
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Ice Beam hurts Scyther badly, and Dewgong and Cloyster barely');
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Ice Beam hurts Scyther badly and would knock out the Dragonite first on the bench, but barely hurts Dewgong');
 });
 
 test('the very hard AI still plays the turn out while a foe holds its fighter in a binding move, infatuated or trapped', () => {
@@ -190,6 +190,13 @@ test('the very hard AI stops a line at a knock out, before the unseen fighter th
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), withoutRocks, 'the rocks would take half of the Charizard on the bench, which the AI has not seen');
 });
 
+test('the very hard AI finishes a foe left at 1 HP instead of sending both attacks at the healthy one', () => {
+  const battle = pair([[143, ['body-slam']], [143, ['body-slam']]], [[143, ['body-slam']], [6, ['flamethrower']], [143, ['tackle']]]);
+  reveal(battle, LEFT_FOE, { moves: ['body-slam'] });
+  reveal(battle, RIGHT_FOE, { moves: ['flamethrower'] }).hp = 1;
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
+});
+
 function seededGame(seed: string, steps: number) {
   const battle = lineup(
     [[12, ['u-turn', 'psychic']], [26, ['volt-switch', 'thunderbolt']], [130, ['waterfall']], [3, ['vine-whip']]],
@@ -201,15 +208,16 @@ function seededGame(seed: string, steps: number) {
   return battle;
 }
 
-test('in a seeded doubles game between two very hard AIs, the second one aims both attacks this way on turn 5', () => {
-  const battle = seededGame('r1:1', 6);
-  submit(battle, 0, ...chooseOrder(battle, 0, 'veryhard', rng('1:6:0')));
-  assert.equal(battle.turn, 5);
-  assert.deepEqual(chooseOrder(battle, 1, 'veryhard', rng('1:6:1')), [{ type: 'move', move: 0, aim: at(0, 0) }, { type: 'move', move: 0, aim: at(0, 1) }]);
+test('in a seeded doubles game between two very hard AIs, the first one aims both attacks this way on turn 7', () => {
+  const battle = seededGame('r1:1', 9);
+  assert.equal(battle.turn, 7);
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('1:9:0')), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
 });
 
-test('in another seeded game, the first one aims this way on turn 4, where two orders play out so close that their planned scores decide', () => {
-  const battle = seededGame('r8:8', 5);
-  assert.equal(battle.turn, 4);
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('1:5:0')), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 0, aim: LEFT_FOE }]);
+test('when two orders play out a hair apart, the very hard AI lets the scores it planned them with decide', () => {
+  const battle = pair([[143, ['dragon-rage']], [143, ['splash']]], [[68, ['dragon-rage']], [149, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['dragon-rage'] });
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+  fighterAt(battle, at(0, 0)).hp = 30;
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Dragon Rage takes 40 of 321 from Machamp and 40 of 323 from Dragonite, and Machamp is the one about to knock Snorlax out');
 });
