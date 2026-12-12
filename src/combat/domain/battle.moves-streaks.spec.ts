@@ -37,6 +37,14 @@ const flinchesNext = (battle: BattleState) => {
   fighter(battle, 0).volatiles.flinch = true;
 };
 const moveChoices = (battle: BattleState) => validActions(battle, 0).flatMap((action) => (action.type === 'move' ? [fighter(battle, 0).moves[action.move].key] : []));
+const forcedTurn = (battle: BattleState, move: string, theirs = 'splash'): BattleEvent[] => {
+  const [only, ...others] = validActions(battle, 0);
+  assert.deepEqual(others, []);
+  submit(battle, 0, only);
+  const events = submit(battle, 1, { type: 'move', move: fighter(battle, 1).moves.findIndex((option) => option.key === theirs) }) ?? [];
+  assert.deepEqual(events.flatMap((event) => (event.type === 'move' && event.side === 0 ? [event.key] : [])), [move]);
+  return events;
+};
 
 for (const move of ['rollout', 'ice-ball']) {
   test(`${move} doubles its damage on each of five hits in a row and then starts over`, () => {
@@ -240,35 +248,51 @@ test('Copycat fails after a Struggle, which it cannot copy', () => {
 });
 
 for (const move of ['rollout', 'ice-ball']) {
-  test(`${move} called through Assist starts no streak, so the next one hits with its base power`, () => {
-    const firstOwnHit = (callsFirst: boolean) => {
-      const battle = assisting(['assist', move], move);
-      if (callsFirst) {
-        const called = turn(battle, 'assist');
-        assert.deepEqual(calledBy(called, 0), [move]);
-        assert.ok(dealtTo(called, 1) > 0);
-      }
-      return dealtTo(turn(battle, move), 1);
-    };
-    assert.equal(firstOwnHit(true), firstOwnHit(false));
+  test(`${move} called through Assist locks its user into the streak, which spends no more PP`, () => {
+    const battle = assisting(['assist', 'splash'], move);
+    const called = turn(battle, 'assist');
+    assert.deepEqual(calledBy(called, 0), [move]);
+    const ppAfterTheCall = { ...fighter(battle, 0).pp };
+    const damage = [dealtTo(called, 1), ...Array.from({ length: 4 }, () => dealtTo(forcedTurn(battle, move), 1))];
+    for (let hit = 1; hit < 5; hit++) assert.ok(damage[hit] > damage[hit - 1] * 1.8, `${damage}`);
+    assert.deepEqual(fighter(battle, 0).pp, ppAfterTheCall);
+    assert.deepEqual(moveChoices(battle), ['assist', 'splash']);
   });
 }
 
-test('an Uproar called through Assist wakes the sleepers but starts no uproar, so sleep works again right after', () => {
-  const battle = assisting(['assist', 'spore'], 'uproar');
+test('a Rollout called through Sleep Talk locks nobody in, so the next one hits with its base power', () => {
+  const battle = duel(snorlax(['sleep-talk', 'rollout']), snorlax());
+  sturdyWall(battle);
+  battle.random = () => 0.5;
+  fighter(battle, 0).status = { kind: 'slp', turns: 5 };
+  const called = turn(battle, 'sleep-talk');
+  assert.deepEqual(calledBy(called, 0), ['rollout']);
+  assert.deepEqual(moveChoices(battle), ['sleep-talk', 'rollout']);
+  assert.equal(dealtTo(turn(battle, 'sleep-talk'), 1), dealtTo(called, 1));
+});
+
+test('an Uproar called through Assist wakes the sleepers and locks its user into the three turns of uproar', () => {
+  const battle = assisting(['assist', 'splash'], 'uproar');
   fighter(battle, 1).status = { kind: 'slp', turns: 5 };
   const called = turn(battle, 'assist');
   assert.deepEqual(calledBy(called, 0), ['uproar']);
-  assert.ok(!started(called, 'uproar'));
   assert.equal(fighter(battle, 1).status, null);
-  assert.ok(turn(battle, 'spore').some((event) => event.type === 'status' && event.side === 1 && event.status === 'slp'));
+  assert.ok(started(called, 'uproar'));
+  assert.ok(!ended(forcedTurn(battle, 'uproar'), 'uproar'));
+  assert.ok(ended(forcedTurn(battle, 'uproar'), 'uproar'));
+  assert.deepEqual(moveChoices(battle), ['assist', 'splash']);
 });
 
-test('a Bide called through Assist fails, and a Bide of its own then starts from scratch', () => {
-  const battle = assisting(['assist', 'bide'], 'bide');
-  const called = turn(battle, 'assist');
+test('a Bide called through Assist stores the damage of the next turn and gives it back doubled, moving first as Bide does', () => {
+  const battle = createBattle({ id: 'streaks', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [snorlax(['assist', 'splash']), snorlax(['bide'])] }, { trainerId: 'b', name: 'B', entries: [charizard(['tackle'])] }] });
+  sturdyWall(battle);
+  battle.random = () => 0.5;
+  const called = turn(battle, 'assist', 'tackle');
   assert.deepEqual(calledBy(called, 0), ['bide']);
-  assert.equal(called.filter((event) => event.type === 'nothing' && event.side === 0).length, 1);
-  assert.ok(!started(called, 'bide'));
-  assert.ok(started(turn(battle, 'bide'), 'bide'));
+  assert.ok(started(called, 'bide'));
+  const storing = forcedTurn(battle, 'bide', 'tackle');
+  assert.equal(storing.find((event) => event.type === 'move')?.side, 0);
+  assert.ok(dealtTo(storing, 0) > 0);
+  assert.equal(dealtTo(forcedTurn(battle, 'bide', 'tackle'), 1), dealtTo(storing, 0) * 2);
+  assert.deepEqual(moveChoices(battle), ['assist', 'splash']);
 });

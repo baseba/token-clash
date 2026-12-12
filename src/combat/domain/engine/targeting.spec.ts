@@ -56,7 +56,7 @@ function doubles() {
 
 const inUse = (id: string, aim: 'self' | 'foe' | null = null): any => {
   const base = moveData(id);
-  return { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0, target: aimedTarget(base, aim) };
+  return { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0, lock: { move: 0 }, target: aimedTarget(base, aim) };
 };
 
 const LEFT = { side: 1, slot: 0 };

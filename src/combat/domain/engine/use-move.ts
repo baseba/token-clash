@@ -194,7 +194,7 @@ function perform(
       me.volatiles.lastFailed = true;
       return;
     }
-    runCalled(battle, me, called.move, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
+    runCalled(battle, me, called.move, { powerMult: called.powerMult, aim: target && positionOf(battle, target), slot: move.lock.move });
     return;
   }
   if (rules?.before?.(moveApi(battle), me, target, move) === 'skip') return;
@@ -254,9 +254,10 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, base: MoveData, opts: { powerMult?: number; aim?: Position | null } = {}): void {
+function runCalled(battle: BattleState, me: BattleFighter, base: MoveData, opts: { powerMult?: number; aim?: Position | null; slot?: number | null } = {}): void {
   battle.moldBreaker = null;
-  const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
+  const lock = { move: opts.slot ?? null, called: base };
+  const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, lock, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
   const aimed = resolveTargets(battle, me, move, opts.aim ?? null);
@@ -275,7 +276,7 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
   const action = encoreOverride(me, chosen);
   const moveIdx = action.move;
   const base = moveAt(me, moveIdx);
-  const move = { ...base, flags: [...base.flags], effectivePriority: priority, slot: moveIdx, target: aimedTarget(base, action.target) };
+  const move = { ...base, flags: [...base.flags], effectivePriority: priority, slot: moveIdx, lock: { move: moveIdx }, target: aimedTarget(base, action.target) };
   const charged = me.volatiles.charging === moveIdx;
   const continuing = me.volatiles.rampage?.move === moveIdx || me.volatiles.locked?.move === moveIdx;
   const firstAction = !me.volatiles.acted;

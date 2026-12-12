@@ -174,7 +174,7 @@ const REACHES_FOES = new Set(['normal', 'any']);
 
 const inUse = (id: string, aim: 'self' | 'foe' | null): any => {
   const base = moveData(id);
-  return { ...base, flags: [...(base?.flags ?? [])], effectivePriority: base?.priority, slot: 0, target: base ? aimedTarget(base, aim) : 'foe' };
+  return { ...base, flags: [...(base?.flags ?? [])], effectivePriority: base?.priority, slot: 0, lock: { move: 0 }, target: base ? aimedTarget(base, aim) : 'foe' };
 };
 
 test('every move that in the original games aims at one ally or foe can aim at the partner and at both foes', () => {

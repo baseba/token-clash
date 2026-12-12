@@ -151,8 +151,8 @@ src/combat/domain/engine/state.ts:62:10-62:21 ConditionalExpression "true" every
 src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both branches give 1 at stage 0: (2 + 0) / 2 and 2 / (2 - 0)
 src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
-src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Bide only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Rollout only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:461:22-461:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:471:11-473:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice

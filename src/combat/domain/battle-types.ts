@@ -192,10 +192,16 @@ export interface SlotChoice {
 
 export type SideAction = Action & { auto?: boolean };
 
-export type LockedMove =
-  | { kind: 'bide'; move: number; turns: number; damage: number }
-  | { kind: 'rollout'; move: number; count: number }
-  | { kind: 'uproar'; move: number; turns: number };
+export interface LockSlot {
+  move: number | null;
+  called?: MoveData;
+}
+
+export type LockedMove = LockSlot & (
+  | { kind: 'bide'; turns: number; damage: number }
+  | { kind: 'rollout'; count: number }
+  | { kind: 'uproar'; turns: number }
+);
 
 export interface Volatiles {
   enteredTurn?: number;
@@ -327,6 +333,7 @@ export interface BattleFighter extends Fighter {
 interface MoveInUse {
   effectivePriority: number;
   slot: number | null;
+  lock: LockSlot;
   skinBoost?: boolean;
   powerMult?: number;
   bideDamage?: number;
