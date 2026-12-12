@@ -145,6 +145,9 @@ function adaptMove(battle: BattleState, me: BattleFighter, move: BattleMove): vo
   if (move.id === 'revelation-dance') move.type = me.types[0];
   if (move.id === 'hidden-power') move.type = hiddenPowerType(me.nature);
   if (move.id === 'photon-geyser' && me.stats.atk * stageMult(me.boosts.atk) > me.stats.satk * stageMult(me.boosts.satk)) move.category = 'physical';
+  run(battle, me, 'onModifyMove', move);
+  if (me.volatiles.electrify === battle.turn && move.key !== STRUGGLE.key) move.type = 'electric';
+  if (battle.field.ionDeluge === battle.turn && move.type === 'normal') move.type = 'electric';
 }
 
 function moveApi(battle: BattleState): MoveRuleApi {
@@ -250,7 +253,6 @@ function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { 
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
-  run(battle, me, 'onModifyMove', move);
   const aimed = resolveTargets(battle, me, move, opts.aim ?? null);
   announceMove(battle, me, base, move, aimed, { called: true });
   perform(battle, me, base, move, aimed, null, false, { called: true });
@@ -283,15 +285,12 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   if (!canAct(battle, me, move)) {
     delete me.volatiles.charging;
     delete me.volatiles.chargeAim;
-    delete me.volatiles.rampage;
+    interruptLocks(battle, me);
     delete me.volatiles.furyCutter;
     return;
   }
   run(battle, me, 'onBeforeMoveForm', move);
   adaptMove(battle, me, move);
-  run(battle, me, 'onModifyMove', move);
-  if (me.volatiles.electrify === battle.turn) move.type = 'electric';
-  if (battle.field.ionDeluge === battle.turn && move.type === 'normal') move.type = 'electric';
   run(battle, me, 'onPrepareMove', move);
   me.revealedMoves.add(base.key);
   me.volatiles.prevMove = me.volatiles.lastMove;
@@ -490,4 +489,11 @@ function landStatus(battle: BattleState, me: BattleFighter, source: BattleFighte
 
 function moldBroken(battle: BattleState, user: BattleFighter, move: BattleMove, holder: BattleFighter): Set<BattleFighter> | null {
   return flag(battle, user, 'moldBreaker') || move.ignoresAbility ? new Set([holder]) : null;
+}
+
+function interruptLocks(battle: BattleState, me: BattleFighter): void {
+  const onLastRampageTurn = me.volatiles.rampage?.left === 1;
+  delete me.volatiles.rampage;
+  if (onLastRampageTurn) addVolatile(battle, me, 'confusion', me);
+  if (me.volatiles.locked?.kind !== 'uproar') delete me.volatiles.locked;
 }
