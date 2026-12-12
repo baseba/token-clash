@@ -1,7 +1,7 @@
 import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
-import { moveAt, moveData, type MoveData } from './moves.js';
+import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
 import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
@@ -351,7 +351,7 @@ const has = (profile: AiProfile, module: AiModule): boolean => profile.modules.i
 const rivalHasScreens = (battle: BattleState, sideIndex: number): boolean => Object.keys(battle.sides[1 - sideIndex].screens).length > 0;
 
 const losesTheBattle = (battle: BattleState, me: BattleFighter, move: MoveData): boolean =>
-  !!move.selfDestruct && battle.sides[sideIndexOf(battle, me)].team.every((fighter) => fighter === me || fighter.hp <= 0);
+  faintsItsUser(move) && battle.sides[sideIndexOf(battle, me)].team.every((fighter) => fighter === me || fighter.hp <= 0);
 
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);

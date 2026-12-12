@@ -337,6 +337,15 @@ test('an AI on its last fighter does not use Explosion, whose user faints first 
   }
 });
 
+test('an AI on its last fighter does not use Final Gambit, whose user faints first and loses the battle', () => {
+  for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
+    for (let seed = 0; seed < 20; seed++) {
+      const battle = duel([mon('machamp', 68, ['final-gambit', 'rock-smash'])], [mon('snorlax', 143, ['tackle'])], seed);
+      assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, rng(seed))), 'rock-smash', `${difficulty} ${seed}`);
+    }
+  }
+});
+
 test('a seat with nothing left to choose this turn gets an empty order', () => {
   const battle = duel([mon('machamp', 68, ['cross-chop'])], [mon('snorlax', 143, ['tackle'])]);
   submit(battle, 0, { type: 'move', move: 0 });

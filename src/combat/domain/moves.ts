@@ -35,6 +35,8 @@ export const STRUGGLE: MoveData = {
   type: null, category: 'physical', power: 50, accuracy: null, pp: 1, priority: 0, target: 'foe', flags: ['contact'], kind: 'attack', recoilMaxHp: 1 / 4, supported: true,
 };
 
+export const faintsItsUser = (move: Pick<MoveData, 'id' | 'selfDestruct'>): boolean => !!move.selfDestruct || move.id === 'final-gambit';
+
 export const aimedTarget = (move: MoveData, aim: MoveTarget | null | undefined): string => (move.aimable ? aim ?? move.aimable : move.target);
 
 const HIDDEN_POWER = 60;

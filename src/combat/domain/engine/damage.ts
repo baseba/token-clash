@@ -1,5 +1,6 @@
 import type { BoostKey, Boosts, MajorStatus } from '../../../catalog/domain/creatures.js';
 import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
+import { faintsItsUser } from '../moves.js';
 import { isRain, isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState } from '../battle-types.js';
 import { dragOut, faint } from './switching.js';
@@ -569,7 +570,7 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   if (move.self && !move.multihit) boost(battle, me, move.self, me);
   for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
-  if (move.selfDestruct || move.id === 'final-gambit') {
+  if (faintsItsUser(move)) {
     me.hp = 0;
     faint(battle, me);
   }
