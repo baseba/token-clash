@@ -386,6 +386,19 @@ test('a draining move heals its user by half of what a substitute absorbs', () =
   assert.equal(user.hp, 1 + Math.round(absorbed[0] / 2));
 });
 
+test('a draining move rounds up what it heals from a substitute, and to the nearest from the fighter behind it', () => {
+  const healedFrom = (prepare: (target: BattleFighter) => void) => {
+    const battle = duel(mon(36, ['draining-kiss']), snorlax());
+    const user = activeOf(battle, 0);
+    user.hp = 1;
+    prepare(activeOf(battle, 1));
+    playTurn(battle, 'draining-kiss', 'splash');
+    return user.hp - 1;
+  };
+  assert.equal(healedFrom((target) => Object.assign(target.volatiles, { substitute: 3 })), 3);
+  assert.equal(healedFrom((target) => Object.assign(target, { hp: 3 })), 2);
+});
+
 test('a drainer at 1 HP falls to the Liquid Ooze of its target before the Rocky Helmet of that target answers', () => {
   const drain = (userHp: number | null) => {
     const battle = duel([mon(68, ['drain-punch']), snorlax()], [mon(73, ['splash'], { heldItem: 'rocky-helmet' }), snorlax()]);
