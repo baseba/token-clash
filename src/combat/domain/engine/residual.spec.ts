@@ -197,17 +197,23 @@ test('Octolock lowers Defense and Special Defense each turn while its user stand
   assert.equal(rival.volatiles.octolock, undefined);
 });
 
+const sandFaintOrder = (fasterSide: number, rooms: Record<string, number> = {}) => {
+  const { battle, user, rival } = duel();
+  Object.assign(battle.field, { weather: 'sand', weatherTurns: 5, rooms });
+  user.hp = 1;
+  rival.hp = 1;
+  [user, rival][fasterSide].stats.spd = 999;
+  return endTurn(battle).flatMap((event) => (event.type === 'faint' ? [event.side] : []));
+};
+
 test('fighters that the sandstorm knocks out at the end of the turn faint from the fastest to the slowest', () => {
-  const faintOrder = (fasterSide: number) => {
-    const { battle, user, rival } = duel();
-    Object.assign(battle.field, { weather: 'sand', weatherTurns: 5 });
-    user.hp = 1;
-    rival.hp = 1;
-    [user, rival][fasterSide].stats.spd = 999;
-    return endTurn(battle).flatMap((event) => (event.type === 'faint' ? [event.side] : []));
-  };
-  assert.deepEqual(faintOrder(0), [0, 1]);
-  assert.deepEqual(faintOrder(1), [1, 0]);
+  assert.deepEqual(sandFaintOrder(0), [0, 1]);
+  assert.deepEqual(sandFaintOrder(1), [1, 0]);
+});
+
+test('under Trick Room the end of the turn goes from the slowest fighter to the fastest', () => {
+  assert.deepEqual(sandFaintOrder(0, { trickroom: 3 }), [1, 0]);
+  assert.deepEqual(sandFaintOrder(1, { trickroom: 3 }), [0, 1]);
 });
 
 test('a fighter knocked out by the weather faints before the side conditions wear off', () => {
