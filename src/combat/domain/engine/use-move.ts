@@ -205,7 +205,7 @@ function perform(
     if (targetsHit && move.flags.includes('recharge') && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
     if (move.recoilMaxHp) hurt(battle, me, Math.round(me.stats.hp * move.recoilMaxHp), 'recoil');
     me.volatiles.lastFailed = !targetsHit;
-    if (move.selfDestruct && me.hp > 0) selfDestruct(battle, me);
+    if (move.selfDestruct) selfDestruct(battle, me);
   }
   rules?.after?.(moveApi(battle), me, target, move, targetsHit);
   if (base.id === 'fury-cutter' && targetsHit) me.volatiles.furyCutter = Math.min(2, (me.volatiles.furyCutter ?? 0) + 1);
