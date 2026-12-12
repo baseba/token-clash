@@ -1094,6 +1094,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'guard-dog': {
+    suctionCups: true,
     onTryBoost(engine, me, changes, _source, effect) {
       if (effect === 'intimidate' && changes.atk < 0) {
         changes.atk = 1;
