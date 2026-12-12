@@ -81,14 +81,14 @@ function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number;
   return value;
 }
 
-export function pickMoveset(entry: RosterEntry, difficulty: AiLevel, random: Random): string[] {
+export function pickMoveset(entry: RosterEntry, difficulty: TrainedLevel, random: Random): string[] {
   const pool = usableMovepool(entry);
   if (pool.length <= MOVES_PER_FIGHTER) return shuffled(pool, random);
   const mon = buildFighter(entry);
   const scored = pool
     .map((id) => ({ id, move: moveData(id) as MoveData }))
     .map((x) => ({ ...x, value: moveValue(x.move, mon) }));
-  const maxStatus = difficulty === 'veryhard' ? 2 : 1;
+  const maxStatus = difficulty === 'hard' ? 1 : 2;
   const chosen: typeof scored = [];
   while (chosen.length < MOVES_PER_FIGHTER) {
     const types = new Set(chosen.filter((x) => x.move.kind === 'attack').map((x) => x.move.type));
@@ -140,11 +140,13 @@ export function aiTeamPool(difficulty: AiLevel): number[] {
   return ranked.slice(0, Math.max(PARTY_SIZE, Math.ceil(ranked.length * AI_POOL_SHARE[difficulty])));
 }
 
-const TRAINED_LEVELS: readonly AiLevel[] = ['hard', 'veryhard', 'skynet'];
+const TRAINED_LEVELS = ['hard', 'veryhard', 'skynet'] as const;
+type TrainedLevel = (typeof TRAINED_LEVELS)[number];
+const isTrainedLevel = (level: AiLevel): level is TrainedLevel => TRAINED_LEVELS.some((trained) => trained === level);
 const FAST_BASE_SPEED = 80;
 const FULL_EVS = 252;
 
-function trainedEntry(id: number, { random, index, difficulty }: { random: Random; index: number; difficulty: AiLevel }): RosterEntry {
+function trainedEntry(id: number, { random, index, difficulty }: { random: Random; index: number; difficulty: TrainedLevel }): RosterEntry {
   const base = diceBase(id, index);
   const [, attack, , specialAttack, , speed] = (speciesData(id) as SpeciesData).stats;
   const physical = attack >= specialAttack;
@@ -152,12 +154,12 @@ function trainedEntry(id: number, { random, index, difficulty }: { random: Rando
   const nature = physical ? (fast ? 'jolly' : 'adamant') : fast ? 'timid' : 'modest';
   const evs = { hp: 6, atk: physical ? FULL_EVS : 0, def: 0, satk: physical ? 0 : FULL_EVS, sdef: 0, spd: FULL_EVS };
   const rolled = randomize(base, random);
-  return { ...rolled, moveset: pickMoveset(base, tactics(difficulty), random), natureChoice: nature, evs };
+  return { ...rolled, moveset: pickMoveset(base, difficulty, random), natureChoice: nature, evs };
 }
 
 export function buildAiTeam({ difficulty, random = Math.random }: { difficulty: AiLevel; random?: Random }): RosterEntry[] {
   const ids = shuffled(aiTeamPool(difficulty), random).slice(0, PARTY_SIZE);
-  return ids.map((id, index) => (TRAINED_LEVELS.includes(difficulty) ? trainedEntry(id, { random, index, difficulty }) : diceEntry(id, { random, index })));
+  return ids.map((id, index) => (isTrainedLevel(difficulty) ? trainedEntry(id, { random, index, difficulty }) : diceEntry(id, { random, index })));
 }
 
 export function buildAiRandomParty({ random = Math.random }: { random?: Random } = {}): RosterEntry[] {
