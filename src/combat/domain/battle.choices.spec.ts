@@ -107,6 +107,27 @@ test('Gorilla Tactics stops locking the move in once the ability is suppressed',
   assert.deepEqual(offered(battle, 0), ['tackle', 'splash']);
 });
 
+for (const limit of ['torment', 'disable']) {
+  test(`Gorilla Tactics leaves only Struggle while ${limit} bars the move it locked in`, () => {
+    const battle = singles(snorlax(['tackle', 'splash']), snorlax([limit, 'splash']));
+    lead(battle, 0).ability = 'gorilla-tactics';
+    turn(battle, use(battle, 0, 'tackle'), use(battle, 1, limit));
+    assert.deepEqual(offered(battle, 0), ['struggle']);
+  });
+}
+
+test('Gorilla Tactics locks in the first move used, not a Struggle before it', () => {
+  const battle = singles(snorlax(['tackle', 'splash']), snorlax());
+  const ape = lead(battle, 0);
+  ape.ability = 'gorilla-tactics';
+  ape.pp = { tackle: 0, splash: 0 };
+  turn(battle, { type: 'move', move: STRUGGLE_MOVE }, use(battle, 1, 'splash'));
+  ape.pp = { tackle: 5, splash: 5 };
+  assert.deepEqual(offered(battle, 0), ['tackle', 'splash']);
+  turn(battle, use(battle, 0, 'splash'), use(battle, 1, 'splash'));
+  assert.deepEqual(offered(battle, 0), ['splash']);
+});
+
 test('a Pokémon that faints while it must recharge leaves its replacement to the trainer', () => {
   const battle = singles([mon(25, ['hyper-beam']), snorlax()], snorlax(['tackle']));
   lead(battle, 0).hp = 1;

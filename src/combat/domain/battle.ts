@@ -154,12 +154,8 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
         && (fighter.pp[move.key] ?? 0) > 0
         && !barred(battle, fighter, move)
         && !userCantUse(battle, fighter, move));
-  const lock = fighter.volatiles.lockedMove;
-  if (abilityKey(battle, fighter) === 'gorilla-tactics') {
-    const locked = ok.filter(({ move }) => move.key === lock);
-    if (locked.length) return locked;
-  }
-  return ok;
+  const lock = abilityKey(battle, fighter) === 'gorilla-tactics' ? fighter.volatiles.lockedMove : undefined;
+  return lock == null ? ok : ok.filter(({ move }) => move.key === lock);
 }
 
 function lockedInMove(fighter: BattleFighter): number | null | undefined {

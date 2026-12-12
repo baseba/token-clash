@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, submit, validActions, forcedOrder } from './battle.js';
+import { createBattle, STRUGGLE_MOVE, submit, validActions, forcedOrder } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 
@@ -92,14 +92,14 @@ test('Último Recurso no se puede elegir hasta usar los demás movimientos', () 
   assert.deepEqual(moveOptions(b, 0), ['last-resort', 'tackle']);
 });
 
-test('Monotema deja elegir solo el movimiento que usó, hasta que se queda sin PP', () => {
+test('Gorilla Tactics only offers the move it used, and only Struggle once that move runs out of PP', () => {
   const battleState = battle(mon(133, 'run-away', ['tackle', 'quick-attack']), mon(143, 'thick-fat', ['splash']));
   active(battleState, 0).ability = 'gorilla-tactics';
   assert.deepEqual(moveOptions(battleState, 0), ['tackle', 'quick-attack']);
   turn(battleState, 'quick-attack', 'splash');
   assert.deepEqual(moveOptions(battleState, 0), ['quick-attack']);
   active(battleState, 0).pp['quick-attack'] = 0;
-  assert.deepEqual(moveOptions(battleState, 0), ['tackle']);
+  assert.deepEqual(validActions(battleState, 0), [{ type: 'move', move: STRUGGLE_MOVE }]);
 });
 
 test('Ronquido solo se puede elegir dormido', () => {
