@@ -35,11 +35,6 @@ export function encoreMove(fighter: BattleFighter): number | undefined {
   return encore && fighter.moves.findIndex((move) => move.key === encore.key);
 }
 
-function encoreOverride(me: BattleFighter, chosen: MoveAction): MoveAction {
-  const encored = encoreMove(me);
-  return encored == null || encored === chosen.move || chosen.move === STRUGGLE_MOVE ? chosen : { type: 'move', move: encored };
-}
-
 export function lastResortReady(fighter: BattleFighter): boolean {
   const others = fighter.moves.filter((move) => move.key !== 'last-resort');
   return others.length > 0 && others.every((move) => fighter.volatiles.usedMoves?.has(move.key));
@@ -279,8 +274,10 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
     emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: 'recharge' });
     return;
   }
-  const action = encoreOverride(me, chosen);
-  const moveIdx = action.move;
+  const encored = encoreMove(me);
+  const swapped = encored != null && encored !== chosen.move && chosen.move !== STRUGGLE_MOVE;
+  const moveIdx = swapped ? encored : chosen.move;
+  const { target, aim }: Pick<MoveAction, 'target' | 'aim'> = swapped ? {} : chosen;
   const base = moveAt(me, moveIdx);
   const move = {
     ...base,
@@ -289,7 +286,7 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
     priorityRaised: priority > moveAt(me, chosen.move).priority,
     slot: moveIdx,
     lock: { move: moveIdx },
-    target: aimedTarget(base, action.target),
+    target: aimedTarget(base, target),
   };
   const charged = me.volatiles.charging === moveIdx;
   const continuing = me.volatiles.rampage?.move === moveIdx || me.volatiles.locked?.move === moveIdx;
@@ -316,15 +313,15 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
   const skipsCharge = (isSun(weather) && (base.id === 'solar-beam' || base.id === 'solar-blade')) || (isRain(weather) && base.id === 'electro-shot');
   const startsCharge = move.flags.includes('charge') && !charged && !skipsCharge;
   if (startsCharge) {
-    spendPP(battle, me, move, resolveTargets(battle, me, move, action.aim ?? null).targets);
+    spendPP(battle, me, move, resolveTargets(battle, me, move, aim ?? null).targets);
     me.volatiles.charging = moveIdx;
-    me.volatiles.chargeAim = action.aim;
+    me.volatiles.chargeAim = aim;
     emit(battle, { type: 'charging', ...where(battle, me), name: nameOf(me), move: move.name, key: base.key, hidden: !!HIDDEN_BY[base.id] });
     if (CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
     return;
   }
   if (skipsCharge && !charged && CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
-  const aimed = resolveTargets(battle, me, move, (charged ? me.volatiles.chargeAim : action.aim) ?? null);
+  const aimed = resolveTargets(battle, me, move, (charged ? me.volatiles.chargeAim : aim) ?? null);
   announceMove(battle, me, base, move, aimed, why ? { why } : {});
 
   delete me.volatiles.charging;
