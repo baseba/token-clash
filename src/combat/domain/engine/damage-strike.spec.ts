@@ -259,13 +259,15 @@ test('Endure holds on at 1 HP against a hit that would land exactly on zero, and
   assert.ok(!roomy.events.some((event) => event.type === 'endured'));
 });
 
-test('a recoil move, a drain move and Dragon Tail that deal no damage to an enduring foe at 1 HP do nothing else', () => {
+test('a recoil move and a drain move that deal no damage to an enduring foe at 1 HP do nothing else', () => {
   const recoil = intoEndure('double-edge', 1);
   assert.ok(!recoil.events.some((event) => event.type === 'hurt' && event.side === 0));
   const drained = intoEndure('drain-punch', 1, 10);
   assert.equal(drained.user.hp, 10);
-  const tailed = intoEndure('dragon-tail', 1);
-  assert.ok(!tailed.events.some((event) => event.type === 'dragged'));
+});
+
+test('Dragon Tail drags out an enduring foe at 1 HP that it hits for no damage', () => {
+  assert.ok(intoEndure('dragon-tail', 1).events.some((event) => event.type === 'dragged' && event.side === 1));
 });
 
 test('Dragon Tail drags out a foe it hurts but not one it knocks out', () => {

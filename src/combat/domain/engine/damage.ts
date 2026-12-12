@@ -541,7 +541,7 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   for (const { target } of strikes) if (target.hp <= 0) faint(battle, target, me, move);
   for (const { target } of reached) afterHit(battle, me, target, move);
   afterSelf(battle, me, move);
-  for (const { target, total } of reached) if (move.forceSwitch && target.hp > 0 && total > 0) dragOut(battle, target);
+  for (const { target } of reached) if (move.forceSwitch && target.hp > 0) dragOut(battle, target);
   if ((move.id === 'rapid-spin' || move.id === 'mortal-spin') && me.hp > 0) {
     clearHazards(battle, sideIndexOf(battle, me));
     delete me.volatiles.bound;
