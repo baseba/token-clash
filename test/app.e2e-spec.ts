@@ -899,7 +899,12 @@ test('the shop sells, equips and guards what is still locked', async () => {
   const shop = await call('/api/shop', { token });
   assert.equal(shop.status, 200);
   assert.equal(shop.data.shop.items.find((item: any) => item.id === 'window:sapphire').owned, false);
-  assert.equal(shop.data.shop.items.find((item: any) => item.id === 'trainer:iris__sapphire').available, false);
+  const lockOf = (id: string) => {
+    const { available, requiresName } = shop.data.shop.items.find((item: any) => item.id === id);
+    return [available, requiresName];
+  };
+  assert.deepEqual(lockOf('trainer:iris__sapphire'), [false, 'Iris']);
+  assert.deepEqual(lockOf('trainer:mysterious_sisters__magenta'), [false, 'Hermanas misteriosas'], 'a class trainer goes by its Spanish title');
   const achievements = await call('/api/me/achievements', { token });
   assert.equal(achievements.status, 200);
   assert.ok(achievements.data.sprites.some((sprite: any) => sprite.key === 'iris' && !sprite.unlocked));
