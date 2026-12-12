@@ -85,7 +85,7 @@ src/tower/domain/rewards.ts:470:69-470:72 StringLiteral "\"\"" unreachable: the 
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
-src/combat/domain/ai.ts:739:36-739:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
+src/combat/domain/ai.ts:757:36-757:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
 src/catalog/domain/pokedex.ts:44:38-44:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
 src/catalog/domain/pokedex.ts:51:11-51:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
 src/combat/domain/ai.ts:37:153-37:160 ArrayDeclaration "[]" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
@@ -153,14 +153,16 @@ src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-stri
 src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
 src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
-src/combat/domain/ai.ts:461:22-461:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
-src/combat/domain/ai.ts:611:57-611:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
-src/combat/domain/ai.ts:673:73-673:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
+src/combat/domain/ai.ts:469:22-469:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
+src/combat/domain/ai.ts:617:57-617:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
+src/combat/domain/ai.ts:679:73-679:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
 src/combat/domain/ai.ts:214:7-214:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
 src/combat/domain/ai.ts:217:3-217:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
 src/combat/domain/ai.ts:234:58-234:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
 src/combat/domain/ai.ts:237:31-237:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
-src/combat/domain/ai.ts:283:75-283:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
-src/combat/domain/ai.ts:359:110-359:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
+src/combat/domain/ai.ts:289:75-289:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
+src/combat/domain/ai.ts:365:110-365:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
 src/combat/domain/engine/use-move.ts:250:7-250:12 ConditionalExpression "false" unreachable with the catalog: every caller hands runCalled a move the catalog has, since Copycat and Me First check it and the rest pick from moves a fighter knows, the Metronome pool or the Nature Power table
 src/tower/domain/growth.ts:82:46-82:69 OptionalChaining "moveData(id).supported" unreachable with the catalog: every move a learnset names is in the move catalog
+src/combat/domain/ai.ts:221:47-221:49 UnaryOperator "+1" a seat is 0 or 1 for the captains and 2 or more for their partners, so 1 - seat is the other side's captain or a negative number, never a seat of the same side, and it still turns back into the seat it came from
+src/combat/domain/ai.ts:704:139-704:141 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so the stand-in still takes neutral damage from every move, and it never moves in the turn the search plays: a drag is the last thing to happen in it
