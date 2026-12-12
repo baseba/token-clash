@@ -81,10 +81,12 @@ test('Dragon Darts says why it failed when neither foe can be hit', () => {
   assert.equal(count(throwDarts(alone), 'protected'), 1);
 });
 
-test('Dragon Darts throws both darts at the only foe left', () => {
+test('Dragon Darts throws both darts at the only foe left, and shows no hit count', () => {
   const battle = pair();
   fighterAt(battle, RIGHT).hp = 0;
-  assert.deepEqual(dartsOn(throwDarts(battle)), ['left', 'left']);
+  const events = throwDarts(battle);
+  assert.deepEqual(dartsOn(events), ['left', 'left']);
+  assert.equal(count(events, 'hits'), 0);
 });
 
 test('Dragon Darts still throws its second dart when the first one knocks its foe out', () => {

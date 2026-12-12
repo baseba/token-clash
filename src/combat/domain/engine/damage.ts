@@ -575,7 +575,7 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   }
   for (const { target, hpLost } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, hpLost);
   for (const { target } of strikes) faint(battle, target, me, move);
-  for (const { target, landed } of strikes) if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
+  for (const { target, landed } of strikes) if (landed > 1 && !splitsItsHits(move)) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
   if (move.self && move.multihit) boost(battle, me, move.self, me);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
