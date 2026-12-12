@@ -33,8 +33,8 @@ const RULES: Record<string, ItemEffect> = {
   'expert-belt': { onAttackerFinal: (_engine, _me, _move, _target, { eff }) => (eff > 1 ? EXPERT_BELT : 1) },
   'life-orb': {
     onBasePower: () => LIFE_ORB,
-    onAfterMoveHit(engine, me, _move, _target, total) {
-      if (total <= 0) return;
+    onAfterAttack(engine, me, _move, dealt) {
+      if (dealt <= 0) return;
       engine.showItem(me);
       engine.damage(me, me.stats.hp / LIFE_ORB_COST, 'item');
     },
@@ -47,10 +47,10 @@ const RULES: Record<string, ItemEffect> = {
     },
   },
   'shell-bell': {
-    onAfterMoveHit(engine, me, _move, _target, total) {
-      if (total <= 0 || full(me)) return;
+    onAfterAttack(engine, me, _move, dealt) {
+      if (dealt <= 0 || full(me)) return;
       engine.showItem(me);
-      engine.heal(me, total / SHELL_BELL);
+      engine.heal(me, dealt / SHELL_BELL);
     },
   },
   'sitrus-berry': {

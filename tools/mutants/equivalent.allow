@@ -132,22 +132,22 @@ src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the t
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
 src/combat/domain/rules/move-rules.ts:767:11-767:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
-src/combat/domain/rules/ability-effects.ts:1103:38-1103:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
-src/combat/domain/rules/ability-effects.ts:1143:80-1143:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
-src/combat/domain/rules/ability-effects.ts:946:13-946:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
-src/combat/domain/rules/ability-effects.ts:632:73-632:78 EqualityOperator "v <= 0" boost only reports the stages it actually moved, so a change of zero never reaches Defiant
-src/combat/domain/rules/ability-effects.ts:359:47-359:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll
-src/combat/domain/rules/ability-effects.ts:359:47-359:63 EqualityOperator "attacker.hp < 0" a fainted attacker takes no status, so the check only spares the roll
-src/combat/domain/rules/ability-effects.ts:198:9-198:21 ConditionalExpression "true" an absorber that only heals boosts by nothing, which moves no stage, shows nothing and gives Opportunist nothing to copy
-src/combat/domain/rules/ability-effects.ts:245:11-245:27 EqualityOperator "changes[key] <= 0" no move or ability changes a stat by zero stages, so no zero change reaches a stat guard
-src/combat/domain/rules/ability-effects.ts:256:36-256:51 EqualityOperator "changes.atk <= 0" Intimidate always lowers Attack by one, and Mist deletes that change instead of setting it to zero
-src/combat/domain/rules/ability-effects.ts:279:11-279:24 ConditionalExpression "true" a fainted target takes no flinch, so the check only spares the roll
-src/combat/domain/rules/ability-effects.ts:279:11-279:24 EqualityOperator "target.hp >= 0" a fainted target takes no flinch, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:1104:38-1104:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
+src/combat/domain/rules/ability-effects.ts:1144:80-1144:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
+src/combat/domain/rules/ability-effects.ts:947:13-947:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
+src/combat/domain/rules/ability-effects.ts:633:73-633:78 EqualityOperator "v <= 0" boost only reports the stages it actually moved, so a change of zero never reaches Defiant
+src/combat/domain/rules/ability-effects.ts:360:47-360:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:360:47-360:63 EqualityOperator "attacker.hp < 0" a fainted attacker takes no status, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:199:9-199:21 ConditionalExpression "true" an absorber that only heals boosts by nothing, which moves no stage, shows nothing and gives Opportunist nothing to copy
+src/combat/domain/rules/ability-effects.ts:246:11-246:27 EqualityOperator "changes[key] <= 0" no move or ability changes a stat by zero stages, so no zero change reaches a stat guard
+src/combat/domain/rules/ability-effects.ts:257:36-257:51 EqualityOperator "changes.atk <= 0" Intimidate always lowers Attack by one, and Mist deletes that change instead of setting it to zero
+src/combat/domain/rules/ability-effects.ts:280:11-280:24 ConditionalExpression "true" a fainted target takes no flinch, so the check only spares the roll
+src/combat/domain/rules/ability-effects.ts:280:11-280:24 EqualityOperator "target.hp >= 0" a fainted target takes no flinch, so the check only spares the roll
 src/combat/domain/rules/move-rules.ts:531:77-531:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
 src/combat/domain/rules/move-rules.ts:578:14-578:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
 src/combat/domain/rules/move-rules.ts:373:82-373:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
-src/combat/domain/rules/ability-effects.ts:733:15-733:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
-src/combat/domain/rules/ability-effects.ts:755:73-755:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
+src/combat/domain/rules/ability-effects.ts:734:15-734:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
+src/combat/domain/rules/ability-effects.ts:756:73-756:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
 src/tower/domain/growth.ts:41:64-41:80 EqualityOperator "data.stage !== 2" evolutionStage both sorts the evolutions into fits and picks the fit, so swapping its two stages picks the same fit
 src/tower/domain/growth.ts:52:20-52:41 EqualityOperator "id < HIGHEST_SPECIES" the last species of the catalog evolves from nothing, so leaving it out adds no point to any fit
 src/tower/domain/growth.ts:54:9-54:26 OptionalChaining "data.evolvesFrom" unreachable: the catalog has every species from 1 to the highest
