@@ -101,6 +101,13 @@ test('sleep counts down before Taunt stops a move, so only a foe that wakes up i
   assert.deepEqual(tauntedAsleep(1), ['taunt', undefined]);
 });
 
+test('Throat Chop that lands before the foe moves stops the sound move the foe had chosen', () => {
+  const battleState = battle(charizard(['throat-chop', 'splash']), snorlax(['hyper-voice', 'tackle']));
+  const events = turn(battleState, 'throat-chop', 'hyper-voice');
+  assert.equal(stopped(events, 1).reason, 'throatChop');
+  assert.deepEqual(used(events, 1), []);
+});
+
 test('Heal Block keeps the foe from healing for five turns', () => {
   const battleState = battle(charizard(['heal-block', 'splash']), snorlax(['recover', 'splash']));
   const events = turn(battleState, 'heal-block', 'splash');
