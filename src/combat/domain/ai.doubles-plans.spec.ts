@@ -151,24 +151,51 @@ const lineup = (mine: Roster, theirs: Roster, seed: string) =>
     ],
   });
 
-test('the very hard AI judges U-turn by the state it leaves mid-turn, so against this lineup it opens with X-Scissor', () => {
-  const battle = lineup(
-    [[123, ['u-turn', 'x-scissor']], [135, ['volt-switch', 'thunderbolt']], [9, ['surf']], [6, ['flamethrower']]],
-    [[143, ['body-slam']], [65, ['psychic']], [76, ['rock-slide']], [94, ['shadow-ball']]],
-    'r0:0',
-  );
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng(1)), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 1, aim: LEFT_FOE }]);
+const PIVOT_MOVES = ['u-turn', 'x-scissor'];
+
+test('the very hard AI plays the turn on after U-turn, so it stays in when the Earthquake that follows would knock out whoever comes in', () => {
+  const battle = pair([[123, PIVOT_MOVES], [143, ['splash']], [135, ['thunderbolt']], [26, ['thunderbolt']]], [[76, ['earthquake']], [130, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['earthquake'] });
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 1, aim: LEFT_FOE }, 'Earthquake misses Scyther, but not the Jolteon or Raichu that would take its place');
 });
 
-test('in a seeded doubles game between two very hard AIs, the second one aims both attacks this way on turn 5', () => {
+test('the very hard AI leaves with U-turn when whoever comes in resists the Ice Beam aimed at its slot', () => {
+  const battle = pair([[123, PIVOT_MOVES], [143, ['body-slam']], [87, ['surf']], [91, ['surf']]], [[131, ['ice-beam']], [143, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['ice-beam'] });
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Ice Beam hurts Scyther badly, and Dewgong and Cloyster barely');
+});
+
+test('the very hard AI stops a line at a knock out, before the unseen fighter that would replace the foe comes in, so Stealth Rock waiting for it changes nothing', () => {
+  const battle = pair([[143, ['tackle']], [143, ['splash']]], [[143, ['water-gun']], [143, ['water-gun']], [6, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['water-gun'] }).hp = 1;
+  reveal(battle, RIGHT_FOE, { moves: ['water-gun'] });
+  const withoutRocks = chooseOrder(battle, 0, 'veryhard', () => 0);
+  battle.sides[1].hazards.stealthrock = true;
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), withoutRocks, 'the rocks would take half of the Charizard on the bench, which the AI has not seen');
+});
+
+function seededGame(seed: string, steps: number) {
   const battle = lineup(
     [[12, ['u-turn', 'psychic']], [26, ['volt-switch', 'thunderbolt']], [130, ['waterfall']], [3, ['vine-whip']]],
     [[68, ['cross-chop']], [112, ['earthquake']], [131, ['ice-beam']], [149, ['dragon-claw']]],
-    'r1:1',
+    seed,
   );
-  for (let step = 0; step < 6; step++)
+  for (let step = 0; step < steps; step++)
     for (const seat of [0, 1]) if (needsAction(battle, seat)) submit(battle, seat, ...chooseOrder(battle, seat, 'veryhard', rng(`1:${step}:${seat}`)));
+  return battle;
+}
+
+test('in a seeded doubles game between two very hard AIs, the second one aims both attacks this way on turn 5', () => {
+  const battle = seededGame('r1:1', 6);
   submit(battle, 0, ...chooseOrder(battle, 0, 'veryhard', rng('1:6:0')));
   assert.equal(battle.turn, 5);
-  assert.deepEqual(chooseOrder(battle, 1, 'veryhard', rng('1:6:1')), [{ type: 'move', move: 0, aim: at(0, 1) }, { type: 'move', move: 0, aim: at(0, 0) }]);
+  assert.deepEqual(chooseOrder(battle, 1, 'veryhard', rng('1:6:1')), [{ type: 'move', move: 0, aim: at(0, 0) }, { type: 'move', move: 0, aim: at(0, 1) }]);
+});
+
+test('in another seeded game, the first one aims this way on turn 4, where two orders play out so close that their planned scores decide', () => {
+  const battle = seededGame('r8:8', 5);
+  assert.equal(battle.turn, 4);
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('1:5:0')), [{ type: 'move', move: 1, aim: RIGHT_FOE }, { type: 'move', move: 0, aim: LEFT_FOE }]);
 });
