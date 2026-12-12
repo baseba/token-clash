@@ -619,7 +619,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'natures-madness': { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
   ruination: { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
   endeavor: { damage: (_api, me, target) => (target.hp > me.hp ? target.hp - me.hp : null) },
-  'final-gambit': { damage: (_api, me) => me.hp, hit: (api, me) => api.faint(me) },
+  'final-gambit': { damage: (_api, me) => me.hp },
   psywave: { damage: (api, me) => Math.max(1, Math.floor((me.level * (50 + Math.floor(api.random() * 101))) / 100)) },
   counter: { damage: (_api, me, target) => (me.turnHit?.by === target && me.turnHit.physical ? me.turnHit.amount * 2 : null) },
   'mirror-coat': { damage: (_api, me, target) => (me.turnHit?.by === target && me.turnHit.special ? me.turnHit.amount * 2 : null) },

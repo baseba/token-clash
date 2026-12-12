@@ -569,6 +569,10 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   if (move.self) boost(battle, me, move.self, me);
   for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
+  if (move.selfDestruct || move.id === 'final-gambit') {
+    me.hp = 0;
+    faint(battle, me);
+  }
   for (const { target, hpLost } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, hpLost);
   for (const { target } of strikes) faint(battle, target, me, move);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');

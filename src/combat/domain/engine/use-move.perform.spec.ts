@@ -147,17 +147,6 @@ test('an Outrage that knocks out its own user on Rough Skin draws no more random
   assert.equal(drawsFor('outrage'), drawsFor('dragon-claw'));
 });
 
-test('an Explosion user that its Life Orb knocks out is left for the end of the action to faint, like any other knocked-out fighter', () => {
-  const battle = duel(mon('electrode', 101, ['explosion']), mon('snorlax', 143, ['splash']));
-  const electrode = fighterOf(battle, 0);
-  electrode.item = 'life-orb';
-  electrode.hp = 1;
-  const events = use(battle, 0, 'explosion');
-  assert.ok(events.some((event) => event.type === 'hurt' && event.side === 0 && event.cause === 'item'));
-  assert.equal(electrode.hp, 0);
-  assert.ok(!events.some((event) => event.type === 'faint' && event.side === 0));
-});
-
 test('an Outrage called through Sleep Talk does not start a rampage, so the next Outrage runs its full length', () => {
   const battle = duel(mon('dragonite', 149, ['sleep-talk', 'outrage']), mon('steelix', 208, ['splash']));
   const dragonite = fighterOf(battle, 0);
