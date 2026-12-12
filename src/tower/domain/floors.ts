@@ -112,7 +112,8 @@ const pick = <T>(list: readonly T[], seed: string): T => list[hash(seed) % list.
 
 function variantOf(base: string, seed: string): string {
   const options = TRAINER_VARIANTS.filter((variant) => variant.base === base && !variant.pokemon).map((variant) => variant.key);
-  return options.length && hash(`${seed}:look`) % 2 ? pick(options, `${seed}:variant`) : base;
+  const random = rng(`${seed}:look`);
+  return options.length && Math.floor(random() * 2) ? options[Math.floor(random() * options.length)] : base;
 }
 
 export const levelCap = (floor: number): number => Math.min(MAX_LEVEL, Math.round(START_LEVEL + (floor - 1) * LEVELS_PER_FLOOR));
