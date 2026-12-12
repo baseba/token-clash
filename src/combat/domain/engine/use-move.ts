@@ -1,5 +1,5 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
-import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
+import { aimedTarget, hiddenPowerType, moveAt, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { MOVE_RULES, type MoveOutcome, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
@@ -161,7 +161,7 @@ function adaptMove(battle: BattleState, me: BattleFighter, move: BattleMove): vo
 function moveApi(battle: BattleState): MoveRuleApi {
   let api = moveApis.get(battle);
   if (api) return api;
-  api = makeMoveApi(battle, (fighter, key, opts) => runCalled(battle, fighter, key, opts));
+  api = makeMoveApi(battle, (fighter, called, opts) => runCalled(battle, fighter, called, opts));
   moveApis.set(battle, api);
   return api;
 }
@@ -189,12 +189,12 @@ function perform(
   }
   if (rules?.call) {
     const called = rules.call(moveApi(battle), me, target, move);
-    if (!called.key) {
+    if (!called.move) {
       emit(battle, { type: 'nothing', ...where(battle, me), ...(called.fail ? { reason: called.fail } : {}) });
       me.volatiles.lastFailed = true;
       return;
     }
-    runCalled(battle, me, called.key, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
+    runCalled(battle, me, called.move, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
     return;
   }
   if (rules?.before?.(moveApi(battle), me, target, move) === 'skip') return;
@@ -254,9 +254,7 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
-  const base = moveData(key);
-  if (!base) return;
+function runCalled(battle: BattleState, me: BattleFighter, base: MoveData, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   battle.moldBreaker = null;
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
