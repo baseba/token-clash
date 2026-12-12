@@ -2,7 +2,7 @@ import type { AiLevel } from '../../combat/domain/ai.js';
 import { speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { hash, rng, shuffled } from '../../shared/domain/random.js';
 import { CLASS_TRAINERS, FIRST_STARTER, SIGNATURE, type ClassTrainer } from '../../catalog/domain/trainer-goals.js';
-import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, TRAINER_VARIANTS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
+import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, spriteName, TRAINER_VARIANTS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import {
   BOSS_LINES,
   CLASS_LINES,
@@ -109,9 +109,6 @@ const FEMALE = new Set(FEMALE_TRAINERS);
 const REGION_OF: Readonly<Record<string, Region>> = Object.fromEntries(Object.entries(REGIONS).flatMap(([region, keys]) => keys.map((key) => [key, region as Region] as const)));
 const isFemale = (key: string): boolean => key.endsWith('_f') || FEMALE.has(key);
 const pick = <T>(list: readonly T[], seed: string): T => list[hash(seed) % list.length];
-
-const NAME_FIXES: Record<string, string> = { lt_surge: 'Lt. Surge', rocket_boss_giovanni_1: 'Giovanni' };
-export const displayName = (key: string): string => NAME_FIXES[key] ?? key.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
 
 function variantOf(base: string, seed: string): string {
   const options = TRAINER_VARIANTS.filter((variant) => variant.base === base && !variant.pokemon).map((variant) => variant.key);
@@ -324,7 +321,7 @@ function routeFloor(floor: number, difficulty: AiLevel, seed: string, room: Room
       const aces = speciesOf([HIDEOUT_ACES[key] ?? SIGNATURE[key]]);
       const types = typesOfSpecies(aces);
       const leader = { ...base, level: base.level + LEADER_LEVELS, teamSize: Math.min(6, base.teamSize + 1) };
-      return { ...leader, foe: { key: variantOf(key, at), base: key, name: displayName(key), title: bosses.includes(key) ? (isFemale(key) ? 'Jefa' : 'Jefe') : VILLAINS.star.includes(key) ? 'Jefe de escuadrón' : 'Comandante' }, type: types[0] ?? null, types, species: [], signature: aces[0] ?? null, scene: pick(['path-night', 'cave-night', 'beach-night'], at), music: MUSIC.hideout, lines: linesFor(key, null, at) };
+      return { ...leader, foe: { key: variantOf(key, at), base: key, name: spriteName(key), title: bosses.includes(key) ? (isFemale(key) ? 'Jefa' : 'Jefe') : VILLAINS.star.includes(key) ? 'Jefe de escuadrón' : 'Comandante' }, type: types[0] ?? null, types, species: [], signature: aces[0] ?? null, scene: pick(['path-night', 'cave-night', 'beach-night'], at), music: MUSIC.hideout, lines: linesFor(key, null, at) };
     }
     const [key, cls] = pick(villainClasses, `${at}:grunt`);
     const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, room);
@@ -357,7 +354,7 @@ function bossFloor(floor: number, kind: BossKind, length: number | null, difficu
     teamSize: teamSize(floor, kind),
     trained: floor >= BOSSES_TRAINED_FROM[difficulty],
     strength: 'strong',
-    foe: { key: variantOf(key, at), base: key, name: displayName(key), title },
+    foe: { key: variantOf(key, at), base: key, name: spriteName(key), title },
     type,
     types: type ? [type] : [],
     species: [],

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { recolorTrainer } from '../../scripts/sync-trainers.js';
-import { DOWNLOADED_SPRITES, SHOP_TRAINERS, SPECIALS, TRAINER_SPRITES, TRAINER_VARIANTS } from '../../shared/trainer-sprites.js';
+import { DOWNLOADED_SPRITES, SHOP_TRAINERS, SPECIALS, spriteName, TRAINER_SPRITES, TRAINER_VARIANTS } from '../../shared/trainer-sprites.js';
 
 const image = (pixels) => ({ width: pixels.length, height: 1, rgba: Buffer.from(pixels.flat()) });
 
@@ -146,4 +146,16 @@ test('only tiny light spots by the face count as eye whites, never a light colla
   paint(2, 11, 18, 14, [240, 240, 240]);
   const kept = eyeWhites({ width, height, rgba }, { x: 0.45, y: 0.45, h: 0.5 });
   assert.deepEqual([...kept].sort((a, b) => a - b), [8 * width + 8, 8 * width + 9]);
+});
+
+test('a trainer goes by the name in its key, in Spanish where the key is not a name', () => {
+  assert.deepEqual(['roxie', 'crasher_wake', 'ace_trainer_f', 'clerk_m_2'].map(spriteName), ['Roxie', 'Crasher Wake', 'Ace Trainer ♀', 'Clerk ♂ 2']);
+  assert.deepEqual(['lt_surge', 'rocket_boss_giovanni_1', 'collector', 'rich_m', 'rich_f'].map(spriteName), ['Teniente Surge', 'Giovanni', 'Coleccionista', 'Millonario ♂', 'Millonaria ♀']);
+});
+
+test('a recolor named after a Pokémon starts with the name of its trainer', () => {
+  for (const base of ['lt_surge', 'rocket_boss_giovanni_1', 'collector', 'crasher_wake', 'roxie']) {
+    const named = TRAINER_VARIANTS.filter((variant) => variant.base === base && variant.name);
+    for (const variant of named) assert.ok(variant.name.startsWith(`${spriteName(base)} `), variant.key);
+  }
 });

@@ -18,6 +18,15 @@ test('a family is the male original, then the female one, then its recolors sort
   expect(versionName('youngster_f__violet')).toBe('Galaxia ♀');
 });
 
+test('a trainer whose key is not a name is named in Spanish, and so are its recolors', () => {
+  expect(['lt_surge', 'rocket_boss_giovanni_1', 'collector'].map(familyLabel)).toEqual(['Teniente Surge', 'Giovanni', 'Coleccionista']);
+  expect(familyLabel('rich_m')).toBe('Millonario');
+  expect(['rich_m', 'rich_f'].map(trainerLabel)).toEqual(['Millonario ♂', 'Millonaria ♀']);
+  expect(trainerLabel('lt_surge__indigo')).toBe('Teniente Surge Índigo');
+  expect(versionName('lt_surge_zapdos')).toBe('Zapdos');
+  expect(versionName('collector_melmetal')).toBe('Melmetal');
+});
+
 test('the recolor count names the originals it comes after', () => {
   expect(recolorCount('youngster_m', 6)).toBe('4 recolores, después de los originales ♂ y ♀');
   expect(recolorCount('red', 2)).toBe('1 recolor, después del original');

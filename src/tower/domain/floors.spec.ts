@@ -4,7 +4,7 @@ import { ROOM_KINDS, type RoomKind, type TwistKey } from '../../catalog/domain/t
 import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import { CLASS_LINES, PAIR_LINES, ROOM_LINES, TYPE_LINES, type Line } from '../../catalog/domain/tower-lines.js';
 import { NAMES, START_LEVEL, TYPE_SCENES } from '../../catalog/domain/tower-cast.js';
-import { displayName, fitToParty, floorAt, floorKind, foeLevel, isLeader, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
+import { fitToParty, floorAt, floorKind, foeLevel, isLeader, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
 
 const kinds = (length: number | null, upTo: number) => Array.from({ length: upTo }, (_, i) => floorKind(i + 1, length));
 const baseOf = (floor: number, length: number | null, seed: string) => floorAt(floor, length, 'mid', seed).foe?.base;
@@ -266,11 +266,20 @@ test('a route rival speaks for its class, as a pair, for its way or for its type
   assert.deepEqual(unsaid('trainer', [...TYPE_LINES.normal, ...PAIR_LINES, ...CLASS_LINES.biker]), []);
 });
 
-test('trainers go by their own names, with the few that need a fix', () => {
-  assert.equal(displayName('roxie'), 'Roxie');
-  assert.equal(displayName('crasher_wake'), 'Crasher Wake');
-  assert.equal(displayName('lt_surge'), 'Lt. Surge');
-  assert.equal(displayName('rocket_boss_giovanni_1'), 'Giovanni');
+test('a leader and a villain boss go by their own name, in Spanish where the key is not a name', () => {
+  const gymFloors = Array.from({ length: 100 }, (_, index) => (index + 1) * 5).filter((floor) => floorKind(floor, null) === 'gym');
+  const gyms = ['a', 'b', 'c', 'd'].flatMap((seed) => gymFloors.map((floor) => floorAt(floor, null, 'mid', seed)));
+  const hideouts = Array.from({ length: 400 }, (_, seed) => floorAt(32, null, 'mid', `h${seed}`, 'hideout'));
+  const foes = [...gyms, ...hideouts].map((floor) => floor.foe!);
+  const nameOf = (base: string) => {
+    const foe = foes.find((candidate) => candidate.base === base);
+    assert.ok(foe, `${base} shows up in these climbs`);
+    return foe.name;
+  };
+  assert.equal(nameOf('roxie'), 'Roxie');
+  assert.equal(nameOf('crasher_wake'), 'Crasher Wake');
+  assert.equal(nameOf('lt_surge'), 'Teniente Surge');
+  assert.equal(nameOf('rocket_boss_giovanni_1'), 'Giovanni');
 });
 
 test('bosses and villain leaders lead their team and may fight one over your party; grunts and route rivals do not', () => {
