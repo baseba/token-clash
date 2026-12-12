@@ -136,7 +136,7 @@ test('from medium up, the AI ranks Leech Seed over a stat drop, and a stat drop 
 });
 
 test('from medium up, Explosion always costs 30 and Hyper Beam 15 for its recharge, unless Hyper Beam knocks out', () => {
-  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide', 'hyper-beam'])], [mon('snorlax', 143, ['tackle'])]);
+  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide', 'hyper-beam']), mon('machamp', 68, ['cross-chop'])], [mon('snorlax', 143, ['tackle'])]);
   const [golem, snorlax] = [activeOf(battle, 0), activeOf(battle, 1)];
   const hitShare = (move: string) => 30 * Math.min(1, estimateDamage(battle, golem, snorlax, moveData(move)) / snorlax.hp);
   const fresh = scoresFor(battle, 'mid');

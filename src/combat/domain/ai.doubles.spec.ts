@@ -189,3 +189,15 @@ test('a two-slot seat with nothing left to choose this turn gets an empty order'
     assert.deepEqual(chooseOrder(battle, 0, level, rng(level)), [], level);
   }
 });
+
+test('in doubles, an AI on its last fighter does not use Explosion, whose user faints first and loses the battle', () => {
+  for (const level of ['mid', 'hard', 'veryhard'] as const) {
+    const battle = createBattle({ id: 'last', slots: 2, random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [mon(76, ['explosion', 'rock-slide']), mon(143)] }, { trainerId: 'b', name: 'B', entries: [mon(143), mon(143)] }] });
+    const [golem, partner] = [fighterAt(battle, { side: 0, slot: 0 }), fighterAt(battle, { side: 0, slot: 1 })];
+    partner.hp = 0;
+    partner.fainted = true;
+    for (const at of [LEFT, RIGHT]) fighterAt(battle, at).hp = 60;
+    const [order] = chooseOrder(battle, 0, level, () => 0);
+    assert.equal(order.type === 'move' && golem.moves[order.move].key, 'rock-slide', level);
+  }
+});

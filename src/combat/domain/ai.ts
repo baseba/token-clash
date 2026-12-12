@@ -350,10 +350,14 @@ const has = (profile: AiProfile, module: AiModule): boolean => profile.modules.i
 
 const rivalHasScreens = (battle: BattleState, sideIndex: number): boolean => Object.keys(battle.sides[1 - sideIndex].screens).length > 0;
 
+const losesTheBattle = (battle: BattleState, me: BattleFighter, move: MoveData): boolean =>
+  !!move.selfDestruct && battle.sides[sideIndexOf(battle, me)].team.every((fighter) => fighter === me || fighter.hp <= 0);
+
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);
   const side = battle.sides[sideIndex];
   if (moveWillFail(battle, me, idx, foe)) return true;
+  if (losesTheBattle(battle, me, move)) return true;
   if (move.kind !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
   if (move.status) return statusImmune(foe, move.status);
   if (move.heal) return hpShare(me) >= 1;
@@ -600,7 +604,7 @@ function spreadPlan(battle: BattleState, me: BattleFighter, action: MoveAction, 
       score += DAMAGE_WEIGHT * portion + (damage >= target.hp ? KO_BONUS : 0);
     }
   }
-  if (!landed) score += BAD_MOVE;
+  if (!landed || losesTheBattle(battle, me, move)) score += BAD_MOVE;
   return plain(action, (smartIn(profile) ? score : BASE_SCORE) + noiseOf(profile, random));
 }
 
