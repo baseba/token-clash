@@ -85,9 +85,10 @@ function ignoresRedirection(battle: BattleState, user: BattleFighter, move: Batt
 
 function redirector(battle: BattleState, user: BattleFighter, move: BattleMove, target: BattleFighter): BattleFighter | null {
   const ability = move.type ? REDIRECTING[move.type] : undefined;
-  if (!ability || abilityKey(battle, target) === ability || ignoresRedirection(battle, user, move)) return null;
+  if (!ability || ignoresRedirection(battle, user, move)) return null;
   const drawing = activeFighters(battle).filter((fighter) => fighter !== user && abilityKey(battle, fighter) === ability);
-  return drawing.reduce<BattleFighter | null>((first, fighter) => (first && drawsFirst(battle, first, fighter) ? first : fighter), null);
+  const foremost = drawing.reduce<BattleFighter | null>((first, fighter) => (first && drawsFirst(battle, first, fighter) ? first : fighter), null);
+  return foremost === target ? null : foremost;
 }
 
 const drawsFirst = (battle: BattleState, one: BattleFighter, other: BattleFighter): boolean =>
