@@ -173,7 +173,7 @@ test('Gorilla Tactics drops its lock when the Neutralizing Gas holding it back l
   assert.deepEqual(offered(battle, 0), ['pound']);
 });
 
-test('Gorilla Tactics keeps no lock from a turn it spent under Neutralizing Gas', () => {
+test('Gorilla Tactics drops its lock when Neutralizing Gas leaves after its holder moved', () => {
   const battle = singles(snorlax(['tackle', 'pound']), [snorlax(), snorlax(['u-turn'])]);
   lead(battle, 0).ability = 'gorilla-tactics';
   battle.sides[1].team[1].ability = 'neutralizing-gas';
