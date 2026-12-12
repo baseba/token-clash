@@ -326,7 +326,7 @@ function routeFloor(floor: number, difficulty: AiLevel, seed: string, room: Room
     }
     const [key, cls] = pick(villainClasses, `${at}:grunt`);
     const { foe, species, types } = themedTrainer(key, cls, at, seed, floor, room);
-    return { ...base, foe, type: null, types, species, signature: null, scene: pick(['path-night', 'cave-night'], at), music: MUSIC.hideout, lines: linesFor(key, null, at) };
+    return { ...base, foe, type: null, types, species, signature: null, scene: ['path-night', 'cave-night'][Math.floor(rng(`${at}:scene`)() * 2)], music: MUSIC.hideout, lines: linesFor(key, null, at) };
   }
   const mixed = mixedClasses(seed, rolls, floor, room);
   const [key, cls] = mixed ? pick(mixed, `${at}:mixed-class`) : classAt(seed, rolls, floor, room, base.level);
