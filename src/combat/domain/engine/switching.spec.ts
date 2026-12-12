@@ -307,13 +307,14 @@ const knockedOut = (mine: string, theirs: string, setUp: (target: BattleFighter,
   return { events: playTurn(battle, mine, theirs), target, attacker };
 };
 
-test('Destiny Bond takes down the foe that knocks its user out, unless recoil already did', () => {
+test('Destiny Bond takes down the foe that knocks its user out, before the recoil of that blow can', () => {
   const bonded = knockedOut('destiny-bond', 'tackle');
   assert.equal(bonded.attacker.hp, 0);
   assert.equal(eventsOf(bonded.events, 'destinyBond', 1).length, 1);
   const recoiled = knockedOut('destiny-bond', 'double-edge', (_target, attacker) => (attacker.hp = 1));
   assert.equal(recoiled.attacker.hp, 0);
-  assert.deepEqual(eventsOf(recoiled.events, 'destinyBond', 1), []);
+  assert.equal(eventsOf(recoiled.events, 'destinyBond', 1).length, 1);
+  assert.deepEqual(hurtBy(recoiled.events, 'recoil'), []);
 });
 
 test('Grudge empties the move that knocks its user out, and says nothing when no PP was left', () => {
@@ -334,11 +335,27 @@ test('Moxie raises the Attack of a fighter that knocks out a foe', () => {
   assert.equal(knockedOut('splash', 'tackle', (_target, attacker) => (attacker.ability = 'moxie')).attacker.boosts.atk, 1);
 });
 
-test('Battle Bond stays unused when its fighter falls to recoil on the blow that knocks out the foe', () => {
+const knockoutSteps = (events: BattleEvent[]) =>
+  events.flatMap((event) =>
+    event.type === 'faint' || event.type === 'boost' || event.type === 'ability' ? [`${event.type} ${event.side}`] : event.type === 'hurt' ? [`${event.cause} ${event.side}`] : []);
+
+test('the foe a recoil move knocks out faints before the recoil, so Moxie still raises the Attack of a fighter the recoil takes down', () => {
+  const { events, attacker } = knockedOut('splash', 'double-edge', (_target, attacker) => Object.assign(attacker, { ability: 'moxie', hp: 1 }));
+  assert.equal(attacker.hp, 0);
+  assert.deepEqual(knockoutSteps(events), ['faint 0', 'ability 1', 'boost 1', 'recoil 1', 'faint 1']);
+});
+
+test('Battle Bond goes off on the knockout even when the recoil of that blow then takes its fighter down', () => {
   const { events, attacker } = knockedOut('splash', 'double-edge', (_target, attacker) => Object.assign(attacker, { ability: 'battle-bond', hp: 1 }));
   assert.equal(attacker.hp, 0);
-  assert.equal(attacker.battleBondUsed, undefined);
-  assert.deepEqual(eventsOf(events, 'ability', 1), []);
+  assert.equal(attacker.battleBondUsed, true);
+  assert.deepEqual(knockoutSteps(events), ['faint 0', 'ability 1', 'boost 1', 'boost 1', 'boost 1', 'recoil 1', 'faint 1']);
+});
+
+test('a Life Orb takes its toll after the foe its holder knocked out has fainted', () => {
+  const { events, attacker } = knockedOut('splash', 'tackle', (_target, attacker) => (attacker.item = 'life-orb'));
+  assert.ok(attacker.hp > 0);
+  assert.deepEqual(knockoutSteps(events), ['faint 0', 'item 1']);
 });
 
 test('a Grudge user that faints to poison takes no move from anyone', () => {

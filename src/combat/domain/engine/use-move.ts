@@ -1,6 +1,6 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
 import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE } from '../moves.js';
-import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
+import { MOVE_RULES, type MoveOutcome, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hits, targetRefusal } from './damage.js';
@@ -22,7 +22,6 @@ const HEALS_WITH_WEATHER: Record<string, Weather> = { synthesis: 'sun', 'morning
 
 export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: AnyMove): string | null {
   if (fighter.volatiles.taunt && move.kind === 'status') return 'taunt';
-  if (fighter.volatiles.torment && fighter.volatiles.lastMove === move.key && move.key !== STRUGGLE.key) return 'torment';
   if (fighter.volatiles.healBlock && (move.flags.includes('heal') || move.heal)) return 'healBlock';
   if (battle.field.rooms.gravity && move.flags.includes('gravity')) return 'gravity';
   if (foesOf(battle, fighter).some((foe) => foe.volatiles.imprison && foe.moves.some((x) => x.key === move.key))) return 'imprison';
@@ -212,11 +211,11 @@ function perform(
   if (base.id === 'fury-cutter' && dealt) me.volatiles.furyCutter = Math.min(2, (me.volatiles.furyCutter ?? 0) + 1);
   else delete me.volatiles.furyCutter;
   if (base.rampage && me.hp > 0 && moveIdx != null) {
-    if (!me.volatiles.rampage) me.volatiles.rampage = { move: moveIdx, left: 1 + Math.floor(battle.random() * 2) };
-    else me.volatiles.rampage.left -= 1;
-    if (me.volatiles.rampage.left <= 0) {
+    const rampage = me.volatiles.rampage;
+    if (!rampage && dealt) me.volatiles.rampage = { move: moveIdx, left: 1 + Math.floor(battle.random() * 2) };
+    if (rampage && (--rampage.left <= 0 || !dealt)) {
       delete me.volatiles.rampage;
-      addVolatile(battle, me, 'confusion', me);
+      if (rampage.left <= 0) addVolatile(battle, me, 'confusion', me);
     }
   }
 }
@@ -400,7 +399,7 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, re
   if (!did) emit(battle, { type: 'nothing', ...where(battle, me) });
 }
 
-function failLoudly(battle: BattleState, user: BattleFighter, rule: () => boolean): void {
+function failLoudly(battle: BattleState, user: BattleFighter, rule: () => MoveOutcome): void {
   const before = battle.events.length;
   if (!rule() && battle.events.length === before) emit(battle, { type: 'nothing', ...where(battle, user) });
 }
