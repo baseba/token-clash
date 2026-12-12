@@ -528,7 +528,7 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
         delete target.volatiles.substitute;
         emit(battle, { type: 'volatileEnd', ...where(battle, target), name: nameOf(target), kind: 'substitute' });
       }
-      drain(battle, me, target, move, absorbed);
+      drain(battle, me, target, move, absorbed, Math.ceil);
       continue;
     }
     let dealt = Math.min(target.hp, chain(battle, target, 'onDamage', dmg, move, me));
@@ -542,7 +542,7 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
     landed += 1;
     emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
     if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
-    drain(battle, me, target, move, dealt);
+    drain(battle, me, target, move, dealt, Math.round);
     if (dealt > 0) {
       const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
       target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
@@ -589,9 +589,9 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   for (const { target, total } of strikes) MOVE_RULES[move.id]?.hit?.(api, me, target, move, total);
 }
 
-function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, dealt: number): void {
+function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, dealt: number, rounded: (share: number) => number): void {
   if (!move.drain || dealt <= 0 || me.hp <= 0) return;
-  const amount = Math.max(1, Math.round(dealt * move.drain));
+  const amount = Math.max(1, rounded(dealt * move.drain));
   if (flag(battle, target, 'oozes')) {
     showAbility(battle, target);
     hurt(battle, me, amount, 'ooze');
