@@ -400,7 +400,7 @@ function fixedDamage(me: BattleFighter, target: BattleFighter, move: AnyMove): n
 interface Strike {
   target: BattleFighter;
   total: number;
-  lastHit: number;
+  taken: number;
   toSub: boolean;
 }
 
@@ -472,7 +472,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   const eff = chain(battle, target, 'onEffectiveness', typeEff || 1, move, me);
   const count = rules?.hits ? rules.hits(api, me) : rollHits(battle, me, move);
   let total = 0;
-  let lastHit = 0;
+  let taken = 0;
   let landed = 0;
   let toSub = false;
   for (let i = 0; i < count && target.hp > 0 && (answers !== null || me.hp > 0); i++) {
@@ -503,7 +503,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     const before = target.hp;
     target.hp -= dealt;
     total += dealt;
-    lastHit = dealt;
+    taken += dealt;
     landed += 1;
     emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
     if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
@@ -523,7 +523,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     else answer();
   }
   if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
-  return { target, total, lastHit, toSub };
+  return { target, total, taken, toSub };
 }
 
 function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): number {
@@ -534,7 +534,7 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
   for (const { target, total } of strikes) drain(battle, me, target, move, total);
-  for (const { target, lastHit } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, lastHit);
+  for (const { target, taken } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, taken);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
   for (const { target } of strikes) if (target.hp <= 0) faint(battle, target, me, move);
