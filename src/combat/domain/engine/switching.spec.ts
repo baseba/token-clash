@@ -418,6 +418,15 @@ test('Roar fails against Suction Cups, Ingrain or an empty bench', () => {
   assert.ok(failed(roared(() => {}, 0).events), 'empty bench');
 });
 
+test('Guard Dog keeps its holder on the field against Roar, Whirlwind, Dragon Tail and Circle Throw', () => {
+  const draggedBy = (move: string, ability: string | null) => {
+    const battle = duel([entry('phazer', 143, [move])], [entry('dog', 143, ['splash']), entry('bench', 143, ['splash'])], () => 0.5);
+    sideActive(battle, 1).ability = ability;
+    return eventsOf(playTurn(battle, move, 'splash'), 'dragged', 1).length;
+  };
+  for (const move of ['roar', 'whirlwind', 'dragon-tail', 'circle-throw']) assert.deepEqual([draggedBy(move, null), draggedBy(move, 'guard-dog')], [1, 0], move);
+});
+
 test('stats shared by Power Split or Guard Split or swapped by Speed Swap wear off when the fighter leaves the field', () => {
   for (const move of ['power-split', 'guard-split', 'speed-swap']) {
     const battle = duel([entry('splitter', 143, [move]), entry('bench', 143, ['splash'])], [entry('rival', 25, ['splash'])]);

@@ -98,8 +98,8 @@ src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the t
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
 src/combat/domain/rules/move-rules.ts:767:11-767:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
-src/combat/domain/rules/ability-effects.ts:1098:38-1098:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
-src/combat/domain/rules/ability-effects.ts:1138:80-1138:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
+src/combat/domain/rules/ability-effects.ts:1099:38-1099:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
+src/combat/domain/rules/ability-effects.ts:1139:80-1139:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
 src/combat/domain/rules/ability-effects.ts:943:13-943:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
 src/combat/domain/rules/ability-effects.ts:630:73-630:78 EqualityOperator "v <= 0" boost only reports the stages it actually moved, so a change of zero never reaches Defiant
 src/combat/domain/rules/ability-effects.ts:360:47-360:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll
