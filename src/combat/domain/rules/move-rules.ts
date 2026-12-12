@@ -374,7 +374,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   encore: {
     useOn(api, me, target) {
       const last = target.moves.find((m) => m.key === target.volatiles.lastMove);
-      if (!last || last.flags.includes('failencore') || target.volatiles.encore) return api.nothing(me);
+      if (!last || last.flags.includes('failencore') || target.volatiles.encore || target.pp[last.key] <= 0) return api.nothing(me);
       return setVol(api, target, 'encore', { key: last.key, turns: 3 }, 'encore', { move: last.name });
     },
   },
