@@ -332,6 +332,7 @@ export interface BattleFighter extends Fighter {
 
 interface MoveInUse {
   effectivePriority: number;
+  priorityRaised?: boolean;
   slot: number | null;
   lock: LockSlot;
   skinBoost?: boolean;
