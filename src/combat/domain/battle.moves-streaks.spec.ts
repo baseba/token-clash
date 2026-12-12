@@ -280,7 +280,7 @@ test('a Rollout whose user falls asleep from Effect Spore on the hit still locks
 });
 
 test('an Uproar called through Assist wakes the sleepers and locks its user into the three turns of uproar', () => {
-  const battle = assisting(['assist', 'splash'], 'uproar');
+  const battle = assisting(['splash', 'assist'], 'uproar');
   fighter(battle, 1).status = { kind: 'slp', turns: 5 };
   const called = turn(battle, 'assist');
   assert.deepEqual(calledBy(called, 0), ['uproar']);
@@ -288,7 +288,7 @@ test('an Uproar called through Assist wakes the sleepers and locks its user into
   assert.ok(started(called, 'uproar'));
   assert.ok(!ended(forcedTurn(battle, 'uproar'), 'uproar'));
   assert.ok(ended(forcedTurn(battle, 'uproar'), 'uproar'));
-  assert.deepEqual(moveChoices(battle), ['assist', 'splash']);
+  assert.deepEqual(moveChoices(battle), ['splash', 'assist']);
 });
 
 test('a Bide called through Assist stores the damage of the next turn and gives it back doubled, moving first as Bide does', () => {
