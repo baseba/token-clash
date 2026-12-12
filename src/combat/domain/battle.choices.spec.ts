@@ -161,6 +161,72 @@ for (const [called, forcedTurns] of [['rollout', 1], ['uproar', 2]] as const) {
   });
 }
 
+test('Gorilla Tactics drops its lock when the Neutralizing Gas holding it back leaves before its holder moves', () => {
+  const battle = singles(snorlax(['tackle', 'pound']), [snorlax(), snorlax()]);
+  lead(battle, 0).ability = 'gorilla-tactics';
+  battle.sides[1].team[1].ability = 'neutralizing-gas';
+  turn(battle, use(battle, 0, 'tackle'), use(battle, 1, 'splash'));
+  turn(battle, use(battle, 0, 'tackle'), { type: 'switch', to: 1 });
+  assert.deepEqual(offered(battle, 0), ['tackle', 'pound']);
+  const events = turn(battle, use(battle, 0, 'pound'), { type: 'switch', to: 0 });
+  assert.deepEqual(events.filter((event) => event.type === 'cant'), []);
+  assert.deepEqual(offered(battle, 0), ['pound']);
+});
+
+test('Gorilla Tactics keeps no lock from a turn it spent under Neutralizing Gas', () => {
+  const battle = singles(snorlax(['tackle', 'pound']), [snorlax(), snorlax(['u-turn'])]);
+  lead(battle, 0).ability = 'gorilla-tactics';
+  battle.sides[1].team[1].ability = 'neutralizing-gas';
+  lead(battle, 0).stats.spd = 999;
+  turn(battle, use(battle, 0, 'tackle'), use(battle, 1, 'splash'));
+  turn(battle, use(battle, 0, 'tackle'), { type: 'switch', to: 1 });
+  turn(battle, use(battle, 0, 'pound'), use(battle, 1, 'u-turn'));
+  assert.equal(lead(battle, 1), battle.sides[1].team[0]);
+  assert.deepEqual(offered(battle, 0), ['tackle', 'pound']);
+});
+
+test('in doubles, Gorilla Tactics drops its lock when the Neutralizing Gas user faints before its holder moves', () => {
+  const battle = doubles([snorlax(['tackle', 'pound']), snorlax()], [snorlax(), snorlax(['tackle'])]);
+  const splash = { type: 'move', move: 0 } as const;
+  const [gasUser, itsAlly] = [lead(battle, 1), fighterAt(battle, { side: 1, slot: 1 })];
+  lead(battle, 0).ability = 'gorilla-tactics';
+  itsAlly.stats.spd = 999;
+  submit(battle, 0, { type: 'move', move: 0, aim: { side: 1, slot: 1 } }, splash);
+  submit(battle, 1, splash, { type: 'move', move: 0, aim: { side: 0, slot: 1 } });
+  Object.assign(gasUser, { ability: 'neutralizing-gas', hp: 1 });
+  submit(battle, 0, { type: 'move', move: 1, aim: { side: 1, slot: 1 } }, splash);
+  const events = submit(battle, 1, splash, { type: 'move', move: 0, aim: { side: 1, slot: 0 } }) ?? [];
+  assert.ok(gasUser.fainted);
+  assert.deepEqual(events.filter((event) => event.type === 'cant'), []);
+  assert.deepEqual(choices(battle, 0)[0].actions, [{ type: 'move', move: 1 }]);
+});
+
+test('Gorilla Tactics starts without a lock when Skill Swap gives the ability back', () => {
+  const battle = singles(snorlax(['tackle', 'pound']), snorlax(['skill-swap', 'splash']));
+  lead(battle, 0).ability = 'gorilla-tactics';
+  lead(battle, 1).stats.spd = 999;
+  turn(battle, use(battle, 0, 'tackle'), use(battle, 1, 'splash'));
+  turn(battle, use(battle, 0, 'tackle'), use(battle, 1, 'skill-swap'));
+  assert.deepEqual(offered(battle, 0), ['tackle', 'pound']);
+  const events = turn(battle, use(battle, 0, 'pound'), use(battle, 1, 'skill-swap'));
+  assert.deepEqual(events.filter((event) => event.type === 'cant'), []);
+  assert.deepEqual(offered(battle, 0), ['pound']);
+});
+
+test('Gorilla Tactics starts without a lock when Wandering Spirit swaps the ability back', () => {
+  const battle = singles(snorlax(['tackle', 'swift']), [snorlax(), snorlax(['tackle'])]);
+  lead(battle, 0).ability = 'gorilla-tactics';
+  battle.sides[1].team[1].ability = 'wandering-spirit';
+  turn(battle, use(battle, 0, 'tackle'), use(battle, 1, 'splash'));
+  turn(battle, use(battle, 0, 'tackle'), { type: 'switch', to: 1 });
+  assert.deepEqual([lead(battle, 0).ability, lead(battle, 1).ability], ['wandering-spirit', 'gorilla-tactics']);
+  lead(battle, 1).stats.spd = 999;
+  const events = turn(battle, use(battle, 0, 'swift'), use(battle, 1, 'tackle'));
+  assert.equal(lead(battle, 0).ability, 'gorilla-tactics');
+  assert.deepEqual(events.filter((event) => event.type === 'cant'), []);
+  assert.deepEqual(offered(battle, 0), ['swift']);
+});
+
 test('a Pokémon that faints while it must recharge leaves its replacement to the trainer', () => {
   const battle = singles([mon(25, ['hyper-beam']), snorlax()], snorlax(['tackle']));
   lead(battle, 0).hp = 1;

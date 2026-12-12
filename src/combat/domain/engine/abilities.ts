@@ -53,6 +53,7 @@ function revealFrom(source: BattleFighter, { copied, move }: AbilityDetails): vo
 
 export function setAbility(battle: BattleState, fighter: BattleFighter, key: string | null): void {
   fighter.ability = key;
+  delete fighter.volatiles.lockedMove;
   fighter.revealedAbilities.add(key);
   emit(battle, { type: 'abilityChange', ...where(battle, fighter), ability: abilityInfo(key) });
 }

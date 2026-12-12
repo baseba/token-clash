@@ -1032,6 +1032,9 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'gorilla-tactics': {
     onAttack: (_engine, _me, move) => (physical(move) ? 1.5 : 1),
+    onStart(_engine, me) {
+      delete me.volatiles.lockedMove;
+    },
     onTryMove: (_engine, me, move) => move.key === 'struggle' || me.volatiles.lockedMove == null || me.volatiles.lockedMove === move.key,
     onAfterMove(_engine, me, move) {
       if (move.key !== 'struggle') me.volatiles.lockedMove = move.key;
