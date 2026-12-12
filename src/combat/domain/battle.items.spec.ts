@@ -173,6 +173,25 @@ test('a Life Orb still costs a tenth of its HP when a substitute takes the hit, 
   assert.equal(bell.holder.hp, 100);
 });
 
+test('Sheer Force spares its user the Life Orb cost and the Shell Bell healing on a move with a secondary effect, not on any other move', () => {
+  const after = (heldItem: string, move: string) => {
+    const battleState = battle(mon(34, [move], holding(heldItem)), snorlax(), 3);
+    Object.assign(active(battleState, 0), { ability: 'sheer-force', hp: 100 });
+    return { events: turn(battleState, move, 'splash'), holder: active(battleState, 0) };
+  };
+  const forced = after('life-orb', 'flamethrower');
+  assert.ok(dealt(forced.events, 1) > 0);
+  assert.equal(itemShown(forced.events, 0), false);
+  assert.equal(forced.holder.hp, 100);
+  const plain = after('life-orb', 'earthquake');
+  assert.equal(plain.holder.hp, 100 - orbCost(plain.holder));
+  const bell = after('shell-bell', 'flamethrower');
+  assert.ok(dealt(bell.events, 1) > 0);
+  assert.equal(itemShown(bell.events, 0), false);
+  assert.equal(bell.holder.hp, 100);
+  assert.ok(after('shell-bell', 'earthquake').holder.hp > 100);
+});
+
 test('Leftovers do nothing at full HP', () => {
   const battleState = battle(mon(6, ['splash']), snorlax({ heldItem: 'leftovers' }));
   assert.equal(itemShown(turn(battleState, 'splash', 'splash'), 1), false);

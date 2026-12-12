@@ -375,8 +375,10 @@ export function finishDamage(base: number, mods: DamageModifiers): number {
   return Math.max(1, dmg);
 }
 
+const sheerForced = (battle: BattleState, me: BattleFighter, move: BattleMove): boolean => !!move.secondary?.length && flag(battle, me, 'sheerForce');
+
 function applySecondaries(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): void {
-  if (!move.secondary?.length || flag(battle, me, 'sheerForce')) return;
+  if (!move.secondary?.length || sheerForced(battle, me, move)) return;
   const odds = flag(battle, me, 'doublesSecondaries') ? 2 : 1;
   for (const sec of move.secondary) {
     if (battle.random() * 100 >= sec.chance * odds) continue;
@@ -571,7 +573,7 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   for (const { target } of strikes) faint(battle, target, me, move);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
-  if (me.hp > 0) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
+  if (me.hp > 0 && !sheerForced(battle, me, move)) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
   for (const { target } of reached) afterHit(battle, me, target, move);
   afterSelf(battle, me, move);
   for (const { target } of reached) if (move.forceSwitch && target.hp > 0) dragOut(battle, target);
