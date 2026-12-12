@@ -298,3 +298,12 @@ test('a spread draining move drains each foe as it hits it, and a user that fall
   assert.deepEqual(drainBoth(200, 'liquid-ooze'), ['damage 1:0', 'ability 1:0', 'ooze', 'damage 1:1', 'ability 1:1', 'ooze']);
   assert.deepEqual(drainBoth(1, 'liquid-ooze'), ['damage 1:0', 'ability 1:0', 'ooze', 'damage 1:1']);
 });
+
+test('Encore on the move its target already chose for this turn leaves the aim of that move alone', () => {
+  const battle = duel([mon(6, ['encore', 'splash']), mon(143)], [mon(143, ['tackle']), mon(143)]);
+  const aimedAtAlly: Action = { type: 'move', move: 0, aim: ALLY };
+  play(battle, [{ type: 'move', move: 1 }, FIRST], [aimedAtAlly, FIRST]);
+  const events = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST], [aimedAtAlly, FIRST]);
+  assert.equal(fighterAt(battle, LEFT).volatiles.encore?.key, 'tackle');
+  assert.deepEqual(events.flatMap((event) => (event.type === 'damage' ? [event.slot] : [])), [ALLY.slot]);
+});
