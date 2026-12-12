@@ -133,6 +133,7 @@ export interface AbilityEffect {
   onSpeed?(engine: AbilityEngine, me: BattleFighter, spd: number): number;
   onStart?(engine: AbilityEngine, me: BattleFighter): void;
   onStatusDamage?(engine: AbilityEngine, me: BattleFighter, status: MajorStatus, amount: number): number;
+  onTryMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): boolean;
   onSwitchOut?(engine: AbilityEngine, me: BattleFighter): void;
   onTerrainChange?(engine: AbilityEngine, me: BattleFighter): void;
   onTrapFoe?(engine: AbilityEngine, me: BattleFighter, foe: BattleFighter): boolean;
@@ -1031,8 +1032,9 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'gorilla-tactics': {
     onAttack: (_engine, _me, move) => (physical(move) ? 1.5 : 1),
+    onTryMove: (_engine, me, move) => move.key === 'struggle' || me.volatiles.lockedMove == null || me.volatiles.lockedMove === move.key,
     onAfterMove(_engine, me, move) {
-      if (move.key !== 'struggle' && me.volatiles.lockedMove == null) me.volatiles.lockedMove = move.key;
+      if (move.key !== 'struggle') me.volatiles.lockedMove = move.key;
     },
   },
   'neutralizing-gas': { unsuppressable: true, noTrace: true, onStart: (engine, me) => engine.show(me, 'neutralizingGas') },

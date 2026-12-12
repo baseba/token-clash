@@ -175,13 +175,13 @@ test('Gorilla Tactics powers up physical moves only', () => {
   assertPowered('flamethrower', 'gorilla-tactics', 1);
 });
 
-test('Gorilla Tactics keeps its lock through a turn the Pokémon had to Struggle', () => {
+test('Gorilla Tactics lets its holder Struggle and keeps its lock through that turn', () => {
   const battle = battleOf(pokemon(143, 'thick-fat', ['tackle', 'quick-attack']), pokemon(143, 'thick-fat'));
   const locked = activeOn(battle, 0);
   grant(locked, 'gorilla-tactics');
   play(battle, 'quick-attack');
   locked.pp['quick-attack'] = 0;
-  play(battle, { type: 'move', move: STRUGGLE_MOVE });
+  assert.ok(damageTo(play(battle, { type: 'move', move: STRUGGLE_MOVE }), 1) > 0);
   locked.pp['quick-attack'] = 5;
   assert.deepEqual(moveChoices(battle, 0), ['quick-attack']);
 });

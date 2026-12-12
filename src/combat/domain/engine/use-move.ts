@@ -89,6 +89,10 @@ function canAct(battle: BattleState, me: BattleFighter, move: BattleMove): boole
     }
   }
   if (me.status?.kind === 'par' && battle.random() < 0.25) return cant('par');
+  if (run(battle, me, 'onTryMove', move) === false) {
+    emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: 'gorillaTactics', move: move.name });
+    return false;
+  }
   return true;
 }
 

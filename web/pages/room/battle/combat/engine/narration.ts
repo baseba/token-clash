@@ -143,6 +143,7 @@ const CANT: Record<string, string | ((event: BattleEventOf<'cant'>) => string)> 
   throatChop: (event) => `tiene la garganta lastimada: no usa ${event.move}.`,
   gravity: (event) => `no puede usar ${event.move} con la gravedad.`,
   imprison: (event) => `no puede usar ${event.move}: está sellado.`,
+  gorillaTactics: (event) => `no puede usar ${event.move}: solo puede repetir su primer movimiento.`,
 };
 
 export function cantText(event: BattleEventOf<'cant'>): string {
