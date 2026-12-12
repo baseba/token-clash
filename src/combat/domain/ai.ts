@@ -251,9 +251,7 @@ export function beliefOf(battle: BattleState, sideIndex: number): BattleState {
   const copy = structuredClone(state) as BattleState;
   const theirs = copy.sides[1 - sideIndex];
   for (const slot of theirs.slots) slot.action = null;
-  const seen = theirs.team;
-  theirs.team = seen.map(believedFoe);
-  copy.chosen = new Map([...copy.chosen].map(([fighter, move]) => [theirs.team[seen.indexOf(fighter)] ?? fighter, move]));
+  for (const fighter of theirs.team) Object.assign(fighter, believedFoe(fighter));
   return copy;
 }
 
