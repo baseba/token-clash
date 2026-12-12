@@ -111,14 +111,14 @@ test('Premonición golpea dos turnos después y Deseo cura al turno siguiente', 
   assert.ok(active(b, 0).hp > 10);
 });
 
-test('Canto Mortal debilita a los dos en 3 turnos', () => {
+test('Perish Song knocks both out after three turns, and the slower one, last to faint, wins', () => {
   const b = battle(mon(91, ['perish-song', 'withdraw'], { abilityChoice: 'shell-armor' }), snorlax(['growl']));
   turn(b, 'perish-song', 'growl');
   turn(b, 'withdraw', 'growl');
   turn(b, 'withdraw', 'growl');
   turn(b, 'withdraw', 'growl');
   assert.equal(b.status, 'finished');
-  assert.equal(b.winner, null);
+  assert.equal(b.winner, 1);
 });
 
 test('Metrónomo y Sonámbulo llaman a otro movimiento', () => {

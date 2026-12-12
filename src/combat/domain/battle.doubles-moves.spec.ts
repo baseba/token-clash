@@ -270,6 +270,13 @@ test('Explosion hits both foes and the ally, and the user faints', () => {
   assert.equal(fighterAt(battle, USER).hp, 0);
 });
 
+test('an Explosion that knocks out every fighter left on both sides loses the battle for its user', () => {
+  const battle = duel([mon(143, ['explosion']), mon(143)], [mon(143), mon(143)]);
+  for (const at of [USER, ALLY, LEFT, RIGHT]) fighterAt(battle, at).hp = 1;
+  play(battle, [FIRST, FIRST]);
+  assert.deepEqual([battle.status, battle.winner], ['finished', 1]);
+});
+
 test('U-turn pauses the turn for the switch, and the turn resumes with the others moving', () => {
   const battle = duel([mon(135, ['u-turn']), mon(143), mon(7), mon(1)]);
   const first = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
