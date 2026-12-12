@@ -658,6 +658,10 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     before(api, me, _target, move) {
       const lock = me.volatiles.locked?.kind === 'bide' ? me.volatiles.locked : null;
       if (!lock) {
+        if (move.slot == null) {
+          api.nothing(me);
+          return 'skip';
+        }
         me.volatiles.locked = { move: move.slot, kind: 'bide', turns: 2, damage: 0 };
         api.volatile(me, 'bide');
         return 'skip';
@@ -732,6 +736,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       return move.power * 2 ** count * (me.volatiles.defenseCurl ? 2 : 1);
     },
     after(_api, me, _target, move, dealt) {
+      if (move.slot == null) return;
       const lock = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked : null;
       if (!dealt) delete me.volatiles.locked;
       else if (!lock) me.volatiles.locked = { move: move.slot, kind: 'rollout', count: 1 };
@@ -742,9 +747,11 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     after(api, me, _target, move) {
       const lock = me.volatiles.locked?.kind === 'uproar' ? me.volatiles.locked : null;
       if (!lock) {
-        me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 2 };
-        me.volatiles.uproar = true;
-        api.volatile(me, 'uproar');
+        if (move.slot != null) {
+          me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 2 };
+          me.volatiles.uproar = true;
+          api.volatile(me, 'uproar');
+        }
         for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
       } else if (--lock.turns <= 0) {
         delete me.volatiles.locked;
