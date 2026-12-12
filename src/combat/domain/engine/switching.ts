@@ -129,7 +129,7 @@ export function dragOut(battle: BattleState, target: BattleFighter): boolean {
   const at = positionOf(battle, target);
   if (!at) return false;
   const bench = benchFor(battle, at);
-  if (!bench.length || flag(battle, target, 'suctionCups') || target.volatiles.ingrain) return false;
+  if (!bench.length || flag(battle, target, 'anchored') || target.volatiles.ingrain) return false;
   const to = bench[Math.floor(battle.random() * bench.length)];
   emit(battle, { type: 'dragged', ...whereAt(battle, at), name: nameOf(target) });
   if (doSwitch(battle, at, to)) wakeAbilities(battle, fighterAt(battle, at));
