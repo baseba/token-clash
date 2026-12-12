@@ -167,7 +167,7 @@ function adaptMove(battle: BattleState, me: BattleFighter, move: BattleMove): vo
 function moveApi(battle: BattleState): MoveRuleApi {
   let api = moveApis.get(battle);
   if (api) return api;
-  api = makeMoveApi(battle, (fighter, called, opts) => runCalled(battle, fighter, called, opts));
+  api = makeMoveApi(battle, (fighter, called, opts) => runCalled(battle, fighter, called, null, opts));
   moveApis.set(battle, api);
   return api;
 }
@@ -200,7 +200,7 @@ function perform(
       me.volatiles.lastFailed = true;
       return;
     }
-    runCalled(battle, me, called.move, { powerMult: called.powerMult, aim: target && positionOf(battle, target), slot: move.lock.move });
+    runCalled(battle, me, called.move, move.lock.move, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
     return;
   }
   if (rules?.before?.(moveApi(battle), me, target, move) === 'skip') return;
@@ -260,9 +260,9 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, base: MoveData, opts: { powerMult?: number; aim?: Position | null; slot?: number | null } = {}): void {
+function runCalled(battle: BattleState, me: BattleFighter, base: MoveData, callerSlot: number | null, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   battle.moldBreaker = null;
-  const lock = { move: opts.slot ?? null, called: base };
+  const lock = { move: callerSlot, called: base };
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, lock, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
