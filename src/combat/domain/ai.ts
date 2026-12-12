@@ -443,15 +443,6 @@ function evaluate(battle: BattleState, sideIndex: number): number {
   return sideValue(battle.sides[sideIndex]) - sideValue(battle.sides[1 - sideIndex]);
 }
 
-function simulate(battle: BattleState, sideIndex: number, mine: Action, theirs: Action, seed: string): number {
-  const { random, ...state } = battle;
-  const copy = structuredClone(state) as BattleState;
-  copy.random = rng(seed);
-  submit(copy, sideIndex, mine);
-  submit(copy, 1 - sideIndex, theirs);
-  return evaluate(copy, sideIndex);
-}
-
 const SEARCH_SEEDS = 2;
 
 function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
@@ -462,7 +453,7 @@ function lookahead(battle: BattleState, sideIndex: number, options: Action[]): A
     const outcomes = replies.map((reply) => {
       let total = 0;
       for (let seed = 0; seed < SEARCH_SEEDS; seed++)
-        total += simulate(battle, sideIndex, mine, reply, `${battle.turn}:${seed}:${JSON.stringify(mine)}:${JSON.stringify(reply)}`);
+        total += playOut(battle, sideIndex, [mine], 1 - sideIndex, [reply], `${battle.turn}:${seed}:${JSON.stringify(mine)}:${JSON.stringify(reply)}`);
       return total / SEARCH_SEEDS;
     });
     const tiebreak = mine.type === 'move' ? scoreMove(battle, sideIndex, mine.move) / 1e5 : 0;
