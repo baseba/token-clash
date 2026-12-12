@@ -127,7 +127,7 @@ export function addVolatileWithTriggers(
   if (kind === 'flinch') fighter.volatiles.flinch = true;
   else if (kind === 'confusion') fighter.volatiles.confusion = 2 + Math.floor(battle.random() * 4);
   else if (kind === 'attract' && source) fighter.volatiles.attract = source;
-  else if (kind === 'disable' && opts.move) fighter.volatiles.disabled = { key: opts.move.key, name: opts.move.name, turns: 4 };
+  else if (kind === 'disable' && opts.move) fighter.volatiles.disabled = { key: opts.move.key, name: opts.move.name, turns: battle.moved.has(fighter) && !opts.ability ? 5 : 4 };
   else if (kind === 'perish') fighter.volatiles.perish = 4;
   else if (kind === 'charge') fighter.volatiles.charge = true;
   else if (kind === 'leechseed') fighter.volatiles.leechSeed = (source && positionOf(battle, source)) ?? undefined;
