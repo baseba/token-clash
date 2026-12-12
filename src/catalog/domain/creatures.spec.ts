@@ -27,6 +27,15 @@ test('each move says where it comes from: level first, then TM/HM, tutor, egg an
   assert.equal(origins.get('volt-tackle').origin, 'other');
 });
 
+test('every move a species learns by level shows among its moves, Vise Grip included', () => {
+  for (let id = 1; id <= DEX_LIMIT; id++) {
+    const moves = new Set(learnedMoves({ finalID: id }));
+    for (const move of lineageLearnset(id).keys()) assert.ok(moves.has(move), `#${id}: ${move}`);
+  }
+  assert.deepEqual(moveOrigins({ finalID: 98 }).get('vice-grip'), { origin: 'level', level: 5 });
+  assert.equal(moveEntry('vice-grip')?.name, 'Agarre');
+});
+
 test('each move keeps the earliest level in the line and the closest species that teaches it', () => {
   const learnset = lineageLearnset(26);
   assert.equal(learnset.get('thunderbolt').from, 26);

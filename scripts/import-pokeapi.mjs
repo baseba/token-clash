@@ -43,7 +43,93 @@ async function mapLimit(items, fn) {
   return out;
 }
 
-const showdownId = (moveId) => moveId.replace(/[^a-z0-9]/g, '');
+const SHOWDOWN_IDS = { 'vice-grip': 'visegrip' };
+const showdownId = (moveId) => SHOWDOWN_IDS[moveId] ?? moveId.replace(/[^a-z0-9]/g, '');
+
+const spanish = (entries) => entries.filter((e) => e.language.name === 'es');
+const RETIRED_MOVE_TEXT = /no se puede usar/i;
+
+const STAT_KEY = { atk: 'atk', def: 'def', spa: 'satk', spd: 'sdef', spe: 'spd', accuracy: 'acc', evasion: 'eva' };
+const statBoosts = (boosts) => (boosts ? Object.fromEntries(Object.entries(boosts).map(([k, v]) => [STAT_KEY[k], v])) : null);
+const SELF_TARGETS = new Set(['self', 'allySide', 'adjacentAllyOrSelf', 'allies']);
+const FIELD_TARGETS = new Set(['all', 'foeSide']);
+const WEATHER = { raindance: 'rain', sunnyday: 'sun', sandstorm: 'sand', hail: 'hail', snowscape: 'snow', snow: 'snow' };
+const FLAGS = [
+  'contact', 'punch', 'bite', 'sound', 'pulse', 'bullet', 'slicing', 'wind', 'dance', 'heal', 'charge', 'recharge',
+  'protect', 'reflectable', 'snatch', 'mirror', 'bypasssub', 'metronome', 'powder', 'gravity', 'defrost', 'failencore',
+  'nosleeptalk', 'noassist', 'failcopycat', 'failmimic', 'failinstruct', 'failmefirst', 'nosketch', 'cantusetwice',
+];
+const SPREAD_TARGETS = new Set(['allAdjacent', 'allAdjacentFoes']);
+
+function secondaryOf(sec) {
+  const out = { chance: sec.chance ?? 100 };
+  if (sec.status) out.status = sec.status;
+  if (sec.volatileStatus === 'flinch') out.flinch = true;
+  if (sec.volatileStatus === 'confusion') out.confuse = true;
+  if (sec.boosts) out.boosts = statBoosts(sec.boosts);
+  if (sec.self?.boosts) out.self = statBoosts(sec.self.boosts);
+  return Object.keys(out).length > 1 ? out : null;
+}
+
+function battleMove(sd) {
+  const category = sd.category.toLowerCase();
+  const m = {
+    type: sd.type.toLowerCase(),
+    category,
+    power: sd.basePower || 0,
+    accuracy: sd.accuracy === true ? null : sd.accuracy,
+    pp: sd.pp,
+    priority: sd.priority,
+    target: SELF_TARGETS.has(sd.target) ? 'self' : FIELD_TARGETS.has(sd.target) ? 'field' : 'foe',
+    flags: FLAGS.filter((f) => sd.flags?.[f]),
+  };
+  const secondaries = [...(sd.secondaries ?? []), ...(sd.secondary && !sd.secondaries ? [sd.secondary] : [])].map(secondaryOf).filter(Boolean);
+  if (secondaries.length) m.secondary = secondaries;
+  if (sd.self?.boosts) m.self = statBoosts(sd.self.boosts);
+  if (sd.boosts) m.boosts = statBoosts(sd.boosts);
+  if (sd.status) m.status = sd.status;
+  if (sd.volatileStatus) m.volatile = sd.volatileStatus;
+  if (sd.heal) m.heal = sd.heal[0] / sd.heal[1];
+  if (sd.drain) m.drain = sd.drain[0] / sd.drain[1];
+  if (sd.recoil) m.recoil = sd.recoil[0] / sd.recoil[1];
+  if (sd.multihit) m.multihit = Array.isArray(sd.multihit) ? sd.multihit : [sd.multihit, sd.multihit];
+  if (sd.critRatio > 1) m.crit = sd.critRatio - 1;
+  if (sd.weather) m.weather = WEATHER[sd.weather.toLowerCase()] ?? null;
+  if (sd.terrain) m.terrain = sd.terrain.replace('terrain', '');
+  if (sd.ohko) m.ohko = true;
+  if (sd.damage) m.fixedDamage = sd.damage;
+  if (sd.selfdestruct === 'always') m.selfDestruct = true;
+  if (sd.willCrit) m.crit = 3;
+  if (SPREAD_TARGETS.has(sd.target)) m.spread = true;
+  if (sd.breaksProtect) m.breaksProtect = true;
+  if (sd.sleepUsable) m.sleepUsable = true;
+  if (sd.stallingMove) m.stalling = true;
+  if (sd.sideCondition) m.sideCondition = sd.sideCondition.toLowerCase();
+  if (sd.pseudoWeather) m.pseudoWeather = sd.pseudoWeather.toLowerCase();
+  if (sd.selfSwitch) m.selfSwitchKind = sd.selfSwitch === true ? 'switch' : String(sd.selfSwitch).toLowerCase();
+  if (sd.ignoreImmunity) m.ignoresImmunity = true;
+  return m;
+}
+
+const learnableMoves = (species) => [...new Set(Object.values(species).flatMap((s) => [...s.learnset.map(([moveId]) => moveId), ...Object.values(s.teachable).flat()]))];
+
+async function fetchMoves(moveIds, showdown) {
+  const unknown = moveIds.filter((moveId) => !showdown[showdownId(moveId)]);
+  if (unknown.length) throw new Error(`Showdown no conoce ${unknown.join(', ')}: si allá tienen otro id, agrégalo a SHOWDOWN_IDS`);
+  const moves = {};
+  await mapLimit(moveIds, async (moveId) => {
+    const api = await get(`${API}/move/${moveId}`);
+    if (!api) throw new Error(`PokeAPI no tiene el movimiento ${moveId} que enseña a una especie`);
+    const sd = showdown[showdownId(moveId)];
+    const flavor = spanish(api.flavor_text_entries).map((e) => e.flavor_text).filter((t) => !RETIRED_MOVE_TEXT.test(t)).at(-1);
+    moves[moveId] = {
+      name: spanish(api.names)[0]?.name || sd.name,
+      desc: (flavor || api.effect_entries.find((e) => e.language.name === 'en')?.short_effect || '').replace(/\s+/g, ' ').trim(),
+      ...battleMove(sd),
+    };
+  });
+  return moves;
+}
 
 function writeReaches(moveIds, showdown) {
   const reachLines = [...moveIds].sort().map((moveId) => `  "${moveId}": ${JSON.stringify(showdown[showdownId(moveId)].target)}`);
@@ -51,8 +137,26 @@ function writeReaches(moveIds, showdown) {
   console.error(`Listo: ${reachLines.length} alcances en src/catalog/data/move-reach.json`);
 }
 
+function writeMovedex(movedex, showdown) {
+  const moveLines = Object.keys(movedex)
+    .sort()
+    .map((k) => `  "${k}": ${JSON.stringify(movedex[k])}`);
+  writeFileSync(MOVEDEX_OUT, `{\n${moveLines.join(',\n')}\n}\n`);
+  console.error(`Listo: ${moveLines.length} movimientos en src/catalog/data/movedex.json`);
+  writeReaches(Object.keys(movedex), showdown);
+}
+
 if (process.argv.includes('--reach-only')) {
   writeReaches(Object.keys(JSON.parse(readFileSync(MOVEDEX_OUT, 'utf8'))), await get(SHOWDOWN_MOVES));
+  process.exit(0);
+}
+
+if (process.argv.includes('--missing-moves')) {
+  const movedex = JSON.parse(readFileSync(MOVEDEX_OUT, 'utf8'));
+  const missing = learnableMoves(JSON.parse(readFileSync(OUT, 'utf8')).species).filter((moveId) => !movedex[moveId]);
+  console.error(`${missing.length} movimientos que las especies aprenden y faltan: ${missing.join(', ')}`);
+  const showdown = await get(SHOWDOWN_MOVES);
+  writeMovedex({ ...movedex, ...(await fetchMoves(missing, showdown)) }, showdown);
   process.exit(0);
 }
 
@@ -144,8 +248,6 @@ await mapLimit([...chainIds], async (cid) => {
 const { results: abilityList } = await get(`${API}/ability?limit=1000`);
 console.error(`${abilityList.length} habilidades…`);
 const abilities = {};
-const spanish = (entries) => entries.filter((e) => e.language.name === 'es');
-const RETIRED_MOVE_TEXT = /no se puede usar/i;
 await mapLimit(abilityList, async ({ url }) => {
   const ab = await get(url);
   if (!ab || !ab.is_main_series) return;
@@ -164,68 +266,6 @@ const abilityLines = Object.keys(abilities)
   });
 writeFileSync(ABILITIES_OUT, `{\n${abilityLines.join(',\n')}\n}\n`);
 console.error(`Listo: ${abilityLines.length} habilidades en src/catalog/data/abilities.json`);
-
-const STAT_KEY = { atk: 'atk', def: 'def', spa: 'satk', spd: 'sdef', spe: 'spd', accuracy: 'acc', evasion: 'eva' };
-const statBoosts = (boosts) => (boosts ? Object.fromEntries(Object.entries(boosts).map(([k, v]) => [STAT_KEY[k], v])) : null);
-const SELF_TARGETS = new Set(['self', 'allySide', 'adjacentAllyOrSelf', 'allies']);
-const FIELD_TARGETS = new Set(['all', 'foeSide']);
-const WEATHER = { raindance: 'rain', sunnyday: 'sun', sandstorm: 'sand', hail: 'hail', snowscape: 'snow', snow: 'snow' };
-const FLAGS = [
-  'contact', 'punch', 'bite', 'sound', 'pulse', 'bullet', 'slicing', 'wind', 'dance', 'heal', 'charge', 'recharge',
-  'protect', 'reflectable', 'snatch', 'mirror', 'bypasssub', 'metronome', 'powder', 'gravity', 'defrost', 'failencore',
-  'nosleeptalk', 'noassist', 'failcopycat', 'failmimic', 'failinstruct', 'failmefirst', 'nosketch', 'cantusetwice',
-];
-const SPREAD_TARGETS = new Set(['allAdjacent', 'allAdjacentFoes']);
-
-function secondaryOf(sec) {
-  const out = { chance: sec.chance ?? 100 };
-  if (sec.status) out.status = sec.status;
-  if (sec.volatileStatus === 'flinch') out.flinch = true;
-  if (sec.volatileStatus === 'confusion') out.confuse = true;
-  if (sec.boosts) out.boosts = statBoosts(sec.boosts);
-  if (sec.self?.boosts) out.self = statBoosts(sec.self.boosts);
-  return Object.keys(out).length > 1 ? out : null;
-}
-
-function battleMove(sd) {
-  const category = sd.category.toLowerCase();
-  const m = {
-    type: sd.type.toLowerCase(),
-    category,
-    power: sd.basePower || 0,
-    accuracy: sd.accuracy === true ? null : sd.accuracy,
-    pp: sd.pp,
-    priority: sd.priority,
-    target: SELF_TARGETS.has(sd.target) ? 'self' : FIELD_TARGETS.has(sd.target) ? 'field' : 'foe',
-    flags: FLAGS.filter((f) => sd.flags?.[f]),
-  };
-  const secondaries = [...(sd.secondaries ?? []), ...(sd.secondary && !sd.secondaries ? [sd.secondary] : [])].map(secondaryOf).filter(Boolean);
-  if (secondaries.length) m.secondary = secondaries;
-  if (sd.self?.boosts) m.self = statBoosts(sd.self.boosts);
-  if (sd.boosts) m.boosts = statBoosts(sd.boosts);
-  if (sd.status) m.status = sd.status;
-  if (sd.volatileStatus) m.volatile = sd.volatileStatus;
-  if (sd.heal) m.heal = sd.heal[0] / sd.heal[1];
-  if (sd.drain) m.drain = sd.drain[0] / sd.drain[1];
-  if (sd.recoil) m.recoil = sd.recoil[0] / sd.recoil[1];
-  if (sd.multihit) m.multihit = Array.isArray(sd.multihit) ? sd.multihit : [sd.multihit, sd.multihit];
-  if (sd.critRatio > 1) m.crit = sd.critRatio - 1;
-  if (sd.weather) m.weather = WEATHER[sd.weather.toLowerCase()] ?? null;
-  if (sd.terrain) m.terrain = sd.terrain.replace('terrain', '');
-  if (sd.ohko) m.ohko = true;
-  if (sd.damage) m.fixedDamage = sd.damage;
-  if (sd.selfdestruct === 'always') m.selfDestruct = true;
-  if (sd.willCrit) m.crit = 3;
-  if (SPREAD_TARGETS.has(sd.target)) m.spread = true;
-  if (sd.breaksProtect) m.breaksProtect = true;
-  if (sd.sleepUsable) m.sleepUsable = true;
-  if (sd.stallingMove) m.stalling = true;
-  if (sd.sideCondition) m.sideCondition = sd.sideCondition.toLowerCase();
-  if (sd.pseudoWeather) m.pseudoWeather = sd.pseudoWeather.toLowerCase();
-  if (sd.selfSwitch) m.selfSwitchKind = sd.selfSwitch === true ? 'switch' : String(sd.selfSwitch).toLowerCase();
-  if (sd.ignoreImmunity) m.ignoresImmunity = true;
-  return m;
-}
 
 const BATTLE_FORMS = [
   'darmanitan-zen', 'aegislash-blade', 'wishiwashi-school', 'zygarde-complete', 'mimikyu-busted', 'eiscue-noice',
@@ -248,27 +288,10 @@ await mapLimit(BATTLE_FORMS, async (name) => {
   };
 });
 
-const learnable = [...new Set(Object.values(species).flatMap((s) => [...s.learnset.map(([moveId]) => moveId), ...Object.values(s.teachable).flat()]))];
+const learnable = learnableMoves(species);
 console.error(`${learnable.length} movimientos (Showdown + PokeAPI)…`);
 const showdown = await get(SHOWDOWN_MOVES);
-const movedex = {};
-await mapLimit(learnable, async (moveId) => {
-  const sd = showdown[showdownId(moveId)];
-  const api = await get(`${API}/move/${moveId}`);
-  if (!sd || !api) return;
-  const flavor = spanish(api.flavor_text_entries).map((e) => e.flavor_text).filter((t) => !RETIRED_MOVE_TEXT.test(t)).at(-1);
-  movedex[moveId] = {
-    name: spanish(api.names)[0]?.name || sd.name,
-    desc: (flavor || api.effect_entries.find((e) => e.language.name === 'en')?.short_effect || '').replace(/\s+/g, ' ').trim(),
-    ...battleMove(sd),
-  };
-});
-const moveLines = Object.keys(movedex)
-  .sort()
-  .map((k) => `  "${k}": ${JSON.stringify(movedex[k])}`);
-writeFileSync(MOVEDEX_OUT, `{\n${moveLines.join(',\n')}\n}\n`);
-console.error(`Listo: ${moveLines.length} movimientos en src/catalog/data/movedex.json`);
-writeReaches(Object.keys(movedex), showdown);
+writeMovedex(await fetchMoves(learnable, showdown), showdown);
 
 const lines = Object.keys(species)
   .map(Number)
