@@ -101,7 +101,7 @@ export function wakeAbilities(battle: BattleState, except: BattleFighter): void 
   for (const fighter of activeFighters(battle)) if (fighter !== except) run(battle, fighter, 'onStart');
 }
 
-export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFighter | null = null, move: BattleMove | null = null, lastHit = 0): void {
+export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFighter | null = null, move: BattleMove | null = null): void {
   if (fighter.fainted || fighter.hp > 0) return;
   fighter.fainted = true;
   battle.sides[sideIndexOf(battle, fighter)].faintedTurn = battle.turn;
@@ -116,7 +116,6 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
     by.pp[move.key] = 0;
     emit(battle, { type: 'grudge', ...where(battle, by), name: nameOf(by), move: move.name });
   }
-  run(battle, fighter, 'onFaint', by, move, lastHit);
   if (by && by.hp > 0 && move) run(battle, by, 'onFoeFaint', fighter);
   for (const other of activeFighters(battle)) run(battle, other, 'onAnyFaint', fighter);
   if (battle.field.weatherSetter === fighter) clearWeather(battle);

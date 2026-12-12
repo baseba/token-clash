@@ -117,7 +117,6 @@ export interface AbilityEffect {
   onEffectiveness?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter, eff: number): number;
   onEndTurn?(engine: AbilityEngine, me: BattleFighter): void;
   onEvasion?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter, acc: number): number;
-  onFaint?(engine: AbilityEngine, me: BattleFighter, by: BattleFighter | null, move: BattleMove | null, lastHit: number): void;
   onFlinch?(engine: AbilityEngine, me: BattleFighter): void;
   onFoeBoost?(engine: AbilityEngine, me: BattleFighter, foe: BattleFighter, changes: Boosts, effect?: string): void;
   onFoeFaint?(engine: AbilityEngine, me: BattleFighter, fainted: BattleFighter): void;
@@ -125,6 +124,7 @@ export interface AbilityEffect {
   onFractionalPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData): number;
   onIncoming?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter): number;
   onInflictStatus?(engine: AbilityEngine, me: BattleFighter, target: BattleFighter, status: MajorStatus): void;
+  onKnockedOut?(engine: AbilityEngine, me: BattleFighter, attacker: BattleFighter, move: BattleMove, lastHit: number): void;
   onModifyMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
   onModifyPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData, priority: number): number;
   onPrepareMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
@@ -169,7 +169,7 @@ const weatherSpeed = (test: (weather: Weather | null) => boolean): AbilityEffect
 
 const skin = (type: string): AbilityEffect => ({
   onModifyMove(_engine, _me, move) {
-    if (move.type === 'normal' && isAttack(move)) {
+    if (move.type === 'normal' && isAttack(move) && !picksItsOwnType(move)) {
       move.type = type;
       move.skinBoost = true;
     }
@@ -544,8 +544,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'quick-feet': { ignoresParalysisSpeed: true, onSpeed: (_engine, me, spd) => (me.status ? spd * 1.5 : spd) },
   normalize: {
     onModifyMove(_engine, _me, move) {
-      move.type = 'normal';
-      move.skinBoost = true;
+      move.skinBoost = !picksItsOwnType(move);
+      if (move.skinBoost) move.type = 'normal';
     },
     onBasePower: (_engine, _me, move) => (move.skinBoost ? 1.2 : 1),
   },
@@ -558,8 +558,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'mold-breaker': merge(announce('moldBreaker'), { moldBreaker: true }),
   'super-luck': { onCritStage: (_engine, _me, _move, _target, stage) => stage + 1 },
   aftermath: {
-    onFaint(engine, me, attacker, move) {
-      if (!attacker || attacker.hp <= 0 || !move || !contact(engine, move, attacker) || engine.anyActiveHas('damp')) return;
+    onKnockedOut(engine, me, attacker, move) {
+      if (attacker.hp <= 0 || !contact(engine, move, attacker) || engine.anyActiveHas('damp')) return;
       engine.show(me);
       engine.damage(attacker, fraction(attacker, 1 / 4), 'ability');
     },
@@ -883,10 +883,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'queenly-majesty': blocksPriority(),
   'innards-out': {
-    onFaint(engine, me, attacker, _move, dmg) {
-      if (!attacker || attacker.hp <= 0 || !dmg) return;
+    onKnockedOut(engine, me, attacker, _move, lastHit) {
+      if (attacker.hp <= 0) return;
       engine.show(me);
-      engine.damage(attacker, dmg, 'ability');
+      engine.damage(attacker, lastHit, 'ability');
     },
   },
   dancer: {
@@ -1244,6 +1244,10 @@ function mimicryType(engine: AbilityEngine, me: BattleFighter): void {
     engine.show(me);
     engine.setTypes(me, want);
   }
+}
+
+function picksItsOwnType(move: MoveData): boolean {
+  return ['hidden-power', 'judgment', 'multi-attack', 'revelation-dance', 'struggle', 'techno-blast', 'terrain-pulse', 'weather-ball'].includes(move.id);
 }
 
 function changesTypeBeforeMoving(): AbilityEffect {
