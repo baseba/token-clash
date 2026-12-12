@@ -2,7 +2,7 @@ import { moveEntry, moveReach } from '../../catalog/domain/creatures.js';
 import { FULL_FRIENDSHIP_POWER, IMPOSSIBLE_MOVES, MOVE_RULES } from './rules/move-rules.js';
 import { doublesCut, doublesOnly } from './rules/doubles.js';
 import { hiddenPowerType } from '../../../shared/natures.js';
-import type { MoveData, MoveTarget } from './battle-types.js';
+import type { BattleFighter, MoveData, MoveTarget } from './battle-types.js';
 
 export type { MoveData };
 
@@ -35,6 +35,8 @@ export const STRUGGLE: MoveData = {
   type: null, category: 'physical', power: 50, accuracy: null, pp: 1, priority: 0, target: 'foe', flags: ['contact'], kind: 'attack', recoilMaxHp: 1 / 4, supported: true,
 };
 
+export const faintsItsUser = (move: Pick<MoveData, 'id' | 'selfDestruct'>): boolean => !!move.selfDestruct || move.id === 'final-gambit';
+
 export const aimedTarget = (move: MoveData, aim: MoveTarget | null | undefined): string => (move.aimable ? aim ?? move.aimable : move.target);
 
 const HIDDEN_POWER = 60;
@@ -49,7 +51,11 @@ export function moveFor(id: string, owner: { nature: string | null; types: strin
   return move;
 }
 
-export const moveAt = (fighter: { moves: MoveData[] }, slot: number): MoveData => (slot === STRUGGLE_MOVE ? STRUGGLE : fighter.moves[slot]);
+export function moveAt(fighter: Pick<BattleFighter, 'moves' | 'volatiles'>, slot: number): MoveData {
+  if (slot === STRUGGLE_MOVE) return STRUGGLE;
+  const { locked } = fighter.volatiles;
+  return (locked?.move === slot && locked.called) || fighter.moves[slot];
+}
 
 export const worksInDoubles = (move: MoveData): boolean => move.supported && doublesCut(move.id, moveReach(move.id)) === null;
 

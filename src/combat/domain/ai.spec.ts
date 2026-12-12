@@ -316,12 +316,57 @@ test('with no foe standing, every move is as good as another', () => {
 });
 
 test('a hard AI about to faint likes Explosion more than when it is healthy', () => {
-  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide'])], [mon('snorlax', 143, ['tackle'])]);
+  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide']), mon('machamp', 68, ['cross-chop'])], [mon('snorlax', 143, ['tackle'])]);
   const golem = activeOf(battle, 0);
   const explosion = () => scoreMoves(battle, 0, golem, activeOf(battle, 1), AI_PROFILES.hard, () => 0)[0].score;
   const healthy = explosion();
   golem.hp = Math.floor(golem.stats.hp * 0.2);
   assert.ok(explosion() > healthy);
+});
+
+test('an AI on its last fighter does not use Explosion, whose user faints first and loses the battle', () => {
+  for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
+    for (let seed = 0; seed < 5; seed++) {
+      const battle = duel([mon('golem', 76, ['explosion', 'rock-slide'])], [mon('snorlax', 143, ['tackle'])], seed);
+      const [golem, snorlax] = [activeOf(battle, 0), activeOf(battle, 1)];
+      golem.hp = Math.floor(golem.stats.hp * 0.2);
+      snorlax.hp = Math.ceil(estimateDamage(battle, golem, snorlax, moveData('rock-slide'))) + 1;
+      assert.ok(estimateDamage(battle, golem, snorlax, moveData('explosion')) >= snorlax.hp);
+      assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, rng(seed))), 'rock-slide', `${difficulty} ${seed}`);
+    }
+  }
+});
+
+test('an AI about to faint on its last fighter does not use an Explosion that knocks out, even with only a status move besides it', () => {
+  for (const difficulty of ['hard', 'veryhard'] as const) {
+    const battle = duel([mon('shiftry', 275, ['explosion', 'toxic'])], [mon('snorlax', 143, ['tackle'])]);
+    const [shiftry, snorlax] = [activeOf(battle, 0), activeOf(battle, 1)];
+    shiftry.hp = Math.floor(shiftry.stats.hp * 0.2);
+    snorlax.hp = Math.floor(snorlax.stats.hp / 2);
+    assert.ok(estimateDamage(battle, shiftry, snorlax, moveData('explosion')) >= snorlax.hp);
+    assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, () => 0)), 'toxic', difficulty);
+  }
+});
+
+test('an AI whose last fighter has nothing but Explosion left still uses it', () => {
+  for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
+    const battle = duel([mon('golem', 76, ['explosion'])], [mon('snorlax', 143, ['tackle'])]);
+    assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, () => 0)), 'explosion', difficulty);
+  }
+});
+
+test('an easy AI picks at random, Explosion on its last fighter included', () => {
+  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide'])], [mon('snorlax', 143, ['tackle'])]);
+  assert.equal(moveKey(battle, 0, chooseAction(battle, 0, 'easy', () => 0)), 'explosion');
+});
+
+test('an AI on its last fighter does not use Final Gambit, whose user faints first and loses the battle', () => {
+  for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
+    for (let seed = 0; seed < 20; seed++) {
+      const battle = duel([mon('machamp', 68, ['final-gambit', 'rock-smash'])], [mon('snorlax', 143, ['tackle'])], seed);
+      assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, rng(seed))), 'rock-smash', `${difficulty} ${seed}`);
+    }
+  }
 });
 
 test('a seat with nothing left to choose this turn gets an empty order', () => {

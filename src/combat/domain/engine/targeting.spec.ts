@@ -56,7 +56,7 @@ function doubles() {
 
 const inUse = (id: string, aim: 'self' | 'foe' | null = null): any => {
   const base = moveData(id);
-  return { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0, target: aimedTarget(base, aim) };
+  return { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0, lock: { move: 0 }, target: aimedTarget(base, aim) };
 };
 
 const LEFT = { side: 1, slot: 0 };
@@ -124,10 +124,10 @@ test('an aimed move hits the aimed fighter, on either side', () => {
   assert.deepEqual(resolveTargets(battle, user, inUse('tackle'), ALLY).targets, [ally]);
 });
 
-test('a spread move hits every adjacent foe, and Earthquake the ally too', () => {
+test('a spread move hits every adjacent foe, and Earthquake hits the ally before them', () => {
   const { battle, user, ally, left, right } = doubles();
   assert.deepEqual(resolveTargets(battle, user, inUse('rock-slide'), null).targets, [left, right]);
-  assert.deepEqual(resolveTargets(battle, user, inUse('earthquake'), null).targets, [left, right, ally]);
+  assert.deepEqual(resolveTargets(battle, user, inUse('earthquake'), null).targets, [ally, left, right]);
   right.hp = 0;
   assert.deepEqual(resolveTargets(battle, user, inUse('rock-slide'), null).targets, [left]);
 });
@@ -251,11 +251,18 @@ test('a move for the ally with no aim hits the living ally', () => {
   assert.deepEqual(resolveTargets(battle, user, inUse('helping-hand'), null).targets, [ally]);
 });
 
-test('a foe with Lightning Rod keeps an Electric move aimed at it, even with another Lightning Rod on the field', () => {
+test('an Electric move aimed at a Lightning Rod goes to the faster Lightning Rod on the field, and under Trick Room to the slower one', () => {
   const { battle, user, left, right } = doubles();
   left.ability = 'lightning-rod';
   right.ability = 'lightning-rod';
-  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), RIGHT), { targets: [right], drawnBy: null });
+  left.stats.spd = 50;
+  right.stats.spd = 100;
+  const aimedAt = (aim: typeof LEFT) => resolveTargets(battle, user, inUse('thunderbolt'), aim);
+  assert.deepEqual(aimedAt(LEFT), { targets: [right], drawnBy: right });
+  assert.deepEqual(aimedAt(RIGHT), { targets: [right], drawnBy: null });
+  battle.field.rooms.trickroom = 5;
+  assert.deepEqual(aimedAt(LEFT), { targets: [left], drawnBy: null });
+  assert.deepEqual(aimedAt(RIGHT), { targets: [left], drawnBy: left });
 });
 
 test('the user never draws its own Electric move with Lightning Rod', () => {

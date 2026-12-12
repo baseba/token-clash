@@ -1,5 +1,5 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
-import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE } from '../moves.js';
+import { aimedTarget, hiddenPowerType, moveAt, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { MOVE_RULES, type MoveOutcome, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
@@ -21,13 +21,18 @@ const CHARGE_BOOSTS = new Set(['meteor-beam', 'electro-shot']);
 const HEALS_WITH_WEATHER: Record<string, Weather> = { synthesis: 'sun', 'morning-sun': 'sun', moonlight: 'sun', 'shore-up': 'sand' };
 
 export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: AnyMove): string | null {
+  if (fighter.volatiles.disabled?.key === move.key) return 'disable';
   if (fighter.volatiles.taunt && move.kind === 'status') return 'taunt';
   if (fighter.volatiles.healBlock && (move.flags.includes('heal') || move.heal)) return 'healBlock';
   if (battle.field.rooms.gravity && move.flags.includes('gravity')) return 'gravity';
   if (foesOf(battle, fighter).some((foe) => foe.volatiles.imprison && foe.moves.some((x) => x.key === move.key))) return 'imprison';
-  if (move.flags.includes('cantusetwice') && fighter.volatiles.lastMove === move.key) return 'twice';
   if (fighter.volatiles.throatChop && move.flags.includes('sound')) return 'throatChop';
   return null;
+}
+
+export function encoreMove(fighter: BattleFighter): number | undefined {
+  const { encore } = fighter.volatiles;
+  return encore && fighter.moves.findIndex((move) => move.key === encore.key);
 }
 
 export function lastResortReady(fighter: BattleFighter): boolean {
@@ -57,6 +62,11 @@ function canAct(battle: BattleState, me: BattleFighter, move: BattleMove): boole
     return false;
   }
   if (run(battle, me, 'onBeforeMove', move) === false) return cant('truant');
+  const blocked = moveBlocked(battle, me, move);
+  if (blocked) {
+    emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: move.name });
+    return false;
+  }
   if (me.volatiles.confusion) {
     me.volatiles.confusion -= 1;
     if (!me.volatiles.confusion) emit(battle, { type: 'volatileEnd', ...where(battle, me), name: nameOf(me), kind: 'confusion' });
@@ -79,6 +89,11 @@ function canAct(battle: BattleState, me: BattleFighter, move: BattleMove): boole
     }
   }
   if (me.status?.kind === 'par' && battle.random() < 0.25) return cant('par');
+  const refused = run(battle, me, 'onTryMove', move);
+  if (refused) {
+    emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: refused, move: move.name });
+    return false;
+  }
   return true;
 }
 
@@ -152,7 +167,7 @@ function adaptMove(battle: BattleState, me: BattleFighter, move: BattleMove): vo
 function moveApi(battle: BattleState): MoveRuleApi {
   let api = moveApis.get(battle);
   if (api) return api;
-  api = makeMoveApi(battle, (fighter, key, opts) => runCalled(battle, fighter, key, opts));
+  api = makeMoveApi(battle, (fighter, called, opts) => runCalled(battle, fighter, called, null, opts));
   moveApis.set(battle, api);
   return api;
 }
@@ -180,12 +195,12 @@ function perform(
   }
   if (rules?.call) {
     const called = rules.call(moveApi(battle), me, target, move);
-    if (!called.key) {
+    if (!called.move) {
       emit(battle, { type: 'nothing', ...where(battle, me), ...(called.fail ? { reason: called.fail } : {}) });
       me.volatiles.lastFailed = true;
       return;
     }
-    runCalled(battle, me, called.key, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
+    runCalled(battle, me, called.move, move.lock.move, { powerMult: called.powerMult, aim: target && positionOf(battle, target) });
     return;
   }
   if (rules?.before?.(moveApi(battle), me, target, move) === 'skip') return;
@@ -205,7 +220,7 @@ function perform(
     if (targetsHit && move.flags.includes('recharge') && moveIdx != null) me.volatiles.mustRecharge = moveIdx;
     if (move.recoilMaxHp) hurt(battle, me, Math.round(me.stats.hp * move.recoilMaxHp), 'recoil');
     me.volatiles.lastFailed = !targetsHit;
-    if (move.selfDestruct && me.hp > 0) selfDestruct(battle, me);
+    if (move.selfDestruct) selfDestruct(battle, me);
   }
   rules?.after?.(moveApi(battle), me, target, move, targetsHit);
   if (base.id === 'fury-cutter' && targetsHit) me.volatiles.furyCutter = Math.min(2, (me.volatiles.furyCutter ?? 0) + 1);
@@ -245,11 +260,10 @@ function announceMove(battle: BattleState, me: BattleFighter, base: MoveData, mo
   if (aimed.drawnBy) emit(battle, { type: 'redirected', ...where(battle, aimed.drawnBy), name: nameOf(aimed.drawnBy) });
 }
 
-function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { powerMult?: number; aim?: Position | null } = {}): void {
-  const base = moveData(key);
-  if (!base) return;
+function runCalled(battle: BattleState, me: BattleFighter, base: MoveData, callerSlot: number | null, opts: { powerMult?: number; aim?: Position | null } = {}): void {
   battle.moldBreaker = null;
-  const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
+  const lock = { move: callerSlot, called: base };
+  const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, lock, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
   const aimed = resolveTargets(battle, me, move, opts.aim ?? null);
@@ -257,8 +271,7 @@ function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { 
   perform(battle, me, base, move, aimed, null, false, { called: true });
 }
 
-export function useMove(battle: BattleState, me: BattleFighter, action: MoveAction, priority: number, why: OrderReason | null = null): void {
-  const moveIdx = action.move;
+export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveAction, priority: number, why: OrderReason | null = null): void {
   if (me.hp <= 0) return;
   battle.moved.add(me);
   if (me.volatiles.mustRecharge != null) {
@@ -266,8 +279,20 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
     emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: 'recharge' });
     return;
   }
+  const encored = encoreMove(me);
+  const swapped = encored != null && encored !== chosen.move && chosen.move !== STRUGGLE_MOVE;
+  const moveIdx = swapped ? encored : chosen.move;
+  const { target, aim }: Pick<MoveAction, 'target' | 'aim'> = swapped ? {} : chosen;
   const base = moveAt(me, moveIdx);
-  const move = { ...base, flags: [...base.flags], effectivePriority: priority, slot: moveIdx, target: aimedTarget(base, action.target) };
+  const move = {
+    ...base,
+    flags: [...base.flags],
+    effectivePriority: priority,
+    priorityRaised: priority > moveAt(me, chosen.move).priority,
+    slot: moveIdx,
+    lock: { move: moveIdx },
+    target: aimedTarget(base, target),
+  };
   const charged = me.volatiles.charging === moveIdx;
   const continuing = me.volatiles.rampage?.move === moveIdx || me.volatiles.locked?.move === moveIdx;
   const firstAction = !me.volatiles.acted;
@@ -276,11 +301,6 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   delete me.volatiles.destinyBond;
   if (!move.stalling) delete me.volatiles.stall;
   if (base.id !== 'rage') delete me.volatiles.rage;
-  const blocked = moveBlocked(battle, me, base);
-  if (blocked) {
-    emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: base.name });
-    return;
-  }
   if (!canAct(battle, me, move)) {
     delete me.volatiles.charging;
     delete me.volatiles.chargeAim;
@@ -298,15 +318,15 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   const skipsCharge = (isSun(weather) && (base.id === 'solar-beam' || base.id === 'solar-blade')) || (isRain(weather) && base.id === 'electro-shot');
   const startsCharge = move.flags.includes('charge') && !charged && !skipsCharge;
   if (startsCharge) {
-    spendPP(battle, me, move, resolveTargets(battle, me, move, action.aim ?? null).targets);
+    spendPP(battle, me, move, resolveTargets(battle, me, move, aim ?? null).targets);
     me.volatiles.charging = moveIdx;
-    me.volatiles.chargeAim = action.aim;
+    me.volatiles.chargeAim = aim;
     emit(battle, { type: 'charging', ...where(battle, me), name: nameOf(me), move: move.name, key: base.key, hidden: !!HIDDEN_BY[base.id] });
     if (CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
     return;
   }
   if (skipsCharge && !charged && CHARGE_BOOSTS.has(base.id)) boost(battle, me, { satk: 1 }, me);
-  const aimed = resolveTargets(battle, me, move, (charged ? me.volatiles.chargeAim : action.aim) ?? null);
+  const aimed = resolveTargets(battle, me, move, (charged ? me.volatiles.chargeAim : aim) ?? null);
   announceMove(battle, me, base, move, aimed, why ? { why } : {});
 
   delete me.volatiles.charging;
@@ -428,7 +448,7 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
   try {
     const tryHit = (): boolean => !!run(battle, aimed, 'onTryHit', move, me);
     if (battle.slots === 2 && tryHit()) return;
-    if (move.effectivePriority > move.priority && aimed.types.includes('dark') && sideIndexOf(battle, aimed) !== sideIndexOf(battle, me)) {
+    if (move.priorityRaised && aimed.types.includes('dark') && sideIndexOf(battle, aimed) !== sideIndexOf(battle, me)) {
       emit(battle, { type: 'immune', ...where(battle, aimed) });
       return;
     }

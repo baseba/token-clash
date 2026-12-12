@@ -95,6 +95,23 @@ test('Sacrificio deals the user\'s HP and knocks it out only if it hits', () => 
   assert.ok(!fainted(turn(battle([mon(68, ['final-gambit']), snorlax()], mon(94, ['splash'])), 'final-gambit', 'splash'), 0));
 });
 
+test('the user of Explosion, Self-Destruct, Misty Explosion or Final Gambit faints before the foe its move knocks out', () => {
+  for (const move of ['explosion', 'self-destruct', 'misty-explosion', 'final-gambit']) {
+    const b = battle([mon(76, [move]), snorlax()], [snorlax(), snorlax()]);
+    active(b, 1).hp = 1;
+    const faints = turn(b, move, 'splash').flatMap((e) => (e.type === 'faint' ? [e.side] : []));
+    assert.deepEqual(faints, [0, 1], move);
+  }
+});
+
+test('an Explosion user has already fainted when its Life Orb or the Innards Out of the foe it knocks out would hurt it', () => {
+  const b = battle([mon(76, ['explosion'], { heldItem: 'life-orb' }), snorlax()], [snorlax(), snorlax()]);
+  Object.assign(active(b, 1), { hp: 1, ability: 'innards-out' });
+  const ev = turn(b, 'explosion', 'splash');
+  assert.ok(fainted(ev, 0) && fainted(ev, 1));
+  assert.deepEqual(selfHurt(ev), []);
+});
+
 test('HP costs ignore Muro Mágico, as in the games', () => {
   const drum = battle(clefable(['belly-drum']), snorlax());
   assert.deepEqual(selfHurt(turn(drum, 'belly-drum', 'splash')), [['cost', Math.floor(active(drum, 0).stats.hp / 2)]]);

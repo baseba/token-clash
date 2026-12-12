@@ -270,6 +270,13 @@ test('Explosion hits both foes and the ally, and the user faints', () => {
   assert.equal(fighterAt(battle, USER).hp, 0);
 });
 
+test('an Explosion that knocks out every fighter left on both sides loses the battle for its user', () => {
+  const battle = duel([mon(143, ['explosion']), mon(143)], [mon(143), mon(143)]);
+  for (const at of [USER, ALLY, LEFT, RIGHT]) fighterAt(battle, at).hp = 1;
+  play(battle, [FIRST, FIRST]);
+  assert.deepEqual([battle.status, battle.winner], ['finished', 1]);
+});
+
 test('U-turn pauses the turn for the switch, and the turn resumes with the others moving', () => {
   const battle = duel([mon(135, ['u-turn']), mon(143), mon(7), mon(1)]);
   const first = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST]);
@@ -297,4 +304,22 @@ test('a spread draining move drains each foe as it hits it, and a user that fall
   assert.deepEqual(drainBoth(1, null), ['damage 1:0', 'heal', 'damage 1:1', 'heal']);
   assert.deepEqual(drainBoth(200, 'liquid-ooze'), ['damage 1:0', 'ability 1:0', 'ooze', 'damage 1:1', 'ability 1:1', 'ooze']);
   assert.deepEqual(drainBoth(1, 'liquid-ooze'), ['damage 1:0', 'ability 1:0', 'ooze', 'damage 1:1']);
+});
+
+test('Encore on the move its target already chose for this turn leaves the aim of that move alone', () => {
+  const battle = duel([mon(6, ['encore', 'splash']), mon(143)], [mon(143, ['tackle']), mon(143)]);
+  const encorer = { side: 0, slot: 0 };
+  const aimedAtTheEncorer: Action = { type: 'move', move: 0, aim: encorer };
+  play(battle, [{ type: 'move', move: 1 }, FIRST], [aimedAtTheEncorer, FIRST]);
+  const events = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST], [aimedAtTheEncorer, FIRST]);
+  assert.equal(fighterAt(battle, LEFT).volatiles.encore?.key, 'tackle');
+  assert.deepEqual(events.flatMap((event) => (event.type === 'damage' ? [[event.side, event.slot]] : [])), [[encorer.side, encorer.slot]]);
+});
+
+test('a move that Encore swaps in does not keep the aim of the move it replaces', () => {
+  const battle = duel([mon(6, ['encore', 'splash']), mon(143)], [mon(143, ['tackle', 'pound']), mon(143)]);
+  play(battle, [{ type: 'move', move: 1 }, FIRST], [{ type: 'move', move: 1, aim: ALLY }, FIRST]);
+  const events = play(battle, [{ type: 'move', move: 0, aim: LEFT }, FIRST], [{ type: 'move', move: 0, aim: RIGHT }, FIRST]);
+  assert.deepEqual(events.flatMap((event) => (event.type === 'move' && event.side === LEFT.side && event.slot === LEFT.slot ? [event.key] : [])), ['pound']);
+  assert.deepEqual(events.flatMap((event) => (event.type === 'damage' ? [event.side] : [])), [ALLY.side]);
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PERFECT_IVS } from '../../../catalog/domain/creatures.js';
-import { type Action, type BattleEvent, type BattleState, createBattle, submit, validActions } from '../battle.js';
+import { type Action, type BattleEvent, type BattleState, createBattle, STRUGGLE_MOVE, submit, validActions } from '../battle.js';
 import type { BattleFighter } from '../battle-types.js';
 import { fighterAt } from '../engine/state.js';
 
@@ -175,13 +175,13 @@ test('Gorilla Tactics powers up physical moves only', () => {
   assertPowered('flamethrower', 'gorilla-tactics', 1);
 });
 
-test('Gorilla Tactics keeps the first lock when the Pokémon had to use another move', () => {
+test('Gorilla Tactics lets its holder Struggle and keeps its lock through that turn', () => {
   const battle = battleOf(pokemon(143, 'thick-fat', ['tackle', 'quick-attack']), pokemon(143, 'thick-fat'));
   const locked = activeOn(battle, 0);
   grant(locked, 'gorilla-tactics');
   play(battle, 'quick-attack');
   locked.pp['quick-attack'] = 0;
-  play(battle, 'tackle');
+  assert.ok(damageTo(play(battle, { type: 'move', move: STRUGGLE_MOVE }), 1) > 0);
   locked.pp['quick-attack'] = 5;
   assert.deepEqual(moveChoices(battle, 0), ['quick-attack']);
 });

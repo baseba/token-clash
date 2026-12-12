@@ -5,7 +5,7 @@ import type { BattleEvent, BattleFighter, BattleMove, BattleSide, BattleState, F
 import { stageMult } from '../conditions.js';
 
 export interface CalledMove {
-  key?: string;
+  move?: MoveData | null;
   powerMult?: number;
   fail?: string | null;
 }
@@ -74,7 +74,7 @@ export interface MoveRuleApi {
   dropStockpile(fighter: BattleFighter): void;
   copyMove(me: BattleFighter, target: BattleFighter, move: BattleMove, options: { permanent?: boolean }): void;
   moveData(key: string): MoveData | null;
-  callMove(fighter: BattleFighter, key: string, opts?: { powerMult?: number }): void;
+  callMove(fighter: BattleFighter, move: MoveData, opts?: { powerMult?: number }): void;
   metronomePool(): string[];
 }
 
@@ -344,7 +344,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
 
-  taunt: { useOn: (api, _me, target) => setVol(api, target, 'taunt', { turns: 3 }) },
+  taunt: { useOn: (api, _me, target) => setVol(api, target, 'taunt', { turns: api.moved(target) ? 4 : 3 }) },
   torment: { useOn: (api, _me, target) => setVol(api, target, 'torment', true) },
   'heal-block': { useOn: (api, _me, target) => setVol(api, target, 'healBlock', { turns: 5 }, 'healblock') },
   imprison: {
@@ -619,7 +619,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   'natures-madness': { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
   ruination: { damage: (_api, _me, target) => Math.max(1, Math.floor(target.hp / 2)) },
   endeavor: { damage: (_api, me, target) => (target.hp > me.hp ? target.hp - me.hp : null) },
-  'final-gambit': { damage: (_api, me) => me.hp, hit: (api, me) => api.faint(me) },
+  'final-gambit': { damage: (_api, me) => me.hp },
   psywave: { damage: (api, me) => Math.max(1, Math.floor((me.level * (50 + Math.floor(api.random() * 101))) / 100)) },
   counter: { damage: (_api, me, target) => (me.turnHit?.by === target && me.turnHit.physical ? me.turnHit.amount * 2 : null) },
   'mirror-coat': { damage: (_api, me, target) => (me.turnHit?.by === target && me.turnHit.special ? me.turnHit.amount * 2 : null) },
@@ -629,11 +629,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     before(api, me, _target, move) {
       const lock = me.volatiles.locked?.kind === 'bide' ? me.volatiles.locked : null;
       if (!lock) {
-        if (move.slot == null) {
-          api.nothing(me);
-          return 'skip';
-        }
-        me.volatiles.locked = { move: move.slot, kind: 'bide', turns: 2, damage: 0 };
+        me.volatiles.locked = { ...move.lock, kind: 'bide', turns: 2, damage: 0 };
         api.volatile(me, 'bide');
         return 'skip';
       }
@@ -702,27 +698,30 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     },
   },
   rollout: {
+    before(_api, me, _target, move) {
+      move.usedAsleep = me.status?.kind === 'slp';
+      return null;
+    },
     power(_api, me, _target, move) {
       const count = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked.count : 0;
       return move.power * 2 ** count * (me.volatiles.defenseCurl ? 2 : 1);
     },
     after(_api, me, _target, move, targetsHit) {
-      if (move.slot == null) return;
       const lock = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked : null;
       if (!targetsHit) delete me.volatiles.locked;
-      else if (!lock) me.volatiles.locked = { move: move.slot, kind: 'rollout', count: 1 };
-      else if (++lock.count >= 5) delete me.volatiles.locked;
+      else if (lock) {
+        if (++lock.count >= 5) delete me.volatiles.locked;
+      } else if (!move.usedAsleep) me.volatiles.locked = { ...move.lock, kind: 'rollout', count: 1 };
     },
   },
   uproar: {
-    after(api, me, _target, move) {
+    after(api, me, _target, move, targetsHit) {
+      if (!targetsHit) return;
       for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
       if (me.volatiles.locked?.kind === 'uproar') return;
-      if (move.slot != null) {
-        me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 3 };
-        me.volatiles.uproar = true;
-        api.volatile(me, 'uproar');
-      }
+      me.volatiles.locked = { ...move.lock, kind: 'uproar', turns: 3 };
+      me.volatiles.uproar = true;
+      api.volatile(me, 'uproar');
     },
   },
   rage: {
@@ -737,40 +736,40 @@ export const MOVE_RULES: Record<string, MoveRule> = {
     call(api, me) {
       if (me.status?.kind !== 'slp' && !api.flag(me, 'comatose')) return { fail: 'notAsleepSelf' };
       const options = me.moves.filter((m) => !m.flags.includes('nosleeptalk') && !m.flags.includes('charge') && m.supported);
-      return options.length ? { key: pick(api, options).key } : {};
+      return options.length ? { move: api.moveData(pick(api, options).key) } : {};
     },
   },
-  metronome: { call: (api) => ({ key: pick(api, api.metronomePool()) }) },
+  metronome: { call: (api) => ({ move: api.moveData(pick(api, api.metronomePool())) }) },
   assist: {
     call(api, me) {
       const options = api.side(api.sideOf(me)).team
         .filter((o) => o !== me)
         .flatMap((o) => o.moves)
         .filter((m) => m.supported && !m.flags.includes('noassist') && !m.flags.includes('charge'));
-      return options.length ? { key: pick(api, options).key } : {};
+      return options.length ? { move: api.moveData(pick(api, options).key) } : {};
     },
   },
   copycat: {
     call(api) {
       const last = api.lastMove();
-      return last && api.moveData(last) ? { key: last } : {};
+      return { move: last ? api.moveData(last) : null };
     },
   },
   'mirror-move': {
     call(api, _me, target) {
       const move = lastMoveOf(api, target);
-      return move && move.supported && move.flags.includes('mirror') ? { key: move.key } : {};
+      return move && move.supported && move.flags.includes('mirror') ? { move } : {};
     },
   },
   'me-first': {
     call(api, _me, target) {
       if (!target) return {};
       const theirs = api.chosen(target);
-      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst') || !api.moveData(theirs.key)) return {};
-      return { key: theirs.key, powerMult: 1.5 };
+      if (!theirs || api.moved(target) || theirs.kind === 'status' || theirs.flags.includes('failmefirst')) return {};
+      return { move: api.moveData(theirs.key), powerMult: 1.5 };
     },
   },
-  'nature-power': { call: (api) => ({ key: NATURE_POWER[api.battle.field.terrain as string] ?? 'tri-attack' }) },
+  'nature-power': { call: (api) => ({ move: api.moveData(NATURE_POWER[api.battle.field.terrain as string] ?? 'tri-attack') }) },
   instruct: {
     useOn(api, me, target) {
       const last = lastMoveOf(api, target);
@@ -779,7 +778,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
         || last.flags.includes('failinstruct')
         || last.flags.includes('charge'))
         return api.nothing(me);
-      api.callMove(target, last.key);
+      api.callMove(target, last);
     },
   },
 };

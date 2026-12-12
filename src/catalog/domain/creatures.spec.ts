@@ -160,6 +160,13 @@ test('copies of a species without a saved ability roll their own, so they do not
   assert.deepEqual(new Set(COPIES.map((id) => abilityFor({ id, finalID: 16 }))), new Set(['keen-eye', 'tangled-feet']));
 });
 
+test('a Pokémon saved without an ability or a gender keeps the ones its id has always given it', () => {
+  const firstCopies = COPIES.slice(0, 6);
+  assert.deepEqual(firstCopies.map((id) => abilityFor({ id, finalID: 16 })), ['tangled-feet', 'keen-eye', 'tangled-feet', 'keen-eye', 'tangled-feet', 'keen-eye']);
+  assert.deepEqual(firstCopies.map((id) => genderFor({ id, finalID: 1 })), ['male', 'female', 'male', 'male', 'male', 'male']);
+  assert.deepEqual(firstCopies.map((id) => genderFor({ id, finalID: 25 })), ['female', 'female', 'female', 'female', 'male', 'male']);
+});
+
 test('a copy saved with an ability that does nothing gets one of the others, and copies spread over them', () => {
   const picks = COPIES.map((id) => abilityFor({ id, finalID: 19, ability: 'run-away' }));
   assert.deepEqual(new Set(picks), new Set(['guts', 'hustle']));

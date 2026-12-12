@@ -1,14 +1,14 @@
 import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
-import { moveAt, moveData, type MoveData } from './moves.js';
+import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
 import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
-import { activeOf, fighterAt, foesOf, sideIndexOf } from './engine/state.js';
-import { reachOf, spreadTargets, targetOptions } from './engine/targeting.js';
+import { activeOf, allyOf, fighterAt, foesOf, freshBoosts, positionOf, sideIndexOf } from './engine/state.js';
+import { reachOf, splitsItsHits, spreadTargets, targetOptions } from './engine/targeting.js';
 import { alwaysDamages, randomize, GUARANTEED_ATTACKS } from './random-party.js';
 import { PARTY_SIZE } from './team-preview.js';
 
@@ -218,8 +218,8 @@ function expectedMoves(fighter: BattleFighter): MoveData[] {
   return moves;
 }
 
-const NO_SEAT = -1;
-const neverSentIn = (fighter: BattleFighter): BattleFighter => ({ ...fighter, seat: NO_SEAT });
+const reserveSeat = (seat: number): number => -1 - seat;
+const neverSentIn = (fighter: BattleFighter): BattleFighter => ({ ...fighter, seat: reserveSeat(fighter.seat) });
 
 function believedFoe(fighter: BattleFighter): BattleFighter {
   if (!fighter.seen) return neverSentIn(fighter);
@@ -242,6 +242,7 @@ function believedFoe(fighter: BattleFighter): BattleFighter {
     ...fighter,
     types: look?.types ?? fighter.types,
     stats,
+    baseStats: stats,
     hp: fighter.hp > 0 ? Math.max(1, Math.round(stats.hp * share)) : 0,
     moves,
     volatiles,
@@ -270,6 +271,11 @@ function speedOf(fighter: BattleFighter): number {
   return fighter.stats.spd * stageMult(fighter.boosts.spd) * (fighter.status?.kind === 'par' ? 0.5 : 1);
 }
 
+function sharesHitsWithPartner(battle: BattleState, target: BattleFighter, move: MoveData, knowsAbilities: boolean): boolean {
+  const partner = splitsItsHits(move) && positionOf(battle, target) !== null ? allyOf(battle, target) : null;
+  return partner !== null && typeEffect(move, partner, knowsAbilities) > 0;
+}
+
 export function estimateDamage(
   battle: BattleState,
   attacker: BattleFighter,
@@ -286,7 +292,7 @@ export function estimateDamage(
   const attack = (physical ? attacker.stats.atk : attacker.stats.satk) * stageMult(attacker.boosts[physical ? 'atk' : 'satk']);
   const defense = (physical ? target.stats.def : target.stats.sdef) * stageMult(target.boosts[physical ? 'def' : 'sdef']);
   let power = move.power || 0;
-  if (move.multihit) power *= (move.multihit[0] + move.multihit[1]) / 2;
+  if (move.multihit) power *= sharesHitsWithPartner(battle, target, move, knowsAbilities) ? 1 : (move.multihit[0] + move.multihit[1]) / 2;
   let dmg = (((2 * attacker.level) / 5 + 2) * power * (attack / Math.max(1, defense))) / 50 + 2;
   if (move.type && attacker.types.includes(move.type)) dmg *= attacker.ability === 'adaptability' ? 2 : 1.5;
   dmg *= eff * 0.925 * ((move.accuracy ?? 100) / 100);
@@ -343,6 +349,15 @@ const DOOMED_PENALTY = 25;
 const has = (profile: AiProfile, module: AiModule): boolean => profile.modules.includes(module);
 
 const rivalHasScreens = (battle: BattleState, sideIndex: number): boolean => Object.keys(battle.sides[1 - sideIndex].screens).length > 0;
+
+const losesTheBattle = (battle: BattleState, me: BattleFighter, move: MoveData): boolean =>
+  faintsItsUser(move) && battle.sides[sideIndexOf(battle, me)].team.every((fighter) => fighter === me || fighter.hp <= 0);
+
+function withoutLosingMoves(battle: BattleState, me: BattleFighter, profile: AiProfile, options: Action[]): Action[] {
+  if (!has(profile, 'checkBadMove')) return options;
+  const kept = options.filter((option) => option.type !== 'move' || !losesTheBattle(battle, me, moveAt(me, option.move)));
+  return kept.length ? kept : options;
+}
 
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);
@@ -436,8 +451,10 @@ function matchupScore(battle: BattleState, mon: BattleFighter, foe: BattleFighte
   return dealt - taken + faster + hpShare(mon) * 0.3;
 }
 
+const STANDING_VALUE = 1;
+
 function sideValue(side: BattleSide): number {
-  return side.team.reduce((sum, f) => sum + (f.hp > 0 ? 0.35 + f.hp / f.stats.hp : 0), 0);
+  return side.team.reduce((sum, fighter) => sum + (fighter.hp > 0 ? STANDING_VALUE + hpShare(fighter) : 0), 0);
 }
 
 function evaluate(battle: BattleState, sideIndex: number): number {
@@ -447,9 +464,9 @@ function evaluate(battle: BattleState, sideIndex: number): number {
 
 const SEARCH_SEEDS = 2;
 
-function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
+function lookahead(battle: BattleState, sideIndex: number, options: Action[]): Action {
   const replies = validActions(battle, 1 - sideIndex);
-  let best: Action | null = null;
+  let best = options[0];
   let bestValue = -Infinity;
   for (const mine of options) {
     const outcomes = replies.map((reply) => {
@@ -465,11 +482,11 @@ function lookahead(battle: BattleState, sideIndex: number, options: Action[]): A
   return best;
 }
 
-function safeLookahead(battle: BattleState, sideIndex: number, options: Action[]): Action | null {
+function searchedOrPlanned<Choice>(search: () => Choice, planned: () => Choice): Choice {
   try {
-    return lookahead(battle, sideIndex, options);
+    return search();
   } catch {
-    return null;
+    return planned();
   }
 }
 
@@ -520,7 +537,7 @@ function shouldSwitch(
 
 export function chooseAction(battle: BattleState, sideIndex: number, level: AiLevel, random: Random = Math.random): Action | null {
   const profile = AI_PROFILES[tactics(level)];
-  const options = validActions(battle, sideIndex);
+  const options = withoutLosingMoves(battle, activeOf(battle, sideIndex), profile, validActions(battle, sideIndex));
   if (!options.length) return null;
   if (options.length === 1) return options[0];
   const belief = beliefOf(battle, sideIndex);
@@ -530,12 +547,10 @@ export function chooseAction(battle: BattleState, sideIndex: number, level: AiLe
 
   if (!options.some((o) => o.type === 'move')) return chooseReplacement(belief, sideIndex, foe, profile, switches, random);
   const scored = scoreMoves(belief, sideIndex, me, foe, profile, random, options).sort((x, y) => y.score - x.score);
-  if (has(profile, 'lookahead')) {
-    const shortlist = [...scored.map((x) => x.action), ...(justCameIn(belief, me) ? [] : switches)];
-    const chosen = safeLookahead(belief, sideIndex, shortlist);
-    if (chosen) return chosen;
-  }
-  return shouldSwitch(belief, sideIndex, me, foe, profile, scored[0].score, switches, random) ?? scored[0].action;
+  const planned = () => shouldSwitch(belief, sideIndex, me, foe, profile, scored[0].score, switches, random) ?? scored[0].action;
+  if (!has(profile, 'lookahead')) return planned();
+  const shortlist = [...scored.map((x) => x.action), ...(justCameIn(belief, me) ? [] : switches)];
+  return searchedOrPlanned(() => lookahead(belief, sideIndex, shortlist), planned);
 }
 
 const SPREAD_SHARE = 0.75;
@@ -636,7 +651,7 @@ function movePlans(
 function slotPlans(battle: BattleState, sideIndex: number, { at, actions }: SlotChoice, profile: AiProfile, random: Random): Plan[] {
   const me = fighterAt(battle, at);
   const foes = foesOf(battle, me);
-  const moves = actions.filter((option): option is MoveAction => option.type === 'move');
+  const moves = withoutLosingMoves(battle, me, profile, actions).filter((option): option is MoveAction => option.type === 'move');
   const switches = actions.filter((option): option is SwitchAction => option.type === 'switch');
   const threat = mostThreatening(battle, me, foes);
   const scored = new Map(foes.map((foe) => [foe, new Map(scoreMoves(battle, sideIndex, me, foe, profile, random, moves).map((x) => [x.action.move, x.score]))]));
@@ -686,10 +701,30 @@ function plannedOrders(battle: BattleState, seat: number, profile: AiProfile, ra
   return jointOrders(owed.map((choice) => slotPlans(battle, sideIndex, choice, profile, random)), fighters);
 }
 
+const DRAGS_OUT_WITHOUT_HITTING = new Set(['roar', 'whirlwind']);
+const dragsOut = (move: MoveData): boolean => !!move.forceSwitch || DRAGS_OUT_WITHOUT_HITTING.has(move.id);
+
+const dragsAFoeOut = (battle: BattleState, seat: number, actions: Action[]): boolean =>
+  choices(battle, seat).some(({ at }, index) => {
+    const action = actions[index];
+    return action.type === 'move' && dragsOut(moveAt(fighterAt(battle, at), action.move));
+  });
+
+const unknownLike = (shown: BattleFighter): BattleFighter => ({ ...shown, hp: shown.stats.hp, status: null, boosts: freshBoosts(), types: [], ability: null, baseAbility: null, item: null });
+
+function standInForReserves(battle: BattleState, sideIndex: number): void {
+  const side = battle.sides[sideIndex];
+  side.team = side.team.map((fighter) => {
+    const slot = side.slots.find((held) => held.seat === reserveSeat(fighter.seat));
+    return slot ? unknownLike(side.team[slot.fighter]) : fighter;
+  });
+}
+
 function playOut(battle: BattleState, seat: number, mine: Action[], rival: number, reply: Action[], seed: string): number {
   const { random, ...state } = battle;
   const copy = structuredClone(state) as BattleState;
   copy.random = rng(seed);
+  if (dragsAFoeOut(copy, seat, mine)) standInForReserves(copy, battle.seats[rival].side);
   const scripted = new Map([[seat, mine], [rival, reply]]);
   const owing = () => copy.seats.findIndex((_, index) => needsAction(copy, index));
   for (let actor = owing(); actor !== -1 && copy.turn === battle.turn; actor = owing()) {
@@ -700,11 +735,11 @@ function playOut(battle: BattleState, seat: number, mine: Action[], rival: numbe
   return evaluate(copy, battle.seats[seat].side);
 }
 
-function searchOrders(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
+function searchOrders(battle: BattleState, seat: number, orders: Order[]): Action[] {
   const sideIndex = battle.seats[seat].side;
   const rival = battle.seats.findIndex((other, index) => other.side !== sideIndex && needsAction(battle, index));
   const replies = plannedOrders(battle, rival, AI_PROFILES.veryhard, () => 0).slice(0, RIVAL_REPLIES).map((order) => order.actions);
-  let best: Action[] | null = null;
+  let best = orders[0].actions;
   let bestValue = -Infinity;
   for (const mine of orders) {
     const outcomes = replies.map((reply) => {
@@ -719,14 +754,6 @@ function searchOrders(battle: BattleState, seat: number, orders: Order[]): Actio
   return best;
 }
 
-function safeSearch(battle: BattleState, seat: number, orders: Order[]): Action[] | null {
-  try {
-    return searchOrders(battle, seat, orders);
-  } catch {
-    return null;
-  }
-}
-
 export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, random: Random = Math.random): Action[] {
   if (battle.slots === 1) {
     const action = chooseAction(battle, seat, level, random);
@@ -736,9 +763,6 @@ export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, r
   const belief = beliefOf(battle, battle.seats[seat].side);
   const orders = plannedOrders(belief, seat, profile, random, choices(battle, seat));
   if (!orders.length) return [];
-  if (has(profile, 'lookahead') && belief.phase === 'choose') {
-    const searched = safeSearch(belief, seat, orders.slice(0, ORDERS_SEARCHED));
-    if (searched) return searched;
-  }
+  if (has(profile, 'lookahead') && belief.phase === 'choose') return searchedOrPlanned(() => searchOrders(belief, seat, orders.slice(0, ORDERS_SEARCHED)), () => orders[0].actions);
   return orders[0].actions;
 }

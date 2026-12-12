@@ -41,7 +41,7 @@ test('a fighter is never blocked by its own Protect, and a move with no target i
   user.volatiles.protect = { turn: battle.turn, kind: 'protect' };
   const base = moveData('tackle');
   assert.ok(base);
-  const tackle: BattleMove = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0 };
+  const tackle: BattleMove = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: 0, lock: { move: 0 } };
   assert.equal(blockedByProtection(battle, user, user, tackle), false);
   assert.equal(blockedByProtection(battle, user, null, tackle), false);
   assert.ok(!battle.events.some((event) => event.type === 'protected'));

@@ -85,9 +85,10 @@ function ignoresRedirection(battle: BattleState, user: BattleFighter, move: Batt
 
 function redirector(battle: BattleState, user: BattleFighter, move: BattleMove, target: BattleFighter): BattleFighter | null {
   const ability = move.type ? REDIRECTING[move.type] : undefined;
-  if (!ability || abilityKey(battle, target) === ability || ignoresRedirection(battle, user, move)) return null;
+  if (!ability || ignoresRedirection(battle, user, move)) return null;
   const drawing = activeFighters(battle).filter((fighter) => fighter !== user && abilityKey(battle, fighter) === ability);
-  return drawing.reduce<BattleFighter | null>((first, fighter) => (first && drawsFirst(battle, first, fighter) ? first : fighter), null);
+  const foremost = drawing.reduce<BattleFighter | null>((first, fighter) => (first && drawsFirst(battle, first, fighter) ? first : fighter), null);
+  return foremost === target ? null : foremost;
 }
 
 const drawsFirst = (battle: BattleState, one: BattleFighter, other: BattleFighter): boolean =>
@@ -100,7 +101,7 @@ export function spreadTargets(battle: BattleState, user: BattleFighter, move: Mo
   const rule = reachRule(move);
   if (rule.hits !== 'every') return [];
   const team = activeFighters(battle).filter((fighter) => sameSide(battle, fighter, user) && (fighter === user ? rule.self : rule.ally));
-  return [...(rule.foes ? foesOf(battle, user) : []), ...team];
+  return [...team, ...(rule.foes ? foesOf(battle, user) : [])];
 }
 
 function chosen(battle: BattleState, user: BattleFighter, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): BattleFighter | null {

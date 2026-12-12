@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, needsAction, submit } from './battle.js';
+import { createBattle, submit } from './battle.js';
 import type { BattleFighter } from './battle-types.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
-import { chooseOrder } from './ai.js';
+import { moveData } from './moves.js';
+import { chooseOrder, estimateDamage } from './ai.js';
 
 const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, learned: moves, moveset: moves });
 
@@ -141,16 +142,20 @@ test('with nothing to tell two orders apart, the very hard AI keeps the first on
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0 }]);
 });
 
-const lineup = (mine: Roster, theirs: Roster, seed: string) =>
-  createBattle({
-    id: 'lineup',
-    slots: 2,
-    random: rng(seed),
-    sides: [
-      { trainerId: 'a', name: 'A', entries: mine.map(([species, moves], index) => mon(`a${index}`, species, moves)) },
-      { trainerId: 'b', name: 'B', entries: theirs.map(([species, moves], index) => mon(`b${index}`, species, moves)) },
-    ],
-  });
+test('from medium up, the AI does not count on both Dragon Darts to knock out a foe when one of them goes to its partner', () => {
+  const [dragapult, clefable, snorlax] = [887, 36, 143];
+  const firstAction = (partner: number, change: (partner: BattleFighter) => void = () => {}) => {
+    const battle = pair([[dragapult, ['dragon-darts', 'dragon-claw']], [snorlax, ['splash']]], [[snorlax, ['splash']], [partner, ['splash']]]);
+    const target = fighterAt(battle, LEFT_FOE);
+    target.hp = Math.floor(estimateDamage(battle, fighterAt(battle, at(0, 0)), target, moveData('dragon-claw')));
+    change(fighterAt(battle, RIGHT_FOE));
+    return chooseOrder(battle, 0, 'mid', () => 0)[0];
+  };
+  const [darts, claw] = [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 1, aim: LEFT_FOE }];
+  assert.deepEqual(firstAction(snorlax), claw, 'Dragon Claw knocks the foe out exactly, and one dart does not');
+  assert.deepEqual(firstAction(clefable), darts, 'both darts land on the foe beside a Fairy type, and knock it out too');
+  assert.deepEqual(firstAction(snorlax, (partner) => (partner.hp = 0)), darts);
+});
 
 const PIVOT_MOVES = ['u-turn', 'x-scissor'];
 
@@ -199,6 +204,13 @@ test('the very hard AI finishes a foe left at 1 HP instead of sending both attac
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
 });
 
+test('the very hard AI finishes a foe left at 1 HP rather than take three quarters of the health of a healthy one', () => {
+  const battle = pair([[135, ['thunderbolt']], [143, ['splash']]], [[9, ['splash']], [143, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['splash'] });
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] }).hp = 1;
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Thunderbolt takes about 75% from the healthy Blastoise');
+});
+
 test('the very hard AI plays the same whatever waits on the bench the rival has not shown, even when a U-turn would bring it in', () => {
   const orderAgainst = (hidden: number) => {
     const battle = pair([[80, ['thunderbolt', 'surf']], [143, ['splash']]], [[123, ['u-turn']], [143, ['splash']], [hidden, ['splash']]]);
@@ -210,28 +222,65 @@ test('the very hard AI plays the same whatever waits on the bench the rival has 
   assert.deepEqual(orderAgainst(gyarados), orderAgainst(rhydon), 'Thunderbolt would knock out a Gyarados that came in for Scyther and do nothing to a Rhydon');
 });
 
-function seededGame(seed: string, steps: number) {
-  const battle = lineup(
-    [[12, ['u-turn', 'psychic']], [26, ['volt-switch', 'thunderbolt']], [130, ['waterfall']], [3, ['vine-whip']]],
-    [[68, ['cross-chop']], [112, ['earthquake']], [131, ['ice-beam']], [149, ['dragon-claw']]],
-    seed,
-  );
-  for (let step = 0; step < steps; step++)
-    for (const seat of [0, 1]) if (needsAction(battle, seat)) submit(battle, seat, ...chooseOrder(battle, seat, 'veryhard', rng(`1:${step}:${seat}`)));
-  return battle;
-}
-
-test('in a seeded doubles game between two very hard AIs, the second one aims its attacks this way on turn 6', () => {
-  const battle = seededGame('r1:1', 8);
-  submit(battle, 0, ...chooseOrder(battle, 0, 'veryhard', rng('1:8:0')));
-  assert.equal(battle.turn, 6);
-  assert.deepEqual(chooseOrder(battle, 1, 'veryhard', rng('1:8:1')), [{ type: 'move', move: 0, aim: at(0, 1) }, { type: 'move', move: 0, aim: at(0, 0) }]);
+test('the very hard AI drags a foe onto its Stealth Rock with the second fighter of the pair too', () => {
+  const second = (rocks: boolean) => {
+    const battle = pair([[143, ['splash']], [143, ['dragon-rage', 'roar']]], [[143, ['splash']], [143, ['splash']], [6, ['splash']]]);
+    reveal(battle, LEFT_FOE, { moves: ['splash'] });
+    reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+    battle.sides[1].hazards.stealthrock = rocks;
+    return chooseOrder(battle, 0, 'veryhard', () => 0)[1];
+  };
+  assert.deepEqual(second(true), { type: 'move', move: 1, aim: LEFT_FOE });
+  assert.deepEqual(second(false), { type: 'move', move: 0, aim: LEFT_FOE });
 });
 
-test('in another seeded game, the first one aims both attacks this way on turn 3, against the four replies it expects', () => {
-  const battle = seededGame('r9:9', 3);
-  assert.equal(battle.turn, 3);
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', rng('1:3:0')), [{ type: 'move', move: 1, aim: LEFT_FOE }, { type: 'move', move: 0, aim: LEFT_FOE }]);
+const CHARGE_OR_WIN: Roster = [[3, ['solar-beam', 'dragon-rage']], [143, ['splash']]];
+const TWO_SNORLAX: Roster = [[143, ['splash']], [143, ['splash']]];
+
+function lastFoeAt30(battle, side: number) {
+  fighterAt(battle, at(side, 0)).hp = 0;
+  reveal(battle, at(side, 1), { moves: ['splash'] }).hp = 30;
+  return at(side, 1);
+}
+
+test('the very hard AI takes the knock out that wins the battle this turn over a stronger attack that has to charge first', () => {
+  const battle = pair(CHARGE_OR_WIN, TWO_SNORLAX);
+  const lastFoe = lastFoeAt30(battle, 1);
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 1, aim: lastFoe }, 'Dragon Rage takes 40');
+  assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0)[0], { type: 'move', move: 0, aim: lastFoe }, 'the hard AI does not play the turn out, and its plan likes Solar Beam more');
+});
+
+test('a doubles search that breaks mid-turn leaves the very hard AI with the order it planned', () => {
+  const battle = pair(CHARGE_OR_WIN, TWO_SNORLAX);
+  const lastFoe = lastFoeAt30(battle, 1);
+  const snorlax = fighterAt(battle, lastFoe);
+  snorlax.moves[0] = { ...snorlax.moves[0], flags: null };
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: lastFoe }, 'the engine cannot play a move without flags, and the plan likes Solar Beam more than the Dragon Rage that wins');
+});
+
+test('the very hard AI finds the same winning knock out from the second side, after the first side has chosen', () => {
+  const battle = pair(TWO_SNORLAX, CHARGE_OR_WIN);
+  const lastFoe = lastFoeAt30(battle, 0);
+  submit(battle, 0, { type: 'move', move: 0 });
+  assert.deepEqual(chooseOrder(battle, 1, 'veryhard', () => 0)[0], { type: 'move', move: 1, aim: lastFoe });
+});
+
+test('the very hard AI braces for the four replies the rival is likeliest to make, not for a Protect it ranks under them', () => {
+  const battle = pair([[68, ['seismic-toss']], [143, ['splash']]], [[65, ['dragon-rage']], [143, ['dragon-rage', 'protect']]]);
+  reveal(battle, LEFT_FOE, { moves: ['dragon-rage'] });
+  reveal(battle, RIGHT_FOE, { moves: ['dragon-rage', 'protect'] }).hp = 90;
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Seismic Toss takes 100: it knocks out the Snorlax at 90 HP unless Snorlax protects itself, and takes two fifths of the health of Alakazam');
+});
+
+test('the very hard AI plays out the three plans it scores highest for a fighter and no fourth, so it never tries Thunderbolt on its own Volt Absorb partner', () => {
+  const battle = pair([[135, ['thunderbolt', 'tackle']], [135, ['splash']]], [[242, ['splash']], [242, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['splash'] });
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+  const partner = fighterAt(battle, PARTNER);
+  partner.ability = 'volt-absorb';
+  partner.hp = Math.floor(partner.stats.hp * 0.3);
+  const [first] = chooseOrder(battle, 0, 'veryhard', () => 0);
+  assert.equal(first.type === 'move' && first.aim?.side, 1, 'healing the partner a quarter of its health would beat any hit on a Blissey, and the plans rank it last');
 });
 
 test('when two orders play out a hair apart, the very hard AI lets the scores it planned them with decide', () => {

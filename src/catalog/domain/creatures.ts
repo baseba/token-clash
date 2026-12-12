@@ -4,7 +4,7 @@ import { effectiveness } from './type-chart.js';
 import { knownAbility, INERT } from './abilities.js';
 import type { Gender, Ivs, RosterEntry } from './roster-entry.js';
 import { statValue } from '../../../shared/stat-formula.js';
-import { hash, rng, type Random } from '../../shared/domain/random.js';
+import { fnv1a, rng, type Random } from '../../shared/domain/random.js';
 
 export { effectiveness };
 
@@ -350,7 +350,7 @@ function savedAbility(entry: EntryLike, data: SpeciesData): string {
   if (entry.ability && all.includes(entry.ability) && knownAbility(entry.ability)) return entry.ability;
   if (entry.abilitySlot === 3 && data.hiddenAbility) return data.hiddenAbility;
   if (entry.abilitySlot === 1 || entry.abilitySlot === 2) return regular[entry.abilitySlot - 1] ?? regular[0];
-  return regular[hash(`ab:${entry.id ?? entry.finalID}`) % regular.length];
+  return regular[fnv1a(`ab:${entry.id ?? entry.finalID}`) % regular.length];
 }
 
 export function abilityFor(entry: EntryLike): string | null {
@@ -370,7 +370,7 @@ export function genderFor(entry: EntryLike): Gender | null {
   if (rate === 0) return 'male';
   if (rate === 8) return 'female';
   if (entry.gender === 'male' || entry.gender === 'female') return entry.gender;
-  return hash(`gender:${entry.id ?? entry.finalID}`) % 8 < rate ? 'female' : 'male';
+  return fnv1a(`gender:${entry.id ?? entry.finalID}`) % 8 < rate ? 'female' : 'male';
 }
 
 type IvsLike = Pick<Ivs, 'hp' | 'atk' | 'def' | 'spd'> & Partial<Pick<Ivs, 'satk' | 'sdef'>>;

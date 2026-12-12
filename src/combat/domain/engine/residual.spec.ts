@@ -34,7 +34,7 @@ test('Leech Seed on a Liquid Ooze fighter hurts the seeder by what it drained', 
   rival.volatiles.leechSeed = { side: 0, slot: 0 };
   const events = endTurn(battle);
   const [drained] = hurtBy(events, 1, 'leechseed');
-  assert.ok(drained > 0);
+  assert.equal(drained, Math.floor(rival.stats.hp / 8));
   assert.deepEqual(hurtBy(events, 0, 'ooze'), [drained]);
   assert.equal(user.hp, user.stats.hp - drained);
 });
@@ -195,6 +195,93 @@ test('Octolock lowers Defense and Special Defense each turn while its user stand
   residual(battle);
   assert.deepEqual([rival.boosts.def, rival.boosts.sdef], [-1, -1]);
   assert.equal(rival.volatiles.octolock, undefined);
+});
+
+const sandFaintOrder = (fasterSide: number, rooms: Record<string, number> = {}) => {
+  const { battle, user, rival } = duel();
+  Object.assign(battle.field, { weather: 'sand', weatherTurns: 5, rooms });
+  user.hp = 1;
+  rival.hp = 1;
+  [user, rival][fasterSide].stats.spd = 999;
+  return endTurn(battle).flatMap((event) => (event.type === 'faint' ? [event.side] : []));
+};
+
+test('fighters that the sandstorm knocks out at the end of the turn faint from the fastest to the slowest', () => {
+  assert.deepEqual(sandFaintOrder(0), [0, 1]);
+  assert.deepEqual(sandFaintOrder(1), [1, 0]);
+});
+
+test('under Trick Room the end of the turn goes from the slowest fighter to the fastest', () => {
+  assert.deepEqual(sandFaintOrder(0, { trickroom: 3 }), [1, 0]);
+  assert.deepEqual(sandFaintOrder(1, { trickroom: 3 }), [0, 1]);
+});
+
+const faintedSides = (events: BattleEvent[]): number[] => events.flatMap((event) => (event.type === 'faint' ? [event.side] : []));
+
+const LAST_STANDS: Record<string, (state: ReturnType<typeof duel>) => void> = {
+  'Solar Power in the sun': ({ battle, user, rival }) => {
+    Object.assign(battle.field, { weather: 'sun', weatherTurns: 5 });
+    user.ability = rival.ability = 'solar-power';
+  },
+  'Dry Skin in the sun': ({ battle, user, rival }) => {
+    Object.assign(battle.field, { weather: 'sun', weatherTurns: 5 });
+    user.ability = rival.ability = 'dry-skin';
+  },
+  'a Future Sight that lands on each': ({ battle, user, rival }) => {
+    battle.sides[0].slots[0].future = { at: battle.turn, user: rival, move: inUse('future-sight'), name: 'Future Sight' };
+    battle.sides[1].slots[0].future = { at: battle.turn, user, move: inUse('future-sight'), name: 'Future Sight' };
+  },
+};
+
+const lastStand = (cause: string, fasterSide: number, rooms: Record<string, number> = {}) => {
+  const state = duel();
+  state.battle.field.rooms = rooms;
+  state.user.hp = 1;
+  state.rival.hp = 1;
+  [state.user, state.rival][fasterSide].stats.spd = 999;
+  LAST_STANDS[cause](state);
+  return { faints: faintedSides(endTurn(state.battle)), winner: state.battle.winner };
+};
+
+for (const cause of Object.keys(LAST_STANDS)) {
+  test(`two last fighters knocked out by ${cause} faint from the fastest to the slowest, and the last to faint wins`, () => {
+    assert.deepEqual(lastStand(cause, 0), { faints: [0, 1], winner: 1 });
+    assert.deepEqual(lastStand(cause, 1), { faints: [1, 0], winner: 0 });
+  });
+
+  test(`under Trick Room, two last fighters knocked out by ${cause} faint from the slowest to the fastest`, () => {
+    assert.deepEqual(lastStand(cause, 0, { trickroom: 3 }), { faints: [1, 0], winner: 0 });
+    assert.deepEqual(lastStand(cause, 1, { trickroom: 3 }), { faints: [0, 1], winner: 1 });
+  });
+}
+
+test('a fighter drained to nothing by Leech Seed faints before the seeder its Liquid Ooze knocks out', () => {
+  for (const seededSide of [0, 1]) {
+    for (const fasterSide of [0, 1]) {
+      const { battle, user, rival } = duel();
+      const [seeded, seeder] = seededSide === 0 ? [user, rival] : [rival, user];
+      Object.assign(seeded, { hp: 1, ability: 'liquid-ooze' });
+      seeded.volatiles.leechSeed = { side: 1 - seededSide, slot: 0 };
+      seeder.hp = 1;
+      [user, rival][fasterSide].stats.spd = 999;
+      assert.deepEqual(faintedSides(endTurn(battle)), [seededSide, 1 - seededSide], `seeded ${seededSide}, faster ${fasterSide}`);
+      assert.equal(battle.winner, 1 - seededSide);
+    }
+  }
+});
+
+test('a seeder knocked out by Liquid Ooze faints before a slower fighter the end of the turn knocks out later', () => {
+  const battle = createBattle({ id: 'ooze', slots: 2, random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [mon('seeder', 143), mon('gone', 143)] }, { trainerId: 'b', name: 'B', entries: [mon('seeded', 143), mon('poisoned', 143)] }] });
+  const [[seeder, gone], [seeded, poisoned]] = battle.sides.map((side) => side.team);
+  Object.assign(gone, { hp: 0, fainted: true });
+  Object.assign(seeder, { hp: 1 });
+  Object.assign(seeded, { hp: 1, ability: 'liquid-ooze' });
+  Object.assign(poisoned, { hp: 1, status: { kind: 'psn', turns: 0 } });
+  seeded.volatiles.leechSeed = { side: 0, slot: 0 };
+  [seeder.stats.spd, seeded.stats.spd, poisoned.stats.spd] = [999, 500, 1];
+  battle.events = [];
+  residual(battle);
+  assert.deepEqual(faintedSides(battle.events), [1, 0, 1]);
 });
 
 test('a fighter knocked out by the weather faints before the side conditions wear off', () => {

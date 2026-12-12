@@ -3,7 +3,7 @@ import type { BattleFighter, BattleState, Position, SideCondition } from '../bat
 import { computeDamage } from './damage.js';
 import { faint, settle } from './switching.js';
 import { currentWeather, grounded, heal, hurt, SCREEN_KINDS, typeEffectiveness } from './effects.js';
-import { activeFighters, emit, fighterAt, nameOf, onField, positionsOn, slotAt, where, whereAt } from './state.js';
+import { activeFighters, emit, fighterAt, nameOf, onField, positions, slotAt, where, whereAt } from './state.js';
 import { boost, chain, clearTerrain, clearWeather, run, setStatus, speedOf } from './ability-engine.js';
 import { abilityDef, flag } from './abilities.js';
 
@@ -50,7 +50,9 @@ function landDelayed(battle: BattleState, at: Position): void {
 }
 
 export function residual(battle: BattleState): void {
-  const order = () => activeFighters(battle).sort((x, y) => speedOf(battle, y) - speedOf(battle, x));
+  const trickRoom = battle.field.rooms.trickroom;
+  const bySpeed = (one: BattleFighter, other: BattleFighter) => (trickRoom ? speedOf(battle, one) - speedOf(battle, other) : speedOf(battle, other) - speedOf(battle, one));
+  const order = () => activeFighters(battle).sort(bySpeed);
   const weather = currentWeather(battle);
   if (battle.field.ionDeluge === battle.turn) {
     delete battle.field.ionDeluge;
@@ -89,8 +91,9 @@ export function residual(battle: BattleState): void {
       if (onField(battle, fighter.volatiles.octolock)) boost(battle, fighter, { def: -1, sdef: -1 }, fighter.volatiles.octolock);
       else delete fighter.volatiles.octolock;
     }
+    faint(battle, fighter);
+    settle(battle);
   }
-  settle(battle);
   for (const fighter of order()) {
     if (fighter.volatiles.yawn && --fighter.volatiles.yawn <= 0) {
       delete fighter.volatiles.yawn;
@@ -106,8 +109,11 @@ export function residual(battle: BattleState): void {
       }
     }
   }
+  for (const at of positions(battle).sort((x, y) => bySpeed(fighterAt(battle, x), fighterAt(battle, y)))) {
+    landDelayed(battle, at);
+    settle(battle);
+  }
   battle.sides.forEach((side, sideIndex) => {
-    for (const at of positionsOn(battle, sideIndex)) landDelayed(battle, at);
     side.guards.clear();
     for (const [kind, turns] of Object.entries(side.conds) as [SideCondition, number][]) {
       if (turns > 1) side.conds[kind] = turns - 1;
@@ -117,15 +123,16 @@ export function residual(battle: BattleState): void {
       }
     }
   });
-  settle(battle);
   for (const key of Object.keys(battle.field.rooms)) {
     if (--battle.field.rooms[key] <= 0) {
       delete battle.field.rooms[key];
       emit(battle, { type: 'fieldEnd', kind: key });
     }
   }
-  for (const fighter of order()) run(battle, fighter, 'onEndTurn');
-  settle(battle);
+  for (const fighter of order()) {
+    run(battle, fighter, 'onEndTurn');
+    settle(battle);
+  }
   for (const fighter of order()) {
     if (fighter.volatiles.perish) {
       fighter.volatiles.perish -= 1;

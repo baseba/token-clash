@@ -107,10 +107,9 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
   battle.sides[sideIndexOf(battle, fighter)].faintedTurn = battle.turn;
   const hadGas = fighter.ability === 'neutralizing-gas';
   emit(battle, { type: 'faint', ...where(battle, fighter), name: nameOf(fighter) });
-  if (by && by.hp > 0 && fighter.volatiles.destinyBond) {
+  if (by && fighter.volatiles.destinyBond && sideIndexOf(battle, by) !== sideIndexOf(battle, fighter)) {
     emit(battle, { type: 'destinyBond', ...where(battle, by), name: nameOf(by), from: nameOf(fighter) });
     by.hp = 0;
-    faint(battle, by);
   }
   if (by && move && fighter.volatiles.grudge && by.pp[move.key] > 0) {
     by.pp[move.key] = 0;
@@ -130,7 +129,7 @@ export function dragOut(battle: BattleState, target: BattleFighter): boolean {
   const at = positionOf(battle, target);
   if (!at) return false;
   const bench = benchFor(battle, at);
-  if (!bench.length || flag(battle, target, 'suctionCups') || target.volatiles.ingrain) return false;
+  if (!bench.length || flag(battle, target, 'anchored') || target.volatiles.ingrain) return false;
   const to = bench[Math.floor(battle.random() * bench.length)];
   emit(battle, { type: 'dragged', ...whereAt(battle, at), name: nameOf(target) });
   if (doSwitch(battle, at, to)) wakeAbilities(battle, fighterAt(battle, at));

@@ -1,5 +1,5 @@
 import { NATURE_KEYS, speciesData } from '../../catalog/domain/creatures.js';
-import { hash, shuffled, type Random } from '../../shared/domain/random.js';
+import { fnv1a, shuffled, type Random } from '../../shared/domain/random.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { LAB_OFFERS, PROFESSOR } from '../../catalog/domain/tower-cast.js';
 import { baseStatTotal, evolutionPath, formAtLevel, movesAtLevel } from './growth.js';
@@ -32,7 +32,7 @@ export function collectionLines(roster: readonly RosterEntry[], random: Random):
 const fits = (entry: RosterEntry, type: string): boolean => evolutionPath(entry.finalID).some((id) => speciesData(id)?.types.includes(type));
 
 
-export const natureOf = (entry: RosterEntry): string => entry.natureChoice ?? entry.nature ?? NATURE_KEYS[hash(`nature:${entry.id}`) % NATURE_KEYS.length];
+export const natureOf = (entry: RosterEntry): string => entry.natureChoice ?? entry.nature ?? NATURE_KEYS[fnv1a(`nature:${entry.id}`) % NATURE_KEYS.length];
 
 const offerOf = (guide: OfferGuide, entry: RosterEntry, level: number): Offer => ({
   id: `${guide.key}:${entry.id}`,

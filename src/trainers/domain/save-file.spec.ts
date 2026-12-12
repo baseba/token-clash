@@ -24,10 +24,15 @@ test('reads an export: finished + active, skips released', () => {
   assert.equal(active.level, 92);
   const old = roster.find((e) => e.finalID === 144);
   assert.equal(old.level, 100);
-  assert.ok(old.ivs.hp >= 8 && old.ivs.hp <= 23);
+  assert.deepEqual(old.ivs, { hp: 17, atk: 17, def: 17, satk: 17, sdef: 17, spd: 17 }, 'a save without IVs keeps the ones its id has always given it');
 });
 
 const graduate = (finalID: number, level = 100): any => ({ id: `grad-${finalID}`, finalID, baseID: finalID, rarity: 'common', shiny: false, level, ivs: { hp: 31, atk: 31, def: 31, satk: 31, sdef: 31, spd: 31 }, stage: 1, chainLen: 2 });
+
+test('a graduate with several final forms keeps the one its id has always given it', () => {
+  const eevee = (id: string) => evolvedGraduate({ ...graduate(133), id }, [133]).finalID;
+  assert.deepEqual(['copy-1', 'copy-2', 'copy-3', 'copy-4', 'copy-5', 'copy-6'].map(eevee), [471, 196, 134, 470, 136, 700]);
+});
 
 test('a graduate at level 100 that ended its chain in PokeTokenBar takes the evolution later generations added', () => {
   const kingambit = evolvedGraduate(graduate(625), [624, 625]);

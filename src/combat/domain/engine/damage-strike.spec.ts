@@ -286,6 +286,30 @@ test('Rage raises its user Attack when a foe hits it', () => {
   assert.equal(activeOf(battle, 0).boosts.atk, 1);
 });
 
+test('Rage raises its user Attack on a hit that deals no damage, but not on a hit its substitute takes', () => {
+  const ragingAfter = (foeMove: string, setUp: (user: BattleFighter) => void) => {
+    const battle = duel(mon(68, ['rage']), avalugg([foeMove]));
+    activeOf(battle, 1).stats.spd = 1;
+    setUp(activeOf(battle, 0));
+    const events = playTurn(battle, 'rage', foeMove);
+    return { atk: activeOf(battle, 0).boosts.atk, lost: damageTo(events, 0) };
+  };
+  assert.deepEqual(ragingAfter('false-swipe', (user) => (user.hp = 1)), { atk: 1, lost: 0 });
+  assert.deepEqual(ragingAfter('tackle', (user) => (user.volatiles.substitute = 999)), { atk: 0, lost: 0 });
+});
+
+test('Rage Fist counts a hit that deals no damage, but not a hit its substitute takes', () => {
+  const rageFist = (foeMove: string, setUp: (user: BattleFighter) => void = () => {}) => {
+    const battle = duel(mon(68, ['rage-fist']), avalugg([foeMove]));
+    activeOf(battle, 1).stats.spd = 999;
+    setUp(activeOf(battle, 0));
+    return damageTo(playTurn(battle, 'rage-fist', foeMove), 1);
+  };
+  const unhit = rageFist('splash');
+  near(ratio(rageFist('false-swipe', (user) => (user.hp = 1)), unhit), 2);
+  assert.equal(rageFist('tackle', (user) => (user.volatiles.substitute = 999)), unhit);
+});
+
 test('a Fire move or a thawing move frees a frozen target that survives it, and other moves leave it frozen', () => {
   const thawed = (attacker: RosterEntry, move: string, foeHp: number | null = null) => {
     const battle = duel(attacker, [snorlax(), snorlax()]);
@@ -360,6 +384,19 @@ test('a draining move heals its user by half of what a substitute absorbs', () =
   const absorbed = events.flatMap((event) => (event.type === 'subDamage' && event.side === 1 ? [event.amount] : []));
   assert.equal(absorbed.length, 1);
   assert.equal(user.hp, 1 + Math.round(absorbed[0] / 2));
+});
+
+test('a draining move rounds up what it heals from a substitute, and to the nearest from the fighter behind it', () => {
+  const healedFrom = (prepare: (target: BattleFighter) => void) => {
+    const battle = duel(mon(36, ['draining-kiss']), snorlax());
+    const user = activeOf(battle, 0);
+    user.hp = 1;
+    prepare(activeOf(battle, 1));
+    playTurn(battle, 'draining-kiss', 'splash');
+    return user.hp - 1;
+  };
+  assert.equal(healedFrom((target) => Object.assign(target.volatiles, { substitute: 3 })), 3);
+  assert.equal(healedFrom((target) => Object.assign(target, { hp: 3 })), 2);
 });
 
 test('a drainer at 1 HP falls to the Liquid Ooze of its target before the Rocky Helmet of that target answers', () => {

@@ -1,5 +1,5 @@
 import { finalForms, NATURE_NAMES, REGIONAL_FORM_EVOLUTIONS, speciesData } from '../../catalog/domain/creatures.js';
-import { hash } from '../../shared/domain/random.js';
+import { fnv1a } from '../../shared/domain/random.js';
 import { uniqueSpecies, variantKey, type Gender, type Ivs, type Rarity, type RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
 import { invalid } from '../../shared/domain/errors.js';
@@ -32,7 +32,7 @@ const int = (value: unknown, lo: number, hi: number, fallback: number) => {
 
 function ivsFrom(profile: Json | null, seedKey: string): Ivs {
   const iv = profile && isObject(profile.ivs) ? profile.ivs : null;
-  const fb = 8 + (hash(seedKey) % 16);
+  const fb = 8 + (fnv1a(seedKey) % 16);
   if (!iv) return { hp: fb, atk: fb, def: fb, satk: fb, sdef: fb, spd: fb };
   const ivFor = (key: string) => int(iv[key], 0, 31, fb);
   return {
@@ -98,7 +98,7 @@ export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry
   if (entry.level !== GRADUATED_LEVEL || !endOfSavedChain) return entry;
   const later = finalForms(entry.finalID).filter((id) => id !== entry.finalID);
   if (!later.length) return entry;
-  const finalID = later[hash(entry.id) % later.length];
+  const finalID = later[fnv1a(entry.id) % later.length];
   const species = speciesData(finalID);
   return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
 }

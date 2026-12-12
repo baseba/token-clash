@@ -1,5 +1,6 @@
 import type { BoostKey, Boosts, MajorStatus } from '../../../catalog/domain/creatures.js';
 import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
+import { faintsItsUser } from '../moves.js';
 import { isRain, isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState } from '../battle-types.js';
 import { dragOut, faint } from './switching.js';
@@ -375,8 +376,10 @@ export function finishDamage(base: number, mods: DamageModifiers): number {
   return Math.max(1, dmg);
 }
 
+const sheerForced = (battle: BattleState, me: BattleFighter, move: BattleMove): boolean => !!move.secondary?.length && flag(battle, me, 'sheerForce');
+
 function applySecondaries(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove): void {
-  if (!move.secondary?.length || flag(battle, me, 'sheerForce')) return;
+  if (!move.secondary?.length || sheerForced(battle, me, move)) return;
   const odds = flag(battle, me, 'doublesSecondaries') ? 2 : 1;
   for (const sec of move.secondary) {
     if (battle.random() * 100 >= sec.chance * odds) continue;
@@ -407,6 +410,7 @@ interface Strike {
   target: BattleFighter;
   total: number;
   hpLost: number;
+  landed: number;
   toSub: boolean;
 }
 
@@ -526,7 +530,7 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
         delete target.volatiles.substitute;
         emit(battle, { type: 'volatileEnd', ...where(battle, target), name: nameOf(target), kind: 'substitute' });
       }
-      drain(battle, me, target, move, absorbed);
+      drain(battle, me, target, move, absorbed, Math.ceil);
       continue;
     }
     let dealt = Math.min(target.hp, chain(battle, target, 'onDamage', dmg, move, me));
@@ -540,14 +544,14 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
     landed += 1;
     emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
     if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
-    drain(battle, me, target, move, dealt);
+    drain(battle, me, target, move, dealt, Math.round);
     if (dealt > 0) {
       const prev = target.turnHit?.by === me ? target.turnHit.amount : 0;
       target.turnHit = { by: me, physical: move.category === 'physical', special: move.category === 'special', amount: prev + dealt };
-      target.timesHit = (target.timesHit ?? 0) + 1;
       if (target.volatiles.locked?.kind === 'bide') target.volatiles.locked.damage += dealt;
-      if (target.volatiles.rage) boost(battle, target, { atk: 1 }, target);
     }
+    target.timesHit = (target.timesHit ?? 0) + 1;
+    if (target.volatiles.rage) boost(battle, target, { atk: 1 }, target);
     if (target.status?.kind === 'frz' && (move.type === 'fire' || move.flags.includes('defrost')) && target.hp > 0) cure(battle, target);
     if (target.volatiles.focusing === 'beak-blast' && move.flags.includes('contact')) setStatus(battle, me, 'brn', target);
     const answer = (): void => {
@@ -556,22 +560,27 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
     if (answers) answers.push(answer);
     else answer();
   }
-  if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
-  return { target, total, hpLost, toSub };
+  return { target, total, hpLost, landed, toSub };
 }
 
 function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): void {
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
-  if (move.self) boost(battle, me, move.self, me);
+  if (move.self && !move.multihit) boost(battle, me, move.self, me);
   for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
+  if (faintsItsUser(move)) {
+    me.hp = 0;
+    faint(battle, me);
+  }
   for (const { target, hpLost } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, hpLost);
   for (const { target } of strikes) faint(battle, target, me, move);
+  for (const { target, landed } of strikes) if (landed > 1 && !splitsItsHits(move)) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
+  if (move.self && move.multihit) boost(battle, me, move.self, me);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
-  if (me.hp > 0) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
+  if (me.hp > 0 && !sheerForced(battle, me, move)) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
   for (const { target } of reached) afterHit(battle, me, target, move);
   afterSelf(battle, me, move);
   for (const { target } of reached) if (move.forceSwitch && target.hp > 0) dragOut(battle, target);
@@ -583,9 +592,9 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   for (const { target, total } of strikes) MOVE_RULES[move.id]?.hit?.(api, me, target, move, total);
 }
 
-function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, dealt: number): void {
+function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, dealt: number, rounded: (share: number) => number): void {
   if (!move.drain || dealt <= 0 || me.hp <= 0) return;
-  const amount = Math.max(1, Math.round(dealt * move.drain));
+  const amount = Math.max(1, rounded(dealt * move.drain));
   if (flag(battle, target, 'oozes')) {
     showAbility(battle, target);
     hurt(battle, me, amount, 'ooze');

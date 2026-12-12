@@ -317,6 +317,17 @@ test('Destiny Bond takes down the foe that knocks its user out, before the recoi
   assert.deepEqual(hurtBy(recoiled.events, 'recoil'), []);
 });
 
+test('Destiny Bond is announced even when the foe that knocks its user out has already fallen to Rough Skin', () => {
+  const { events, attacker } = knockedOut('destiny-bond', 'tackle', (target, foe) => {
+    target.ability = 'rough-skin';
+    foe.hp = 1;
+  });
+  assert.deepEqual(hurtBy(events, 'ability'), [1]);
+  assert.equal(attacker.hp, 0);
+  const order = events.flatMap((event) => (event.type === 'faint' || event.type === 'destinyBond' ? [`${event.type} ${event.side}`] : []));
+  assert.deepEqual(order, ['faint 0', 'destinyBond 1', 'faint 1']);
+});
+
 test('Destiny Bond takes nobody down when its user faints to poison', () => {
   const poisoned = knockedOut('destiny-bond', 'splash', (target) => (target.status = { kind: 'psn', turns: 0 }));
   assert.equal(poisoned.target.hp, 0);
@@ -407,6 +418,15 @@ test('Roar fails against Suction Cups, Ingrain or an empty bench', () => {
   assert.ok(failed(roared(() => {}, 0).events), 'empty bench');
 });
 
+test('Guard Dog keeps its holder on the field against Roar, Whirlwind, Dragon Tail and Circle Throw', () => {
+  const draggedBy = (move: string, ability: string | null) => {
+    const battle = duel([entry('phazer', 143, [move])], [entry('dog', 143, ['splash']), entry('bench', 143, ['splash'])], () => 0.5);
+    sideActive(battle, 1).ability = ability;
+    return eventsOf(playTurn(battle, move, 'splash'), 'dragged', 1).length;
+  };
+  for (const move of ['roar', 'whirlwind', 'dragon-tail', 'circle-throw']) assert.deepEqual([draggedBy(move, null), draggedBy(move, 'guard-dog')], [1, 0], move);
+});
+
 test('stats shared by Power Split or Guard Split or swapped by Speed Swap wear off when the fighter leaves the field', () => {
   for (const move of ['power-split', 'guard-split', 'speed-swap']) {
     const battle = duel([entry('splitter', 143, [move]), entry('bench', 143, ['splash'])], [entry('rival', 25, ['splash'])]);
@@ -430,7 +450,7 @@ test('Palafin keeps its Hero Form when it leaves the field again', () => {
   assert.equal(palafin.form, 'palafin-hero');
 });
 
-test('the attacker Destiny Bond takes down faints right after the bond, before the other fighters its spread move knocked out', () => {
+test('the attacker Destiny Bond takes down faints after the other fighters its spread move knocked out', () => {
   const battle = createBattle({
     id: 'switching-doubles',
     slots: 2,
@@ -447,5 +467,25 @@ test('the attacker Destiny Bond takes down faints right after the bond, before t
   submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
   const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
   const order = events.flatMap((event) => (event.type === 'faint' || event.type === 'destinyBond' ? [`${event.type} ${event.side}:${'slot' in event ? event.slot : ''}`] : []));
-  assert.deepEqual(order, ['faint 0:0', 'destinyBond 1:0', 'faint 1:0', 'faint 0:1']);
+  assert.deepEqual(order, ['faint 0:0', 'destinyBond 1:0', 'faint 0:1', 'faint 1:0']);
+});
+
+test('Destiny Bond does not take down the ally whose Earthquake knocks its user out', () => {
+  const battle = createBattle({
+    id: 'switching-doubles',
+    slots: 2,
+    random: rng(1),
+    sides: [
+      { trainerId: 'a', name: 'A', entries: [entry('bonded', 143, ['destiny-bond']), entry('shaker', 143, ['earthquake']), entry('bench-a', 143, ['splash']), entry('bench-b', 143, ['splash'])] },
+      { trainerId: 'b', name: 'B', entries: [entry('idle', 143, ['splash']), entry('other', 143, ['splash']), entry('bench-c', 143, ['splash']), entry('bench-d', 143, ['splash'])] },
+    ],
+  });
+  const [bonded, shaker] = [fighterAt(battle, { side: 0, slot: 0 }), fighterAt(battle, { side: 0, slot: 1 })];
+  Object.assign(bonded, { hp: 1, stats: { ...bonded.stats, spd: 999 } });
+  battle.random = () => 0.5;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  assert.equal(bonded.hp, 0);
+  assert.equal(shaker.hp, shaker.stats.hp);
+  assert.deepEqual(events.filter((event) => event.type === 'destinyBond'), []);
 });

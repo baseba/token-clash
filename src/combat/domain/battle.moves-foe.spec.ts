@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, submit, validActions } from './battle.js';
+import { createBattle, STRUGGLE_MOVE, submit, validActions } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -18,10 +18,11 @@ const failed = (events: any[], side: number) => events.find((event) => event.typ
 const stopped = (events: any[], side: number) => events.find((event) => event.type === 'cant' && event.side === side);
 const announced = (events: any[], side: number) => events.filter((event) => event.type === 'volatile' && event.side === side);
 const choosable = (battleState: any, side: number) =>
-  validActions(battleState, side).filter((action: any) => action.type === 'move').map((action: any) => active(battleState, side).moves[action.move].key);
+  validActions(battleState, side).filter((action: any) => action.type === 'move').map((action: any) => (action.move === STRUGGLE_MOVE ? 'struggle' : active(battleState, side).moves[action.move].key));
 const canSwitch = (battleState: any, side: number) => validActions(battleState, side).some((action: any) => action.type === 'switch');
 const hurtBy = (events: any[], side: number, cause: string) => events.filter((event) => event.type === 'hurt' && event.side === side && event.cause === cause).map((event) => event.amount);
 const damaged = (events: any[], side: number) => events.some((event) => event.type === 'damage' && event.side === side && event.amount > 0);
+const used = (events: any[], side: number) => events.filter((event) => event.type === 'move' && event.side === side).map((event) => event.key);
 const charizard = (moves: string[]) => mon(6, moves);
 const snorlax = (moves: string[] = ['splash']) => mon(143, moves);
 const gengar = (moves: string[]) => mon(94, moves);
@@ -46,6 +47,25 @@ for (const move of ['outrage', 'rollout', 'solar-beam']) {
   });
 }
 
+for (const [move, limit, after] of [
+  ['outrage', 'imprison', 'tackle'],
+  ['outrage', 'disable', 'tackle'],
+  ['rollout', 'imprison', 'tackle'],
+  ['solar-beam', 'imprison', 'tackle'],
+  ['geomancy', 'taunt', 'tackle'],
+  ['uproar', 'imprison', 'uproar'],
+]) {
+  test(`${limit} stops a foe that has to go on with ${move}, which leaves it with ${after}`, () => {
+    const battleState = battle(charizard([limit, move, 'splash']), snorlax([move, 'tackle']));
+    battleState.random = () => 0.5;
+    turn(battleState, 'splash', move);
+    assert.deepEqual(choosable(battleState, 1), [move]);
+    const events = turn(battleState, limit, move);
+    assert.equal(stopped(events, 1).reason, limit);
+    assert.deepEqual(choosable(battleState, 1), [after]);
+  });
+}
+
 test('Torment that lands earlier in the turn does not stop the move the foe already chose', () => {
   const battleState = battle(charizard(['torment', 'splash']), snorlax(['tackle', 'splash']));
   turn(battleState, 'splash', 'tackle');
@@ -53,6 +73,39 @@ test('Torment that lands earlier in the turn does not stop the move the foe alre
   assert.equal(stopped(events, 1), undefined);
   assert.ok(damaged(events, 0));
   assert.deepEqual(choosable(battleState, 1), ['splash']);
+});
+
+test('Taunt bars status moves for three turns, counted from the next turn when the foe had already moved', () => {
+  const turnsBarred = (battleState: any) =>
+    [1, 2, 3, 4].filter(() => {
+      const barred = !choosable(battleState, 1).includes('growl');
+      turn(battleState, 'splash', 'tackle');
+      return barred;
+    }).length;
+  const movedFirst = battle(snorlax(['taunt', 'splash']), charizard(['growl', 'tackle']));
+  turn(movedFirst, 'taunt', 'growl');
+  assert.equal(turnsBarred(movedFirst), 3);
+  const movesLater = battle(charizard(['taunt', 'splash']), snorlax(['growl', 'tackle']));
+  const events = turn(movesLater, 'taunt', 'growl');
+  assert.equal(stopped(events, 1).reason, 'taunt');
+  assert.equal(turnsBarred(movesLater), 2);
+});
+
+test('sleep counts down before Taunt stops a move, so only a foe that wakes up is stopped by the Taunt', () => {
+  const tauntedAsleep = (turnsLeft: number) => {
+    const battleState = battle(charizard(['taunt', 'splash']), snorlax(['growl', 'tackle']));
+    active(battleState, 1).status = { kind: 'slp', turns: turnsLeft };
+    return [stopped(turn(battleState, 'taunt', 'growl'), 1).reason, active(battleState, 1).status?.turns];
+  };
+  assert.deepEqual(tauntedAsleep(3), ['slp', 2]);
+  assert.deepEqual(tauntedAsleep(1), ['taunt', undefined]);
+});
+
+test('Throat Chop that lands before the foe moves stops the sound move the foe had chosen', () => {
+  const battleState = battle(charizard(['throat-chop', 'splash']), snorlax(['hyper-voice', 'tackle']));
+  const events = turn(battleState, 'throat-chop', 'hyper-voice');
+  assert.equal(stopped(events, 1).reason, 'throatChop');
+  assert.deepEqual(used(events, 1), []);
 });
 
 test('Heal Block keeps the foe from healing for five turns', () => {
@@ -124,12 +177,93 @@ test('Encore holds a foe that already moved for the next three turns, and one th
   assert.equal(turnsHeld(movesLater), 2);
 });
 
+test('Encore that lands before the foe moves makes it use the encored move that same turn', () => {
+  const battleState = battle(charizard(['encore', 'splash']), snorlax(['tackle', 'growl']));
+  turn(battleState, 'splash', 'tackle');
+  const foe = active(battleState, 1);
+  const growlLeft = foe.pp.growl;
+  const events = turn(battleState, 'encore', 'growl');
+  assert.deepEqual(used(events, 1), ['tackle']);
+  assert.equal(foe.pp.growl, growlLeft);
+});
+
+test('a status move that Encore swaps in for a faster move is not taken for a Prankster move, so it works on a Dark type', () => {
+  const battleState = battle(mon(197, ['encore', 'splash']), snorlax(['growl', 'quick-attack']));
+  active(battleState, 0).ability = 'prankster';
+  turn(battleState, 'splash', 'growl');
+  const events = turn(battleState, 'encore', 'quick-attack');
+  assert.deepEqual(used(events, 1), ['growl']);
+  assert.equal(active(battleState, 0).boosts.atk, -2);
+});
+
+test('Encore that lands before the foe moves does not replace a Struggle', () => {
+  const battleState = battle(charizard(['encore', 'torment']), snorlax(['tackle']));
+  turn(battleState, 'torment', 'tackle');
+  submit(battleState, 0, { type: 'move', move: slotOf(battleState, 0, 'encore') });
+  const events = submit(battleState, 1, { type: 'move', move: STRUGGLE_MOVE }) ?? [];
+  assert.equal(active(battleState, 1).volatiles.encore.key, 'tackle');
+  assert.deepEqual(used(events, 1), ['struggle']);
+});
+
+test('Encore that lands first makes the foe use Gigaton Hammer twice in a row, and then leaves it only Struggle', () => {
+  const battleState = battle(charizard(['encore', 'splash']), snorlax(['gigaton-hammer', 'tackle']));
+  active(battleState, 0).hp = active(battleState, 0).stats.hp = 100_000;
+  turn(battleState, 'splash', 'gigaton-hammer');
+  const events = turn(battleState, 'encore', 'tackle');
+  assert.deepEqual(used(events, 1), ['gigaton-hammer']);
+  assert.ok(damaged(events, 0));
+  assert.deepEqual(choosable(battleState, 1), ['struggle']);
+});
+
+for (const [limit, encored] of [['torment', 'tackle'], ['disable', 'tackle'], ['taunt', 'growl']]) {
+  test(`Encore leaves only Struggle while ${limit} bars the encored move`, () => {
+    const battleState = battle(charizard(['encore', limit, 'splash']), snorlax(['tackle', 'growl']));
+    turn(battleState, 'splash', encored);
+    turn(battleState, 'encore', encored);
+    turn(battleState, limit, encored);
+    assert.deepEqual(choosable(battleState, 1), ['struggle']);
+  });
+}
+
 test('Disable bars the last move the foe used, naming it, and fails on a foe that has not moved', () => {
   const battleState = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
   assert.ok(failed(turn(battleState, 'disable', 'tackle'), 0));
   const events = turn(battleState, 'disable', 'growl');
   assert.deepEqual(announced(events, 1).map((event) => [event.kind, event.move]), [['disable', 'Placaje']]);
   assert.deepEqual(choosable(battleState, 1), ['growl']);
+});
+
+test('Disable that lands before the foe moves stops the move the foe had chosen', () => {
+  const battleState = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
+  turn(battleState, 'splash', 'tackle');
+  const events = turn(battleState, 'disable', 'tackle');
+  assert.deepEqual([stopped(events, 1).reason, stopped(events, 1).move], ['disable', 'Placaje']);
+  assert.deepEqual(used(events, 1), []);
+});
+
+const turnsDisabled = (battleState: any, move: string) =>
+  [1, 2, 3, 4, 5, 6].filter(() => {
+    const barred = !choosable(battleState, 1).includes(move);
+    turn(battleState, 'splash', 'growl');
+    return barred;
+  }).length;
+
+test('Disable bars a move for four turns, counted from the next turn when the foe had already moved', () => {
+  const movedFirst = battle(snorlax(['disable', 'splash']), charizard(['growl', 'tackle']));
+  turn(movedFirst, 'disable', 'tackle');
+  assert.equal(turnsDisabled(movedFirst, 'tackle'), 4);
+  const movesLater = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
+  turn(movesLater, 'splash', 'tackle');
+  turn(movesLater, 'disable', 'tackle');
+  assert.equal(turnsDisabled(movesLater, 'tackle'), 3);
+});
+
+test('Cursed Body bars the move that hit it for the three turns after that one', () => {
+  const battleState = battle(mon(94, ['splash'], { abilityChoice: 'cursed-body' }), snorlax(['growl', 'bite']));
+  battleState.random = () => 0;
+  const events = turn(battleState, 'splash', 'bite');
+  assert.deepEqual(announced(events, 1).map((event) => event.kind), ['disable']);
+  assert.equal(turnsDisabled(battleState, 'bite'), 3);
 });
 
 test('Spite takes four PP from the last move the foe used', () => {

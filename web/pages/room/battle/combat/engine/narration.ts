@@ -137,12 +137,13 @@ const CANT: Record<string, string | ((event: BattleEventOf<'cant'>) => string)> 
   par: 'está paralizado: no puede moverse.',
   flinch: '¡retrocede y no puede moverse!',
   attract: 'está enamorado y no ataca.',
+  disable: (event) => `no puede usar ${event.move}: está anulado.`,
   taunt: (event) => `está provocado: no puede usar ${event.move}.`,
-  twice: (event) => `no puede usar ${event.move} dos veces seguidas.`,
   healBlock: (event) => `no puede curarse: no usa ${event.move}.`,
   throatChop: (event) => `tiene la garganta lastimada: no usa ${event.move}.`,
   gravity: (event) => `no puede usar ${event.move} con la gravedad.`,
   imprison: (event) => `no puede usar ${event.move}: está sellado.`,
+  gorillaTactics: (event) => `no puede usar ${event.move}: solo puede repetir su primer movimiento.`,
 };
 
 export function cantText(event: BattleEventOf<'cant'>): string {
