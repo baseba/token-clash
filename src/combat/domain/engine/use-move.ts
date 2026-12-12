@@ -1,6 +1,6 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
 import { aimedTarget, hiddenPowerType, moveAt, moveData, type MoveData, STRUGGLE } from '../moves.js';
-import { MOVE_RULES, type MoveRuleApi } from '../rules/move-rules.js';
+import { MOVE_RULES, type MoveOutcome, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
 import { attack, baseDamage, blockedByProtection, bypassesSub, damageRoll, HIDDEN_BY, hits, targetRefusal } from './damage.js';
@@ -401,7 +401,7 @@ function selfStatus(battle: BattleState, me: BattleFighter, move: BattleMove, re
   if (!did) emit(battle, { type: 'nothing', ...where(battle, me) });
 }
 
-function failLoudly(battle: BattleState, user: BattleFighter, rule: () => boolean): void {
+function failLoudly(battle: BattleState, user: BattleFighter, rule: () => MoveOutcome): void {
   const before = battle.events.length;
   if (!rule() && battle.events.length === before) emit(battle, { type: 'nothing', ...where(battle, user) });
 }
