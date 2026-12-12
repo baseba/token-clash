@@ -49,6 +49,17 @@ test('the hard AI switches out of a faster foe that knocks it out exactly, but n
   assert.deepEqual(hardChoice({ lead: [143, ['tackle']], bench: [[9, ['surf']]], foe: [143, ['dragon-rage']], leadHealth: 40 }), STAY);
 });
 
+test('the hard AI keeps a Pokémon that just came in mid-battle in for a turn, even against a faster foe that knocks it out exactly', () => {
+  const choiceAfterTurnsOut = (activeTurns: number) => {
+    const battle = battleOf({ lead: [143, ['tackle']], bench: [[9, ['surf']]], foe: [6, ['dragon-rage']], leadHealth: 40 });
+    battle.turn = 4;
+    activeOf(battle, 0).activeTurns = activeTurns;
+    return chooseAction(battle, 0, 'hard', () => 0.99);
+  };
+  assert.deepEqual(choiceAfterTurnsOut(0), STAY);
+  assert.deepEqual(choiceAfterTurnsOut(1), SWITCH);
+});
+
 test('the hard AI does not flee an attack its own ability absorbs', () => {
   assert.deepEqual(hardChoice({ lead: [94, ['tackle']], bench: [[9, ['surf']]], foe: [51, ['earthquake']], leadAbility: 'levitate', leadHealth: 40 }), STAY);
 });

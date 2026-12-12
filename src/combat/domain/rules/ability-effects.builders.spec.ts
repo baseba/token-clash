@@ -113,6 +113,13 @@ test('Static paralyzes on a roll below three tenths and not on a roll of exactly
   }
 });
 
+test('Static shows itself when it paralyzes the attacker', () => {
+  const battle = duel([{ moves: ['tackle'] }], [{ ability: 'static' }], () => 0.1);
+  const events = playTurn(battle, 'tackle', 'splash');
+  assert.equal(lead(battle, 0).status?.kind, 'par');
+  assert.ok(shown(events, 1, 'static'));
+});
+
 test('Berserk answers a hit that takes its holder from above half to half or less', () => {
   const cases = [
     { before: 200, after: 100, answers: true },
