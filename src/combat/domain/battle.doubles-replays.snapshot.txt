@@ -4,7 +4,7 @@
 4 72d3942d2e89a736ae12eae500ea0a3b31c660fc3e4be09329ede5d8646924b2 doubles 4: easy mid
 5 56cddefca21edf95b2d4aeeab88071d7a88ad92c4fc7cab76f2529fd4db7cbc9 doubles 5: mid hard
 6 b90aefb4e74182e6988d30db03ce51dd01bfb5489be16be5f22904d2a0170bc0 doubles 6: hard veryhard
-7 57db6e91cfb642fbe7534365aeeb19bfb60cf9a2334e35c6c498e64674438adb doubles 7: veryhard easy mid hard
+7 4e6111b3ea938eeefadfadd8984e80656d0d0882013d4b9f06401ffa50dfc38e doubles 7: veryhard easy mid hard
 8 26efb767b4d89e313619627cc6a65ef175625ff290368de311c7d62fe32f9a76 doubles 8: easy mid
 9 032cdf3e91b3300ac5b9fe8eef568c234806c2b0cfd2637f53788aa562eb18ae doubles 9: mid hard
 10 4cf2987264dd27a9350e6077fb3422806c6234f9a820343408db5dbfc8c61a5f doubles 10: hard veryhard
