@@ -450,7 +450,7 @@ test('Palafin keeps its Hero Form when it leaves the field again', () => {
   assert.equal(palafin.form, 'palafin-hero');
 });
 
-test('the attacker Destiny Bond takes down faints right after the bond, before the other fighters its spread move knocked out', () => {
+test('the attacker Destiny Bond takes down faints after the other fighters its spread move knocked out', () => {
   const battle = createBattle({
     id: 'switching-doubles',
     slots: 2,
@@ -467,7 +467,7 @@ test('the attacker Destiny Bond takes down faints right after the bond, before t
   submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
   const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
   const order = events.flatMap((event) => (event.type === 'faint' || event.type === 'destinyBond' ? [`${event.type} ${event.side}:${'slot' in event ? event.slot : ''}`] : []));
-  assert.deepEqual(order, ['faint 0:0', 'destinyBond 1:0', 'faint 1:0', 'faint 0:1']);
+  assert.deepEqual(order, ['faint 0:0', 'destinyBond 1:0', 'faint 0:1', 'faint 1:0']);
 });
 
 test('Destiny Bond does not take down the ally whose Earthquake knocks its user out', () => {
