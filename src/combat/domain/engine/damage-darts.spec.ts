@@ -107,12 +107,14 @@ test('Dragon Darts throws both darts at the foe that draws it with Follow Me, al
   assert.equal(count(aimedAtIt, 'redirected'), 0);
 });
 
-test('Dragon Darts drawn by an ability goes whole to the foe that draws it', () => {
-  const battle = pair();
-  fighterAt(battle, USER).volatiles.electrify = battle.turn;
-  fighterAt(battle, RIGHT).ability = 'lightning-rod';
-  assert.deepEqual(dartsOn(throwDarts(battle)), []);
-  assert.equal(fighterAt(battle, RIGHT).boosts.satk, 1);
+test('Dragon Darts drawn by an ability goes whole to the foe that draws it, also when aimed at that foe', () => {
+  for (const aim of [LEFT, RIGHT]) {
+    const battle = pair();
+    fighterAt(battle, USER).volatiles.electrify = battle.turn;
+    fighterAt(battle, RIGHT).ability = 'lightning-rod';
+    assert.deepEqual(dartsOn(throwDarts(battle, aim)), []);
+    assert.equal(fighterAt(battle, RIGHT).boosts.satk, 1);
+  }
 });
 
 test('a Life Orb costs its holder once for a dart thrown at each foe', () => {
