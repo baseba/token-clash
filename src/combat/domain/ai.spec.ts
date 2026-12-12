@@ -337,6 +337,29 @@ test('an AI on its last fighter does not use Explosion, whose user faints first 
   }
 });
 
+test('an AI about to faint on its last fighter does not use an Explosion that knocks out, even with only a status move besides it', () => {
+  for (const difficulty of ['hard', 'veryhard'] as const) {
+    const battle = duel([mon('shiftry', 275, ['explosion', 'toxic'])], [mon('snorlax', 143, ['tackle'])]);
+    const [shiftry, snorlax] = [activeOf(battle, 0), activeOf(battle, 1)];
+    shiftry.hp = Math.floor(shiftry.stats.hp * 0.2);
+    snorlax.hp = Math.floor(snorlax.stats.hp / 2);
+    assert.ok(estimateDamage(battle, shiftry, snorlax, moveData('explosion')) >= snorlax.hp);
+    assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, () => 0)), 'toxic', difficulty);
+  }
+});
+
+test('an AI whose last fighter has nothing but Explosion left still uses it', () => {
+  for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
+    const battle = duel([mon('golem', 76, ['explosion'])], [mon('snorlax', 143, ['tackle'])]);
+    assert.equal(moveKey(battle, 0, chooseAction(battle, 0, difficulty, () => 0)), 'explosion', difficulty);
+  }
+});
+
+test('an easy AI picks at random, Explosion on its last fighter included', () => {
+  const battle = duel([mon('golem', 76, ['explosion', 'rock-slide'])], [mon('snorlax', 143, ['tackle'])]);
+  assert.equal(moveKey(battle, 0, chooseAction(battle, 0, 'easy', () => 0)), 'explosion');
+});
+
 test('an AI on its last fighter does not use Final Gambit, whose user faints first and loses the battle', () => {
   for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
     for (let seed = 0; seed < 20; seed++) {

@@ -353,11 +353,16 @@ const rivalHasScreens = (battle: BattleState, sideIndex: number): boolean => Obj
 const losesTheBattle = (battle: BattleState, me: BattleFighter, move: MoveData): boolean =>
   faintsItsUser(move) && battle.sides[sideIndexOf(battle, me)].team.every((fighter) => fighter === me || fighter.hp <= 0);
 
+function withoutLosingMoves(battle: BattleState, me: BattleFighter, profile: AiProfile, options: Action[]): Action[] {
+  if (!has(profile, 'checkBadMove')) return options;
+  const kept = options.filter((option) => option.type !== 'move' || !losesTheBattle(battle, me, moveAt(me, option.move)));
+  return kept.length ? kept : options;
+}
+
 function badMove(battle: BattleState, sideIndex: number, idx: number, me: BattleFighter, foe: BattleFighter, knowsAbilities: boolean): boolean {
   const move = moveAt(me, idx);
   const side = battle.sides[sideIndex];
   if (moveWillFail(battle, me, idx, foe)) return true;
-  if (losesTheBattle(battle, me, move)) return true;
   if (move.kind !== 'status') return estimateDamage(battle, me, foe, move, knowsAbilities) <= 0;
   if (move.status) return statusImmune(foe, move.status);
   if (move.heal) return hpShare(me) >= 1;
@@ -532,7 +537,7 @@ function shouldSwitch(
 
 export function chooseAction(battle: BattleState, sideIndex: number, level: AiLevel, random: Random = Math.random): Action | null {
   const profile = AI_PROFILES[tactics(level)];
-  const options = validActions(battle, sideIndex);
+  const options = withoutLosingMoves(battle, activeOf(battle, sideIndex), profile, validActions(battle, sideIndex));
   if (!options.length) return null;
   if (options.length === 1) return options[0];
   const belief = beliefOf(battle, sideIndex);
@@ -604,7 +609,7 @@ function spreadPlan(battle: BattleState, me: BattleFighter, action: MoveAction, 
       score += DAMAGE_WEIGHT * portion + (damage >= target.hp ? KO_BONUS : 0);
     }
   }
-  if (!landed || losesTheBattle(battle, me, move)) score += BAD_MOVE;
+  if (!landed) score += BAD_MOVE;
   return plain(action, (smartIn(profile) ? score : BASE_SCORE) + noiseOf(profile, random));
 }
 
@@ -646,7 +651,7 @@ function movePlans(
 function slotPlans(battle: BattleState, sideIndex: number, { at, actions }: SlotChoice, profile: AiProfile, random: Random): Plan[] {
   const me = fighterAt(battle, at);
   const foes = foesOf(battle, me);
-  const moves = actions.filter((option): option is MoveAction => option.type === 'move');
+  const moves = withoutLosingMoves(battle, me, profile, actions).filter((option): option is MoveAction => option.type === 'move');
   const switches = actions.filter((option): option is SwitchAction => option.type === 'switch');
   const threat = mostThreatening(battle, me, foes);
   const scored = new Map(foes.map((foe) => [foe, new Map(scoreMoves(battle, sideIndex, me, foe, profile, random, moves).map((x) => [x.action.move, x.score]))]));
