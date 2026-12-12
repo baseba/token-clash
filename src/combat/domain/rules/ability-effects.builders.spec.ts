@@ -70,7 +70,7 @@ const moveOf = (fighter: BattleFighter, key: string): BattleMove => {
   const slot = fighter.moves.findIndex((known) => known.key === key);
   assert.notEqual(slot, -1, key);
   const move = fighter.moves[slot];
-  return { ...move, effectivePriority: move.priority, slot };
+  return { ...move, effectivePriority: move.priority, slot, lock: { move: slot } };
 };
 
 function hitWith(move: string, attacker: Pick, target: Pick = {}, prepare: (battle: BattleState) => void = () => {}): number {
