@@ -7,6 +7,7 @@ import { asleep, clearHazards, clearScreens, cure, currentWeather, grounded, hea
 import { clamp, emit, freshBoosts, hasBench, nameOf, sideIndexOf, where } from './state.js';
 import { addVolatile, boost, chain, clearTerrain, mul, run, setStatus } from './ability-engine.js';
 import { abilityDef, anyActiveHas, flag, otherActiveHas, showAbility } from './abilities.js';
+import { splitsItsHits } from './targeting.js';
 
 const accuracyMult = (stage: number): number => (stage >= 0 ? (3 + stage) / 3 : 3 / (3 - stage));
 
@@ -14,7 +15,7 @@ export function bypassesSub(battle: BattleState, me: BattleFighter, move: AnyMov
   return move.flags.includes('bypasssub') || flag(battle, me, 'infiltrates');
 }
 
-export function blockedByProtection(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove): boolean {
+export function blockedByProtection(battle: BattleState, me: BattleFighter, target: BattleFighter | null, move: BattleMove, quiet = false): boolean {
   if (!target || target === me) return false;
   const guards = battle.sides[sideIndexOf(battle, target)].guards;
   const prot = target.volatiles.protect?.turn === battle.turn ? target.volatiles.protect.kind : null;
@@ -25,7 +26,7 @@ export function blockedByProtection(battle: BattleState, me: BattleFighter, targ
     (guards.has('wideguard') && move.spread) ||
     (guards.has('craftyshield') && status);
   if (!shielded && !guarded) return false;
-  emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
+  if (!quiet) emit(battle, { type: 'protected', ...where(battle, target), name: nameOf(target) });
   if (shielded && move.flags.includes('contact')) {
     if (prot === 'spiky-shield') hurt(battle, me, me.stats.hp / 8, 'spikyshield');
     if (prot === 'kings-shield') boost(battle, me, { atk: -1 }, target);
@@ -397,6 +398,11 @@ function fixedDamage(me: BattleFighter, target: BattleFighter, move: AnyMove): n
   return Number(move.fixedDamage);
 }
 
+interface Reached {
+  typeEff: number;
+  fixed: number | undefined;
+}
+
 interface Strike {
   target: BattleFighter;
   total: number;
@@ -417,22 +423,43 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
   try {
     const strikes: Strike[] = [];
     const answers: (() => void)[] = [];
-    for (const target of targets) {
-      const struck = strike(battle, me, target, move, api, targets.length > 1 ? answers : null);
-      if (struck) strikes.push(struck);
+    if (targets.length > 1 && splitsItsHits(move)) strikes.push(...dartStrikes(battle, me, targets, move, api));
+    else {
+      for (const target of targets) {
+        const struck = strike(battle, me, target, move, api, targets.length > 1 ? answers : null);
+        if (struck) strikes.push(struck);
+      }
     }
-    return strikes.length ? afterStrikes(battle, me, strikes, move, api, answers) : 0;
+    if (strikes.length) afterStrikes(battle, me, strikes, move, api, answers);
+    return strikes.length;
   } finally {
     battle.moldBreaker = null;
   }
 }
 
+function dartStrikes(battle: BattleState, me: BattleFighter, targets: BattleFighter[], move: BattleMove, api: MoveRuleApi): Strike[] {
+  let quiet = true;
+  const inReach: { target: BattleFighter; reached: Reached }[] = [];
+  for (const target of targets) {
+    const reached = reach(battle, me, target, move, api, quiet);
+    if (reached) inReach.push({ target, reached });
+    else quiet = false;
+  }
+  const dart: BattleMove = inReach.length > 1 ? { ...move, multihit: [1, 1] } : move;
+  return inReach.map(({ target, reached }) => land(battle, me, target, dart, api, null, reached));
+}
+
 function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, answers: (() => void)[] | null): Strike | null {
+  const reached = reach(battle, me, target, move, api, false);
+  return reached ? land(battle, me, target, move, api, answers, reached) : null;
+}
+
+function reach(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, quiet: boolean): Reached | null {
   if (move.ohko && target.level > me.level) {
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
-  if (blockedByProtection(battle, me, target, move)) return null;
+  if (blockedByProtection(battle, me, target, move, quiet)) return null;
   const rules = MOVE_RULES[move.id];
   const typeEff = typeEffectiveness(battle, move, me, target);
   const crash = () => move.crashes && hurt(battle, me, me.stats.hp / 2, 'crash');
@@ -442,7 +469,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     return null;
   }
   if (typeEff === 0 && !move.ignoresImmunity) {
-    emit(battle, { type: 'immune', ...where(battle, target) });
+    if (!quiet) emit(battle, { type: 'immune', ...where(battle, target) });
     crash();
     return null;
   }
@@ -455,7 +482,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     return null;
   }
   if (!hits(battle, me, target, move)) {
-    emit(battle, { type: 'miss', ...where(battle, me) });
+    if (!quiet) emit(battle, { type: 'miss', ...where(battle, me) });
     crash();
     return null;
   }
@@ -464,6 +491,11 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     emit(battle, { type: 'nothing', ...where(battle, me) });
     return null;
   }
+  return { typeEff, fixed };
+}
+
+function land(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, api: MoveRuleApi, answers: (() => void)[] | null, { typeEff, fixed }: Reached): Strike {
+  const rules = MOVE_RULES[move.id];
   if (move.breaksProtect) liftProtection(battle, target);
   if (move.breaksScreens) clearScreens(battle, sideIndexOf(battle, target), 'broken');
   const power = rules?.power ? rules.power(api, me, target, move) : basePower(battle, me, target, move);
@@ -504,7 +536,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
     const before = target.hp;
     target.hp -= dealt;
     total += dealt;
-    hpLost = move.id === 'dragon-darts' ? dealt : hpLost + dealt;
+    hpLost += dealt;
     landed += 1;
     emit(battle, { type: 'damage', ...where(battle, target), amount: dealt, hp: target.hp, max: target.stats.hp, eff, crit });
     if (endured) emit(battle, { type: 'endured', ...where(battle, target), name: nameOf(target) });
@@ -528,7 +560,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   return { target, total, hpLost, toSub };
 }
 
-function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): number {
+function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): void {
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
@@ -539,16 +571,16 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   for (const { target } of strikes) faint(battle, target, me, move);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
+  if (me.hp > 0) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
   for (const { target } of reached) afterHit(battle, me, target, move);
   afterSelf(battle, me, move);
-  for (const { target, total } of reached) if (move.forceSwitch && target.hp > 0 && total > 0) dragOut(battle, target);
+  for (const { target } of reached) if (move.forceSwitch && target.hp > 0) dragOut(battle, target);
   if ((move.id === 'rapid-spin' || move.id === 'mortal-spin') && me.hp > 0) {
     clearHazards(battle, sideIndexOf(battle, me));
     delete me.volatiles.bound;
     delete me.volatiles.leechSeed;
   }
   for (const { target, total } of strikes) MOVE_RULES[move.id]?.hit?.(api, me, target, move, total);
-  return dealt;
 }
 
 function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, dealt: number): void {

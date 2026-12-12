@@ -1,6 +1,6 @@
 import { moveReach, type MoveReach } from '../../../catalog/domain/creatures.js';
 import type { BattleFighter, BattleMove, BattleState, MoveData, Position } from '../battle-types.js';
-import { activeFighters, fighterAt, foeOf, foesOf, onField, positionOf, positionsOn, sideIndexOf } from './state.js';
+import { activeFighters, allyOf, fighterAt, foeOf, foesOf, onField, positionOf, positionsOn, sideIndexOf } from './state.js';
 import { abilityKey, flag } from './abilities.js';
 import { speedOf } from './ability-engine.js';
 
@@ -48,6 +48,8 @@ export const reachOf = (move: MoveData): Reach => reachRule(move).hits;
 export const hitsFighters = (move: MoveData): boolean => reachOf(move) !== 'nobody';
 
 export const coversWholeField = (move: MoveData): boolean => moveReach(move.id) === 'all';
+
+export const splitsItsHits = (move: MoveData): boolean => move.id === 'dragon-darts';
 
 export const sharedWithAllies = (move: MoveData): boolean => {
   const rule = reachRule(move);
@@ -123,10 +125,13 @@ function attentionHolder(battle: BattleState, user: BattleFighter, move: BattleM
 function chosenTarget(battle: BattleState, user: BattleFighter, move: BattleMove, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): Aimed {
   const target = chosen(battle, user, rule, aim);
   if (!target) return { targets: [], drawnBy: null };
-  const drawnByAttention = attentionHolder(battle, user, move, target);
-  if (drawnByAttention) return { targets: [drawnByAttention], drawnBy: drawnByAttention };
-  const drawnBy = redirector(battle, user, move, target);
+  const drawnBy = drawer(battle, user, move, target);
+  const partner = !drawnBy && splitsItsHits(move) ? allyOf(battle, target) : null;
+  if (partner && partner !== user && !drawer(battle, user, move, partner)) return { targets: [target, partner], drawnBy: null };
   return { targets: [drawnBy ?? target], drawnBy };
+}
+function drawer(battle: BattleState, user: BattleFighter, move: BattleMove, target: BattleFighter): BattleFighter | null {
+  return attentionHolder(battle, user, move, target) ?? redirector(battle, user, move, target);
 }
 
 export function resolveTargets(battle: BattleState, user: BattleFighter, move: BattleMove, aim: Position | null): Aimed {

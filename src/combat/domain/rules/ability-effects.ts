@@ -94,6 +94,7 @@ export interface AbilityEffect {
   onAccuracy?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, target: BattleFighter, acc: number): number;
   onAfterEachBoost?(engine: AbilityEngine, me: BattleFighter, applied: Boosts, source: BattleFighter | null, effect?: string): void;
   onAfterMoveHit?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, target: BattleFighter, total: number): void;
+  onAfterAttack?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, dealt: number): void;
   onAfterMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
   onAfterSetStatus?(engine: AbilityEngine, me: BattleFighter, status: MajorStatus, source: BattleFighter | null): void;
   onAnyFaint?(engine: AbilityEngine, me: BattleFighter, fainted: BattleFighter): void;
