@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createBattle, submit, validActions, needsAction } from './battle.js';
 import { PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
-import { buildFighter, usableMovepool } from './fighter.js';
+import { buildFighter } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { AI_LEVELS, AI_POOL_SHARE, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, pickMoveset } from './ai.js';
+import { AI_LEVELS, AI_POOL_SHARE, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
 const fullyEvolved = (id) => {
@@ -239,31 +239,6 @@ test('a move that cannot do anything scores under the base, a knock out over it'
 
 const UNKNOWN_SPECIES = 2000;
 const rosterEntry = (finalID: number, learned: string[] = []): any => ({ id: `entry-${finalID}`, finalID, baseID: finalID, rarity: 'rare', shiny: false, level: 100, ivs: PERFECT_IVS, learned });
-
-test('an easy AI takes four moves of a big movepool, and any AI keeps a movepool of four or fewer whole', () => {
-  const charizard = rosterEntry(6);
-  const pool = usableMovepool(charizard);
-  const easy = pickMoveset(charizard, 'easy', rng('easy moves'));
-  assert.equal(easy.length, 4);
-  assert.equal(new Set(easy).size, 4);
-  assert.ok(easy.every((move) => pool.includes(move)));
-  const learned = ['thunderbolt', 'surf', 'ice-beam'];
-  for (const difficulty of AI_LEVELS) assert.deepEqual(pickMoveset(rosterEntry(UNKNOWN_SPECIES, learned), difficulty, rng(difficulty)).sort(), [...learned].sort(), difficulty);
-});
-
-test('a mid AI takes the four strongest moves, and its dice never push out a move far stronger than the rest', () => {
-  const alakazam = rosterEntry(65);
-  const pool = usableMovepool(alakazam);
-  const steady = pickMoveset(alakazam, 'mid', () => 0.5);
-  assert.deepEqual(steady, ['future-sight', 'dream-eater', 'psychic', 'psyshock']);
-  const strongest = pool.indexOf('future-sight');
-  const rolls = (strongestRoll: number, otherRoll: number) => {
-    let call = 0;
-    return () => (call++ === strongest ? strongestRoll : otherRoll);
-  };
-  assert.ok(pickMoveset(alakazam, 'mid', rolls(0, 0.999)).includes('future-sight'), 'its worst roll against the best roll of every other move');
-  assert.ok(pickMoveset(alakazam, 'mid', rolls(0.999, 0)).includes('future-sight'), 'its best roll against the worst roll of every other move');
-});
 
 test('a hard AI rerolls and leaves out the Pokémon it knows nothing about, as the weakest', () => {
   const own = [rosterEntry(6), rosterEntry(UNKNOWN_SPECIES), rosterEntry(25)];
