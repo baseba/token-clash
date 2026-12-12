@@ -360,14 +360,57 @@ test('Aftermath hurts the attacker by a quarter of its HP when a contact move kn
 
 });
 
-test('Aftermath leaves an attacker that is already knocked out alone', () => {
-  const battle = battleOf(pokemon(6, 'blaze', ['flare-blitz']), pokemon(425, 'aftermath'));
+test('Aftermath stays quiet while its holder survives the contact hit', () => {
+  const battle = battleOf(pokemon(6, 'blaze', ['crunch']), pokemon(425, 'aftermath'));
+  const events = play(battle, 'crunch');
+  assert.ok(activeOn(battle, 1).hp > 0);
+  assert.deepEqual(eventsOn(events, 'ability', 1), []);
+  assert.equal(hpLost(battle, 0), 0);
+});
+
+test('Aftermath goes off before the recoil of the blow that knocked its holder out', () => {
+  const knockOutWith = (attackerHp: (quarter: number) => number) => {
+    const battle = battleOf(pokemon(6, 'blaze', ['flare-blitz']), pokemon(425, 'aftermath'));
+    const quarter = shareOf(activeOn(battle, 0).stats.hp, 1 / 4);
+    activeOn(battle, 0).hp = attackerHp(quarter);
+    activeOn(battle, 1).hp = 1;
+    const events = play(battle, 'flare-blitz');
+    assert.equal(activeOn(battle, 0).hp, 0);
+    assert.equal(eventsOn(events, 'ability', 1).length, 1);
+    return { quarter, hurts: eventsOn(events, 'hurt', 0).map((event) => [event.cause, event.amount]) };
+  };
+  assert.deepEqual(knockOutWith(() => 1).hurts, [['ability', 1]]);
+  const outlasting = knockOutWith((quarter) => quarter + 1);
+  assert.deepEqual(outlasting.hurts, [['ability', outlasting.quarter], ['recoil', 1]]);
+});
+
+test('Aftermath waits for a draining move to heal the attacker first', () => {
+  const battle = battleOf(pokemon(6, 'blaze', ['leech-life']), pokemon(425, 'aftermath'));
   activeOn(battle, 0).hp = 1;
   activeOn(battle, 1).hp = 1;
-  const events = play(battle, 'flare-blitz');
-  assert.equal(activeOn(battle, 0).hp, 0);
-  assert.deepEqual(eventsOn(events, 'ability', 1), []);
-  assert.deepEqual(eventsOn(events, 'hurt', 0).map((event) => event.cause), ['recoil']);
+  const events = play(battle, 'leech-life');
+  const healedThenHurt = events.filter((event: any) => event.side === 0 && (event.type === 'heal' || event.type === 'hurt')).map((event: any) => [event.type, event.amount]);
+  assert.deepEqual(healedThenHurt, [['heal', 1], ['hurt', 2]]);
+});
+
+test('Aftermath leaves an attacker that another Aftermath already knocked out alone', () => {
+  const battle = createBattle({
+    id: 'sinnoh-doubles',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [pokemon(6, 'blaze', ['brutal-swing']), pokemon(143, 'immunity')] },
+      { trainerId: 'b', name: 'Beto', entries: [pokemon(425, 'aftermath'), pokemon(425, 'aftermath')] },
+    ],
+  });
+  const attacker = fighterAt(battle, { side: 0, slot: 0 });
+  attacker.hp = 1;
+  for (const slot of [0, 1]) fighterAt(battle, { side: 1, slot }).hp = 1;
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  assert.deepEqual([0, 1].map((slot) => fighterAt(battle, { side: 1, slot }).hp), [0, 0]);
+  assert.equal(eventsOn(events, 'ability', 1).length, 1);
+  assert.deepEqual(eventsOn(events, 'hurt', 0).map((event) => [event.cause, event.amount]), [['ability', 1]]);
 });
 
 test('Anticipation shudders when a foe knows a super effective attack', () => {

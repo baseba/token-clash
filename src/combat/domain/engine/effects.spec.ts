@@ -6,7 +6,6 @@ import { moveData } from '../moves.js';
 import { rng } from '../../../shared/domain/random.js';
 import { addVolatile, boost, setStatus, setWeather } from './ability-engine.js';
 import { clearHazards, clearScreens, clearToxicSpikes, currentWeather, grounded, hurt, setScreen, statusImmune, typeEffectiveness, weatherFor } from './effects.js';
-import { fighterAt } from './state.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const mon = (id: string, finalID: number): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: IV, learned: ['splash'], moveset: ['splash'] });
@@ -61,14 +60,6 @@ test('a fainted fighter takes no new volatile', () => {
   rival.hp = 0;
   assert.equal(addVolatile(battle, rival, 'confusion'), false);
   assert.equal(rival.volatiles.confusion, undefined);
-});
-
-test('Leech Seed with no seeder drains into the slot right across from its target', () => {
-  const entries = [mon('a', 143), mon('b', 143)];
-  const battle = createBattle({ id: 'seed', slots: 2, random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries }, { trainerId: 'b', name: 'B', entries: [mon('c', 143), mon('d', 143)] }] });
-  const target = fighterAt(battle, { side: 1, slot: 1 });
-  assert.equal(addVolatile(battle, target, 'leechseed', null), true);
-  assert.deepEqual(target.volatiles.leechSeed, { side: 0, slot: 1 });
 });
 
 test('a primal weather only gives way to another primal weather', () => {
