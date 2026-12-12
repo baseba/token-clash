@@ -131,7 +131,7 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
-src/combat/domain/rules/move-rules.ts:768:11-768:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
+src/combat/domain/rules/move-rules.ts:767:11-767:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
 src/combat/domain/rules/ability-effects.ts:1103:38-1103:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1143:80-1143:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
 src/combat/domain/rules/ability-effects.ts:946:13-946:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
@@ -143,9 +143,9 @@ src/combat/domain/rules/ability-effects.ts:245:11-245:27 EqualityOperator "chang
 src/combat/domain/rules/ability-effects.ts:256:36-256:51 EqualityOperator "changes.atk <= 0" Intimidate always lowers Attack by one, and Mist deletes that change instead of setting it to zero
 src/combat/domain/rules/ability-effects.ts:279:11-279:24 ConditionalExpression "true" a fainted target takes no flinch, so the check only spares the roll
 src/combat/domain/rules/ability-effects.ts:279:11-279:24 EqualityOperator "target.hp >= 0" a fainted target takes no flinch, so the check only spares the roll
-src/combat/domain/rules/move-rules.ts:532:77-532:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
-src/combat/domain/rules/move-rules.ts:579:14-579:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
-src/combat/domain/rules/move-rules.ts:374:82-374:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
+src/combat/domain/rules/move-rules.ts:531:77-531:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
+src/combat/domain/rules/move-rules.ts:578:14-578:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
+src/combat/domain/rules/move-rules.ts:373:82-373:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
 src/combat/domain/rules/ability-effects.ts:733:15-733:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
 src/combat/domain/rules/ability-effects.ts:755:73-755:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
 src/tower/domain/growth.ts:41:64-41:80 EqualityOperator "data.stage !== 2" evolutionStage both sorts the evolutions into fits and picks the fit, so swapping its two stages picks the same fit
@@ -185,8 +185,8 @@ src/combat/domain/engine/state.ts:62:10-62:21 ConditionalExpression "true" every
 src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both branches give 1 at stage 0: (2 + 0) / 2 and 2 / (2 - 0)
 src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
-src/combat/domain/rules/move-rules.ts:631:20-631:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:712:20-712:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:468:22-468:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:478:11-480:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice

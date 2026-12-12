@@ -10,7 +10,6 @@ export interface CalledMove {
   fail?: string | null;
 }
 
-/** A move whose rule emitted nothing failed, unless the rule returns true because the move worked without showing anything. */
 export type MoveOutcome = boolean | void;
 
 export interface MoveRuleApi {
