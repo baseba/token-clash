@@ -86,6 +86,22 @@ test('Encore fails on a foe that spent the last PP of its last move', () => {
   assert.deepEqual(announced(events, 1), []);
 });
 
+test('Encore holds a foe that already moved for the next three turns, and one that had not moved yet for the next two', () => {
+  const turnsHeld = (battleState: any) =>
+    [1, 2, 3, 4].filter(() => {
+      const held = choosable(battleState, 1).join() === 'growl';
+      turn(battleState, 'splash', 'growl');
+      return held;
+    }).length;
+  const movedFirst = battle(snorlax(['encore', 'splash']), charizard(['growl', 'tackle']));
+  turn(movedFirst, 'encore', 'growl');
+  assert.equal(turnsHeld(movedFirst), 3);
+  const movesLater = battle(charizard(['encore', 'splash']), snorlax(['growl', 'tackle']));
+  turn(movesLater, 'splash', 'growl');
+  turn(movesLater, 'encore', 'growl');
+  assert.equal(turnsHeld(movesLater), 2);
+});
+
 test('Disable bars the last move the foe used, naming it, and fails on a foe that has not moved', () => {
   const battleState = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
   assert.ok(failed(turn(battleState, 'disable', 'tackle'), 0));
