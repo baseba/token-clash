@@ -222,6 +222,18 @@ test('the very hard AI plays the same whatever waits on the bench the rival has 
   assert.deepEqual(orderAgainst(gyarados), orderAgainst(rhydon), 'Thunderbolt would knock out a Gyarados that came in for Scyther and do nothing to a Rhydon');
 });
 
+test('the very hard AI drags a foe onto its Stealth Rock with the second fighter of the pair too', () => {
+  const second = (rocks: boolean) => {
+    const battle = pair([[143, ['splash']], [143, ['dragon-rage', 'roar']]], [[143, ['splash']], [143, ['splash']], [6, ['splash']]]);
+    reveal(battle, LEFT_FOE, { moves: ['splash'] });
+    reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+    battle.sides[1].hazards.stealthrock = rocks;
+    return chooseOrder(battle, 0, 'veryhard', () => 0)[1];
+  };
+  assert.deepEqual(second(true), { type: 'move', move: 1, aim: LEFT_FOE });
+  assert.deepEqual(second(false), { type: 'move', move: 0, aim: LEFT_FOE });
+});
+
 const CHARGE_OR_WIN: Roster = [[3, ['solar-beam', 'dragon-rage']], [143, ['splash']]];
 const TWO_SNORLAX: Roster = [[143, ['splash']], [143, ['splash']]];
 

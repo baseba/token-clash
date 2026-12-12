@@ -7,7 +7,7 @@ import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
-import { activeOf, allyOf, fighterAt, foesOf, positionOf, sideIndexOf } from './engine/state.js';
+import { activeOf, allyOf, fighterAt, foesOf, freshBoosts, positionOf, sideIndexOf } from './engine/state.js';
 import { reachOf, splitsItsHits, spreadTargets, targetOptions } from './engine/targeting.js';
 import { alwaysDamages, randomize, GUARANTEED_ATTACKS } from './random-party.js';
 import { PARTY_SIZE } from './team-preview.js';
@@ -218,8 +218,8 @@ function expectedMoves(fighter: BattleFighter): MoveData[] {
   return moves;
 }
 
-const NO_SEAT = -1;
-const neverSentIn = (fighter: BattleFighter): BattleFighter => ({ ...fighter, seat: NO_SEAT });
+const reserveSeat = (seat: number): number => -1 - seat;
+const neverSentIn = (fighter: BattleFighter): BattleFighter => ({ ...fighter, seat: reserveSeat(fighter.seat) });
 
 function believedFoe(fighter: BattleFighter): BattleFighter {
   if (!fighter.seen) return neverSentIn(fighter);
@@ -693,10 +693,30 @@ function plannedOrders(battle: BattleState, seat: number, profile: AiProfile, ra
   return jointOrders(owed.map((choice) => slotPlans(battle, sideIndex, choice, profile, random)), fighters);
 }
 
+const DRAGS_OUT_WITHOUT_HITTING = new Set(['roar', 'whirlwind']);
+const dragsOut = (move: MoveData): boolean => !!move.forceSwitch || DRAGS_OUT_WITHOUT_HITTING.has(move.id);
+
+const dragsAFoeOut = (battle: BattleState, seat: number, actions: Action[]): boolean =>
+  choices(battle, seat).some(({ at }, index) => {
+    const action = actions[index];
+    return action.type === 'move' && dragsOut(moveAt(fighterAt(battle, at), action.move));
+  });
+
+const unknownLike = (shown: BattleFighter): BattleFighter => ({ ...shown, hp: shown.stats.hp, status: null, boosts: freshBoosts(), types: [], ability: null, baseAbility: null, item: null });
+
+function standInForReserves(battle: BattleState, sideIndex: number): void {
+  const side = battle.sides[sideIndex];
+  side.team = side.team.map((fighter) => {
+    const slot = side.slots.find((held) => held.seat === reserveSeat(fighter.seat));
+    return slot ? unknownLike(side.team[slot.fighter]) : fighter;
+  });
+}
+
 function playOut(battle: BattleState, seat: number, mine: Action[], rival: number, reply: Action[], seed: string): number {
   const { random, ...state } = battle;
   const copy = structuredClone(state) as BattleState;
   copy.random = rng(seed);
+  if (dragsAFoeOut(copy, seat, mine)) standInForReserves(copy, battle.seats[rival].side);
   const scripted = new Map([[seat, mine], [rival, reply]]);
   const owing = () => copy.seats.findIndex((_, index) => needsAction(copy, index));
   for (let actor = owing(); actor !== -1 && copy.turn === battle.turn; actor = owing()) {
