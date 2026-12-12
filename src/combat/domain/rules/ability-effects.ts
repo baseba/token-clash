@@ -1032,7 +1032,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'gorilla-tactics': {
     onAttack: (_engine, _me, move) => (physical(move) ? 1.5 : 1),
     onAfterMove(_engine, me, move) {
-      if (move.key !== 'struggle') me.volatiles.lockedMove = move.key;
+      if (move.key !== 'struggle' && me.volatiles.lockedMove == null) me.volatiles.lockedMove = move.key;
     },
   },
   'neutralizing-gas': { unsuppressable: true, noTrace: true, onStart: (engine, me) => engine.show(me, 'neutralizingGas') },

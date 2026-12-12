@@ -137,6 +137,17 @@ test('Gorilla Tactics locks in the first move used, not a Struggle before it', (
   assert.deepEqual(offered(battle, 0), ['splash']);
 });
 
+test('Gorilla Tactics stays locked on the Assist that called Rollout, and offers Assist again once the Rollout ends', () => {
+  const battle = singles([snorlax(['assist', 'splash']), snorlax(['rollout'])], snorlax(), () => 0);
+  lead(battle, 0).ability = 'gorilla-tactics';
+  lead(battle, 1).hp = lead(battle, 1).stats.hp = 100_000;
+  const assist = use(battle, 0, 'assist');
+  turn(battle, assist, use(battle, 1, 'splash'));
+  assert.deepEqual(forcedOrder(battle, 0), [assist]);
+  while (forcedOrder(battle, 0)) turn(battle, assist, use(battle, 1, 'splash'));
+  assert.deepEqual(offered(battle, 0), ['assist', 'switch 1']);
+});
+
 test('a Pokémon that faints while it must recharge leaves its replacement to the trainer', () => {
   const battle = singles([mon(25, ['hyper-beam']), snorlax()], snorlax(['tackle']));
   lead(battle, 0).hp = 1;
