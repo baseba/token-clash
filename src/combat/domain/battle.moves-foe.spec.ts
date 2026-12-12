@@ -91,6 +91,16 @@ test('Taunt bars status moves for three turns, counted from the next turn when t
   assert.equal(turnsBarred(movesLater), 2);
 });
 
+test('sleep counts down before Taunt stops a move, so only a foe that wakes up is stopped by the Taunt', () => {
+  const tauntedAsleep = (turnsLeft: number) => {
+    const battleState = battle(charizard(['taunt', 'splash']), snorlax(['growl', 'tackle']));
+    active(battleState, 1).status = { kind: 'slp', turns: turnsLeft };
+    return [stopped(turn(battleState, 'taunt', 'growl'), 1).reason, active(battleState, 1).status?.turns];
+  };
+  assert.deepEqual(tauntedAsleep(3), ['slp', 2]);
+  assert.deepEqual(tauntedAsleep(1), ['taunt', undefined]);
+});
+
 test('Heal Block keeps the foe from healing for five turns', () => {
   const battleState = battle(charizard(['heal-block', 'splash']), snorlax(['recover', 'splash']));
   const events = turn(battleState, 'heal-block', 'splash');

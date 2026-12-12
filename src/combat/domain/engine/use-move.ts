@@ -67,6 +67,11 @@ function canAct(battle: BattleState, me: BattleFighter, move: BattleMove): boole
     return false;
   }
   if (run(battle, me, 'onBeforeMove', move) === false) return cant('truant');
+  const blocked = moveBlocked(battle, me, move);
+  if (blocked) {
+    emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: move.name });
+    return false;
+  }
   if (me.volatiles.confusion) {
     me.volatiles.confusion -= 1;
     if (!me.volatiles.confusion) emit(battle, { type: 'volatileEnd', ...where(battle, me), name: nameOf(me), kind: 'confusion' });
@@ -286,9 +291,7 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
   delete me.volatiles.destinyBond;
   if (!move.stalling) delete me.volatiles.stall;
   if (base.id !== 'rage') delete me.volatiles.rage;
-  const blocked = moveBlocked(battle, me, base);
-  if (blocked) emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: base.name });
-  if (blocked || !canAct(battle, me, move)) {
+  if (!canAct(battle, me, move)) {
     delete me.volatiles.charging;
     delete me.volatiles.chargeAim;
     interruptLocks(battle, me);
