@@ -135,8 +135,8 @@ src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no 
 src/combat/domain/ai.ts:218:11-220:4 BlockStatement "{}" moves already holds an empty list when pickMoveset throws, so emptying the catch changes nothing
 src/combat/domain/ai.ts:219:13-219:15 ArrayDeclaration "[\"Stryker was here\"]" pickMoveset does not throw for a catalog species nor for an unknown one, whose move pool is empty, so the catch never runs
 src/combat/domain/ai.ts:468:63-468:69 ArrayDeclaration "[]" the belief clears the rival's chosen action and lookahead only runs while the rival's fighter stands, so the rival always has a valid action
-src/combat/domain/ai.ts:738:11-740:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
-src/combat/domain/ai.ts:752:36-752:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
+src/combat/domain/ai.ts:737:11-739:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
+src/combat/domain/ai.ts:751:36-751:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
 src/catalog/domain/pokedex.ts:44:38-44:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
 src/catalog/domain/pokedex.ts:51:11-51:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
 src/combat/domain/ai.ts:37:153-37:160 ArrayDeclaration "[]" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
@@ -250,8 +250,6 @@ src/combat/domain/ai.ts:468:22-468:42 ConditionalExpression "true" scoreMove fin
 src/combat/domain/ai.ts:478:11-480:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
 src/combat/domain/ai.ts:618:57-618:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
 src/combat/domain/ai.ts:680:73-680:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
-src/combat/domain/ai.ts:729:11-731:4 BlockStatement "{}" an empty catch returns undefined, which chooseOrder treats like null and falls back to the best planned order
-src/combat/domain/ai.ts:743:36-743:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
 src/combat/domain/ai.ts:212:7-212:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
 src/combat/domain/ai.ts:215:3-215:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
 src/combat/domain/ai.ts:229:58-229:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
