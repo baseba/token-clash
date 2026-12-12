@@ -251,11 +251,18 @@ test('a move for the ally with no aim hits the living ally', () => {
   assert.deepEqual(resolveTargets(battle, user, inUse('helping-hand'), null).targets, [ally]);
 });
 
-test('a foe with Lightning Rod keeps an Electric move aimed at it, even with another Lightning Rod on the field', () => {
+test('an Electric move aimed at a Lightning Rod goes to the faster Lightning Rod on the field, and under Trick Room to the slower one', () => {
   const { battle, user, left, right } = doubles();
   left.ability = 'lightning-rod';
   right.ability = 'lightning-rod';
-  assert.deepEqual(resolveTargets(battle, user, inUse('thunderbolt'), RIGHT), { targets: [right], drawnBy: null });
+  left.stats.spd = 50;
+  right.stats.spd = 100;
+  const aimedAt = (aim: typeof LEFT) => resolveTargets(battle, user, inUse('thunderbolt'), aim);
+  assert.deepEqual(aimedAt(LEFT), { targets: [right], drawnBy: right });
+  assert.deepEqual(aimedAt(RIGHT), { targets: [right], drawnBy: null });
+  battle.field.rooms.trickroom = 5;
+  assert.deepEqual(aimedAt(LEFT), { targets: [left], drawnBy: null });
+  assert.deepEqual(aimedAt(RIGHT), { targets: [left], drawnBy: left });
 });
 
 test('the user never draws its own Electric move with Lightning Rod', () => {
