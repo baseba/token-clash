@@ -33,8 +33,7 @@ const RULES: Record<string, ItemEffect> = {
   'expert-belt': { onAttackerFinal: (_engine, _me, _move, _target, { eff }) => (eff > 1 ? EXPERT_BELT : 1) },
   'life-orb': {
     onBasePower: () => LIFE_ORB,
-    onAfterAttack(engine, me, _move, dealt) {
-      if (dealt <= 0) return;
+    onAfterAttack(engine, me) {
       engine.showItem(me);
       engine.damage(me, me.stats.hp / LIFE_ORB_COST, 'item');
     },
