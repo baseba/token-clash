@@ -110,7 +110,6 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
   if (by && fighter.volatiles.destinyBond && sideIndexOf(battle, by) !== sideIndexOf(battle, fighter)) {
     emit(battle, { type: 'destinyBond', ...where(battle, by), name: nameOf(by), from: nameOf(fighter) });
     by.hp = 0;
-    faint(battle, by);
   }
   if (by && move && fighter.volatiles.grudge && by.pp[move.key] > 0) {
     by.pp[move.key] = 0;
