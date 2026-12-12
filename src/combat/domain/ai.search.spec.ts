@@ -85,3 +85,13 @@ test('the very hard AI does not aim a dragging attack at a foe that is immune to
   activeOf(battle, 1).revealedMoves.add('splash');
   assert.deepEqual(chooseAction(battle, 0, 'veryhard', () => 0), { type: 'move', move: 1 }, 'Dragon Tail does nothing to a Fairy type, so it drags nobody out');
 });
+
+test('a search that breaks mid-turn does not take the very hard AI down: it plays the move it planned', () => {
+  const battle = duel([mon('venusaur', 3, ['solar-beam', 'dragon-rage'])], [mon('snorlax', 143, ['tackle'])]);
+  const snorlax = activeOf(battle, 1);
+  snorlax.revealedMoves.add('tackle');
+  snorlax.hp = 30;
+  assert.deepEqual(chooseAction(battle, 0, 'veryhard', () => 0), { type: 'move', move: 1 }, 'the search sees that Dragon Rage wins the battle this turn');
+  snorlax.moves[0] = { ...snorlax.moves[0], flags: null };
+  assert.deepEqual(chooseAction(battle, 0, 'veryhard', () => 0), { type: 'move', move: 0 }, 'the engine cannot play a move without flags, and the plan likes Solar Beam more');
+});

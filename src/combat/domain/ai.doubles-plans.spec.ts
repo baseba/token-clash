@@ -250,6 +250,14 @@ test('the very hard AI takes the knock out that wins the battle this turn over a
   assert.deepEqual(chooseOrder(battle, 0, 'hard', () => 0)[0], { type: 'move', move: 0, aim: lastFoe }, 'the hard AI does not play the turn out, and its plan likes Solar Beam more');
 });
 
+test('a doubles search that breaks mid-turn leaves the very hard AI with the order it planned', () => {
+  const battle = pair(CHARGE_OR_WIN, TWO_SNORLAX);
+  const lastFoe = lastFoeAt30(battle, 1);
+  const snorlax = fighterAt(battle, lastFoe);
+  snorlax.moves[0] = { ...snorlax.moves[0], flags: null };
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: lastFoe }, 'the engine cannot play a move without flags, and the plan likes Solar Beam more than the Dragon Rage that wins');
+});
+
 test('the very hard AI finds the same winning knock out from the second side, after the first side has chosen', () => {
   const battle = pair(TWO_SNORLAX, CHARGE_OR_WIN);
   const lastFoe = lastFoeAt30(battle, 0);
