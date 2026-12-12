@@ -211,11 +211,11 @@ function perform(
   if (base.id === 'fury-cutter' && dealt) me.volatiles.furyCutter = Math.min(2, (me.volatiles.furyCutter ?? 0) + 1);
   else delete me.volatiles.furyCutter;
   if (base.rampage && me.hp > 0 && moveIdx != null) {
-    if (!me.volatiles.rampage) me.volatiles.rampage = { move: moveIdx, left: 1 + Math.floor(battle.random() * 2) };
-    else me.volatiles.rampage.left -= 1;
-    if (me.volatiles.rampage.left <= 0) {
+    const rampage = me.volatiles.rampage;
+    if (!rampage && dealt) me.volatiles.rampage = { move: moveIdx, left: 1 + Math.floor(battle.random() * 2) };
+    if (rampage && (--rampage.left <= 0 || !dealt)) {
       delete me.volatiles.rampage;
-      addVolatile(battle, me, 'confusion', me);
+      if (rampage.left <= 0) addVolatile(battle, me, 'confusion', me);
     }
   }
 }
