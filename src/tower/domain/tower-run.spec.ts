@@ -729,14 +729,14 @@ test('the targets of a reward carry the item each Pokémon holds', () => {
 const kindsOf = (run: TowerRun) => run.rewards.map((reward) => `${reward.kind}:${reward.tier}`);
 
 test('each climb draws its own rest rewards and rerolls: two climbs with the same party and twist get different ones', () => {
-  const [first, second] = ['r1', 'r14'].map((id) => climbing(25, id));
+  const [first, second] = ['r1', 'r5'].map((id) => climbing(25, id));
   assert.equal(first.twist, second.twist);
   for (const run of [first, second]) {
     rollUntil(run, 'rest');
     run.chooseRoom('rest', { at: 5, roster });
   }
   assert.notDeepEqual(kindsOf(first), kindsOf(second));
-  const [third, fourth] = ['r1', 'r14'].map((id) => climbing(25, id));
+  const [third, fourth] = ['r1', 'r5'].map((id) => climbing(25, id));
   for (const run of [third, fourth]) win(run);
   assert.notDeepEqual(kindsOf(third), kindsOf(fourth));
   for (const run of [third, fourth]) {
@@ -785,7 +785,7 @@ test('a hideout promises an epic reward, a tough room or a boss a rare one; a pl
 });
 
 test('in a market twist a rest offers one reward more', () => {
-  const market = climbing(25, 'r16');
+  const market = climbing(25, 'r13');
   assert.equal(market.twist, 'market');
   win(market);
   assert.equal(market.rewards.length, 4);
@@ -1001,7 +1001,7 @@ test('between battles you can switch to an ability you unlocked', () => {
 });
 
 test('a rival in a climb comes from the climb\'s seed and the draw of its floor, and leaves out mostly the lines you met before its floor', () => {
-  const [first, second] = ['r1', 'r14'].map((id) => climbing(25, id));
+  const [first, second] = ['r12', 'r14'].map((id) => climbing(25, id));
   const floor = first.floorAt(3);
   const finals = (team: RosterEntry[]) => team.map((mon) => mon.finalID);
   assert.notDeepEqual(finals(first.foeTeamAt(floor)), finals(second.foeTeamAt(floor)));

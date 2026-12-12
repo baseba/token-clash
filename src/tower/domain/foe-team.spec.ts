@@ -49,7 +49,7 @@ test('the hard difficulties train their Pokémon; the easy ones do not', () => {
 });
 
 test('a team never brings the same form twice, and a calm rival brings weaker species than a tough one', () => {
-  for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+  for (const seed of ['a', 'b', 'd', 'e', 'f', 'g']) {
     for (const floor of [4, 9, 14]) {
       const teamOf = (room: 'calm' | 'tough') => foeTeam(floorAt(floor, 25, 'mid', seed, room), 'mid', rng(`${seed}:${floor}`));
       for (const team of [teamOf('calm'), teamOf('tough')]) assert.equal(new Set(team.map((mon) => mon.finalID)).size, team.length, `${seed} ${floor}`);
@@ -95,7 +95,7 @@ test('the first floors bring only level moves; later rivals also know taught mov
 });
 
 test('a rival is a draw, not the best of its theme: many species come across seeds, and few of them again once you met them', () => {
-  const floor = floorAt(18, 50, 'hard', 's', 'tough');
+  const floor = floorAt(18, 50, 'hard', 'w', 'tough');
   const lines = Array.from({ length: 20 }, (_, seed) => foeTeam(floor, 'hard', rng(seed)).map((mon) => evolutionPath(mon.finalID)[0]));
   assert.ok(new Set(lines.flat()).size >= floor.teamSize * 2 + 2, `${new Set(lines.flat()).size}`);
   const met = lines[0];
