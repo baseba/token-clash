@@ -1035,7 +1035,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     onStart(_engine, me) {
       delete me.volatiles.lockedMove;
     },
-    onTryMove: (_engine, me, move) => (move.key === 'struggle' || me.volatiles.lockedMove == null || me.volatiles.lockedMove === move.key ? undefined : 'gorillaTactics'),
+    onTryMove: (_engine, me, move) => (move.key !== 'struggle' && me.volatiles.lockedMove != null && me.volatiles.lockedMove !== move.key ? 'gorillaTactics' : undefined),
     onAfterMove(_engine, me, move) {
       if (move.key !== 'struggle') me.volatiles.lockedMove = move.key;
     },
