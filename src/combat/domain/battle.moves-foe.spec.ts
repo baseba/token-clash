@@ -77,6 +77,15 @@ test('Encore locks the foe into its last move, naming it, and fails while it las
   assert.ok(failed(turn(battleState, 'encore', 'tackle'), 0));
 });
 
+test('Encore fails on a foe that spent the last PP of its last move', () => {
+  const battleState = battle(charizard(['encore', 'splash']), snorlax(['growl', 'tackle']));
+  active(battleState, 1).pp.tackle = 1;
+  turn(battleState, 'splash', 'tackle');
+  const events = turn(battleState, 'encore', 'growl');
+  assert.ok(failed(events, 0));
+  assert.deepEqual(announced(events, 1), []);
+});
+
 test('Disable bars the last move the foe used, naming it, and fails on a foe that has not moved', () => {
   const battleState = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
   assert.ok(failed(turn(battleState, 'disable', 'tackle'), 0));

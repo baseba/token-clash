@@ -48,23 +48,23 @@ src/stats/domain/achievements.ts:343:99-343:103 BooleanLiteral "false" unreachab
 src/trainers/domain/contributors.ts:17:157-17:163 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
 src/trainers/domain/trainer.ts:202:33-202:35 ArrayDeclaration "[\"Stryker was here\"]" unreachable: retired is empty, and the method returned, unless owned is set
 src/trainers/domain/save-file.ts:136:91-136:93 StringLiteral "\"Stryker was here!\"" no variant key is that string, so the lookup misses either way
-src/tower/domain/floors.ts:211:120-211:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
-src/tower/domain/floors.ts:362:108-362:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
-src/tower/domain/floors.ts:319:45-319:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
-src/tower/domain/floors.ts:320:66-320:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
-src/tower/domain/floors.ts:333:136-333:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
-src/tower/domain/floors.ts:163:46-163:56 EqualityOperator "roll <= 0.5" rng() lands on exactly 0.5 once in 2^32 draws, and only then would a floor offer three ways instead of four
-src/tower/domain/floors.ts:163:63-163:73 EqualityOperator "roll <= 0.8" the roll is a float from rng(), so it never lands exactly on 0.8
-src/tower/domain/floors.ts:185:45-185:76 EqualityOperator "roll <= BOTH_ROUTES_AFTER_DETOUR" the roll is a float from rng(), so it never lands exactly on 0.45
-src/tower/domain/floors.ts:189:50-189:71 EqualityOperator "(roll -= weight) < 0" rng() lands exactly on a running total of the weights about once in 2^32 draws, and then only the next room in the pool is drawn instead
-src/tower/domain/floors.ts:220:56-220:78 Regex "/_(m|f)(_\\d)?$|_\\d+$/" no class key ends in a gender and a number of two digits
-src/tower/domain/floors.ts:220:56-220:78 Regex "/_(m|f)(_\\d+)?$|_\\d+/" no class key has an underscore and a number before its end
-src/tower/domain/floors.ts:220:56-220:78 Regex "/_(m|f)(_\\d+)?$|_\\d$/" no class key ends in a number of two digits
-src/tower/domain/floors.ts:204:59-204:136 MethodExpression "names.map(name => speciesIdByName(name))" every species a class or a hideout ace names is in the Pokédex, so no lookup returns null
-src/tower/domain/floors.ts:211:94-211:116 OptionalChaining "speciesData(id).types" every species id in a theme comes from the Pokédex
-src/tower/domain/floors.ts:214:47-214:130 MethodExpression "goal.kind === 'type' ? [goal.type] : typesOfSpecies(speciesOf(goal.names))" no two themed classes in the catalog list the same types in a different order
-src/tower/domain/floors.ts:226:21-226:56 ConditionalExpression "true" ROOM_LINES only has tough and calm, so any other room finds no lines either way
-src/tower/domain/floors.ts:270:56-270:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
+src/tower/domain/floors.ts:212:120-212:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
+src/tower/domain/floors.ts:363:108-363:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
+src/tower/domain/floors.ts:320:45-320:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
+src/tower/domain/floors.ts:321:66-321:85 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no hideout sits on it
+src/tower/domain/floors.ts:334:136-334:155 EqualityOperator "floor > LATE_FLOOR" floor 20 is always a gym, an Elite Four or a champion, so no route rival fights on it
+src/tower/domain/floors.ts:164:46-164:56 EqualityOperator "roll <= 0.5" rng() lands on exactly 0.5 once in 2^32 draws, and only then would a floor offer three ways instead of four
+src/tower/domain/floors.ts:164:63-164:73 EqualityOperator "roll <= 0.8" the roll is a float from rng(), so it never lands exactly on 0.8
+src/tower/domain/floors.ts:186:45-186:76 EqualityOperator "roll <= BOTH_ROUTES_AFTER_DETOUR" the roll is a float from rng(), so it never lands exactly on 0.45
+src/tower/domain/floors.ts:190:50-190:71 EqualityOperator "(roll -= weight) < 0" rng() lands exactly on a running total of the weights about once in 2^32 draws, and then only the next room in the pool is drawn instead
+src/tower/domain/floors.ts:221:56-221:78 Regex "/_(m|f)(_\\d)?$|_\\d+$/" no class key ends in a gender and a number of two digits
+src/tower/domain/floors.ts:221:56-221:78 Regex "/_(m|f)(_\\d+)?$|_\\d+/" no class key has an underscore and a number before its end
+src/tower/domain/floors.ts:221:56-221:78 Regex "/_(m|f)(_\\d+)?$|_\\d$/" no class key ends in a number of two digits
+src/tower/domain/floors.ts:205:59-205:136 MethodExpression "names.map(name => speciesIdByName(name))" every species a class or a hideout ace names is in the Pokédex, so no lookup returns null
+src/tower/domain/floors.ts:212:94-212:116 OptionalChaining "speciesData(id).types" every species id in a theme comes from the Pokédex
+src/tower/domain/floors.ts:215:47-215:130 MethodExpression "goal.kind === 'type' ? [goal.type] : typesOfSpecies(speciesOf(goal.names))" no two themed classes in the catalog list the same types in a different order
+src/tower/domain/floors.ts:227:21-227:56 ConditionalExpression "true" ROOM_LINES only has tough and calm, so any other room finds no lines either way
+src/tower/domain/floors.ts:271:56-271:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
 src/tower/domain/floors.ts:252:121-252:123 ArrayDeclaration "[\"Stryker was here\"]" unreachable: typed classes only have type or species goals
 src/tower/domain/floors.ts:317:59-317:61 ArrayDeclaration "[\"Stryker was here\"]" unreachable with the catalog: every hideout villain has an ace in the catalog
 src/tower/domain/floors.ts:317:66-317:74 ArrayDeclaration "[]" unreachable with the catalog: every hideout villain has an ace in the catalog

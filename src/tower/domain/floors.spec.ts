@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOM_KINDS, type RoomKind, type TwistKey } from '../../catalog/domain/tower-cast.js';
-import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
+import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, TRAINER_VARIANTS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
 import { CLASS_LINES, PAIR_LINES, ROOM_LINES, TYPE_LINES, type Line } from '../../catalog/domain/tower-lines.js';
 import { NAMES, START_LEVEL, TYPE_SCENES } from '../../catalog/domain/tower-cast.js';
 import { fitToParty, floorAt, floorKind, foeLevel, isLeader, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
@@ -264,6 +264,28 @@ test('a route rival speaks for its class, as a pair, for its way or for its type
   assert.deepEqual(unsaid('tough', CLASS_LINES.ace_trainer), []);
   assert.deepEqual(unsaid('calm', CLASS_LINES.youngster), []);
   assert.deepEqual(unsaid('trainer', [...TYPE_LINES.normal, ...PAIR_LINES, ...CLASS_LINES.biker]), []);
+});
+
+test('a rival wears its own sprite or one of its recolours, and one met often wears every one of them', () => {
+  const worn = new Map<string, string[]>();
+  const meet = (floor: number, seed: string, way: RoomKind | null = null) => {
+    const foe = floorAt(floor, null, 'mid', seed, way).foe;
+    if (foe) worn.set(foe.base, [...(worn.get(foe.base) ?? []), foe.key]);
+  };
+  for (let index = 0; index < 150; index++)
+    for (let floor = 1; floor < 25; floor++)
+      if (floorKind(floor, null) === 'trainer') for (const way of ['trainer', 'tough', 'calm', 'hideout'] as const) meet(floor, `looks${index}`, way);
+  for (let index = 0; index < 5000; index++) meet(5, `leader${index}`);
+  const leaders = Object.values(GYM_LEADERS).flat();
+  const metOften: string[] = [];
+  for (const [base, keys] of worn) {
+    const looks = [base, ...TRAINER_VARIANTS.filter((variant) => variant.base === base && !variant.pokemon).map((variant) => variant.key)];
+    assert.deepEqual(keys.filter((key) => !looks.includes(key)), [], base);
+    if (looks.length === 1 || keys.length < 20 * looks.length) continue;
+    metOften.push(base);
+    assert.deepEqual(looks.filter((look) => !keys.includes(look)), [], base);
+  }
+  assert.ok(metOften.some((base) => leaders.includes(base)) && metOften.some((base) => !leaders.includes(base)));
 });
 
 test('a leader and a villain boss go by their own name, in Spanish where the key is not a name', () => {
