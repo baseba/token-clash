@@ -169,7 +169,7 @@ const weatherSpeed = (test: (weather: Weather | null) => boolean): AbilityEffect
 
 const skin = (type: string): AbilityEffect => ({
   onModifyMove(_engine, _me, move) {
-    if (move.type === 'normal' && isAttack(move)) {
+    if (move.type === 'normal' && isAttack(move) && !picksItsOwnType(move)) {
       move.type = type;
       move.skinBoost = true;
     }
@@ -544,8 +544,8 @@ const EFFECTS: Record<string, AbilityEffect> = {
   'quick-feet': { ignoresParalysisSpeed: true, onSpeed: (_engine, me, spd) => (me.status ? spd * 1.5 : spd) },
   normalize: {
     onModifyMove(_engine, _me, move) {
-      move.type = 'normal';
-      move.skinBoost = true;
+      move.skinBoost = !picksItsOwnType(move);
+      if (move.skinBoost) move.type = 'normal';
     },
     onBasePower: (_engine, _me, move) => (move.skinBoost ? 1.2 : 1),
   },
@@ -1244,6 +1244,10 @@ function mimicryType(engine: AbilityEngine, me: BattleFighter): void {
     engine.show(me);
     engine.setTypes(me, want);
   }
+}
+
+function picksItsOwnType(move: MoveData): boolean {
+  return ['hidden-power', 'judgment', 'multi-attack', 'revelation-dance', 'struggle', 'techno-blast', 'terrain-pulse', 'weather-ball'].includes(move.id);
 }
 
 function changesTypeBeforeMoving(): AbilityEffect {

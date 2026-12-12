@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PERFECT_IVS } from '../../../catalog/domain/creatures.js';
-import { type Action, type BattleEvent, type BattleState, createBattle, submit } from '../battle.js';
+import { type Action, type BattleEvent, type BattleState, createBattle, STRUGGLE_MOVE, submit } from '../battle.js';
 import { fighterAt } from '../engine/state.js';
 
 let entryCount = 0;
@@ -285,6 +285,36 @@ test('Normalize turns every move Normal-type and powers up the attacks', () => {
   const ghostly = battleOf(pokemon(300, 'normalize', ['thunder-wave']), pokemon(94, 'cursed-body'));
   assert.equal(eventsOn(play(ghostly, 'thunder-wave'), 'immune', 1).length, 1);
   assert.equal(activeOn(ghostly, 1).status, null);
+});
+
+test('Normalize leaves the moves that pick their own type as they are', () => {
+  const used = (move: string, setup: (battle: BattleState) => void = () => {}) => {
+    const battle = battleOf(pokemon(300, 'normalize', [move]), pokemon(143, 'immunity'));
+    setup(battle);
+    const [announced] = eventsOn(play(battle, move), 'move', 0);
+    return { type: announced.moveType, damage: hpLost(battle, 1) };
+  };
+  for (const move of ['hidden-power', 'judgment', 'multi-attack', 'revelation-dance', 'techno-blast', 'terrain-pulse', 'weather-ball']) {
+    assert.ok(used(move).damage > 0, move);
+    assert.deepEqual(used(move), used(move, withoutAbility(0)), move);
+  }
+  assert.equal(used('hidden-power').type, 'fighting');
+  const sunny = (battle: BattleState) => Object.assign(battle.field, { weather: 'sun', weatherTurns: 5 });
+  assert.equal(used('weather-ball', sunny).type, 'fire');
+  const electrified = (battle: BattleState) => Object.assign(battle.field, { terrain: 'electric', terrainTurns: 5 });
+  assert.equal(used('terrain-pulse', electrified).type, 'electric');
+});
+
+test('Normalize leaves Struggle without a type, so it still hits a Ghost', () => {
+  const struggleInto = (setup: (battle: BattleState) => void = () => {}) => {
+    const battle = battleOf(pokemon(300, 'normalize', ['tackle']), pokemon(94, 'cursed-body'));
+    activeOn(battle, 0).pp.tackle = 0;
+    setup(battle);
+    play(battle, { type: 'move', move: STRUGGLE_MOVE });
+    return hpLost(battle, 1);
+  };
+  assert.ok(struggleInto() > 0);
+  assert.equal(struggleInto(), struggleInto(withoutAbility(0)));
 });
 
 test('Technician powers up moves of 60 power or less', () => {
