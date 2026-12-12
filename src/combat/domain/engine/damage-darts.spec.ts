@@ -99,8 +99,28 @@ test('Dragon Darts aimed at the ally throws both darts at it', () => {
   assert.deepEqual(dartsOn(throwDarts(pair(), ALLY)), ['ally', 'ally']);
 });
 
-test('Dragon Darts throws both darts at the foe that draws it with Follow Me', () => {
+test('Dragon Darts throws both darts at the foe that draws it with Follow Me, also when it was aimed at that foe', () => {
   assert.deepEqual(dartsOn(throwDarts(pair(mon(143), mon(143, ['follow-me'])), LEFT)), ['right', 'right']);
+
+  const aimedAtIt = throwDarts(pair(mon(143), mon(143, ['follow-me'])), RIGHT);
+  assert.deepEqual(dartsOn(aimedAtIt), ['right', 'right']);
+  assert.equal(count(aimedAtIt, 'redirected'), 0);
+});
+
+test('Dragon Darts drawn by an ability goes whole to the foe that draws it', () => {
+  const battle = pair();
+  fighterAt(battle, USER).volatiles.electrify = battle.turn;
+  fighterAt(battle, RIGHT).ability = 'lightning-rod';
+  assert.deepEqual(dartsOn(throwDarts(battle)), []);
+  assert.equal(fighterAt(battle, RIGHT).boosts.satk, 1);
+});
+
+test('a Life Orb costs its holder once for a dart thrown at each foe', () => {
+  const battle = pair();
+  fighterAt(battle, USER).item = 'life-orb';
+  const events = throwDarts(battle);
+  assert.deepEqual(dartsOn(events), ['left', 'right']);
+  assert.equal(count(events, 'hurt'), 1);
 });
 
 test('an ability that takes Dragon Darts in still goes off, and both darts go to the other foe', () => {

@@ -117,7 +117,7 @@ const IGNORES_ATTENTION = new Set(['stalwart', 'propeller-tail']);
 function attentionHolder(battle: BattleState, user: BattleFighter, move: BattleMove, target: BattleFighter): BattleFighter | null {
   if (sameSide(battle, target, user) || move.id === 'snipe-shot' || IGNORES_ATTENTION.has(abilityKey(battle, user) ?? '')) return null;
   const holder = foesOf(battle, user).find((foe) => foe.volatiles.attention?.turn === battle.turn);
-  if (!holder || holder === target) return null;
+  if (!holder) return null;
   const powder = holder.volatiles.attention?.powder;
   return powder && (user.types.includes('grass') || POWDER_PROOF.has(abilityKey(battle, user) ?? '')) ? null : holder;
 }
@@ -125,10 +125,10 @@ function attentionHolder(battle: BattleState, user: BattleFighter, move: BattleM
 function chosenTarget(battle: BattleState, user: BattleFighter, move: BattleMove, rule: Extract<ReachRule, { hits: 'one' }>, aim: Position | null): Aimed {
   const target = chosen(battle, user, rule, aim);
   if (!target) return { targets: [], drawnBy: null };
-  const drawnByAttention = attentionHolder(battle, user, move, target);
-  if (drawnByAttention) return { targets: [drawnByAttention], drawnBy: drawnByAttention };
+  const attention = attentionHolder(battle, user, move, target);
+  if (attention && attention !== target) return { targets: [attention], drawnBy: attention };
   const drawnBy = redirector(battle, user, move, target);
-  const partner = !drawnBy && splitsItsHits(move) ? allyOf(battle, target) : null;
+  const partner = !attention && !drawnBy && splitsItsHits(move) ? allyOf(battle, target) : null;
   if (partner && partner !== user) return { targets: [target, partner], drawnBy: null };
   return { targets: [drawnBy ?? target], drawnBy };
 }
