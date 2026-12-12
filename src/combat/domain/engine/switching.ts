@@ -107,7 +107,7 @@ export function faint(battle: BattleState, fighter: BattleFighter, by: BattleFig
   battle.sides[sideIndexOf(battle, fighter)].faintedTurn = battle.turn;
   const hadGas = fighter.ability === 'neutralizing-gas';
   emit(battle, { type: 'faint', ...where(battle, fighter), name: nameOf(fighter) });
-  if (by && fighter.volatiles.destinyBond) {
+  if (by && fighter.volatiles.destinyBond && sideIndexOf(battle, by) !== sideIndexOf(battle, fighter)) {
     emit(battle, { type: 'destinyBond', ...where(battle, by), name: nameOf(by), from: nameOf(fighter) });
     by.hp = 0;
     faint(battle, by);
