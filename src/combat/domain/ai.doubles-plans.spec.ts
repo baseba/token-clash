@@ -4,7 +4,8 @@ import { createBattle, submit } from './battle.js';
 import type { BattleFighter } from './battle-types.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
-import { chooseOrder } from './ai.js';
+import { moveData } from './moves.js';
+import { chooseOrder, estimateDamage } from './ai.js';
 
 const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, learned: moves, moveset: moves });
 
@@ -139,6 +140,21 @@ test('with nothing to tell two orders apart, the very hard AI keeps the first on
   reveal(battle, LEFT_FOE, { moves: ['splash'] });
   reveal(battle, RIGHT_FOE, { moves: ['splash'] });
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0 }]);
+});
+
+test('from medium up, the AI does not count on both Dragon Darts to knock out a foe when one of them goes to its partner', () => {
+  const [dragapult, clefable, snorlax] = [887, 36, 143];
+  const firstAction = (partner: number, change: (partner: BattleFighter) => void = () => {}) => {
+    const battle = pair([[dragapult, ['dragon-darts', 'dragon-claw']], [snorlax, ['splash']]], [[snorlax, ['splash']], [partner, ['splash']]]);
+    const target = fighterAt(battle, LEFT_FOE);
+    target.hp = Math.floor(estimateDamage(battle, fighterAt(battle, at(0, 0)), target, moveData('dragon-claw')));
+    change(fighterAt(battle, RIGHT_FOE));
+    return chooseOrder(battle, 0, 'mid', () => 0)[0];
+  };
+  const [darts, claw] = [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 1, aim: LEFT_FOE }];
+  assert.deepEqual(firstAction(snorlax), claw, 'Dragon Claw knocks the foe out exactly, and one dart does not');
+  assert.deepEqual(firstAction(clefable), darts, 'both darts land on the foe beside a Fairy type, and knock it out too');
+  assert.deepEqual(firstAction(snorlax, (partner) => (partner.hp = 0)), darts);
 });
 
 const PIVOT_MOVES = ['u-turn', 'x-scissor'];
