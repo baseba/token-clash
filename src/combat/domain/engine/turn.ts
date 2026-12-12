@@ -37,7 +37,7 @@ export function forfeit(battle: BattleState, sideIndex: number): BattleEvent[] {
 function checkEnd(battle: BattleState): boolean {
   const lost = battle.sides.map((side) => !alive(side));
   if (!lost[0] && !lost[1]) return false;
-  finish(battle, lost[0] && lost[1] ? null : lost[0] ? 1 : 0);
+  finish(battle, lost[0] && lost[1] ? battle.events.reduce<number | null>((last, event) => (event.type === 'faint' ? event.side : last), null) : lost[0] ? 1 : 0);
   return true;
 }
 

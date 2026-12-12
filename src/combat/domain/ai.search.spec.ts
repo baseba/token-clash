@@ -3,17 +3,16 @@ import assert from 'node:assert/strict';
 import { createBattle } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { activeOf } from './engine/state.js';
+import { TURN_LIMIT } from './engine/turn.js';
 import { chooseAction, chooseOrder } from './ai.js';
 
 const mon = (id: string, finalID: number, moves: string[]): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, learned: moves, moveset: moves });
 
-test('a very hard AI behind on its last Pokémon takes a draw with Explosion over playing on', () => {
-  const battle = createBattle({ id: 'draw', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: [mon('golem', 76, ['explosion', 'tackle'])] }, { trainerId: 'ai:b', name: 'B', entries: [mon('snorlax', 143, ['splash'])] }] });
-  const [golem, snorlax] = [activeOf(battle, 0), activeOf(battle, 1)];
-  snorlax.revealedMoves.add('splash');
-  golem.hp = Math.floor(golem.stats.hp * 0.3);
-  snorlax.hp = Math.floor(snorlax.stats.hp * 0.6);
-  assert.deepEqual(chooseAction(battle, 0, 'veryhard', rng(1)), { type: 'move', move: 0 });
+test('a very hard AI on the last turn takes the draw over a move that would lose it the battle', () => {
+  const battle = createBattle({ id: 'draw', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: [mon('snorlax', 143, ['belly-drum', 'splash'])] }, { trainerId: 'ai:b', name: 'B', entries: [mon('rival', 143, ['splash'])] }] });
+  activeOf(battle, 1).revealedMoves.add('splash');
+  battle.turn = TURN_LIMIT;
+  assert.deepEqual(chooseAction(battle, 0, 'veryhard', rng(1)), { type: 'move', move: 1 });
 });
 
 test('when the search sees no difference, the very hard AI keeps the move it scores best, a move without PP left out', () => {

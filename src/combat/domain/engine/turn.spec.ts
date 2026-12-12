@@ -201,6 +201,34 @@ test('the fighter replacing a fainted Neutralizing Gas user is not caught by the
   assert.equal(battle.sides[0].team[1].boosts.atk, 0);
 });
 
+test('when a move knocks out the last fighter of both sides, the side of the one that faints last wins', () => {
+  const winnerAfter = (move: string, attackerSide: number) => {
+    const battle = duel([entry('mine', 143, [move, 'splash'])], [entry('theirs', 143, [move, 'splash'])]);
+    active(battle, 0).hp = 1;
+    active(battle, 1).hp = 1;
+    playTurn(battle, attackerSide === 0 ? move : 'splash', attackerSide === 0 ? 'splash' : move);
+    return [battle.status, battle.winner];
+  };
+  for (const attackerSide of [0, 1]) {
+    assert.deepEqual(winnerAfter('double-edge', attackerSide), ['finished', attackerSide], `Double-Edge from side ${attackerSide}`);
+    assert.deepEqual(winnerAfter('explosion', attackerSide), ['finished', 1 - attackerSide], `Explosion from side ${attackerSide}`);
+    assert.deepEqual(winnerAfter('final-gambit', attackerSide), ['finished', 1 - attackerSide], `Final Gambit from side ${attackerSide}`);
+  }
+});
+
+test('when the sandstorm knocks out the last fighter of both sides, the side of the slower one wins', () => {
+  for (const slowerSide of [0, 1]) {
+    const battle = duel([entry('mine', 143)], [entry('theirs', 143)]);
+    Object.assign(battle.field, { weather: 'sand', weatherTurns: 5 });
+    active(battle, 0).hp = 1;
+    active(battle, 1).hp = 1;
+    active(battle, 1 - slowerSide).stats.spd = 999;
+    battle.sides[1 - slowerSide].screens.reflect = 1;
+    playTurn(battle, 'splash', 'splash');
+    assert.deepEqual([battle.status, battle.winner], ['finished', slowerSide]);
+  }
+});
+
 test('a battle ends when the last replacement faints to Stealth Rock, with the faint shown and nobody left to switch', () => {
   const battle = duel([entry('lead', 143), entry('frail', 143)], [entry('rival', 143, ['tackle'])]);
   battle.sides[0].hazards.stealthrock = true;
