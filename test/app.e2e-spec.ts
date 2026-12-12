@@ -309,6 +309,14 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
     const aimed = choice.aims.find((aim: any) => aim.options.some((option: any) => option.side !== side));
     return aimed && { type: 'move', move: aimed.move, aim: aimed.options.find((option: any) => option.side !== side) };
   };
+  const partnerStrike = (choice: any, side: any, you: number) => {
+    const { moves } = side.team[side.slots[choice.at.slot].fighter];
+    const strikes = choice.aims.flatMap((aim: any) => {
+      const partner = aim.options.find((option: any) => option.side === you && option.slot !== choice.at.slot);
+      return partner && moves[aim.move].kind === 'attack' ? [{ type: 'move', move: aim.move, aim: partner }] : [];
+    });
+    return strikes.sort((first: any, second: any) => moves[second.move].power - moves[first.move].power)[0];
+  };
   const send = (message: object) => ws.send(JSON.stringify(message));
   const end = new Promise<any>((resolve) => {
     ws.on('open', () => send({ type: 'hello', room: created.data.challenge.id, token }));
@@ -345,13 +353,14 @@ test('a doubles battle against the AI: the player orders both slots, aims a move
           }
         }
       }
-      const stalling = phase === 'choose' && turn > 1 && seen.replaced === 0;
+      const fellingItsOwn = phase === 'choose' && turn > 1 && seen.replaced === 0;
       const taken = new Set<number>();
       const actions = frame.choices.map((choice: any) => {
         const bench = choice.actions.find((action: any) => action.type === 'switch' && !taken.has(action.to));
-        const aimed = phase === 'choose' && !stalling ? foeAim(choice, frame.you) : undefined;
+        const aimed = phase === 'choose' && !fellingItsOwn ? foeAim(choice, frame.you) : undefined;
+        const strike = fellingItsOwn ? partnerStrike(choice, frame.state.sides[frame.you], frame.you) : undefined;
         const move = choice.actions.find((option: any) => option.type === 'move');
-        const action = aimed ?? (stalling ? (bench ?? move) : (move ?? bench));
+        const action = aimed ?? strike ?? move ?? bench;
         if (aimed) seen.aimed++;
         if (action.type === 'switch') taken.add(action.to);
         return action;
