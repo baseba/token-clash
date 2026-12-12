@@ -66,7 +66,7 @@ test('the installer signs every build with the same certificate, so the Keychain
 
 test('PokeTokenBar evolves the same graduates into the same species Token Clash does', async () => {
   const { finalForms } = await import('../../dist/src/catalog/domain/creatures.js');
-  const { hash } = await import('../../dist/src/shared/domain/random.js');
+  const { fnv1a } = await import('../../dist/src/shared/domain/random.js');
   const table = /static let laterFinals: \[Int: \[Int\]\] = \[\n((?:\+ .*\n)+?)\+ {4}\]/.exec(patch)?.[1] ?? '';
   const patched = Object.fromEntries([...table.matchAll(/(\d+): \[([\d, ]+)\]/g)].map((match) => [match[1], match[2].split(', ').map(Number)]));
   const expected = {};
@@ -76,7 +76,7 @@ test('PokeTokenBar evolves the same graduates into the same species Token Clash 
     if (later.length && finals.every((final) => final === id || final > 649)) expected[id] = later;
   }
   assert.deepEqual(patched, expected);
-  assert.equal(`0x${hash('3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90').toString(16).padStart(8, '0')}`, /tokenClashHash\("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"\), (0x[0-9a-f]+)\)/.exec(patch)[1]);
+  assert.equal(`0x${fnv1a('3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90').toString(16).padStart(8, '0')}`, /tokenClashHash\("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"\), (0x[0-9a-f]+)\)/.exec(patch)[1]);
 });
 
 test('PokeTokenBar leaves out the same regional-form evolutions Token Clash does', async () => {

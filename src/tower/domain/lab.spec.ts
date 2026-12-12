@@ -54,6 +54,10 @@ test('a leader offers Pokémon of your collection that are not in your party, of
   assert.ok(offers.some((offer) => rocks.has(offer.entry.finalID)));
 });
 
+test('a Pokémon saved without a nature keeps the one its id has always given it', () => {
+  assert.deepEqual(['copy-1', 'copy-2', 'copy-3', 'copy-4'].map((id) => natureOf({ ...entry('Bulbasaur', 1), id })), ['bold', 'quirky', 'bashful', 'serious']);
+});
+
 test('an offer comes with the moves its form knows at its level and always a nature', () => {
   const bulbasaur = { ...entry('Venusaur', 99), moveset: ['double-edge', 'synthesis', 'seed-bomb', 'leech-seed'] };
   const [offer] = labOffers([bulbasaur], 5, rng(1));
