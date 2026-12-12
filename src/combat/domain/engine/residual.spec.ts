@@ -34,7 +34,7 @@ test('Leech Seed on a Liquid Ooze fighter hurts the seeder by what it drained', 
   rival.volatiles.leechSeed = { side: 0, slot: 0 };
   const events = endTurn(battle);
   const [drained] = hurtBy(events, 1, 'leechseed');
-  assert.ok(drained > 0);
+  assert.equal(drained, Math.floor(rival.stats.hp / 8));
   assert.deepEqual(hurtBy(events, 0, 'ooze'), [drained]);
   assert.equal(user.hp, user.stats.hp - drained);
 });
