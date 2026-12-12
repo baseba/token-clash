@@ -716,13 +716,13 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   },
   uproar: {
     after(api, me, _target, move) {
+      for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
       if (me.volatiles.locked?.kind === 'uproar') return;
       if (move.slot != null) {
         me.volatiles.locked = { move: move.slot, kind: 'uproar', turns: 3 };
         me.volatiles.uproar = true;
         api.volatile(me, 'uproar');
       }
-      for (const fighter of api.actives()) if (fighter.status?.kind === 'slp') api.cure(fighter);
     },
   },
   rage: {

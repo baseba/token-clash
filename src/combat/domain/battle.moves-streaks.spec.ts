@@ -86,6 +86,16 @@ test('Uproar keeps everyone awake until the end of its third turn', () => {
   assert.equal(fighter(battle, 0).status?.kind, 'slp');
 });
 
+test('Uproar wakes a sleeper that comes in while the uproar goes on', () => {
+  const battle = createBattle({ id: 'streaks', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [snorlax(['uproar'])] }, { trainerId: 'b', name: 'B', entries: [snorlax(), snorlax()] }] });
+  battle.sides[1].team[1].status = { kind: 'slp', turns: 5 };
+  turn(battle, 'uproar');
+  submit(battle, 0, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'switch', to: 1 }) ?? [];
+  assert.ok(events.some((event) => event.type === 'cure' && event.side === 1 && event.status === 'slp'));
+  assert.equal(fighter(battle, 1).status, null);
+});
+
 test('Uproar keeps its user locked in through a turn it cannot move, and still ends after its three turns', () => {
   const battle = duel(snorlax(['uproar', 'splash']), snorlax());
   sturdyWall(battle);
