@@ -32,3 +32,9 @@ test('in a one-slot battle, from medium up, the order is the knock out the AI wo
     assert.deepEqual(chooseOrder(battle, 0, level, rng(1)), [{ type: 'move', move: 0 }], level);
   }
 });
+
+test('the very hard AI plays the turn on after U-turn in a one-slot battle, so it stays in when the Earthquake that follows would knock out whoever comes in', () => {
+  const battle = createBattle({ id: 'pivot', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: [mon('scyther', 123, ['u-turn', 'wing-attack']), mon('jolteon', 135, ['thunderbolt']), mon('raichu', 26, ['thunderbolt'])] }, { trainerId: 'ai:b', name: 'B', entries: [mon('golem', 76, ['earthquake'])] }] });
+  activeOf(battle, 1).revealedMoves.add('earthquake');
+  assert.deepEqual(chooseAction(battle, 0, 'veryhard', rng(1)), { type: 'move', move: 1 }, 'Earthquake cannot touch Scyther, and U-turn hits Golem harder than Wing Attack');
+});
