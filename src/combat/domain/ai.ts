@@ -242,6 +242,7 @@ function believedFoe(fighter: BattleFighter): BattleFighter {
     ...fighter,
     types: look?.types ?? fighter.types,
     stats,
+    baseStats: stats,
     hp: fighter.hp > 0 ? Math.max(1, Math.round(stats.hp * share)) : 0,
     moves,
     volatiles,
