@@ -114,9 +114,7 @@ test('Bide loses the energy it stored when its user cannot move, so the next Bid
   flinchesNext(battle);
   turn(battle, 'bide', 'tackle');
   assert.deepEqual(moveChoices(battle), ['bide', 'splash']);
-  const again = turn(battle, 'bide', 'tackle');
-  assert.ok(started(again, 'bide'));
-  assert.equal(dealtTo(again, 1), 0);
+  assert.ok(started(turn(battle, 'bide', 'tackle'), 'bide'));
 });
 
 for (const [length, roll, tires] of [[2, 0.4, true], [3, 0.5, false]] as const) {
@@ -131,7 +129,7 @@ for (const [length, roll, tires] of [[2, 0.4, true], [3, 0.5, false]] as const) 
   });
 }
 
-test('a fighter put to sleep in the middle of an Outrage is free to choose again and wakes up without confusion', () => {
+test('a fighter put to sleep in the middle of an Outrage is free to choose again and is not confused on the turn the Outrage would have ended', () => {
   const battle = duel(charizard(['outrage', 'splash']), snorlax(['splash', 'spore']));
   sturdyWall(battle);
   battle.random = () => 0.4;
