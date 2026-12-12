@@ -1,16 +1,8 @@
 # Mutants that no test can kill because the program behaves the same with them, so `npm run mutants` lets them survive.
 # One per line: <file>:<line>:<column>-<end line>:<end column> <mutator> <replacement as a JSON string> <reason>
 # An entry that no longer matches a surviving mutant in the lines being checked fails the check: delete it.
-src/combat/domain/engine/move-rule-api.ts:99:14-99:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a boost swap always shows both new boosts
-src/combat/domain/engine/move-rule-api.ts:105:14-105:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a stat split always shows both new stats
-src/combat/domain/engine/move-rule-api.ts:112:14-112:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a raised protection always shows itself
-src/combat/domain/engine/move-rule-api.ts:120:14-120:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a raised guard always shows itself
-src/combat/domain/engine/move-rule-api.ts:135:14-135:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a laid hazard always shows itself
-src/combat/domain/engine/move-rule-api.ts:143:14-143:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a court change always shows itself
-src/combat/domain/engine/move-rule-api.ts:177:13-177:17 ConditionalExpression "true" only Baton Pass and Shed Tail pass anything on, and both are used by their user from its slot on the field, so it always has one
-src/combat/domain/engine/move-rule-api.ts:197:14-197:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a revive always emits
-src/combat/domain/engine/move-rule-api.ts:229:14-229:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and a copied move always shows what was learned
-src/combat/domain/engine/move-rule-api.ts:212:11-212:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
+src/combat/domain/engine/move-rule-api.ts:170:13-170:17 ConditionalExpression "true" only Baton Pass and Shed Tail pass anything on, and both are used by their user from its slot on the field, so it always has one
+src/combat/domain/engine/move-rule-api.ts:204:11-204:16 ConditionalExpression "false" Swallow and Spit Up only drop a stockpile after checking it exists
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change clamps to the stage the fighter already has, so Mist deleting it changes nothing
 src/combat/domain/engine/effects.ts:40:9-40:15 EqualityOperator "by >= 0" applied only keeps changes that moved the stage, so by is never 0
 src/combat/domain/engine/effects.ts:134:12-134:30 ConditionalExpression "true" callers only add the eight volatiles handled here, and every other one matched an earlier branch, so only Tar Shot reaches this one
@@ -20,15 +12,6 @@ src/combat/domain/engine/use-move.ts:156:3-156:29 CallExpression ";" the move AP
 src/combat/domain/engine/use-move.ts:243:105-243:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
 src/combat/domain/engine/use-move.ts:205:53-205:68 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
 src/combat/domain/engine/use-move.ts:439:9-439:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
-src/combat/domain/rules/move-rules.ts:282:14-282:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Speed Swap always shows both new stats
-src/combat/domain/rules/move-rules.ts:290:14-290:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Power Trick always shows the swapped stats
-src/combat/domain/rules/move-rules.ts:305:14-305:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Belly Drum always shows the HP it costs
-src/combat/domain/rules/move-rules.ts:313:14-313:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Laser Focus always announces itself
-src/combat/domain/rules/move-rules.ts:320:14-320:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Lock-On always announces itself
-src/combat/domain/rules/move-rules.ts:327:14-327:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Mind Reader always announces itself
-src/combat/domain/rules/move-rules.ts:342:14-342:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Roost only gets here after showing the HP it healed
-src/combat/domain/rules/move-rules.ts:357:14-357:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Stockpile always announces the new count
-src/combat/domain/rules/move-rules.ts:366:14-366:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Swallow always shows the stockpile ending
 src/combat/domain/engine/use-move.ts:323:7-323:35 ConditionalExpression "true" Dancer is the only ability that reacts to a dance, and it ignores every move without the dance flag itself
 src/stats/domain/achievements.ts:78:21-78:23 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a seat in
 src/stats/domain/achievements.ts:104:34-104:36 ArrayDeclaration "[\"Stryker was here\"]" unreachable: recordOf only counts finished challenges the trainer has a side in
@@ -148,13 +131,9 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
-src/combat/domain/rules/move-rules.ts:796:11-796:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
-src/combat/domain/rules/move-rules.ts:812:14-812:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Instruct always announces the move it calls
+src/combat/domain/rules/move-rules.ts:767:11-767:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
 src/combat/domain/rules/ability-effects.ts:1104:38-1104:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1144:80-1144:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
-src/combat/domain/rules/move-rules.ts:624:14-624:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Wish always announces itself first
-src/combat/domain/rules/move-rules.ts:641:14-641:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Shed Tail always pays its cost first, which Magic Guard does not stop
-src/combat/domain/rules/move-rules.ts:649:14-649:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Parting Shot only gets here after a stat dropped, which it announces
 src/combat/domain/rules/ability-effects.ts:947:13-947:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
 src/combat/domain/rules/ability-effects.ts:633:73-633:78 EqualityOperator "v <= 0" boost only reports the stages it actually moved, so a change of zero never reaches Defiant
 src/combat/domain/rules/ability-effects.ts:360:47-360:63 ConditionalExpression "false" a fainted attacker takes no status, so the check only spares the roll
@@ -164,45 +143,9 @@ src/combat/domain/rules/ability-effects.ts:246:11-246:27 EqualityOperator "chang
 src/combat/domain/rules/ability-effects.ts:257:36-257:51 EqualityOperator "changes.atk <= 0" Intimidate always lowers Attack by one, and Mist deletes that change instead of setting it to zero
 src/combat/domain/rules/ability-effects.ts:280:11-280:24 ConditionalExpression "true" a fainted target takes no flinch, so the check only spares the roll
 src/combat/domain/rules/ability-effects.ts:280:11-280:24 EqualityOperator "target.hp >= 0" a fainted target takes no flinch, so the check only spares the roll
-src/combat/domain/rules/move-rules.ts:483:14-483:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Snatch has just announced itself
-src/combat/domain/rules/move-rules.ts:490:14-490:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Coat has just announced itself
-src/combat/domain/rules/move-rules.ts:495:131-495:135 BooleanLiteral "false" the result only matters when the move emitted nothing, and Helping Hand has just announced the partner it helps
-src/combat/domain/rules/move-rules.ts:508:144-508:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Simple Beam has just changed the target ability
-src/combat/domain/rules/move-rules.ts:515:14-515:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Worry Seed has just changed the target ability
-src/combat/domain/rules/move-rules.ts:525:14-525:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Skill Swap has just changed both abilities
-src/combat/domain/rules/move-rules.ts:529:151-529:155 BooleanLiteral "false" the result only matters when the move emitted nothing, and Soak has just changed the target types
-src/combat/domain/rules/move-rules.ts:531:149-531:153 BooleanLiteral "false" the result only matters when the move emitted nothing, and Magic Powder has just changed the target types
-src/combat/domain/rules/move-rules.ts:533:153-533:157 BooleanLiteral "false" the result only matters when the move emitted nothing, and Forest's Curse has just changed the target types
-src/combat/domain/rules/move-rules.ts:534:154-534:158 BooleanLiteral "false" the result only matters when the move emitted nothing, and Trick-or-Treat has just changed the target types
-src/combat/domain/rules/move-rules.ts:535:87-535:91 BooleanLiteral "false" the result only matters when the move emitted nothing, and Reflect Type has just changed the user types
-src/combat/domain/rules/move-rules.ts:541:14-541:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion has just changed the user types
-src/combat/domain/rules/move-rules.ts:550:14-550:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Conversion 2 has just changed the user types
-src/combat/domain/rules/move-rules.ts:558:14-558:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Camouflage has just changed the user types
-src/combat/domain/rules/move-rules.ts:563:144-563:148 BooleanLiteral "false" the result only matters when the move emitted nothing, and Transform has just announced the transformation
-src/combat/domain/rules/move-rules.ts:569:77-569:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
-src/combat/domain/rules/move-rules.ts:580:14-580:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Psycho Shift has just set and cured a status
-src/combat/domain/rules/move-rules.ts:583:108-583:112 BooleanLiteral "false" the result only matters when the move emitted nothing, and Purify has just cured the target
-src/combat/domain/rules/move-rules.ts:611:14-611:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
-src/combat/domain/rules/move-rules.ts:614:133-614:137 BooleanLiteral "false" the result only matters when the move emitted nothing, and Refresh has just cured the user
-src/combat/domain/rules/move-rules.ts:132:10-132:14 BooleanLiteral "false" setSide announces the side condition before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:140:12-140:16 BooleanLiteral "false" setRoom announces the room ending before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:154:10-154:14 BooleanLiteral "false" setRoom announces the room starting before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:177:10-177:14 BooleanLiteral "false" Quash and After You announce the new turn order before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:184:10-184:14 BooleanLiteral "false" Follow Me and Rage Powder announce the attention before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:195:10-195:14 BooleanLiteral "false" setBoosts always announces the new stages, Haze and Psych Up ignore its result, and for Topsy-Turvy a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:220:14-220:18 BooleanLiteral "false" Substitute announces its HP cost and the doll before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:255:14-255:18 BooleanLiteral "false" Haze announces every reset stage before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:262:14-262:18 BooleanLiteral "false" Psych Up announces the copied stages before returning, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:248:14-248:44 ConditionalExpression "false" when Tidy Up raises a stat it has announced the boost, and a status move only shows a failure when its rule returns false without emitting anything
-src/combat/domain/rules/move-rules.ts:397:82-397:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
-src/combat/domain/rules/move-rules.ts:398:14-398:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Spite always shows the PP it took
-src/combat/domain/rules/move-rules.ts:424:14-424:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Mean Look always announces the trap
-src/combat/domain/rules/move-rules.ts:432:14-432:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Block always announces the trap
-src/combat/domain/rules/move-rules.ts:440:14-440:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Spider Web always announces the trap
-src/combat/domain/rules/move-rules.ts:449:14-449:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Octolock always announces itself
-src/combat/domain/rules/move-rules.ts:457:14-457:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Electrify always announces itself
-src/combat/domain/rules/move-rules.ts:468:14-468:18 BooleanLiteral "false" the result only matters when the move emitted nothing, and Destiny Bond always announces itself
-src/combat/domain/rules/move-rules.ts:475:50-475:95 LogicalOperator "api.addVolatile(fighter, 'perish', me) && did" the result only matters when the move emitted nothing, and every Perish Song count that lands is announced; when none lands both read false
+src/combat/domain/rules/move-rules.ts:531:77-531:97 ObjectLiteral "{}" copyMove reads a missing permanent as false, so Mimic borrows the move the same way
+src/combat/domain/rules/move-rules.ts:578:14-578:52 ConditionalExpression "false" a rule that returns false with no event already shows that the move failed, which is all the nothing call adds
+src/combat/domain/rules/move-rules.ts:373:82-373:106 OptionalChaining "api.moveData(last).name" Spite only gets here for a move with PP left, which the foe was given from the catalog, so moveData always finds it
 src/combat/domain/rules/ability-effects.ts:734:15-734:31 EqualityOperator "changes[key] <= 0" no stat change a foe causes is zero: no move in the catalog changes a stat by zero stages and Mirror Armor only reflects drops
 src/combat/domain/rules/ability-effects.ts:756:73-756:78 EqualityOperator "v <= 0" applied only keeps changes that moved the stage, so v is never 0
 src/tower/domain/growth.ts:41:64-41:80 EqualityOperator "data.stage !== 2" evolutionStage both sorts the evolutions into fits and picks the fit, so swapping its two stages picks the same fit
@@ -242,8 +185,8 @@ src/combat/domain/engine/state.ts:62:10-62:21 ConditionalExpression "true" every
 src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both branches give 1 at stage 0: (2 + 0) / 2 and 2 / (2 - 0)
 src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
-src/combat/domain/rules/move-rules.ts:659:20-659:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:740:20-740:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Bide only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock and a called move builds no lock, so the rule of Rollout only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:468:22-468:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:478:11-480:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice

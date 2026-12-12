@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOM_KINDS, type RoomKind, type TwistKey } from '../../catalog/domain/tower-cast.js';
 import { CHAMPIONS, ELITE_FOUR, GYM_LEADERS, TRAINER_VARIANTS, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
+import { CLASS_TRAINERS } from '../../catalog/domain/trainer-goals.js';
 import { CLASS_LINES, PAIR_LINES, ROOM_LINES, TYPE_LINES, type Line } from '../../catalog/domain/tower-lines.js';
 import { NAMES, START_LEVEL, TYPE_SCENES } from '../../catalog/domain/tower-cast.js';
 import { fitToParty, floorAt, floorKind, foeLevel, isLeader, levelCap, detoursOffered, roomsAt, stretchStart, teamSize } from './floors.js';
@@ -90,6 +91,17 @@ test('a hideout is fought against a villain team', () => {
     assert.ok(floor.foe && (villains.has(floor.foe.base) || floor.foe.base.includes('_grunt')), floor.foe?.base);
     assert.equal(floor.music, 'battle_rocket_grunt');
   }
+});
+
+test('every grunt class waits in a hideout on the path some nights and in the cave on others', () => {
+  const scenes = new Map<string, Set<string>>();
+  for (let index = 0; index < 100; index++)
+    for (let floor = 1; floor < 25; floor++) {
+      const drawn = floorAt(floor, null, 'mid', `hideout${index}`, 'hideout');
+      if (drawn.foe?.base.includes('_grunt')) scenes.set(drawn.foe.base, (scenes.get(drawn.foe.base) ?? new Set()).add(drawn.scene));
+    }
+  assert.deepEqual([...scenes.keys()].sort(), Object.keys(CLASS_TRAINERS).filter((key) => key.includes('_grunt')).sort());
+  for (const [base, seen] of scenes) assert.deepEqual([...seen].sort(), ['cave-night', 'path-night'], base);
 });
 
 test('a room with no battle has no rival', () => {
