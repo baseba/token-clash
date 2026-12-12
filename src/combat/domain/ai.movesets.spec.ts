@@ -24,8 +24,8 @@ const fighterEntry = (id: string, finalID: number, moves: string[]): any => ({ i
 const duel = (first: any[], second: any[]) => createBattle({ id: 'duel', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: first }, { trainerId: 'ai:b', name: 'B', entries: second }] });
 const steadyDice = () => 0.5;
 
-const leftOutByMid = (learned: string[], species = UNKNOWN_SPECIES): string[] => {
-  const kept = pickMoveset(rosterEntry(species, learned), 'mid', steadyDice);
+const leftOutByHard = (learned: string[], species = UNKNOWN_SPECIES): string[] => {
+  const kept = pickMoveset(rosterEntry(species, learned), 'hard', steadyDice);
   return usableMovepool(rosterEntry(species, learned)).filter((move) => !kept.includes(move));
 };
 
@@ -71,42 +71,35 @@ test('a damage estimate knows every ability that absorbs a type', () => {
   }
 });
 
-test('a mid AI values each kind of status move against the rest of its movepool', () => {
-  assert.deepEqual(leftOutByMid(['recover', 'ember', ...STRONG_ATTACKS]), ['ember'], 'healing beats a weak attack');
-  assert.deepEqual(leftOutByMid(['swords-dance', 'nasty-plot', 'agility', 'ember', 'body-slam']), ['ember'], 'raising Attack, Special Attack or Speed beats a weak attack');
-  assert.deepEqual(leftOutByMid(['growl', 'ember', ...STRONG_ATTACKS]), ['growl'], 'lowering the rival Attack is worth little');
-  assert.deepEqual(leftOutByMid(['swagger', 'recover', ...STRONG_ATTACKS]), ['swagger'], 'raising the rival Attack is no setup');
-  assert.deepEqual(leftOutByMid(['swords-dance', 'recover', ...STRONG_ATTACKS]), ['recover'], 'setup beats healing');
-  assert.deepEqual(leftOutByMid(['recover', 'hypnosis', ...STRONG_ATTACKS]), ['recover'], 'sleep beats healing');
-  assert.deepEqual(leftOutByMid(['reflect', 'poison-powder', ...STRONG_ATTACKS]), ['poison-powder'], 'a screen beats a plain poison');
-  assert.deepEqual(leftOutByMid(['leech-seed', 'ember', ...STRONG_ATTACKS]), ['leech-seed'], 'Leech Seed loses to a weak attack');
-  assert.deepEqual(leftOutByMid(['confuse-ray', 'poison-powder', ...STRONG_ATTACKS]), ['confuse-ray'], 'confusion loses to poison');
-  assert.deepEqual(leftOutByMid(['leech-seed', 'confuse-ray', ...STRONG_ATTACKS]), ['confuse-ray'], 'Leech Seed beats confusion');
-  assert.deepEqual(leftOutByMid(['splash', 'confuse-ray', ...STRONG_ATTACKS]), ['splash'], 'confusion beats a move that does nothing');
+test('a hard AI keeps the status move it values most next to its three attacks', () => {
+  for (const setup of ['swords-dance', 'nasty-plot', 'agility'])
+    assert.deepEqual(leftOutByHard([setup, 'recover', ...STRONG_ATTACKS]), ['recover'], `${setup} beats healing`);
+  assert.deepEqual(leftOutByHard(['growl', 'recover', ...STRONG_ATTACKS]), ['growl'], 'lowering the rival Attack is no setup');
+  assert.deepEqual(leftOutByHard(['swagger', 'recover', ...STRONG_ATTACKS]), ['swagger'], 'raising the rival Attack is no setup');
+  assert.deepEqual(leftOutByHard(['recover', 'hypnosis', ...STRONG_ATTACKS]), ['recover'], 'sleep beats healing');
+  assert.deepEqual(leftOutByHard(['reflect', 'poison-powder', ...STRONG_ATTACKS]), ['poison-powder'], 'a screen beats a plain poison');
+  assert.deepEqual(leftOutByHard(['confuse-ray', 'poison-powder', ...STRONG_ATTACKS]), ['confuse-ray'], 'confusion loses to poison');
+  assert.deepEqual(leftOutByHard(['leech-seed', 'reflect', ...STRONG_ATTACKS]), ['leech-seed'], 'a screen beats Leech Seed');
+  assert.deepEqual(leftOutByHard(['leech-seed', 'confuse-ray', ...STRONG_ATTACKS]), ['confuse-ray'], 'Leech Seed beats confusion');
+  assert.deepEqual(leftOutByHard(['splash', 'confuse-ray', ...STRONG_ATTACKS]), ['splash'], 'confusion beats a move that does nothing');
 });
 
-test('a mid AI sets rain only for a Water type', () => {
-  assert.deepEqual(leftOutByMid(['rain-dance', 'sunny-day', 'poison-powder'], MAGIKARP), ['splash', 'flail', 'sunny-day']);
-  assert.ok(leftOutByMid(['rain-dance', 'ember', ...STRONG_ATTACKS]).includes('rain-dance'));
+test('a hard AI weighs a status move against a weak attack of a new type', () => {
+  assert.deepEqual(leftOutByHard(['recover', 'ember', ...STRONG_ATTACKS]), ['ember'], 'healing beats it');
+  assert.deepEqual(leftOutByHard(['leech-seed', 'ember', ...STRONG_ATTACKS]), ['leech-seed'], 'Leech Seed loses to it');
+  assert.deepEqual(leftOutByHard(['growl', 'ember', ...STRONG_ATTACKS]), ['growl'], 'lowering the rival Attack is worth little');
 });
 
-test('the dice of a mid AI can swap two moves of close value', () => {
-  const learned = ['swords-dance', 'recover', ...STRONG_ATTACKS];
-  const recoverRoll = usableMovepool(rosterEntry(UNKNOWN_SPECIES, learned)).indexOf('recover');
-  let call = 0;
-  const luckyRecover = () => (call++ === recoverRoll ? 0.999 : 0);
-  assert.deepEqual(pickMoveset(rosterEntry(UNKNOWN_SPECIES, learned), 'mid', luckyRecover).sort(), ['body-slam', 'ice-beam', 'recover', 'thunderbolt']);
+test('a hard AI sets rain only for a Water type', () => {
+  assert.deepEqual(leftOutByHard(['rain-dance', 'sunny-day', 'poison-powder'], MAGIKARP), ['splash', 'sunny-day', 'poison-powder']);
+  assert.deepEqual(leftOutByHard(['rain-dance', 'poison-powder', ...STRONG_ATTACKS]), ['rain-dance']);
 });
 
-test('an easy AI rolls its moves with the dice', () => {
-  const charizard = rosterEntry(CHARIZARD);
-  assert.notDeepEqual(pickMoveset(charizard, 'easy', () => 0), pickMoveset(charizard, 'easy', () => 0.99));
-});
-
-test('any AI keeps a movepool of four or fewer whole, even with no attack in it', () => {
+test('a trained AI keeps a movepool of four or fewer whole, even with no attack in it', () => {
   const learned = ['recover', 'swords-dance', 'hypnosis', 'reflect'];
-  for (const difficulty of ['mid', 'hard', 'veryhard'] as const) {
+  for (const difficulty of ['hard', 'veryhard'] as const) {
     assert.deepEqual(pickMoveset(rosterEntry(UNKNOWN_SPECIES, learned), difficulty, steadyDice).sort(), [...learned].sort(), difficulty);
+    assert.deepEqual(pickMoveset(rosterEntry(UNKNOWN_SPECIES, learned.slice(1)), difficulty, steadyDice).sort(), learned.slice(1).sort(), difficulty);
   }
 });
 

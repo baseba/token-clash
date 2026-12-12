@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState, MoveAction } from '../battle-types.js';
 import { createBattle } from '../battle.js';
-import { STRUGGLE } from '../moves.js';
+import { STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { useMove } from './use-move.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -246,13 +246,37 @@ test('Electrify turns the next move electric, and Ion Deluge turns only normal m
   assert.equal(announcedType(use(deluge, 0, 'tackle')), 'electric');
 });
 
+test('Electrify leaves Struggle without a type, so it still hits a foe that Electric moves cannot touch', () => {
+  const battle = duel(mon('snorlax', 143, ['tackle']), mon('sandshrew', 27, ['splash']));
+  const snorlax = fighterOf(battle, 0);
+  snorlax.volatiles.electrify = battle.turn;
+  useMove(battle, snorlax, { type: 'move', move: STRUGGLE_MOVE }, 0);
+  assert.ok(totalDamageTo(battle.events, 1) > 0);
+  assert.equal(announcedType(battle.events), null);
+});
+
+const electrified = (battle: BattleState) => {
+  fighterOf(battle, 0).volatiles.electrify = battle.turn;
+};
+const deluged = (battle: BattleState) => {
+  battle.field.ionDeluge = battle.turn;
+};
+
+test('Electrify and Ion Deluge also change the type of a move that another move calls', () => {
+  const called = (key: string, charge: (battle: BattleState) => void, foe = mon('snorlax', 143, ['splash'])) => {
+    const battle = duel(mon('snorlax', 143, ['sleep-talk', key]), foe);
+    putToSleep(battle);
+    charge(battle);
+    const events = use(battle, 0, 'sleep-talk');
+    return { type: calledMove(events).moveType, damage: totalDamageTo(events, 1) };
+  };
+  assert.equal(called('ember', electrified).type, 'electric');
+  assert.equal(called('tackle', deluged).type, 'electric');
+  assert.equal(called('ember', deluged).type, 'fire');
+  assert.equal(called('tackle', electrified, mon('sandshrew', 27, ['splash'])).damage, 0);
+});
+
 test('Electrify and Ion Deluge change the type of a move after its user\'s ability has', () => {
-  const electrified = (battle: BattleState) => {
-    fighterOf(battle, 0).volatiles.electrify = battle.turn;
-  };
-  const deluged = (battle: BattleState) => {
-    battle.field.ionDeluge = battle.turn;
-  };
   const used = (ability: string | null, key: string, charge: (battle: BattleState) => void) => {
     const battle = duel(mon('delcatty', 301, [key]), mon('snorlax', 143, ['splash']));
     fighterOf(battle, 0).ability = ability;

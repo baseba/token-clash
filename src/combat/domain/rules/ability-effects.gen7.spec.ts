@@ -140,6 +140,14 @@ test('Galvanize turns Normal moves into Electric moves', () => {
   assert.deepEqual(effectivenessOn(play(battle, 'hyper-voice'), 1), [2]);
 });
 
+test('Galvanize also turns a Normal status move Electric, so Volt Absorb takes it in', () => {
+  const battle = duelWith('galvanize', ['growl'], 'volt-absorb');
+  const events = play(battle, 'growl');
+  assert.equal(activeOn(battle, 1).boosts.atk, 0);
+  assert.equal(eventsOn(events, 'ability', 1).length, 1);
+  assert.equal(eventsOn(events, 'move', 0)[0].moveType, 'electric');
+});
+
 test('Schooling turns Wishiwashi into its School form as it enters, and only once', () => {
   const battle = battleOf(pokemon(746), pokemon(143));
   const wishiwashi = activeOn(battle, 0);
@@ -281,6 +289,31 @@ test('Innards Out hurts the attacker that knocks it out by the HP it had left, a
     eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]),
     [[5, 'ability']],
   );
+});
+
+test('Innards Out answers a move of several hits with all the HP those hits took', () => {
+  const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['double-hit']);
+  activeOn(battle, 0).hp = 70;
+  const events = play(battle, 'splash', 'double-hit');
+  assert.deepEqual(eventsOn(events, 'damage', 0).map((event) => event.amount), [64, 6]);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[70, 'ability']]);
+});
+
+test('Innards Out counts only the last hit of Dragon Darts, whose hits can land on different foes', () => {
+  const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['dragon-darts']);
+  activeOn(battle, 0).hp = 66;
+  const events = play(battle, 'splash', 'dragon-darts');
+  assert.deepEqual(eventsOn(events, 'damage', 0).map((event) => event.amount), [61, 5]);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[5, 'ability']]);
+});
+
+test('Innards Out leaves out the damage its holder\'s substitute took', () => {
+  const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['double-hit']);
+  activeOn(battle, 0).hp = 5;
+  activeOn(battle, 0).volatiles.substitute = 1;
+  const events = play(battle, 'splash', 'double-hit');
+  assert.equal(activeOn(battle, 0).hp, 0);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[5, 'ability']]);
 });
 
 test('Innards Out stays quiet while its holder survives the hit', () => {

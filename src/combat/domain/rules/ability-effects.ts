@@ -124,7 +124,7 @@ export interface AbilityEffect {
   onFractionalPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData): number;
   onIncoming?(engine: AbilityEngine, me: BattleFighter, move: BattleMove, attacker: BattleFighter): number;
   onInflictStatus?(engine: AbilityEngine, me: BattleFighter, target: BattleFighter, status: MajorStatus): void;
-  onKnockedOut?(engine: AbilityEngine, me: BattleFighter, attacker: BattleFighter, move: BattleMove, lastHit: number): void;
+  onKnockedOut?(engine: AbilityEngine, me: BattleFighter, attacker: BattleFighter, move: BattleMove, hpLost: number): void;
   onModifyMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
   onModifyPriority?(engine: AbilityEngine, me: BattleFighter, move: MoveData, priority: number): number;
   onPrepareMove?(engine: AbilityEngine, me: BattleFighter, move: BattleMove): void;
@@ -169,7 +169,7 @@ const weatherSpeed = (test: (weather: Weather | null) => boolean): AbilityEffect
 
 const skin = (type: string): AbilityEffect => ({
   onModifyMove(_engine, _me, move) {
-    if (move.type === 'normal' && isAttack(move) && !picksItsOwnType(move)) {
+    if (move.type === 'normal' && !picksItsOwnType(move)) {
       move.type = type;
       move.skinBoost = true;
     }
@@ -883,10 +883,10 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'queenly-majesty': blocksPriority(),
   'innards-out': {
-    onKnockedOut(engine, me, attacker, _move, lastHit) {
+    onKnockedOut(engine, me, attacker, _move, hpLost) {
       if (attacker.hp <= 0) return;
       engine.show(me);
-      engine.damage(attacker, lastHit, 'ability');
+      engine.damage(attacker, hpLost, 'ability');
     },
   },
   dancer: {
