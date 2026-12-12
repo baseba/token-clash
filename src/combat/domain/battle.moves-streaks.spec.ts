@@ -74,6 +74,15 @@ test('Uproar wakes every sleeper on the field, leaves other statuses alone and l
   assert.ok(ended(turn(battle, 'uproar'), 'uproar'));
 });
 
+test('an Uproar that does not hit wakes nobody, starts no uproar and leaves its user free to choose', () => {
+  const battle = duel(snorlax(['uproar', 'splash']), mon(94, ['splash'], 'cursed-body'));
+  fighter(battle, 1).status = { kind: 'slp', turns: 5 };
+  const events = turn(battle, 'uproar');
+  assert.ok(!started(events, 'uproar'));
+  assert.equal(fighter(battle, 1).status?.kind, 'slp');
+  assert.deepEqual(moveChoices(battle), ['uproar', 'splash']);
+});
+
 test('Uproar keeps everyone awake until the end of its third turn', () => {
   const battle = duel(charizard(['uproar', 'splash']), snorlax(['splash', 'spore']));
   sturdyWall(battle);
