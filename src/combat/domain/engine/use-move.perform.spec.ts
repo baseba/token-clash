@@ -178,6 +178,52 @@ test('an Outrage that does not hit starts no rampage', () => {
   assert.equal(validActions(battle, 0).length, 2);
 });
 
+const againstIceFace = (mine: any) => {
+  const battle = duel(mine, mon('eiscue', 875, ['splash']));
+  fighterOf(battle, 1).ability = 'ice-face';
+  return battle;
+};
+
+test('an Outrage that Ice Face takes for no damage still starts a rampage', () => {
+  const battle = againstIceFace(mon('dragonite', 149, ['outrage', 'splash']));
+  assert.equal(totalDamageTo(use(battle, 0, 'outrage'), 1), 0);
+  assert.equal(validActions(battle, 0).length, 1);
+});
+
+test('a Giga Impact that Ice Face takes for no damage still has to recharge', () => {
+  const battle = againstIceFace(mon('snorlax', 143, ['giga-impact', 'splash']));
+  assert.equal(totalDamageTo(use(battle, 0, 'giga-impact'), 1), 0);
+  assert.equal(fighterOf(battle, 0).volatiles.mustRecharge, 0);
+});
+
+test('a Hyper Beam that an enduring foe at 1 HP takes for no damage still has to recharge', () => {
+  const battle = duel(mon('snorlax', 143, ['hyper-beam', 'splash']), mon('rival', 143, ['splash']));
+  const rival = fighterOf(battle, 1);
+  rival.hp = 1;
+  rival.volatiles.endure = battle.turn;
+  assert.equal(totalDamageTo(use(battle, 0, 'hyper-beam'), 1), 0);
+  assert.equal(rival.hp, 1);
+  assert.equal(fighterOf(battle, 0).volatiles.mustRecharge, 0);
+});
+
+test('a Rollout that Ice Face takes for no damage keeps rolling', () => {
+  const battle = againstIceFace(mon('snorlax', 143, ['rollout', 'splash']));
+  assert.equal(totalDamageTo(use(battle, 0, 'rollout'), 1), 0);
+  assert.deepEqual(fighterOf(battle, 0).volatiles.locked, { move: 0, kind: 'rollout', count: 1 });
+});
+
+test('a Fury Cutter that Ice Face takes for no damage still grows the next one', () => {
+  const battle = againstIceFace(mon('scizor', 212, ['fury-cutter', 'splash']));
+  assert.equal(totalDamageTo(use(battle, 0, 'fury-cutter'), 1), 0);
+  assert.equal(fighterOf(battle, 0).volatiles.furyCutter, 1);
+});
+
+test('a hit that Ice Face takes for no damage is not a failed move for Stomping Tantrum', () => {
+  const battle = againstIceFace(mon('snorlax', 143, ['tackle', 'stomping-tantrum']));
+  assert.equal(totalDamageTo(use(battle, 0, 'tackle'), 1), 0);
+  assert.equal(fighterOf(battle, 0).volatiles.lastFailed, false);
+});
+
 for (const [length, roll, tires] of [[2, 0.4, true], [3, 0.5, false]] as const) {
   test(`an Outrage of ${length} turns that stops hitting on its second turn ends there and ${tires ? 'confuses' : 'does not confuse'} its user`, () => {
     const battle = duel(mon('dragonite', 149, ['outrage', 'splash']), mon('snorlax', 143, ['splash']));

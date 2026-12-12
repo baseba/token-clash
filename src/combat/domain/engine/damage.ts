@@ -421,7 +421,8 @@ export function attack(battle: BattleState, me: BattleFighter, targets: BattleFi
       const struck = strike(battle, me, target, move, api, targets.length > 1 ? answers : null);
       if (struck) strikes.push(struck);
     }
-    return strikes.length ? afterStrikes(battle, me, strikes, move, api, answers) : 0;
+    if (strikes.length) afterStrikes(battle, me, strikes, move, api, answers);
+    return strikes.length;
   } finally {
     battle.moldBreaker = null;
   }
@@ -528,7 +529,7 @@ function strike(battle: BattleState, me: BattleFighter, target: BattleFighter, m
   return { target, total, hpLost, toSub };
 }
 
-function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): number {
+function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): void {
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
@@ -542,14 +543,13 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   if (me.hp > 0) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
   for (const { target } of reached) afterHit(battle, me, target, move);
   afterSelf(battle, me, move);
-  for (const { target, total } of reached) if (move.forceSwitch && target.hp > 0 && total > 0) dragOut(battle, target);
+  for (const { target } of reached) if (move.forceSwitch && target.hp > 0) dragOut(battle, target);
   if ((move.id === 'rapid-spin' || move.id === 'mortal-spin') && me.hp > 0) {
     clearHazards(battle, sideIndexOf(battle, me));
     delete me.volatiles.bound;
     delete me.volatiles.leechSeed;
   }
   for (const { target, total } of strikes) MOVE_RULES[move.id]?.hit?.(api, me, target, move, total);
-  return dealt;
 }
 
 function drain(battle: BattleState, me: BattleFighter, target: BattleFighter, move: BattleMove, dealt: number): void {
