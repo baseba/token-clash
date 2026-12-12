@@ -1,8 +1,9 @@
 import { render } from '@solidjs/testing-library';
 import { createRouter, useLocation, useNavigate } from '@solidjs/router';
 import { vi } from 'vitest';
-import type { TrainerProgress } from '../home/achievements.ts';
+import type { Goal, ShopRarity, TrainerProgress } from '../home/achievements.ts';
 import { rememberSession, setMe, type Me } from '../../auth/session.ts';
+import { shop as shopModule } from '../../served.ts';
 import { answering, KEY, settle, trainer } from '../home/home.setup.tsx';
 import { RecyclingPage } from '../recycling/RecyclingPage.tsx';
 import { ProfilePage } from './ProfilePage.tsx';
@@ -22,6 +23,8 @@ export const item = (kind: SoldItem['kind'], key: string, name: string, rarity: 
   ...extra,
 });
 
+const soldTrainer = (key: string, requiresName: string, available: boolean): SoldItem => ({ ...shopModule.shopItemOf('trainer', key)!, owned: false, requiresName, available });
+
 export const SHOP: Shop = {
   balance: 500_000_000,
   earned: 600_000_000,
@@ -39,36 +42,35 @@ export const SHOP: Shop = {
     item('window', '5', 'Ventana Grafito', 'common', 100_000_000),
     item('frame', 'bronze', 'Marco de bronce', 'common', 100_000_000, { owned: true }),
     item('frame', 'gold', 'Marco de oro', 'epic', 800_000_000),
-    item('trainer', 'leon_shadow', 'leon_shadow', 'mythic', 5_000_000_000, { requiresName: 'Leon', available: false }),
-    item('trainer', 'youngster_m__forest', 'youngster_m__forest', 'common', 20_000_000, { requiresName: 'Principiante', available: true }),
+    soldTrainer('youngster_m__forest', 'Principiante', true),
+    soldTrainer('youngster_f__forest', 'Principiante', true),
+    soldTrainer('bugsy__bronze', 'Bugsy', false),
   ],
 };
 
 const goal = (text: string, have: number, need: number, hint?: string) => ({ text, have, need, ...(hint ? { hint } : {}) });
 
+const trainerProgress = (key: string, group: string, rarity: ShopRarity, title: string, ways: Goal[][], unlocked = false): TrainerProgress => ({ key, group, rarity, title, unlocked, goals: ways[0], ways });
+
+const YOUNGSTER = [goal('Especies en tu colección', 1, 1)];
+const HAS_YOUNGSTER = goal('Desbloquear a Principiante', 1, 1);
+const GHOSTS = goal('Pokémon tipo Fantasma en tu colección', 2, 5);
+const BUYS_FOREST = goal('Comprarlo en tu perfil por 60 M de tokens', 0, 1);
+const HAS_BUGSY = goal('Desbloquear a Bugsy', 0, 1);
+
 export const PROGRESS: TrainerProgress[] = [
-  { key: 'youngster_m', group: 'starter', rarity: 'common', title: null, unlocked: true, goals: [], ways: [] },
-  { key: 'youngster_f', group: 'starter', rarity: 'common', title: null, unlocked: true, goals: [], ways: [] },
-  {
-    key: 'youngster_m__forest',
-    group: 'shop',
-    rarity: 'common',
-    title: 'Tienda · Común',
-    unlocked: false,
-    goals: [goal('Comprarlo en tu perfil por 20 M de tokens', 0, 1)],
-    ways: [[goal('Comprarlo en tu perfil por 20 M de tokens', 0, 1)]],
-  },
-  {
-    key: 'youngster_f__violet',
-    group: 'variant',
-    rarity: 'rare',
-    title: 'Variante Violeta',
-    unlocked: false,
-    goals: [goal('Pokémon tipo Fantasma en tu colección', 12, 30, 'Cuenta especies distintas')],
-    ways: [[goal('Pokémon tipo Fantasma en tu colección', 12, 30, 'Cuenta especies distintas')], [goal('Victorias contra otros jugadores', 1, 1)]],
-  },
-  { key: 'youngster_m__violet', group: 'variant', rarity: 'rare', title: 'Variante Violeta', unlocked: true, goals: [goal('Victorias contra otros jugadores', 1, 1)], ways: [[goal('Victorias contra otros jugadores', 1, 1)]] },
-  { key: 'leon', group: 'champion', rarity: 'legendary', title: 'Campeón de Galar', unlocked: false, goals: [goal('Victorias contra otros jugadores', 3, 50)], ways: [[goal('Victorias contra otros jugadores', 3, 50)]] },
+  trainerProgress('youngster_m', 'class', 'common', 'Principiante', [YOUNGSTER], true),
+  trainerProgress('youngster_f', 'class', 'common', 'Principiante', [YOUNGSTER], true),
+  trainerProgress('youngster_m__forest', 'shop', 'common', 'Tienda · Raro', [[HAS_YOUNGSTER, BUYS_FOREST]]),
+  trainerProgress('youngster_f__forest', 'shop', 'common', 'Tienda · Raro', [[HAS_YOUNGSTER, BUYS_FOREST]]),
+  trainerProgress('youngster_m__violet', 'variant', 'common', 'Variante Violeta', [[HAS_YOUNGSTER, GHOSTS]]),
+  trainerProgress('youngster_f__violet', 'variant', 'common', 'Variante Violeta', [[HAS_YOUNGSTER, GHOSTS]]),
+  trainerProgress('bugsy', 'gym', 'rare', 'Líder de gimnasio · Bicho', [
+    [goal('Pokémon tipo Bicho en tu colección', 1, 3)],
+    [goal('Tener a Scizor o Kleavor en tu colección', 0, 1, 'Cuenta cualquiera: Scizor, Kleavor'), goal('Pokémon tipo Bicho en tu colección', 1, 2)],
+  ]),
+  trainerProgress('bugsy__lime', 'variant', 'rare', 'Variante Lima', [[HAS_BUGSY, goal('Pokémon tipo Planta en tu colección', 0, 8)]]),
+  trainerProgress('bugsy__bronze', 'shop', 'rare', 'Tienda · Épico', [[HAS_BUGSY, goal('Comprarlo en tu perfil por 150 M de tokens', 0, 1)]]),
 ];
 
 export const ashWithShop = (extra: Partial<Me> = {}): Me =>

@@ -297,10 +297,10 @@ test('trainers show as family tiles, 72 at a time, with their own category and g
   const [category, gender] = main.querySelectorAll<HTMLSelectElement>('.trainer-filters select');
   expect([...category.options].map((option) => option.value)).toEqual(['', 'class', 'shop', 'variant', 'gym', 'elite', 'champion', 'villain', 'special']);
   expect([...gender.options].map((option) => option.text)).toEqual(['Ambos géneros', '♂ Hombres', '♀ Mujeres']);
-  category.value = 'champion';
+  category.value = 'gym';
   fireEvent.change(category);
   await settle();
-  expect(tiles().map((tile) => text(tile.querySelector('.tile-name')))).toEqual(['Leon']);
+  expect(tiles().map((tile) => text(tile.querySelector('.tile-name')))).toEqual(['Bugsy']);
   category.value = '';
   fireEvent.change(category);
   const search = main.querySelector<HTMLInputElement>('.shop-toolbar .search-field input')!;
