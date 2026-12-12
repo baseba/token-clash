@@ -245,7 +245,7 @@ test('after a detour the next two plain floors offer only routes, as drawn, a bo
 test('every route trainer has a voice of its own, and the classes met most three lines or more', () => {
   const met = new Map<string, number>();
   let battles = 0;
-  for (const seed of Array.from({ length: 40 }, (_, i) => `voices${i}`))
+  for (const seed of Array.from({ length: 40 }, (_, i) => `said${i}`))
     for (let floor = 1; floor <= 50; floor++)
       for (const room of roomsAt(floor, 50, seed)) {
         const drawn = floorAt(floor, 50, 'mid', seed, room);
