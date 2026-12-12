@@ -290,7 +290,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   run(battle, me, 'onBeforeMoveForm', move);
   adaptMove(battle, me, move);
   run(battle, me, 'onModifyMove', move);
-  if (me.volatiles.electrify === battle.turn) move.type = 'electric';
+  if (me.volatiles.electrify === battle.turn && move.key !== STRUGGLE.key) move.type = 'electric';
   if (battle.field.ionDeluge === battle.turn && move.type === 'normal') move.type = 'electric';
   run(battle, me, 'onPrepareMove', move);
   me.revealedMoves.add(base.key);

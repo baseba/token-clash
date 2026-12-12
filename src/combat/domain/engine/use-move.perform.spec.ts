@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState, MoveAction } from '../battle-types.js';
 import { createBattle } from '../battle.js';
-import { STRUGGLE } from '../moves.js';
+import { STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { useMove } from './use-move.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -244,6 +244,15 @@ test('Electrify turns the next move electric, and Ion Deluge turns only normal m
   deluge.field.ionDeluge = deluge.turn;
   assert.equal(announcedType(use(deluge, 0, 'ember')), 'fire');
   assert.equal(announcedType(use(deluge, 0, 'tackle')), 'electric');
+});
+
+test('Electrify leaves Struggle without a type, so it still hits a foe that Electric moves cannot touch', () => {
+  const battle = duel(mon('snorlax', 143, ['tackle']), mon('sandshrew', 27, ['splash']));
+  const snorlax = fighterOf(battle, 0);
+  snorlax.volatiles.electrify = battle.turn;
+  useMove(battle, snorlax, { type: 'move', move: STRUGGLE_MOVE }, 0);
+  assert.ok(totalDamageTo(battle.events, 1) > 0);
+  assert.equal(announcedType(battle.events), null);
 });
 
 test('Electrify and Ion Deluge change the type of a move after its user\'s ability has', () => {
