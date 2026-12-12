@@ -40,7 +40,7 @@ export const SHOP: Shop = {
     item('frame', 'bronze', 'Marco de bronce', 'common', 100_000_000, { owned: true }),
     item('frame', 'gold', 'Marco de oro', 'epic', 800_000_000),
     item('trainer', 'leon_shadow', 'leon_shadow', 'mythic', 5_000_000_000, { requiresName: 'Leon', available: false }),
-    item('trainer', 'youngster_m__violet', 'youngster_m__violet', 'common', 20_000_000, { requiresName: 'Principiante', available: true }),
+    item('trainer', 'youngster_m__forest', 'youngster_m__forest', 'common', 20_000_000, { requiresName: 'Principiante', available: true }),
   ],
 };
 
@@ -50,7 +50,7 @@ export const PROGRESS: TrainerProgress[] = [
   { key: 'youngster_m', group: 'starter', rarity: 'common', title: null, unlocked: true, goals: [], ways: [] },
   { key: 'youngster_f', group: 'starter', rarity: 'common', title: null, unlocked: true, goals: [], ways: [] },
   {
-    key: 'youngster_m__violet',
+    key: 'youngster_m__forest',
     group: 'shop',
     rarity: 'common',
     title: 'Tienda · Común',
@@ -59,15 +59,15 @@ export const PROGRESS: TrainerProgress[] = [
     ways: [[goal('Comprarlo en tu perfil por 20 M de tokens', 0, 1)]],
   },
   {
-    key: 'youngster_f__forest',
+    key: 'youngster_f__violet',
     group: 'variant',
     rarity: 'rare',
-    title: 'Bosque',
+    title: 'Variante Violeta',
     unlocked: false,
-    goals: [goal('Pokémon tipo Planta en tu colección', 12, 30, 'Cuenta especies distintas')],
-    ways: [[goal('Pokémon tipo Planta en tu colección', 12, 30, 'Cuenta especies distintas')], [goal('Victorias contra otros jugadores', 1, 1)]],
+    goals: [goal('Pokémon tipo Fantasma en tu colección', 12, 30, 'Cuenta especies distintas')],
+    ways: [[goal('Pokémon tipo Fantasma en tu colección', 12, 30, 'Cuenta especies distintas')], [goal('Victorias contra otros jugadores', 1, 1)]],
   },
-  { key: 'youngster_m__forest', group: 'variant', rarity: 'rare', title: 'Bosque', unlocked: true, goals: [goal('Victorias contra otros jugadores', 1, 1)], ways: [[goal('Victorias contra otros jugadores', 1, 1)]] },
+  { key: 'youngster_m__violet', group: 'variant', rarity: 'rare', title: 'Variante Violeta', unlocked: true, goals: [goal('Victorias contra otros jugadores', 1, 1)], ways: [[goal('Victorias contra otros jugadores', 1, 1)]] },
   { key: 'leon', group: 'champion', rarity: 'legendary', title: 'Campeón de Galar', unlocked: false, goals: [goal('Victorias contra otros jugadores', 3, 50)], ways: [[goal('Victorias contra otros jugadores', 3, 50)]] },
 ];
 

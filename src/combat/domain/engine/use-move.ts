@@ -283,7 +283,7 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   if (!canAct(battle, me, move)) {
     delete me.volatiles.charging;
     delete me.volatiles.chargeAim;
-    delete me.volatiles.rampage;
+    interruptLocks(battle, me);
     delete me.volatiles.furyCutter;
     return;
   }
@@ -490,4 +490,11 @@ function landStatus(battle: BattleState, me: BattleFighter, source: BattleFighte
 
 function moldBroken(battle: BattleState, user: BattleFighter, move: BattleMove, holder: BattleFighter): Set<BattleFighter> | null {
   return flag(battle, user, 'moldBreaker') || move.ignoresAbility ? new Set([holder]) : null;
+}
+
+function interruptLocks(battle: BattleState, me: BattleFighter): void {
+  const onLastRampageTurn = me.volatiles.rampage?.left === 1;
+  delete me.volatiles.rampage;
+  if (onLastRampageTurn) addVolatile(battle, me, 'confusion', me);
+  if (me.volatiles.locked?.kind !== 'uproar') delete me.volatiles.locked;
 }
