@@ -181,13 +181,15 @@ test('the very hard AI still plays the turn out while a foe holds its fighter in
   assert.deepEqual(held((scyther, lapras) => (scyther.volatiles.trappedBy = lapras)), leaves, 'trapped');
 });
 
-test('the very hard AI stops a line at a knock out, before the unseen fighter that would replace the foe comes in, so Stealth Rock waiting for it changes nothing', () => {
-  const battle = pair([[143, ['tackle']], [143, ['splash']]], [[143, ['water-gun']], [143, ['water-gun']], [6, ['splash']]]);
-  reveal(battle, LEFT_FOE, { moves: ['water-gun'] }).hp = 1;
-  reveal(battle, RIGHT_FOE, { moves: ['water-gun'] });
+test('the very hard AI stops a line at a knock out, before the fighter that would replace the foe comes in, so Stealth Rock waiting for it changes nothing', () => {
+  const battle = pair([[68, ['brick-break']], [143, ['splash']]], [[143, ['splash']], [143, ['splash']], [6, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['splash'] }).hp = 1;
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+  const [, , charizard] = battle.sides[1].team;
+  charizard.seen = true;
   const withoutRocks = chooseOrder(battle, 0, 'veryhard', () => 0);
   battle.sides[1].hazards.stealthrock = true;
-  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), withoutRocks, 'the rocks would take half of the Charizard on the bench, which the AI has not seen');
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), withoutRocks, 'the rocks would take half of the Charizard that comes in for the foe at 1 HP, once the turn is over');
 });
 
 test('the very hard AI finishes a foe left at 1 HP instead of sending both attacks at the healthy one', () => {
