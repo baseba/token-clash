@@ -87,6 +87,20 @@ test('Misty Terrain halves the Dragon moves that hit a grounded foe and leaves o
   assert.equal(onMistyTerrain('surf'), 1);
 });
 
+test('a sandstorm raises the Special Defense of a Rock-type foe by half and leaves its Defense alone', () => {
+  const inSand = (move: string) => {
+    const clear = duel(mon(143, [move]), mon(76, ['splash']), () => 0.5);
+    const sand = duel(mon(143, [move]), mon(76, ['splash']), () => 0.5);
+    for (const battle of [clear, sand]) for (const side of [0, 1]) activeOf(battle, side).ability = null;
+    sand.field.weather = 'sand';
+    sand.field.weatherTurns = 5;
+    return damageTo(playTurn(sand, move, 'splash'), 1) / damageTo(playTurn(clear, move, 'splash'), 1);
+  };
+  const special = inSand('flamethrower');
+  assert.ok(special > 0.6 && special < 0.73, `${special}`);
+  assert.equal(inSand('tackle'), 1);
+});
+
 test('Rising Voltage doubles on Electric Terrain, Expanding Force and Psyblade grow by half on theirs', () => {
   const boosted = (attacker: RosterEntry, move: string, terrain: string) => {
     const plain = duel(attacker, blissey(), () => 0.5);
