@@ -6,7 +6,7 @@ import { hash } from '../../shared/domain/random.js';
 import { ShopService } from '../../trainers/application/shop.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { EquipKind, Trainer } from '../../trainers/domain/trainer.js';
-import { buyBlocker, isUnlocked, lookBlocker, recordOf, spriteProgress, type PlayerRecord } from '../domain/achievements.js';
+import { buyBlocker, isUnlocked, lookBlocker, originalOf, recordOf, spriteProgress, type PlayerRecord } from '../domain/achievements.js';
 import { rankingOf } from './server-stats.js';
 
 @Injectable()
@@ -48,9 +48,9 @@ export class AchievementsService implements OnApplicationBootstrap {
     return spriteProgress(this.recordFor(trainer));
   }
 
-  available(trainer: Trainer): (key: string) => boolean {
+  original(trainer: Trainer): (key: string) => ReturnType<typeof originalOf> {
     const record = this.recordFor(trainer);
-    return (key) => isUnlocked(record, key);
+    return (key) => originalOf(record, key);
   }
 
   buy(trainer: Trainer, itemId: string): Trainer {

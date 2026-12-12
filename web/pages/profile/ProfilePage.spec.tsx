@@ -378,14 +378,14 @@ test('equipping a cosmetic sends it, marks it equipped and keeps the free one as
 });
 
 test('a locked recolor that needs its original shows what it needs instead of a price', async () => {
-  profileServer({ shop: { ...SHOP, items: [...SHOP.items, item('ball', 'lb', 'Lujo Ball', 'rare', 300_000_000, { requires: 'leon', available: false })] } });
+  profileServer({ shop: { ...SHOP, items: [...SHOP.items, item('ball', 'lb', 'Lujo Ball', 'rare', 300_000_000, { requiresName: 'Hermanas misteriosas', available: false })] } });
   signInAs(ashWithShop());
   const { main } = await mountPages('/perfil');
   const locked = shopCards(main).find((card) => text(card.querySelector('.shop-info b')) === 'Lujo Ball')!;
   expect(locked.className).toContain('state-locked');
   const note = locked.querySelector<HTMLElement>('.shop-locked')!;
-  expect(text(note)).toBe('Primero Leon · 300 M');
-  expect(note.dataset.tip).toBe('Desbloquea a Leon para poder comprarla');
+  expect(text(note)).toBe('Primero Hermanas misteriosas · 300 M');
+  expect(note.dataset.tip).toBe('Desbloquea a Hermanas misteriosas para poder comprarla');
 });
 
 test('the profile page ignores a shop answer that arrives after leaving it', async () => {

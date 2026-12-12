@@ -283,13 +283,66 @@ test('Innards Out hurts the attacker that knocks it out by the HP it had left, a
   );
 });
 
-test('Innards Out does nothing when Destiny Bond already took the attacker down', () => {
+test('Innards Out stays quiet while its holder survives the hit', () => {
+  const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['tackle']);
+  const events = play(battle, 'splash', 'tackle');
+  assert.ok(activeOn(battle, 0).hp > 0);
+  assert.deepEqual(eventsOn(events, 'ability', 0), []);
+  assert.deepEqual(eventsOn(events, 'hurt', 1), []);
+});
+
+test('Innards Out goes off before the recoil of the blow that knocked its holder out', () => {
+  const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['double-edge']);
+  activeOn(battle, 0).hp = 5;
+  activeOn(battle, 1).hp = 2;
+  const events = play(battle, 'splash', 'double-edge');
+  assert.equal(activeOn(battle, 1).hp, 0);
+  assert.equal(eventsOn(events, 'ability', 0).length, 1);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[2, 'ability']]);
+});
+
+test('Innards Out waits for a draining move to heal the attacker first', () => {
+  const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['giga-drain']);
+  activeOn(battle, 0).hp = 5;
+  activeOn(battle, 1).hp = 3;
+  const events = play(battle, 'splash', 'giga-drain');
+  assert.deepEqual(eventsOn(events, 'heal', 1).map((event) => event.amount), [3]);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[5, 'ability']]);
+  assert.equal(activeOn(battle, 1).hp, 1);
+});
+
+test('Innards Out hurts the attacker before Destiny Bond takes it down', () => {
   const battle = battleOf(pokemon(135, ['destiny-bond']), pokemon(143, ['tackle']));
   grant(activeOn(battle, 0), 'innards-out');
   activeOn(battle, 0).hp = 1;
   const events = play(battle, 'destiny-bond', 'tackle');
   assert.equal(activeOn(battle, 1).hp, 0);
-  assert.deepEqual(eventsOn(events, 'ability', 0), []);
+  assert.equal(eventsOn(events, 'ability', 0).length, 1);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[1, 'ability']]);
+  assert.equal(eventsOn(events, 'destinyBond', 1).length, 1);
+});
+
+test('Innards Out leaves an attacker that another Innards Out already knocked out alone', () => {
+  const battle = createBattle({
+    id: 'gen7-doubles',
+    slots: 2,
+    random: () => 0.5,
+    sides: [
+      { trainerId: 'a', name: 'Ana', entries: [pokemon(143, ['splash']), pokemon(143, ['splash'])] },
+      { trainerId: 'b', name: 'Beto', entries: [pokemon(143, ['rock-slide']), pokemon(143, ['splash'])] },
+    ],
+  });
+  const attacker = fighterAt(battle, { side: 1, slot: 0 });
+  attacker.hp = 5;
+  for (const slot of [0, 1]) {
+    grant(fighterAt(battle, { side: 0, slot }), 'innards-out');
+    fighterAt(battle, { side: 0, slot }).hp = 5;
+  }
+  submit(battle, 0, { type: 'move', move: 0 }, { type: 'move', move: 0 });
+  const events = submit(battle, 1, { type: 'move', move: 0 }, { type: 'move', move: 0 }) ?? [];
+  assert.deepEqual([0, 1].map((slot) => fighterAt(battle, { side: 0, slot }).hp), [0, 0]);
+  assert.equal(eventsOn(events, 'ability', 0).length, 1);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[5, 'ability']]);
 });
 
 function dancerFacing(foeMove: string): BattleState {

@@ -19,7 +19,7 @@ export interface SoldItem extends ShopItemFields {
   key: string;
   rarity: ShopRarity;
   free?: false;
-  requires?: string;
+  requiresName?: string;
   available?: boolean;
 }
 

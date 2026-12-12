@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buyBlocker, isUnlocked, lookBlocker, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
+import { buyBlocker, isUnlocked, lookBlocker, originalOf, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
 import { isShopTrainer, STARTER_SPRITES, TRAINER_SPRITES, VARIANT_KEYS } from '../../catalog/domain/trainer-sprites.js';
 import { DOWNLOADED_SPRITES } from '../../../shared/trainer-sprites.js';
 
@@ -144,11 +144,20 @@ test('a recolor on sale unlocks when it is bought, and asks to unlock the origin
   assert.equal(shadow.goals[0].text, 'Desbloquear a Leon');
 });
 
+const firstStepOf = (key: string) => spriteProgress(record()).find((sprite) => sprite.key === key)!.goals[0].text;
+
 test('the step to unlock the original names a class trainer by its Spanish title', () => {
-  const firstStepOf = (key: string) => spriteProgress(record()).find((sprite) => sprite.key === key)!.goals[0].text;
   assert.equal(firstStepOf('mysterious_sisters__magenta'), 'Desbloquear a Hermanas misteriosas', 'a recolor on sale');
   assert.equal(firstStepOf('mysterious_sisters_pecharunt'), 'Desbloquear a Hermanas misteriosas', 'a recolor that is earned');
   assert.equal(firstStepOf('mysterious_sisters_pecharunt_shiny'), 'Desbloquear a Hermanas misteriosas', 'a shiny recolor');
+});
+
+test('the step to unlock the original names a trainer without a class title in Spanish', () => {
+  assert.equal(firstStepOf('lt_surge__indigo'), 'Desbloquear a Teniente Surge');
+  assert.equal(firstStepOf('rocket_boss_giovanni_1__amber'), 'Desbloquear a Giovanni');
+  assert.equal(firstStepOf('collector__forest'), 'Desbloquear a Coleccionista');
+  assert.equal(firstStepOf('rich_m__violet'), 'Desbloquear a Millonario ♂');
+  assert.equal(firstStepOf('rich_f__violet'), 'Desbloquear a Millonaria ♀');
 });
 
 test('a locked sprite shows the way closest to done', () => {
@@ -229,6 +238,12 @@ test('the shop sells a color variant only once its original trainer is unlocked'
   assert.equal(buyBlocker(record({ tournaments: [IRIS_CROWN] }), 'trainer:iris__sapphire'), null);
   assert.equal(buyBlocker(record(), 'ball:gb'), null, 'an item with no original is never blocked here');
   assert.equal(buyBlocker(record(), 'ball:nope'), null, 'an unknown item is left for the purchase itself to reject as not found');
+});
+
+test('the shop names the original a color variant needs, in Spanish for a class trainer, and says if it is unlocked', () => {
+  assert.deepEqual(originalOf(record(), 'mysterious_sisters'), { available: false, requiresName: 'Hermanas misteriosas' });
+  assert.deepEqual(originalOf(record(), 'iris'), { available: false, requiresName: 'Iris' });
+  assert.deepEqual(originalOf(record({ tournaments: [IRIS_CROWN] }), 'iris'), { available: true, requiresName: 'Iris' });
 });
 
 test('a look is blocked while locked, with a message that says how to get it', () => {
