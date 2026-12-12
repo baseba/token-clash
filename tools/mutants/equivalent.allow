@@ -6,12 +6,12 @@ src/combat/domain/engine/move-rule-api.ts:204:11-204:16 ConditionalExpression "f
 src/combat/domain/engine/effects.ts:27:44-27:55 EqualityOperator "ch[key] <= 0" a zero change clamps to the stage the fighter already has, so Mist deleting it changes nothing
 src/combat/domain/engine/effects.ts:40:9-40:15 EqualityOperator "by >= 0" applied only keeps changes that moved the stage, so by is never 0
 src/combat/domain/engine/effects.ts:134:12-134:30 ConditionalExpression "true" callers only add the eight volatiles handled here, and every other one matched an earlier branch, so only Tar Shot reaches this one
-src/combat/domain/engine/use-move.ts:89:102-89:107 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the first raised stat is the same
-src/combat/domain/engine/use-move.ts:154:7-154:10 ConditionalExpression "false" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
-src/combat/domain/engine/use-move.ts:156:3-156:29 CallExpression ";" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
-src/combat/domain/engine/use-move.ts:243:105-243:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
-src/combat/domain/engine/use-move.ts:205:58-205:73 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
-src/combat/domain/engine/use-move.ts:439:9-439:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
+src/combat/domain/engine/use-move.ts:104:102-104:107 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the first raised stat is the same
+src/combat/domain/engine/use-move.ts:169:7-169:10 ConditionalExpression "false" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
+src/combat/domain/engine/use-move.ts:171:3-171:29 CallExpression ";" the move API holds no state, so building a fresh one gives the same battle; the cache only saves allocations in AI lookahead
+src/combat/domain/engine/use-move.ts:258:105-258:107 ArrayDeclaration "[\"Stryker was here\"]" every resolved target is on the field when the move is announced
+src/combat/domain/engine/use-move.ts:220:58-220:73 ConditionalExpression "true" only a called move has no slot, and a recharge stored as null reads as no recharge everywhere it is read
+src/combat/domain/engine/use-move.ts:457:9-457:27 ConditionalExpression "true" in doubles the onTryHit hooks already ran and returned false, and every hook that returns false does nothing, so asking them again changes nothing
 src/tower/domain/floors.ts:212:120-212:122 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
 src/tower/domain/floors.ts:363:108-363:114 StringLiteral "\"\"" gym leaders and the Elite Four always have a type with scenes, so the fallback scene is never used
 src/tower/domain/floors.ts:320:45-320:77 EqualityOperator "floor > LEGENDS_IN_HIDEOUT_FROM" floor 30 is always a gym, so no hideout sits on it
@@ -97,7 +97,7 @@ src/combat/domain/engine/turn.ts:55:43-55:45 ArrayDeclaration "[\"Stryker was he
 src/combat/domain/engine/turn.ts:122:39-122:46 EqualityOperator "h0 >= h1" the tie is settled by h0 === h1 right before, so >= and > only differ where they are never reached
 src/combat/domain/engine/turn.ts:131:47-131:56 ConditionalExpression "true" Quash and After You only mark a fighter that has a chosen action and has not moved, and every mover before from has moved, left the field (which drops its chosen action) or fainted, and a fainted fighter cannot come back in this turn because Revival Blessing is cut from doubles
 src/combat/domain/engine/turn.ts:192:19-192:21 ArrayDeclaration "[\"Stryker was here\"]" nothing reads battle.events between resolutions: every resolution and forfeit replaces it before emitting
-src/combat/domain/rules/move-rules.ts:767:11-767:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
+src/combat/domain/rules/move-rules.ts:766:11-766:18 ConditionalExpression "false" with no target there is no chosen move either, so the next check returns the same empty call
 src/combat/domain/rules/ability-effects.ts:1098:38-1098:53 EqualityOperator "changes.atk <= 0" Intimidate always asks for one Attack stage down, and Mist deletes the key instead of leaving 0, so the Attack change is never 0
 src/combat/domain/rules/ability-effects.ts:1138:80-1138:85 EqualityOperator "v >= 0" boost only reports the stats whose stage moved, so a foe's change is never 0
 src/combat/domain/rules/ability-effects.ts:943:13-943:29 EqualityOperator "changes[key] <= 0" no move or engine call changes a stat by zero stages, so Mirror Armor never sees a zero to send back
@@ -139,8 +139,8 @@ src/tower/domain/foe-team.ts:148:7-148:22 ConditionalExpression "true" without a
 src/combat/domain/moves.ts:34:60-34:142 StringLiteral "\"\"" a description is shown only in a fighter's move list, and Struggle never joins one
 src/combat/domain/moves.ts:35:125-35:133 StringLiteral "\"\"" the engine only compares a move's kind with status, and the AI and random party read kind only from moveset and catalog moves, never from Struggle
 src/combat/domain/moves.ts:35:166-35:170 BooleanLiteral "false" supported is read only from catalog moves (moveData) and moveset filters, which never hand back the Struggle constant
-src/combat/domain/moves.ts:77:82-77:87 BooleanLiteral "true" moveData overwrites supported before it returns the move
-src/combat/domain/moves.ts:78:82-78:87 BooleanLiteral "true" moveData overwrites supported before it returns the move
+src/combat/domain/moves.ts:81:82-81:87 BooleanLiteral "true" moveData overwrites supported before it returns the move
+src/combat/domain/moves.ts:82:82-82:87 BooleanLiteral "true" moveData overwrites supported before it returns the move
 src/combat/domain/engine/ability-engine.ts:47:7-47:20 ConditionalExpression "false" only a held item's own handler shows the item, so the fighter always holds one here; the guard stays to narrow the item key's type
 src/combat/domain/engine/ability-engine.ts:60:7-60:13 ConditionalExpression "false" the wiring is a cache: makeWiring builds the same stateless handlers from the battle on every call
 src/combat/domain/engine/ability-engine.ts:62:3-62:31 CallExpression ";" the wiring is a cache: makeWiring builds the same stateless handlers from the battle on every call
@@ -152,7 +152,7 @@ src/combat/domain/conditions.ts:11:54-11:64 EqualityOperator "stage > 0" both br
 src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" only the switch-in card relies on the default, and switching marks the incoming fighter seen before building it
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
 src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Bide only ever meets its own kind of lock
-src/combat/domain/rules/move-rules.ts:711:20-711:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Rollout only ever meets its own kind of lock
+src/combat/domain/rules/move-rules.ts:710:20-710:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Rollout only ever meets its own kind of lock
 src/combat/domain/ai.ts:132:3-132:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
 src/combat/domain/ai.ts:461:22-461:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
 src/combat/domain/ai.ts:471:11-473:4 BlockStatement "{}" an empty catch returns undefined, which chooseAction treats like null and falls back to the same scored choice
