@@ -21,6 +21,7 @@ const CHARGE_BOOSTS = new Set(['meteor-beam', 'electro-shot']);
 const HEALS_WITH_WEATHER: Record<string, Weather> = { synthesis: 'sun', 'morning-sun': 'sun', moonlight: 'sun', 'shore-up': 'sand' };
 
 export function moveBlocked(battle: BattleState, fighter: BattleFighter, move: AnyMove): string | null {
+  if (fighter.volatiles.disabled?.key === move.key) return 'disable';
   if (fighter.volatiles.taunt && move.kind === 'status') return 'taunt';
   if (fighter.volatiles.healBlock && (move.flags.includes('heal') || move.heal)) return 'healBlock';
   if (battle.field.rooms.gravity && move.flags.includes('gravity')) return 'gravity';
