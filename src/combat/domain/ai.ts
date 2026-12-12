@@ -698,10 +698,18 @@ function playOut(battle: BattleState, seat: number, mine: Action[], rival: numbe
   const { random, ...state } = battle;
   const copy = structuredClone(state) as BattleState;
   copy.random = rng(seed);
-  submit(copy, seat, ...mine);
-  submit(copy, rival, ...reply);
+  const plan = (actor: number) => plannedOrders(copy, actor, AI_PROFILES.veryhard, () => 0)[0].actions;
+  const act = (actor: number, actions: Action[]) => {
+    submit(copy, actor, ...actions);
+    while (copy.phase === 'switchout') {
+      const owing = copy.seats.findIndex((_, index) => needsAction(copy, index));
+      submit(copy, owing, ...plan(owing));
+    }
+  };
+  act(seat, mine);
+  act(rival, reply);
   for (const other of copy.seats.keys())
-    if (copy.phase === 'choose' && needsAction(copy, other)) submit(copy, other, ...plannedOrders(copy, other, AI_PROFILES.veryhard, () => 0)[0].actions);
+    if (copy.phase === 'choose' && needsAction(copy, other)) act(other, plan(other));
   return evaluate(copy, battle.seats[seat].side);
 }
 
