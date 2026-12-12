@@ -299,12 +299,12 @@ test('Innards Out answers a move of several hits with all the HP those hits took
   assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[70, 'ability']]);
 });
 
-test('Innards Out counts only the last hit of Dragon Darts, whose hits can land on different foes', () => {
+test('Innards Out counts both darts of Dragon Darts when both hit its holder', () => {
   const battle = duelWith('innards-out', ['splash'], NEUTRAL, ['dragon-darts']);
   activeOn(battle, 0).hp = 66;
   const events = play(battle, 'splash', 'dragon-darts');
   assert.deepEqual(eventsOn(events, 'damage', 0).map((event) => event.amount), [61, 5]);
-  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[5, 'ability']]);
+  assert.deepEqual(eventsOn(events, 'hurt', 1).map((event) => [event.amount, event.cause]), [[66, 'ability']]);
 });
 
 test('Innards Out leaves out the damage its holder\'s substitute took', () => {
