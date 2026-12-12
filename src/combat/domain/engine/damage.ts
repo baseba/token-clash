@@ -536,9 +536,9 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
   for (const { target, total } of strikes) drain(battle, me, target, move, total);
   for (const { target, hpLost } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, hpLost);
+  for (const { target } of strikes) faint(battle, target, me, move);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
-  for (const { target } of strikes) if (target.hp <= 0) faint(battle, target, me, move);
   for (const { target } of reached) afterHit(battle, me, target, move);
   afterSelf(battle, me, move);
   for (const { target } of reached) if (move.forceSwitch && target.hp > 0) dragOut(battle, target);
