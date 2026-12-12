@@ -317,6 +317,17 @@ test('Destiny Bond takes down the foe that knocks its user out, before the recoi
   assert.deepEqual(hurtBy(recoiled.events, 'recoil'), []);
 });
 
+test('Destiny Bond is announced even when the foe that knocks its user out has already fallen to Rough Skin', () => {
+  const { events, attacker } = knockedOut('destiny-bond', 'tackle', (target, foe) => {
+    target.ability = 'rough-skin';
+    foe.hp = 1;
+  });
+  assert.deepEqual(hurtBy(events, 'ability'), [1]);
+  assert.equal(attacker.hp, 0);
+  const order = events.flatMap((event) => (event.type === 'faint' || event.type === 'destinyBond' ? [`${event.type} ${event.side}`] : []));
+  assert.deepEqual(order, ['faint 0', 'destinyBond 1', 'faint 1']);
+});
+
 test('Destiny Bond takes nobody down when its user faints to poison', () => {
   const poisoned = knockedOut('destiny-bond', 'splash', (target) => (target.status = { kind: 'psn', turns: 0 }));
   assert.equal(poisoned.target.hp, 0);
