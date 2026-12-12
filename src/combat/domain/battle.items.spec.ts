@@ -145,16 +145,32 @@ test('a type booster leaves moves of other types alone', () => {
   assert.equal(hitFor(charizard('charcoal'), 'tackle'), hitFor(charizard(), 'tackle'));
 });
 
-test('a Life Orb costs nothing and a Shell Bell heals nothing when the hit deals no damage', () => {
-  for (const heldItem of ['life-orb', 'shell-bell']) {
-    const battleState = battle(machamp(['false-swipe'], holding(heldItem)), snorlax(), 3);
-    active(battleState, 0).hp = 100;
-    active(battleState, 1).hp = 1;
-    const events = turn(battleState, 'false-swipe', 'splash');
-    assert.equal(active(battleState, 1).hp, 1);
-    assert.equal(itemShown(events, 0), false, heldItem);
-    assert.equal(active(battleState, 0).hp, 100, heldItem);
-  }
+const holderAfter = (heldItem: string, setUp: (foe: any) => void) => {
+  const battleState = battle(machamp(['false-swipe'], holding(heldItem)), snorlax(), 3);
+  active(battleState, 0).hp = 100;
+  setUp(active(battleState, 1));
+  return { events: turn(battleState, 'false-swipe', 'splash'), holder: active(battleState, 0), foe: active(battleState, 1) };
+};
+const orbCost = (holder: any) => Math.floor(holder.stats.hp / 10);
+
+test('a Life Orb still costs a tenth of its HP when the hit deals no damage, while a Shell Bell heals nothing', () => {
+  const orb = holderAfter('life-orb', (foe) => (foe.hp = 1));
+  assert.equal(orb.foe.hp, 1);
+  assert.ok(itemShown(orb.events, 0));
+  assert.equal(orb.holder.hp, 100 - orbCost(orb.holder));
+  const bell = holderAfter('shell-bell', (foe) => (foe.hp = 1));
+  assert.equal(itemShown(bell.events, 0), false);
+  assert.equal(bell.holder.hp, 100);
+});
+
+test('a Life Orb still costs a tenth of its HP when a substitute takes the hit, while a Shell Bell heals nothing', () => {
+  const orb = holderAfter('life-orb', (foe) => (foe.volatiles.substitute = 999));
+  assert.equal(orb.foe.hp, orb.foe.stats.hp);
+  assert.ok(itemShown(orb.events, 0));
+  assert.equal(orb.holder.hp, 100 - orbCost(orb.holder));
+  const bell = holderAfter('shell-bell', (foe) => (foe.volatiles.substitute = 999));
+  assert.equal(itemShown(bell.events, 0), false);
+  assert.equal(bell.holder.hp, 100);
 });
 
 test('Leftovers do nothing at full HP', () => {
