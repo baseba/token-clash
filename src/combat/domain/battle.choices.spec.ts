@@ -138,7 +138,7 @@ test('Gorilla Tactics locks in the first move used, not a Struggle before it', (
 });
 
 for (const [called, forcedTurns] of [['rollout', 1], ['uproar', 2]] as const) {
-  test(`Gorilla Tactics, locked on Assist, fails the ${called} it called on each turn that forces it, then offers Assist again`, () => {
+  test(`Gorilla Tactics, locked on Assist, fails the ${called} it called on each turn that forces it, then uses Assist again`, () => {
     const battle = singles([snorlax(['assist', 'splash']), snorlax([called])], snorlax(), () => 0);
     lead(battle, 0).ability = 'gorilla-tactics';
     const foe = lead(battle, 1);
@@ -156,6 +156,8 @@ for (const [called, forcedTurns] of [['rollout', 1], ['uproar', 2]] as const) {
     assert.equal(failed, forcedTurns);
     assert.equal(foe.hp, afterTheCall);
     assert.deepEqual(offered(battle, 0), ['assist', 'switch 1']);
+    turn(battle, assist, use(battle, 1, 'splash'));
+    assert.ok(foe.hp < afterTheCall);
   });
 }
 
