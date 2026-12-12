@@ -84,7 +84,7 @@ export interface MoveRule {
   before?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove): 'skip' | null;
   use?(api: MoveRuleApi, me: BattleFighter, move: BattleMove): MoveOutcome;
   useOn?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, move: BattleMove): MoveOutcome;
-  after?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove, dealt: number): void;
+  after?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter | null, move: BattleMove, targetsHit: number): void;
   damage?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, move: BattleMove): number | null | undefined;
   power?(api: MoveRuleApi, me: BattleFighter, target: BattleFighter, move: BattleMove): number;
   hits?(api: MoveRuleApi, me: BattleFighter): number;
@@ -706,10 +706,10 @@ export const MOVE_RULES: Record<string, MoveRule> = {
       const count = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked.count : 0;
       return move.power * 2 ** count * (me.volatiles.defenseCurl ? 2 : 1);
     },
-    after(_api, me, _target, move, dealt) {
+    after(_api, me, _target, move, targetsHit) {
       if (move.slot == null) return;
       const lock = me.volatiles.locked?.kind === 'rollout' ? me.volatiles.locked : null;
-      if (!dealt) delete me.volatiles.locked;
+      if (!targetsHit) delete me.volatiles.locked;
       else if (!lock) me.volatiles.locked = { move: move.slot, kind: 'rollout', count: 1 };
       else if (++lock.count >= 5) delete me.volatiles.locked;
     },
