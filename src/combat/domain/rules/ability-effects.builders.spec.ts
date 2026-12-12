@@ -89,6 +89,7 @@ test('Weak Armor answers physical hits only', () => {
     const battle = duel([{ moves: [move] }], [{ ability: 'weak-armor' }]);
     playTurn(battle, move, 'splash');
     assert.equal(lead(battle, 1).boosts.spd, answers ? 2 : 0, move);
+    assert.equal(lead(battle, 1).boosts.def, answers ? -1 : 0, move);
   }
 });
 
