@@ -13,6 +13,8 @@ const GENGAR = 94;
 const DITTO = 132;
 const ZOROARK = 571;
 const PORYGON_Z = 474;
+const DRAGAPULT = 887;
+const CLEFABLE = 36;
 
 const fighterEntry = (id: string, finalID: number, moves: string[], extra: Record<string, unknown> = {}): any => ({ id, finalID, baseID: finalID, rarity: 'rare', level: 50, ivs: PERFECT_IVS, learned: moves, moveset: moves, ...extra });
 const duel = (first: any[], second: any[]) => createBattle({ id: 'duel', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: first }, { trainerId: 'ai:b', name: 'B', entries: second }] });
@@ -108,4 +110,39 @@ test('sun and rain weigh Water and Fire moves in the estimate', () => {
   battle.field.weather = 'rain';
   assert.equal(estimate('surf'), water * 1.5);
   assert.equal(estimate('flamethrower'), fire * 0.5);
+});
+
+test('Dragon Darts estimates one dart on a foe when the other dart can hit its partner, and both darts otherwise', () => {
+  const darts = moveData('dragon-darts');
+  const oneDart = { ...darts, multihit: undefined };
+  const besides = (partner: number) =>
+    createBattle({
+      id: 'darts',
+      slots: 2,
+      random: rng(1),
+      sides: [
+        { trainerId: 'ai:a', name: 'A', entries: [fighterEntry('thrower', DRAGAPULT, ['dragon-darts']), fighterEntry('ally', SNORLAX, ['tackle'])] },
+        { trainerId: 'ai:b', name: 'B', entries: [fighterEntry('target', SNORLAX, ['tackle']), fighterEntry('partner', partner, ['tackle'])] },
+      ],
+    });
+  const onTarget = (battle: ReturnType<typeof besides>, move = darts) => estimateDamage(battle, activeOf(battle, 0), activeOf(battle, 1), move);
+  const alone = snorlaxDuel(DRAGAPULT, ['dragon-darts']);
+  const bothDarts = onTarget(alone);
+  assert.ok(bothDarts > onTarget(alone, oneDart));
+
+  assert.equal(onTarget(besides(SNORLAX)), onTarget(alone, oneDart), 'one dart for each Snorlax');
+  assert.equal(onTarget(besides(CLEFABLE)), bothDarts, 'a Fairy type is immune, so its partner takes both');
+  const partnerDown = besides(SNORLAX);
+  partnerDown.sides[1].team[1].hp = 0;
+  assert.equal(onTarget(partnerDown), bothDarts);
+
+  const waiting = besides(SNORLAX);
+  waiting.sides[1].team.push({ ...waiting.sides[1].team[1] });
+  assert.equal(estimateDamage(waiting, activeOf(waiting, 0), waiting.sides[1].team[2], darts), bothDarts, 'nobody knows yet who a fighter on the bench would come in beside');
+
+  const doubleKick = moveData('double-kick');
+  assert.equal(onTarget(besides(SNORLAX), doubleKick), onTarget(alone, doubleKick), 'any other move lands all its hits on its target');
+
+  const benched = duel([fighterEntry('thrower', DRAGAPULT, ['dragon-darts'])], [fighterEntry('target', SNORLAX, ['tackle']), fighterEntry('benched', SNORLAX, ['tackle'])]);
+  assert.equal(estimateDamage(benched, activeOf(benched, 0), benched.sides[1].team[1], darts), bothDarts, 'with one fighter a side there is no partner to split with');
 });

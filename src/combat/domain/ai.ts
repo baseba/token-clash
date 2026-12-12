@@ -7,8 +7,8 @@ import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
-import { activeOf, fighterAt, foesOf, sideIndexOf } from './engine/state.js';
-import { reachOf, spreadTargets, targetOptions } from './engine/targeting.js';
+import { activeOf, allyOf, fighterAt, foesOf, positionOf, sideIndexOf } from './engine/state.js';
+import { reachOf, splitsItsHits, spreadTargets, targetOptions } from './engine/targeting.js';
 import { alwaysDamages, randomize, GUARANTEED_ATTACKS } from './random-party.js';
 import { PARTY_SIZE } from './team-preview.js';
 
@@ -270,6 +270,11 @@ function speedOf(fighter: BattleFighter): number {
   return fighter.stats.spd * stageMult(fighter.boosts.spd) * (fighter.status?.kind === 'par' ? 0.5 : 1);
 }
 
+function sharesHitsWithPartner(battle: BattleState, target: BattleFighter, move: MoveData, knowsAbilities: boolean): boolean {
+  const partner = splitsItsHits(move) && positionOf(battle, target) !== null ? allyOf(battle, target) : null;
+  return partner !== null && typeEffect(move, partner, knowsAbilities) > 0;
+}
+
 export function estimateDamage(
   battle: BattleState,
   attacker: BattleFighter,
@@ -286,7 +291,7 @@ export function estimateDamage(
   const attack = (physical ? attacker.stats.atk : attacker.stats.satk) * stageMult(attacker.boosts[physical ? 'atk' : 'satk']);
   const defense = (physical ? target.stats.def : target.stats.sdef) * stageMult(target.boosts[physical ? 'def' : 'sdef']);
   let power = move.power || 0;
-  if (move.multihit) power *= (move.multihit[0] + move.multihit[1]) / 2;
+  if (move.multihit) power *= sharesHitsWithPartner(battle, target, move, knowsAbilities) ? 1 : (move.multihit[0] + move.multihit[1]) / 2;
   let dmg = (((2 * attacker.level) / 5 + 2) * power * (attack / Math.max(1, defense))) / 50 + 2;
   if (move.type && attacker.types.includes(move.type)) dmg *= attacker.ability === 'adaptability' ? 2 : 1.5;
   dmg *= eff * 0.925 * ((move.accuracy ?? 100) / 100);
