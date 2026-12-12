@@ -49,6 +49,7 @@ for (const move of ['outrage', 'rollout', 'solar-beam']) {
 
 for (const [move, limit, after] of [
   ['outrage', 'imprison', 'tackle'],
+  ['outrage', 'disable', 'tackle'],
   ['rollout', 'imprison', 'tackle'],
   ['solar-beam', 'imprison', 'tackle'],
   ['geomancy', 'taunt', 'tackle'],
@@ -204,6 +205,14 @@ test('Disable bars the last move the foe used, naming it, and fails on a foe tha
   const events = turn(battleState, 'disable', 'growl');
   assert.deepEqual(announced(events, 1).map((event) => [event.kind, event.move]), [['disable', 'Placaje']]);
   assert.deepEqual(choosable(battleState, 1), ['growl']);
+});
+
+test('Disable that lands before the foe moves stops the move the foe had chosen', () => {
+  const battleState = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
+  turn(battleState, 'splash', 'tackle');
+  const events = turn(battleState, 'disable', 'tackle');
+  assert.deepEqual([stopped(events, 1).reason, stopped(events, 1).move], ['disable', 'Placaje']);
+  assert.deepEqual(used(events, 1), []);
 });
 
 test('Spite takes four PP from the last move the foe used', () => {
