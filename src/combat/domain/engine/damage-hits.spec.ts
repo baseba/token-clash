@@ -142,6 +142,20 @@ const struckWhileHidden = (hiding: string, attack: string, abilities: { mine?: s
   return damageTo(playTurn(battle, attack, hiding), 1) > 0;
 };
 
+test('a multi-hit move that knocks out its target counts its hits after the target faints', () => {
+  const battle = duel(mon(107, ['double-kick']), snorlax());
+  const target = activeOf(battle, 1);
+  const [firstHit] = playTurn(duel(mon(107, ['double-kick']), snorlax()), 'double-kick', 'splash').flatMap((event) => (event.type === 'damage' ? [event.amount] : []));
+  target.hp = firstHit + 1;
+  const shown = playTurn(battle, 'double-kick', 'splash').flatMap((event) => (['damage', 'faint', 'hits'].includes(event.type) ? [event.type] : []));
+  assert.deepEqual(shown, ['damage', 'damage', 'faint', 'hits']);
+});
+
+test('Scale Shot changes the stats of its user after its hit count', () => {
+  const shown = playTurn(duel(mon(445, ['scale-shot']), avalugg()), 'scale-shot', 'splash').flatMap((event) => (event.type === 'hits' || event.type === 'boost' ? [event.type] : []));
+  assert.deepEqual(shown, ['hits', 'boost', 'boost']);
+});
+
 test('only the moves that reach the sky, the ground or the sea hit a target hidden there', () => {
   const reaching: [string, string[]][] = [
     ['fly', ['gust', 'twister', 'thunder', 'sky-uppercut', 'hurricane', 'smack-down', 'thousand-arrows']],

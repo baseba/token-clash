@@ -409,6 +409,7 @@ interface Strike {
   target: BattleFighter;
   total: number;
   hpLost: number;
+  landed: number;
   toSub: boolean;
 }
 
@@ -558,15 +559,14 @@ function land(battle: BattleState, me: BattleFighter, target: BattleFighter, mov
     if (answers) answers.push(answer);
     else answer();
   }
-  if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
-  return { target, total, hpLost, toSub };
+  return { target, total, hpLost, landed, toSub };
 }
 
 function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[], move: BattleMove, api: MoveRuleApi, answers: (() => void)[]): void {
   if (me.volatiles.charge && move.type === 'electric') delete me.volatiles.charge;
   const reached = strikes.filter((struck) => !struck.toSub);
   for (const { target } of reached) applySecondaries(battle, me, target, move);
-  if (move.self) boost(battle, me, move.self, me);
+  if (move.self && !move.multihit) boost(battle, me, move.self, me);
   for (const answer of answers) answer();
   const dealt = strikes.reduce((sum, struck) => sum + struck.total, 0);
   if (move.selfDestruct || move.id === 'final-gambit') {
@@ -575,6 +575,8 @@ function afterStrikes(battle: BattleState, me: BattleFighter, strikes: Strike[],
   }
   for (const { target, hpLost } of strikes) if (target.hp <= 0) run(battle, target, 'onKnockedOut', me, move, hpLost);
   for (const { target } of strikes) faint(battle, target, me, move);
+  for (const { target, landed } of strikes) if (landed > 1) emit(battle, { type: 'hits', ...where(battle, target), count: landed });
+  if (move.self && move.multihit) boost(battle, me, move.self, me);
   if (move.recoil && dealt > 0 && !flag(battle, me, 'noRecoil')) hurt(battle, me, Math.round(dealt * move.recoil), 'recoil');
   for (const { target, total } of reached) if (me.hp > 0) run(battle, me, 'onAfterMoveHit', move, target, total);
   if (me.hp > 0 && !sheerForced(battle, me, move)) run(battle, me, 'onAfterAttack', move, reached.reduce((sum, struck) => sum + struck.total, 0));
