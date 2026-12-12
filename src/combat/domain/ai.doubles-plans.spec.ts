@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle, needsAction, submit } from './battle.js';
+import type { BattleFighter } from './battle-types.js';
 import { rng } from '../../shared/domain/random.js';
 import { fighterAt } from './engine/state.js';
 import { chooseOrder } from './ai.js';
@@ -165,6 +166,19 @@ test('the very hard AI leaves with U-turn when whoever comes in resists the Ice 
   reveal(battle, LEFT_FOE, { moves: ['ice-beam'] });
   reveal(battle, RIGHT_FOE, { moves: ['splash'] });
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Ice Beam hurts Scyther badly, and Dewgong and Cloyster barely');
+});
+
+test('the very hard AI still plays the turn out while a foe holds its fighter in a binding move, infatuated or trapped', () => {
+  const held = (hold: (scyther: BattleFighter, lapras: BattleFighter) => void) => {
+    const battle = pair([[123, PIVOT_MOVES], [143, ['body-slam']], [87, ['surf']], [91, ['surf']]], [[131, ['ice-beam']], [143, ['splash']]]);
+    reveal(battle, RIGHT_FOE, { moves: ['splash'] });
+    hold(fighterAt(battle, at(0, 0)), reveal(battle, LEFT_FOE, { moves: ['ice-beam'] }));
+    return chooseOrder(battle, 0, 'veryhard', () => 0)[0];
+  };
+  const leaves = { type: 'move', move: 0, aim: RIGHT_FOE };
+  assert.deepEqual(held((scyther, lapras) => (scyther.volatiles.bound = { turns: 4, by: lapras, move: 'wrap' })), leaves, 'bound');
+  assert.deepEqual(held((scyther, lapras) => (scyther.volatiles.attract = lapras)), leaves, 'infatuated');
+  assert.deepEqual(held((scyther, lapras) => (scyther.volatiles.trappedBy = lapras)), leaves, 'trapped');
 });
 
 test('the very hard AI stops a line at a knock out, before the unseen fighter that would replace the foe comes in, so Stealth Rock waiting for it changes nothing', () => {
