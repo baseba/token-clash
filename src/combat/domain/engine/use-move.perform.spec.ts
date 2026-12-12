@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState, MoveAction } from '../battle-types.js';
-import { createBattle } from '../battle.js';
+import { createBattle, validActions } from '../battle.js';
 import { STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { useMove } from './use-move.js';
 
@@ -159,7 +159,7 @@ test('an Explosion user that its Life Orb knocks out is left for the end of the 
 });
 
 test('an Outrage called through Sleep Talk does not start a rampage, so the next Outrage runs its full length', () => {
-  const battle = duel(mon('dragonite', 149, ['sleep-talk', 'outrage']), mon('snorlax', 143, ['splash']));
+  const battle = duel(mon('dragonite', 149, ['sleep-talk', 'outrage']), mon('steelix', 208, ['splash']));
   const dragonite = fighterOf(battle, 0);
   putToSleep(battle);
   assert.equal(calledMove(use(battle, 0, 'sleep-talk')).key, 'outrage');
@@ -170,6 +170,26 @@ test('an Outrage called through Sleep Talk does not start a rampage, so the next
   use(battle, 0, 'outrage');
   assert.ok(dragonite.volatiles.confusion);
 });
+
+test('an Outrage that does not hit starts no rampage', () => {
+  const battle = duel(mon('dragonite', 149, ['outrage', 'splash']), mon('clefairy', 35, ['splash']));
+  const events = use(battle, 0, 'outrage');
+  assert.ok(events.some((event) => event.type === 'immune'));
+  assert.equal(validActions(battle, 0).length, 2);
+});
+
+for (const [length, roll, tires] of [[2, 0.4, true], [3, 0.5, false]] as const) {
+  test(`an Outrage of ${length} turns that stops hitting on its second turn ends there and ${tires ? 'confuses' : 'does not confuse'} its user`, () => {
+    const battle = duel(mon('dragonite', 149, ['outrage', 'splash']), mon('snorlax', 143, ['splash']));
+    battle.random = () => roll;
+    use(battle, 0, 'outrage');
+    assert.equal(validActions(battle, 0).length, 1);
+    fighterOf(battle, 1).types = ['fairy'];
+    use(battle, 0, 'outrage');
+    assert.equal(!!fighterOf(battle, 0).volatiles.confusion, tires);
+    assert.equal(validActions(battle, 0).length, 2);
+  });
+}
 
 test('Memento makes its user faint', () => {
   const battle = duel(mon('snorlax', 143, ['memento']), mon('rival', 143, ['splash']));

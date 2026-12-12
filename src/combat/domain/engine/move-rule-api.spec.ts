@@ -419,6 +419,7 @@ test('Mimic with no move slot of its own to fill fails', () => {
   const [copier, foe] = [sideActive(battle, 0), sideActive(battle, 1)];
   foe.volatiles.lastMove = 'tackle';
   battle.events = [];
-  assert.equal(api(battle).copyMove(copier, foe, { ...moveData('mimic'), slot: null } as any, { permanent: false }), false);
+  api(battle).copyMove(copier, foe, { ...moveData('mimic'), slot: null } as any, { permanent: false });
+  assert.ok(failedOn(battle.events, 0));
   assert.deepEqual(keys(copier), ['mimic']);
 });
