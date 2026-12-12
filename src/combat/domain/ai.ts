@@ -436,8 +436,10 @@ function matchupScore(battle: BattleState, mon: BattleFighter, foe: BattleFighte
   return dealt - taken + faster + hpShare(mon) * 0.3;
 }
 
+const STANDING_VALUE = 1;
+
 function sideValue(side: BattleSide): number {
-  return side.team.reduce((sum, f) => sum + (f.hp > 0 ? 0.35 + f.hp / f.stats.hp : 0), 0);
+  return side.team.reduce((sum, fighter) => sum + (fighter.hp > 0 ? STANDING_VALUE + hpShare(fighter) : 0), 0);
 }
 
 function evaluate(battle: BattleState, sideIndex: number): number {

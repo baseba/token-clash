@@ -188,6 +188,13 @@ test('the very hard AI finishes a foe left at 1 HP instead of sending both attac
   assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0), [{ type: 'move', move: 0, aim: LEFT_FOE }, { type: 'move', move: 0, aim: RIGHT_FOE }]);
 });
 
+test('the very hard AI finishes a foe left at 1 HP rather than take three quarters of the health of a healthy one', () => {
+  const battle = pair([[135, ['thunderbolt']], [143, ['splash']]], [[9, ['splash']], [143, ['splash']]]);
+  reveal(battle, LEFT_FOE, { moves: ['splash'] });
+  reveal(battle, RIGHT_FOE, { moves: ['splash'] }).hp = 1;
+  assert.deepEqual(chooseOrder(battle, 0, 'veryhard', () => 0)[0], { type: 'move', move: 0, aim: RIGHT_FOE }, 'Thunderbolt takes about 75% from the healthy Blastoise');
+});
+
 test('the very hard AI plays the same whatever waits on the bench the rival has not shown, even when a U-turn would bring it in', () => {
   const orderAgainst = (hidden: number) => {
     const battle = pair([[80, ['thunderbolt', 'surf']], [143, ['splash']]], [[123, ['u-turn']], [143, ['splash']], [hidden, ['splash']]]);
