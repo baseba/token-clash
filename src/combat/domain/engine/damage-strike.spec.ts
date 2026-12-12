@@ -322,14 +322,54 @@ test('Rapid Spin clears its side of hazards unless its user faints on the way', 
   assert.deepEqual([spun(null), spun(1)], [false, true]);
 });
 
-test('a drainer knocked out by a Rocky Helmet does not reveal the Liquid Ooze of its target', () => {
+const feltBy = (events: BattleEvent[], side: number): string[] =>
+  events.flatMap((event) => (event.type === 'heal' && event.side === side ? ['heal'] : event.type === 'hurt' && event.side === side ? [String(event.cause)] : []));
+
+test('a draining move heals its user before Rough Skin answers the contact, so a drainer at 1 HP survives it', () => {
+  const battle = duel(mon(68, ['drain-punch']), snorlax());
+  const user = activeOf(battle, 0);
+  user.hp = 1;
+  activeOf(battle, 1).ability = 'rough-skin';
+  const events = playTurn(battle, 'drain-punch', 'splash');
+  const healed = Math.round(damageTo(events, 1) / 2);
+  const scraped = Math.floor(user.stats.hp / 8);
+  assert.ok(healed >= scraped, `healed ${healed}, scraped ${scraped}`);
+  assert.deepEqual(feltBy(events, 0), ['heal', 'ability']);
+  assert.equal(user.hp, 1 + healed - scraped);
+});
+
+test('each hit of a two-hit draining move heals its user before the foe answers that hit', () => {
+  const battle = duel(mon(68, ['drain-punch']), snorlax());
+  const user = activeOf(battle, 0);
+  user.hp = 1;
+  user.ability = 'parental-bond';
+  activeOf(battle, 1).ability = 'rough-skin';
+  const events = playTurn(battle, 'drain-punch', 'splash');
+  const hits = events.flatMap((event) => (event.type === 'damage' && event.side === 1 ? [event.amount] : []));
+  assert.equal(hits.length, 2);
+  assert.deepEqual(feltBy(events, 0), ['heal', 'ability', 'heal', 'ability']);
+  assert.deepEqual(events.flatMap((event) => (event.type === 'heal' && event.side === 0 ? [event.amount] : [])), hits.map((hit) => Math.round(hit / 2)));
+});
+
+test('a draining move heals its user by half of what a substitute absorbs', () => {
+  const battle = duel(mon(68, ['drain-punch']), snorlax());
+  const user = activeOf(battle, 0);
+  user.hp = 1;
+  activeOf(battle, 1).volatiles.substitute = 500;
+  const events = playTurn(battle, 'drain-punch', 'splash');
+  const absorbed = events.flatMap((event) => (event.type === 'subDamage' && event.side === 1 ? [event.amount] : []));
+  assert.equal(absorbed.length, 1);
+  assert.equal(user.hp, 1 + Math.round(absorbed[0] / 2));
+});
+
+test('a drainer at 1 HP falls to the Liquid Ooze of its target before the Rocky Helmet of that target answers', () => {
   const drain = (userHp: number | null) => {
     const battle = duel([mon(68, ['drain-punch']), snorlax()], [mon(73, ['splash'], { heldItem: 'rocky-helmet' }), snorlax()]);
     if (userHp !== null) activeOf(battle, 0).hp = userHp;
     activeOf(battle, 1).ability = 'liquid-ooze';
     const events = playTurn(battle, 'drain-punch', 'splash');
-    return { fainted: events.some((event) => event.type === 'faint' && event.side === 0), revealed: events.some((event) => event.type === 'ability' && event.side === 1) };
+    return { fainted: events.some((event) => event.type === 'faint' && event.side === 0), felt: feltBy(events, 0) };
   };
-  assert.deepEqual(drain(1), { fainted: true, revealed: false });
-  assert.deepEqual(drain(null), { fainted: false, revealed: true });
+  assert.deepEqual(drain(1), { fainted: true, felt: ['ooze'] });
+  assert.deepEqual(drain(null), { fainted: false, felt: ['ooze', 'item'] });
 });

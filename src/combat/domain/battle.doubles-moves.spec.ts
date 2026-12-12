@@ -263,3 +263,20 @@ test('U-turn pauses the turn for the switch, and the turn resumes with the other
   assert.deepEqual([on(rest, 'move', ALLY), on(rest, 'move', LEFT), on(rest, 'move', RIGHT)], [1, 1, 1]);
   assert.equal(battle.phase, 'choose');
 });
+
+test('a spread draining move drains each foe as it hits it, and a user that falls to one Liquid Ooze leaves the next one quiet', () => {
+  const drainBoth = (userHp: number, foeAbility: string | null) => {
+    const battle = duel([mon(143, ['matcha-gotcha']), mon(143), mon(143)], [mon(73), mon(73), mon(143)]);
+    fighterAt(battle, USER).hp = userHp;
+    for (const at of [LEFT, RIGHT]) fighterAt(battle, at).ability = foeAbility;
+    const step = (event: BattleEvent): string | null => {
+      if (event.type === 'damage' || event.type === 'ability') return `${event.type} ${event.side}:${event.slot}`;
+      if (event.type === 'heal') return 'heal';
+      return event.type === 'hurt' ? String(event.cause) : null;
+    };
+    return play(battle, [FIRST, FIRST]).flatMap((event) => step(event) ?? []);
+  };
+  assert.deepEqual(drainBoth(1, null), ['damage 1:0', 'heal', 'damage 1:1', 'heal']);
+  assert.deepEqual(drainBoth(200, 'liquid-ooze'), ['damage 1:0', 'ability 1:0', 'ooze', 'damage 1:1', 'ability 1:1', 'ooze']);
+  assert.deepEqual(drainBoth(1, 'liquid-ooze'), ['damage 1:0', 'ability 1:0', 'ooze', 'damage 1:1']);
+});
