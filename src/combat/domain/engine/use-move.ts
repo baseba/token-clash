@@ -288,11 +288,8 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
   if (!move.stalling) delete me.volatiles.stall;
   if (base.id !== 'rage') delete me.volatiles.rage;
   const blocked = moveBlocked(battle, me, base);
-  if (blocked) {
-    emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: base.name });
-    return;
-  }
-  if (!canAct(battle, me, move)) {
+  if (blocked) emit(battle, { type: 'cant', ...where(battle, me), name: nameOf(me), reason: blocked, move: base.name });
+  if (blocked || !canAct(battle, me, move)) {
     delete me.volatiles.charging;
     delete me.volatiles.chargeAim;
     interruptLocks(battle, me);

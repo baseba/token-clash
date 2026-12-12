@@ -47,6 +47,24 @@ for (const move of ['outrage', 'rollout', 'solar-beam']) {
   });
 }
 
+for (const [move, limit, after] of [
+  ['outrage', 'imprison', 'tackle'],
+  ['rollout', 'imprison', 'tackle'],
+  ['solar-beam', 'imprison', 'tackle'],
+  ['geomancy', 'taunt', 'tackle'],
+  ['uproar', 'imprison', 'uproar'],
+]) {
+  test(`${limit} stops a foe that has to go on with ${move}, which leaves it with ${after}`, () => {
+    const battleState = battle(charizard([limit, move, 'splash']), snorlax([move, 'tackle']));
+    battleState.random = () => 0.5;
+    turn(battleState, 'splash', move);
+    assert.deepEqual(choosable(battleState, 1), [move]);
+    const events = turn(battleState, limit, move);
+    assert.equal(stopped(events, 1).reason, limit);
+    assert.deepEqual(choosable(battleState, 1), [after]);
+  });
+}
+
 test('Torment that lands earlier in the turn does not stop the move the foe already chose', () => {
   const battleState = battle(charizard(['torment', 'splash']), snorlax(['tackle', 'splash']));
   turn(battleState, 'splash', 'tackle');
