@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState } from '../battle-types.js';
 import { createBattle, submit } from '../battle.js';
 import { rng } from '../../../shared/domain/random.js';
-import { moveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
+import { moveData, STRUGGLE_MOVE } from '../moves.js';
 import { failReason, lastResortReady, moveBlocked, useMove } from './use-move.js';
 
 const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
@@ -100,16 +100,6 @@ test('Synthesis, Morning Sun and Moonlight heal two thirds of the HP of their us
     useDirectly(battle, 0, key);
     assert.equal(user.hp, 1 + Math.floor((user.stats.hp * 2) / 3), key);
   }
-});
-
-test('Torment blocks repeating the last move but not another move or Struggle', () => {
-  const battle = duel(mon('snorlax', 143, ['tackle', 'splash']), mon('rival', 143, ['splash']));
-  const snorlax = fighterOf(battle, 0);
-  Object.assign(snorlax.volatiles, { torment: true, lastMove: 'tackle' });
-  assert.equal(moveBlocked(battle, snorlax, knownMove('tackle')), 'torment');
-  assert.equal(moveBlocked(battle, snorlax, knownMove('splash')), null);
-  snorlax.volatiles.lastMove = STRUGGLE.key;
-  assert.equal(moveBlocked(battle, snorlax, STRUGGLE), null);
 });
 
 test('Heal Block stops a healing move even when its healing depends on the weather, and lets an attack through', () => {

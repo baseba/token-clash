@@ -147,6 +147,7 @@ function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveD
       worksInFormat(move, battle.slots)
         && (fighter.pp[move.key] ?? 0) > 0
         && fighter.volatiles.disabled?.key !== move.key
+        && !(fighter.volatiles.torment && fighter.volatiles.lastMove === move.key)
         && !moveBlocked(battle, fighter, move)
         && !userCantUse(battle, fighter, move));
   const lock = fighter.volatiles.lockedMove;
