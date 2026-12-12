@@ -86,7 +86,7 @@ export interface AbilityEffect {
   parentalBond?: boolean;
   sheerForce?: boolean;
   stab?: number;
-  suctionCups?: boolean;
+  anchored?: boolean;
   unaware?: boolean;
   wakesFaster?: boolean;
   wonderSkin?: boolean;
@@ -819,7 +819,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
   },
   'slush-rush': weatherSpeed(isIcy),
   'long-reach': {},
-  'suction-cups': { suctionCups: true },
+  'suction-cups': { anchored: true },
   infiltrator: { infiltrates: true },
   'screen-cleaner': {
     onStart(engine, me) {
@@ -1094,7 +1094,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'guard-dog': {
-    suctionCups: true,
+    anchored: true,
     onTryBoost(engine, me, changes, _source, effect) {
       if (effect === 'intimidate' && changes.atk < 0) {
         changes.atk = 1;
