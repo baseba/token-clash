@@ -193,9 +193,9 @@ export interface SlotChoice {
 export type SideAction = Action & { auto?: boolean };
 
 export type LockedMove =
-  | { kind: 'bide'; move: number | null; turns: number; damage: number }
-  | { kind: 'rollout'; move: number | null; count: number }
-  | { kind: 'uproar'; move: number | null; turns: number };
+  | { kind: 'bide'; move: number; turns: number; damage: number }
+  | { kind: 'rollout'; move: number; count: number }
+  | { kind: 'uproar'; move: number; turns: number };
 
 export interface Volatiles {
   enteredTurn?: number;

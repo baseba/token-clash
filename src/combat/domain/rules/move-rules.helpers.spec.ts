@@ -87,17 +87,17 @@ test('Camouflage turns the user into the type of the active terrain', () => {
   assert.deepEqual(byTerrain, [['electric'], ['grass'], ['fairy'], ['psychic']]);
 });
 
-test('Encore fails on a move that calls, copies or repeats other moves, and locks in any other move', () => {
+test('Encore fails on the moves that cannot be encored, and locks in any other move', () => {
   const encoreAfter = (lastMove: string) => {
     const battleState = battle(jolteon(['encore']), snorlax([lastMove, 'splash']));
     active(battleState, 1).volatiles.lastMove = lastMove;
     const events = turn(battleState, 'encore', 'splash');
     return { failed: failed(events, 0), encored: !!active(battleState, 1).volatiles.encore };
   };
-  for (const move of ['encore', 'transform', 'mimic', 'sketch', 'sleep-talk', 'metronome', 'assist', 'copycat', 'mirror-move', 'me-first', 'instruct']) {
+  for (const move of ['assist', 'copycat', 'dynamax-cannon', 'encore', 'me-first', 'metronome', 'mimic', 'mirror-move', 'nature-power', 'sketch', 'sleep-talk', 'transform']) {
     assert.deepEqual(encoreAfter(move), { failed: true, encored: false }, move);
   }
-  assert.deepEqual(encoreAfter('tackle'), { failed: false, encored: true });
+  for (const move of ['tackle', 'instruct']) assert.deepEqual(encoreAfter(move), { failed: false, encored: true }, move);
 });
 
 const UNCOPYABLE_ABILITIES = [

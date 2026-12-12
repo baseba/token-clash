@@ -2,7 +2,7 @@ import { finalForms, lineage, speciesData, speciesIdByName } from '../../catalog
 import { GENERATIONS } from '../../catalog/domain/pokedex.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, SHINY_VARIANTS, TRAINER_SPRITES, TRAINER_VARIANTS, VARIANT_COLOR_NAMES, VARIANT_COLOR_TYPES, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
-import { CLASS_TRAINERS, SIGNATURE, SPECIES_NEED, STARTER_IDS, STARTER_NEED, TYPE_NEED, type ClassTrainer, type TrainerRarity } from '../../catalog/domain/trainer-goals.js';
+import { CLASS_TRAINERS, FIRST_STARTER, SIGNATURE, SPECIES_NEED, STARTER_NEED, TYPE_NEED, type ClassTrainer, type TrainerRarity } from '../../catalog/domain/trainer-goals.js';
 import { RARITIES, shopItem, shopItemOf } from '../../catalog/domain/shop.js';
 import { TYPES } from '../../catalog/domain/type-chart.js';
 import { isHumanDuel, seatsOf, wonBy, type ChallengeState, type Seat } from '../../arena/domain/challenge.js';
@@ -211,8 +211,8 @@ function classRule({ rarity, goal: aim }: ClassTrainer): GoalRule {
       return (r) => ({ ...goal(text, ids.filter((id) => r.species.includes(id)).length, need), ...(ids.length > 1 ? { hint } : {}) });
     }
     case 'starter': {
-      const ranges = aim.region ? [STARTER_IDS[aim.region]] : Object.values(STARTER_IDS);
-      const ids = finalsOf(ranges.flatMap(([from]) => [from, from + 3, from + 6]));
+      const firsts = aim.region ? [FIRST_STARTER[aim.region]] : Object.values(FIRST_STARTER);
+      const ids = finalsOf(firsts.flatMap((first) => [first, first + 3, first + 6]));
       const label = aim.region ? `Iniciales de ${REGION_NAMES[aim.region]} evolucionados en tu colección` : 'Iniciales evolucionados en tu colección';
       const hint = `Cuentan: ${ids.map(nameOf).join(', ')}`;
       return (r) => ({ ...goal(label, r.species.filter((id) => ids.includes(id)).length, STARTER_NEED[rarity]), hint });
