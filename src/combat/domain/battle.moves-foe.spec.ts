@@ -215,6 +215,31 @@ test('Disable that lands before the foe moves stops the move the foe had chosen'
   assert.deepEqual(used(events, 1), []);
 });
 
+const turnsDisabled = (battleState: any, move: string) =>
+  [1, 2, 3, 4, 5, 6].filter(() => {
+    const barred = !choosable(battleState, 1).includes(move);
+    turn(battleState, 'splash', 'growl');
+    return barred;
+  }).length;
+
+test('Disable bars a move for four turns, counted from the next turn when the foe had already moved', () => {
+  const movedFirst = battle(snorlax(['disable', 'splash']), charizard(['growl', 'tackle']));
+  turn(movedFirst, 'disable', 'tackle');
+  assert.equal(turnsDisabled(movedFirst, 'tackle'), 4);
+  const movesLater = battle(charizard(['disable', 'splash']), snorlax(['growl', 'tackle']));
+  turn(movesLater, 'splash', 'tackle');
+  turn(movesLater, 'disable', 'tackle');
+  assert.equal(turnsDisabled(movesLater, 'tackle'), 3);
+});
+
+test('Cursed Body bars the move that hit it for the three turns after that one', () => {
+  const battleState = battle(mon(94, ['splash'], { abilityChoice: 'cursed-body' }), snorlax(['growl', 'bite']));
+  battleState.random = () => 0;
+  const events = turn(battleState, 'splash', 'bite');
+  assert.deepEqual(announced(events, 1).map((event) => event.kind), ['disable']);
+  assert.equal(turnsDisabled(battleState, 'bite'), 3);
+});
+
 test('Spite takes four PP from the last move the foe used', () => {
   const battleState = battle(charizard(['spite', 'splash']), snorlax(['growl', 'tackle']));
   const foe = active(battleState, 1);
