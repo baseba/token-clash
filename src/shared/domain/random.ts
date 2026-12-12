@@ -1,4 +1,4 @@
-export function hash(str: string): number {
+export function fnv1a(str: string): number {
   let value = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
     value ^= str.charCodeAt(i);
@@ -7,10 +7,20 @@ export function hash(str: string): number {
   return value >>> 0;
 }
 
+export function hash(str: string): number {
+  let value = fnv1a(str);
+  value ^= value >>> 16;
+  value = Math.imul(value, 0x85ebca6b);
+  value ^= value >>> 13;
+  value = Math.imul(value, 0xc2b2ae35);
+  value ^= value >>> 16;
+  return value >>> 0;
+}
+
 export type Random = () => number;
 
 export function rng(seed: number | string): Random {
-  let a = typeof seed === 'number' ? seed >>> 0 : hash(String(seed));
+  let a = typeof seed === 'number' ? seed >>> 0 : fnv1a(String(seed));
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
