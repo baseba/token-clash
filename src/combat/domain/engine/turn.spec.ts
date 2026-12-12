@@ -240,6 +240,22 @@ test('a battle ends when the last replacement faints to Stealth Rock, with the f
   assert.deepEqual([battle.status, battle.winner, battle.phase, battle.sides[0].slots[0].mustSwitch], ['finished', 1, 'choose', false]);
 });
 
+test('when the last replacements of both sides faint to Stealth Rock, the side of the slower one wins', () => {
+  for (const slowerSide of [0, 1]) {
+    const battle = duel([entry('bomber', 143, ['explosion']), entry('frail', 143)], [entry('rival', 143), entry('frail', 143)]);
+    for (const side of battle.sides) {
+      side.hazards.stealthrock = true;
+      side.team[1].hp = 1;
+    }
+    active(battle, 1).hp = 1;
+    battle.sides[1 - slowerSide].team[1].stats.spd = 999;
+    playTurn(battle, 'explosion', 'splash');
+    submit(battle, 0, { type: 'switch', to: 1 });
+    submit(battle, 1, { type: 'switch', to: 1 });
+    assert.deepEqual([battle.status, battle.winner], ['finished', slowerSide]);
+  }
+});
+
 test('a battle that ends during replacements asks the winner for no further replacement', () => {
   const battle = duel([entry('bomber', 143, ['explosion']), entry('frail', 143)], [entry('rival', 143), entry('frail', 143), entry('spare', 143)]);
   for (const side of battle.sides) {

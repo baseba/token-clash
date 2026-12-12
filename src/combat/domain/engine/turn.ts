@@ -2,7 +2,7 @@ import { moveAt } from '../moves.js';
 import type { BattleEvent, BattleSide, BattleState, Mover, PausedTurn, Position, SwitchAction } from '../battle-types.js';
 import { useMove } from './use-move.js';
 import { residual } from './residual.js';
-import { doSwitch, entryOrder, runEntry, settle, wakeAbilities } from './switching.js';
+import { doSwitch, entryOrder, faint, runEntry, settle, wakeAbilities } from './switching.js';
 import { activeFighters, benchFor, emit, fighterAt, nameOf, positionOf, positions, slotAt, whereAt } from './state.js';
 import { chain, run, speedOf } from './ability-engine.js';
 import { movePriority } from './effects.js';
@@ -223,8 +223,10 @@ export function resolveReplacements(battle: BattleState): BattleEvent[] {
     slot.action = null;
     slot.mustSwitch = false;
   }
-  for (const at of entryOrder(battle, entered)) runEntry(battle, at);
-  settle(battle);
+  for (const at of entryOrder(battle, entered)) {
+    runEntry(battle, at);
+    faint(battle, fighterAt(battle, at));
+  }
   battle.phase = 'choose';
   if (!checkEnd(battle)) afterTurn(battle);
   return done(battle, events);
