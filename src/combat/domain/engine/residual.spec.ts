@@ -301,3 +301,12 @@ test('Disable wears off after its turns and names the move it freed', () => {
   assert.equal(rival.volatiles.disabled, undefined);
   assert.deepEqual(battle.events.filter((event) => event.type === 'volatileEnd'), [{ type: 'volatileEnd', side: 1, name: rival.name, kind: 'disable', move: 'Splash' }]);
 });
+
+test('Throat Chop ends the uproar of its target at the end of the turn', () => {
+  const { battle, user } = duel();
+  Object.assign(user.volatiles, { locked: { kind: 'uproar', move: 0, turns: 3 }, uproar: true, throatChop: { turns: 2 } });
+  const events = endTurn(battle);
+  assert.ok(events.some((event) => event.type === 'volatileEnd' && event.side === 0 && event.kind === 'uproar'));
+  assert.equal(user.volatiles.uproar, undefined);
+  assert.equal(user.volatiles.locked, undefined);
+});
