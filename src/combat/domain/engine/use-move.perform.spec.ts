@@ -255,13 +255,28 @@ test('Electrify leaves Struggle without a type, so it still hits a foe that Elec
   assert.equal(announcedType(battle.events), null);
 });
 
+const electrified = (battle: BattleState) => {
+  fighterOf(battle, 0).volatiles.electrify = battle.turn;
+};
+const deluged = (battle: BattleState) => {
+  battle.field.ionDeluge = battle.turn;
+};
+
+test('Electrify and Ion Deluge also change the type of a move that another move calls', () => {
+  const called = (key: string, charge: (battle: BattleState) => void, foe = mon('snorlax', 143, ['splash'])) => {
+    const battle = duel(mon('snorlax', 143, ['sleep-talk', key]), foe);
+    putToSleep(battle);
+    charge(battle);
+    const events = use(battle, 0, 'sleep-talk');
+    return { type: calledMove(events).moveType, damage: totalDamageTo(events, 1) };
+  };
+  assert.equal(called('ember', electrified).type, 'electric');
+  assert.equal(called('tackle', deluged).type, 'electric');
+  assert.equal(called('ember', deluged).type, 'fire');
+  assert.equal(called('tackle', electrified, mon('sandshrew', 27, ['splash'])).damage, 0);
+});
+
 test('Electrify and Ion Deluge change the type of a move after its user\'s ability has', () => {
-  const electrified = (battle: BattleState) => {
-    fighterOf(battle, 0).volatiles.electrify = battle.turn;
-  };
-  const deluged = (battle: BattleState) => {
-    battle.field.ionDeluge = battle.turn;
-  };
   const used = (ability: string | null, key: string, charge: (battle: BattleState) => void) => {
     const battle = duel(mon('delcatty', 301, [key]), mon('snorlax', 143, ['splash']));
     fighterOf(battle, 0).ability = ability;

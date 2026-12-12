@@ -145,6 +145,9 @@ function adaptMove(battle: BattleState, me: BattleFighter, move: BattleMove): vo
   if (move.id === 'revelation-dance') move.type = me.types[0];
   if (move.id === 'hidden-power') move.type = hiddenPowerType(me.nature);
   if (move.id === 'photon-geyser' && me.stats.atk * stageMult(me.boosts.atk) > me.stats.satk * stageMult(me.boosts.satk)) move.category = 'physical';
+  run(battle, me, 'onModifyMove', move);
+  if (me.volatiles.electrify === battle.turn && move.key !== STRUGGLE.key) move.type = 'electric';
+  if (battle.field.ionDeluge === battle.turn && move.type === 'normal') move.type = 'electric';
 }
 
 function moveApi(battle: BattleState): MoveRuleApi {
@@ -250,7 +253,6 @@ function runCalled(battle: BattleState, me: BattleFighter, key: string, opts: { 
   const move = { ...base, flags: [...base.flags], effectivePriority: base.priority, slot: null, target: aimedTarget(base, null) };
   if (opts.powerMult && move.power) move.power = Math.floor(move.power * opts.powerMult);
   adaptMove(battle, me, move);
-  run(battle, me, 'onModifyMove', move);
   const aimed = resolveTargets(battle, me, move, opts.aim ?? null);
   announceMove(battle, me, base, move, aimed, { called: true });
   perform(battle, me, base, move, aimed, null, false, { called: true });
@@ -289,9 +291,6 @@ export function useMove(battle: BattleState, me: BattleFighter, action: MoveActi
   }
   run(battle, me, 'onBeforeMoveForm', move);
   adaptMove(battle, me, move);
-  run(battle, me, 'onModifyMove', move);
-  if (me.volatiles.electrify === battle.turn && move.key !== STRUGGLE.key) move.type = 'electric';
-  if (battle.field.ionDeluge === battle.turn && move.type === 'normal') move.type = 'electric';
   run(battle, me, 'onPrepareMove', move);
   me.revealedMoves.add(base.key);
   me.volatiles.prevMove = me.volatiles.lastMove;
