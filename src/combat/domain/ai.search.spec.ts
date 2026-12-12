@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle } from './battle.js';
+import { PERFECT_IVS } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { activeOf } from './engine/state.js';
 import { TURN_LIMIT } from './engine/turn.js';
@@ -39,7 +40,7 @@ test('the very hard AI plays the turn on after U-turn in a one-slot battle, so i
 });
 
 const duel = (mine: any[], theirs: any[]) => createBattle({ id: 'drag', random: rng(1), sides: [{ trainerId: 'ai:a', name: 'A', entries: mine }, { trainerId: 'ai:b', name: 'B', entries: theirs }] });
-const [CHARIZARD, RHYDON, CLEFABLE] = [6, 112, 36];
+const [CHARIZARD, RHYDON, CLEFABLE, SHUCKLE] = [6, 112, 36, 213];
 
 test('the very hard AI drags a foe onto its Stealth Rock without having seen who would come in, and plays the same whoever that is', () => {
   for (const drag of ['roar', 'whirlwind']) {
@@ -84,6 +85,16 @@ test('the very hard AI does not aim a dragging attack at a foe that is immune to
   const battle = duel([mon('blastoise', 9, ['dragon-tail', 'tackle'])], [mon('clefable', CLEFABLE, ['splash']), mon('hidden', 143, ['splash'])]);
   activeOf(battle, 1).revealedMoves.add('splash');
   assert.deepEqual(chooseAction(battle, 0, 'veryhard', () => 0), { type: 'move', move: 1 }, 'Dragon Tail does nothing to a Fairy type, so it drags nobody out');
+});
+
+test('the very hard AI gains nothing by dragging out a foe whose health was trained in secret', () => {
+  for (const drag of ['roar', 'whirlwind']) {
+    for (const evs of [{}, { hp: 252 }]) {
+      const battle = duel([mon('snorlax', 143, ['sonic-boom', drag])], [{ ...mon('shuckle', SHUCKLE, ['splash']), ivs: PERFECT_IVS, evs }, mon('hidden', 143, ['splash'])]);
+      activeOf(battle, 1).revealedMoves.add('splash');
+      assert.deepEqual(chooseAction(battle, 0, 'veryhard', () => 0), { type: 'move', move: 0 }, `${drag} with ${evs.hp ?? 0} health training: Shuckle has lost nothing by leaving the field, and Sonic Boom takes 20`);
+    }
+  }
 });
 
 test('a search that breaks mid-turn does not take the very hard AI down: it plays the move it planned', () => {
