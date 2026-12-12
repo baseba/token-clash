@@ -140,15 +140,19 @@ function userCantUse(battle: BattleState, fighter: BattleFighter, move: AnyMove)
   return fighter.hp <= Math.floor(fighter.stats.hp * (move.selfCost ?? 0));
 }
 
+function barred(battle: BattleState, fighter: BattleFighter, move: AnyMove): boolean {
+  return fighter.volatiles.disabled?.key === move.key
+    || (!!fighter.volatiles.torment && fighter.volatiles.lastMove === move.key)
+    || moveBlocked(battle, fighter, move) !== null;
+}
+
 function usableMoves(battle: BattleState, fighter: BattleFighter): { move: MoveData; slot: number }[] {
   const ok = fighter.moves
     .map((move, slot) => ({ move, slot }))
     .filter(({ move }) =>
       worksInFormat(move, battle.slots)
         && (fighter.pp[move.key] ?? 0) > 0
-        && fighter.volatiles.disabled?.key !== move.key
-        && !(fighter.volatiles.torment && fighter.volatiles.lastMove === move.key)
-        && !moveBlocked(battle, fighter, move)
+        && !barred(battle, fighter, move)
         && !userCantUse(battle, fighter, move));
   const lock = fighter.volatiles.lockedMove;
   if (abilityKey(battle, fighter) === 'gorilla-tactics') {
@@ -208,10 +212,8 @@ function actionsAt(battle: BattleState, at: Position): Action[] {
   const forced = lockedInMove(fighter);
   if (forced != null) return [{ type: 'move', move: forced }];
   const encored = encoreMove(fighter);
-  const usable: Action[] = encored != null
-    ? [{ type: 'move', move: encored }]
-    : usableMoves(battle, fighter).map(({ slot }): Action => ({ type: 'move', move: slot }));
-  const moves: Action[] = usable.length ? usable : [{ type: 'move', move: STRUGGLE_MOVE }];
+  const usable = encored == null ? usableMoves(battle, fighter).map(({ slot }) => slot) : barred(battle, fighter, moveAt(fighter, encored)) ? [] : [encored];
+  const moves = (usable.length ? usable : [STRUGGLE_MOVE]).map((move): Action => ({ type: 'move', move }));
   return moves.concat(trapped(battle, fighter) ? [] : switches);
 }
 
