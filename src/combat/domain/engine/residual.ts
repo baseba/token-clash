@@ -50,7 +50,8 @@ function landDelayed(battle: BattleState, at: Position): void {
 }
 
 export function residual(battle: BattleState): void {
-  const order = () => activeFighters(battle).sort((x, y) => speedOf(battle, y) - speedOf(battle, x));
+  const trickRoom = battle.field.rooms.trickroom;
+  const order = () => activeFighters(battle).sort((x, y) => (trickRoom ? speedOf(battle, x) - speedOf(battle, y) : speedOf(battle, y) - speedOf(battle, x)));
   const weather = currentWeather(battle);
   if (battle.field.ionDeluge === battle.turn) {
     delete battle.field.ionDeluge;
