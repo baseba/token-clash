@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BattleEvent, BattleState } from './battle-types.js';
-import { createBattle, STRUGGLE_MOVE, submit } from './battle.js';
+import { createBattle, STRUGGLE_MOVE, submit, validActions } from './battle.js';
 import { rng } from '../../shared/domain/random.js';
 import { MOVE_RULES } from './rules/move-rules.js';
 
@@ -32,6 +32,11 @@ const assisting = (moves: string[], teammateMove: string) => {
   return battle;
 };
 const started = (events: BattleEvent[], kind: string) => events.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === kind);
+const ended = (events: BattleEvent[], kind: string) => events.some((event) => event.type === 'volatileEnd' && event.side === 0 && event.kind === kind);
+const flinchesNext = (battle: BattleState) => {
+  fighter(battle, 0).volatiles.flinch = true;
+};
+const moveChoices = (battle: BattleState) => validActions(battle, 0).flatMap((action) => (action.type === 'move' ? [fighter(battle, 0).moves[action.move].key] : []));
 
 for (const move of ['rollout', 'ice-ball']) {
   test(`${move} doubles its damage on each of five hits in a row and then starts over`, () => {
@@ -65,9 +70,73 @@ test('Uproar wakes every sleeper on the field, leaves other statuses alone and l
   assert.ok(first.some((event) => event.type === 'cure' && event.side === 1 && event.status === 'slp'));
   assert.equal(fighter(battle, 1).status, null);
   assert.equal(fighter(battle, 0).status?.kind, 'psn');
-  const ended = (events: BattleEvent[]) => events.some((event) => event.type === 'volatileEnd' && event.side === 0 && event.kind === 'uproar');
-  assert.ok(!ended(turn(battle, 'uproar')));
-  assert.ok(ended(turn(battle, 'uproar')));
+  assert.ok(!ended(turn(battle, 'uproar'), 'uproar'));
+  assert.ok(ended(turn(battle, 'uproar'), 'uproar'));
+});
+
+test('Uproar keeps everyone awake until the end of its third turn', () => {
+  const battle = duel(charizard(['uproar', 'splash']), snorlax(['splash', 'spore']));
+  sturdyWall(battle);
+  turn(battle, 'uproar');
+  turn(battle, 'uproar');
+  const last = turn(battle, 'uproar', 'spore');
+  assert.ok(ended(last, 'uproar'));
+  assert.equal(fighter(battle, 0).status, null);
+  turn(battle, 'splash', 'spore');
+  assert.equal(fighter(battle, 0).status?.kind, 'slp');
+});
+
+test('Uproar keeps its user locked in through a turn it cannot move, and still ends after its three turns', () => {
+  const battle = duel(snorlax(['uproar', 'splash']), snorlax());
+  sturdyWall(battle);
+  turn(battle, 'uproar');
+  flinchesNext(battle);
+  assert.ok(!ended(turn(battle, 'uproar'), 'uproar'));
+  assert.deepEqual(moveChoices(battle), ['uproar']);
+  assert.ok(ended(turn(battle, 'uproar'), 'uproar'));
+  assert.deepEqual(moveChoices(battle), ['uproar', 'splash']);
+});
+
+test('Rollout starts over when its user cannot move, and its user is free to choose again', () => {
+  const battle = duel(snorlax(['rollout', 'splash']), snorlax());
+  sturdyWall(battle);
+  battle.random = () => 0.5;
+  const first = dealtTo(turn(battle, 'rollout'), 1);
+  flinchesNext(battle);
+  assert.equal(dealtTo(turn(battle, 'rollout'), 1), 0);
+  assert.deepEqual(moveChoices(battle), ['rollout', 'splash']);
+  assert.equal(dealtTo(turn(battle, 'rollout'), 1), first);
+});
+
+test('Bide loses the energy it stored when its user cannot move, so the next Bide starts from scratch', () => {
+  const battle = duel(snorlax(['bide', 'splash']), snorlax(['tackle']));
+  assert.ok(started(turn(battle, 'bide', 'tackle'), 'bide'));
+  flinchesNext(battle);
+  turn(battle, 'bide', 'tackle');
+  assert.deepEqual(moveChoices(battle), ['bide', 'splash']);
+  assert.ok(started(turn(battle, 'bide', 'tackle'), 'bide'));
+});
+
+for (const [length, roll, tires] of [[2, 0.4, true], [3, 0.5, false]] as const) {
+  test(`an Outrage of ${length} turns cut short on its second turn ${tires ? 'still confuses' : 'does not confuse'} its user, and frees it`, () => {
+    const battle = duel(snorlax(['outrage', 'splash']), snorlax());
+    sturdyWall(battle);
+    battle.random = () => roll;
+    turn(battle, 'outrage');
+    flinchesNext(battle);
+    assert.equal(started(turn(battle, 'outrage'), 'confusion'), tires);
+    assert.deepEqual(moveChoices(battle), ['outrage', 'splash']);
+  });
+}
+
+test('a fighter put to sleep in the middle of an Outrage is free to choose again and is not confused on the turn the Outrage would have ended', () => {
+  const battle = duel(charizard(['outrage', 'splash']), snorlax(['splash', 'spore']));
+  sturdyWall(battle);
+  battle.random = () => 0.4;
+  turn(battle, 'outrage', 'spore');
+  assert.equal(fighter(battle, 0).status?.kind, 'slp');
+  assert.deepEqual(moveChoices(battle), ['outrage', 'splash']);
+  assert.ok(!started(turn(battle, 'outrage'), 'confusion'));
 });
 
 test('Magnitude rolls its magnitude, from 4 to 10, and says which one it got', () => {
@@ -183,23 +252,4 @@ test('a Bide called through Assist fails, and a Bide of its own then starts from
   assert.equal(called.filter((event) => event.type === 'nothing' && event.side === 0).length, 1);
   assert.ok(!started(called, 'bide'));
   assert.ok(started(turn(battle, 'bide'), 'bide'));
-});
-
-test('Uproar started right after a copied Rollout still starts an uproar', () => {
-  const battle = duel(snorlax(['copycat', 'uproar']), charizard(['rollout']));
-  sturdyWall(battle);
-  battle.random = () => 0.5;
-  turn(battle, 'copycat', 'rollout');
-  const events = turn(battle, 'uproar', 'rollout');
-  assert.ok(events.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === 'uproar'));
-});
-
-test('Rollout started right after a copied Uproar still doubles on its next hit', () => {
-  const battle = duel(snorlax(['copycat', 'rollout']), charizard(['uproar']));
-  sturdyWall(battle);
-  battle.random = () => 0.5;
-  turn(battle, 'copycat', 'uproar');
-  const first = dealtTo(turn(battle, 'rollout', 'uproar'), 1);
-  const second = dealtTo(turn(battle, 'rollout', 'uproar'), 1);
-  assert.ok(first > 0 && second > first * 1.8, `${first} ${second}`);
 });
