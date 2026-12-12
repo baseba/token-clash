@@ -180,6 +180,15 @@ test('Encore that lands before the foe moves makes it use the encored move that 
   assert.equal(foe.pp.growl, growlLeft);
 });
 
+test('a status move that Encore swaps in for a faster move is not taken for a Prankster move, so it works on a Dark type', () => {
+  const battleState = battle(mon(197, ['encore', 'splash']), snorlax(['growl', 'quick-attack']));
+  active(battleState, 0).ability = 'prankster';
+  turn(battleState, 'splash', 'growl');
+  const events = turn(battleState, 'encore', 'quick-attack');
+  assert.deepEqual(used(events, 1), ['growl']);
+  assert.equal(active(battleState, 0).boosts.atk, -2);
+});
+
 test('Encore that lands before the foe moves does not replace a Struggle', () => {
   const battleState = battle(charizard(['encore', 'torment']), snorlax(['tackle']));
   turn(battleState, 'torment', 'tackle');

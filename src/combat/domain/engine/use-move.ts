@@ -282,7 +282,15 @@ export function useMove(battle: BattleState, me: BattleFighter, chosen: MoveActi
   const action = encoreOverride(me, chosen);
   const moveIdx = action.move;
   const base = moveAt(me, moveIdx);
-  const move = { ...base, flags: [...base.flags], effectivePriority: priority, slot: moveIdx, lock: { move: moveIdx }, target: aimedTarget(base, action.target) };
+  const move = {
+    ...base,
+    flags: [...base.flags],
+    effectivePriority: priority,
+    priorityRaised: priority > moveAt(me, chosen.move).priority,
+    slot: moveIdx,
+    lock: { move: moveIdx },
+    target: aimedTarget(base, action.target),
+  };
   const charged = me.volatiles.charging === moveIdx;
   const continuing = me.volatiles.rampage?.move === moveIdx || me.volatiles.locked?.move === moveIdx;
   const firstAction = !me.volatiles.acted;
@@ -438,7 +446,7 @@ function statusOn(battle: BattleState, me: BattleFighter, aimed: BattleFighter, 
   try {
     const tryHit = (): boolean => !!run(battle, aimed, 'onTryHit', move, me);
     if (battle.slots === 2 && tryHit()) return;
-    if (move.effectivePriority > move.priority && aimed.types.includes('dark') && sideIndexOf(battle, aimed) !== sideIndexOf(battle, me)) {
+    if (move.priorityRaised && aimed.types.includes('dark') && sideIndexOf(battle, aimed) !== sideIndexOf(battle, me)) {
       emit(battle, { type: 'immune', ...where(battle, aimed) });
       return;
     }
