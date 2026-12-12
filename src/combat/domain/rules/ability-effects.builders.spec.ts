@@ -192,6 +192,11 @@ test('Pixilate turns Normal moves into Fairy moves a fifth stronger', () => {
   assert.ok(hitWith('strength', { ability: 'pixilate' }, { species: GENGAR }) > 0, 'a Fairy move touches a Ghost');
 });
 
+test('Pixilate leaves a move that picks its own type alone', () => {
+  assert.equal(hitWith('weather-ball', { ability: 'pixilate' }, { species: GENGAR }), 0);
+  assert.equal(hitWith('weather-ball', { ability: 'pixilate' }), hitWith('weather-ball', {}));
+});
+
 test('Limber blocks the paralysis a foe causes and says so', () => {
   const battle = duel([{ moves: ['thunder-wave'] }], [{ ability: 'limber' }]);
   const events = playTurn(battle, 'thunder-wave', 'splash');

@@ -17,5 +17,6 @@ export const ELITE_FOUR: Readonly<Record<string, string>> = sprites.ELITE_FOUR;
 export const CHAMPIONS: readonly string[] = sprites.CHAMPIONS;
 export const VILLAINS: Readonly<Record<'admin' | 'boss' | 'legend' | 'star' | 'partner', readonly string[]>> = sprites.VILLAINS;
 export const isShopTrainer = (key: string): boolean => key in sprites.SHOP_TRAINERS;
+export const spriteName = sprites.spriteName as (key: string) => string;
 export const isTrainerSprite = sprites.isTrainerSprite as (key: string) => boolean;
 export const trainerSpriteFor = sprites.trainerSpriteFor as (seed: string, pool?: readonly string[]) => string;

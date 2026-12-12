@@ -246,6 +246,27 @@ test('Electrify turns the next move electric, and Ion Deluge turns only normal m
   assert.equal(announcedType(use(deluge, 0, 'tackle')), 'electric');
 });
 
+test('Electrify and Ion Deluge change the type of a move after its user\'s ability has', () => {
+  const electrified = (battle: BattleState) => {
+    fighterOf(battle, 0).volatiles.electrify = battle.turn;
+  };
+  const deluged = (battle: BattleState) => {
+    battle.field.ionDeluge = battle.turn;
+  };
+  const used = (ability: string | null, key: string, charge: (battle: BattleState) => void) => {
+    const battle = duel(mon('delcatty', 301, [key]), mon('snorlax', 143, ['splash']));
+    fighterOf(battle, 0).ability = ability;
+    charge(battle);
+    const events = use(battle, 0, key);
+    return { type: announcedType(events), damage: totalDamageTo(events, 1) };
+  };
+  assert.equal(used('normalize', 'ember', electrified).type, 'electric');
+  assert.equal(used('normalize', 'ember', deluged).type, 'electric');
+  assert.equal(used('pixilate', 'tackle', deluged).type, 'fairy');
+  assert.equal(used('pixilate', 'tackle', electrified).type, 'electric');
+  assert.ok(used('pixilate', 'tackle', electrified).damage > used(null, 'tackle', electrified).damage);
+});
+
 test('Protean changes its user type to the move it is about to use', () => {
   const battle = duel(mon('greninja', 658, ['ember']), mon('snorlax', 143, ['splash']));
   fighterOf(battle, 0).ability = 'protean';

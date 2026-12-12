@@ -144,11 +144,20 @@ test('a recolor on sale unlocks when it is bought, and asks to unlock the origin
   assert.equal(shadow.goals[0].text, 'Desbloquear a Leon');
 });
 
+const firstStepOf = (key: string) => spriteProgress(record()).find((sprite) => sprite.key === key)!.goals[0].text;
+
 test('the step to unlock the original names a class trainer by its Spanish title', () => {
-  const firstStepOf = (key: string) => spriteProgress(record()).find((sprite) => sprite.key === key)!.goals[0].text;
   assert.equal(firstStepOf('mysterious_sisters__magenta'), 'Desbloquear a Hermanas misteriosas', 'a recolor on sale');
   assert.equal(firstStepOf('mysterious_sisters_pecharunt'), 'Desbloquear a Hermanas misteriosas', 'a recolor that is earned');
   assert.equal(firstStepOf('mysterious_sisters_pecharunt_shiny'), 'Desbloquear a Hermanas misteriosas', 'a shiny recolor');
+});
+
+test('the step to unlock the original names a trainer without a class title in Spanish', () => {
+  assert.equal(firstStepOf('lt_surge__indigo'), 'Desbloquear a Teniente Surge');
+  assert.equal(firstStepOf('rocket_boss_giovanni_1__amber'), 'Desbloquear a Giovanni');
+  assert.equal(firstStepOf('collector__forest'), 'Desbloquear a Coleccionista');
+  assert.equal(firstStepOf('rich_m__violet'), 'Desbloquear a Millonario ♂');
+  assert.equal(firstStepOf('rich_f__violet'), 'Desbloquear a Millonaria ♀');
 });
 
 test('a locked sprite shows the way closest to done', () => {

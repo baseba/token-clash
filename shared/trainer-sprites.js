@@ -51,6 +51,15 @@ export const MALE_OF = Object.fromEntries(DOWNLOADED_SPRITES.filter((key) => MAL
 
 export const FEMALE_OF = Object.fromEntries(Object.entries(MALE_OF).map(([female, male]) => [male, female]));
 
+const HANDMADE_NAMES = { collector: 'Coleccionista', lt_surge: 'Teniente Surge', rich_f: 'Millonaria ♀', rich_m: 'Millonario ♂', rocket_boss_giovanni_1: 'Giovanni' };
+
+export const spriteName = (key) =>
+  HANDMADE_NAMES[key] ??
+  key
+    .replace(/_([mf])(?=$|_)/, (_, gender) => (gender === 'm' ? ' ♂' : ' ♀'))
+    .replace(/_/g, ' ')
+    .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+
 export const HANDMADE_VARIANTS = [
   { key: 'red_blue', base: 'red', pokemon: 9, name: 'Red Blastoise', swaps: [{ from: [330, 10], hue: 215 }] },
   { key: 'maxie_aqua', base: 'maxie', pokemon: 382, name: 'Maxie Kyogre', swaps: [{ from: [340, 10], hue: 215 }] },
@@ -76,7 +85,7 @@ export const HANDMADE_VARIANTS = [
   { key: 'player_m_green', base: 'player_m', name: 'Player ♂ Esmeralda', swaps: [{ from: [220, 232], hue: 140, light: 0.75 }] },
   { key: 'player_f_violet', base: 'player_f', name: 'Player ♀ Violeta', swaps: [{ from: [320, 340], hue: 275 }] },
   { key: 'lorelei_articuno', base: 'lorelei', pokemon: 144, name: 'Lorelei Articuno', swaps: [] },
-  { key: 'lt_surge_zapdos', base: 'lt_surge', pokemon: 145, name: 'Lt. Surge Zapdos', swaps: [] },
+  { key: 'lt_surge_zapdos', base: 'lt_surge', pokemon: 145, name: 'Teniente Surge Zapdos', swaps: [] },
   { key: 'blaine_moltres', base: 'blaine', pokemon: 146, name: 'Blaine Moltres', swaps: [] },
   { key: 'rocket_boss_giovanni_1_mewtwo', base: 'rocket_boss_giovanni_1', pokemon: 150, name: 'Giovanni Mewtwo', swaps: [] },
   { key: 'scientist_m_mew', base: 'scientist_m', pokemon: 151, name: 'Científico Mew', swaps: [] },

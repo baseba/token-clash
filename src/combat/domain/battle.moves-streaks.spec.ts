@@ -25,6 +25,13 @@ const sturdyWall = (battle: BattleState) => {
   wall.stats = { ...wall.stats, hp: 100_000 };
   wall.hp = 100_000;
 };
+const assisting = (moves: string[], teammateMove: string) => {
+  const battle = createBattle({ id: 'streaks', random: rng(1), sides: [{ trainerId: 'a', name: 'A', entries: [snorlax(moves), snorlax([teammateMove])] }, { trainerId: 'b', name: 'B', entries: [snorlax()] }] });
+  sturdyWall(battle);
+  battle.random = () => 0.5;
+  return battle;
+};
+const started = (events: BattleEvent[], kind: string) => events.some((event) => event.type === 'volatile' && event.side === 0 && event.kind === kind);
 
 for (const move of ['rollout', 'ice-ball']) {
   test(`${move} doubles its damage on each of five hits in a row and then starts over`, () => {
@@ -142,6 +149,40 @@ test('Copycat fails after a Struggle, which it cannot copy', () => {
   fighter(battle, 1).pp.tackle = 0;
   submit(battle, 0, { type: 'move', move: 0 });
   assert.ok(failed(submit(battle, 1, { type: 'move', move: STRUGGLE_MOVE }) ?? [], 0));
+});
+
+for (const move of ['rollout', 'ice-ball']) {
+  test(`${move} called through Assist starts no streak, so the next one hits with its base power`, () => {
+    const firstOwnHit = (callsFirst: boolean) => {
+      const battle = assisting(['assist', move], move);
+      if (callsFirst) {
+        const called = turn(battle, 'assist');
+        assert.deepEqual(calledBy(called, 0), [move]);
+        assert.ok(dealtTo(called, 1) > 0);
+      }
+      return dealtTo(turn(battle, move), 1);
+    };
+    assert.equal(firstOwnHit(true), firstOwnHit(false));
+  });
+}
+
+test('an Uproar called through Assist wakes the sleepers but starts no uproar, so sleep works again right after', () => {
+  const battle = assisting(['assist', 'spore'], 'uproar');
+  fighter(battle, 1).status = { kind: 'slp', turns: 5 };
+  const called = turn(battle, 'assist');
+  assert.deepEqual(calledBy(called, 0), ['uproar']);
+  assert.ok(!started(called, 'uproar'));
+  assert.equal(fighter(battle, 1).status, null);
+  assert.ok(turn(battle, 'spore').some((event) => event.type === 'status' && event.side === 1 && event.status === 'slp'));
+});
+
+test('a Bide called through Assist fails, and a Bide of its own then starts from scratch', () => {
+  const battle = assisting(['assist', 'bide'], 'bide');
+  const called = turn(battle, 'assist');
+  assert.deepEqual(calledBy(called, 0), ['bide']);
+  assert.equal(called.filter((event) => event.type === 'nothing' && event.side === 0).length, 1);
+  assert.ok(!started(called, 'bide'));
+  assert.ok(started(turn(battle, 'bide'), 'bide'));
 });
 
 test('Uproar started right after a copied Rollout still starts an uproar', () => {
