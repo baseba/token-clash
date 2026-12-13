@@ -87,8 +87,6 @@ test('against the AI only the levels the server offers show, each with its note,
 
 test('against the AI the battle can be doubles at any level but Skynet, which picks four and sends the format', async () => {
   const card = await mountCard('/', { 'POST /api/challenges': () => ({ challenge: { id: 'dbls1234', host: { name: 'Ash' } }, joined: false }) });
-  await card.pick('Tipo de juego', 'Torneo');
-  expect(card.main.querySelector('[role="group"][aria-label="Formato de la batalla"]')).toBeNull();
   await card.pick('Tipo de juego', 'La IA');
   expect([...card.group('Formato de la batalla').querySelectorAll('button.seg-item')].map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
     ['Individual', 'true'],
@@ -142,19 +140,19 @@ test('against another player, doubles is the solo queue in the mode picked, with
   expect(card.elsewhere()).toBe('/cola/pty12345');
 });
 
-test('against another player, 2 vs 2 opens a room that searches at random by default, or one to fill with friends', async () => {
+test('against another player, 2 vs 2 opens a room to fill by link, shown in Salas abiertas unless it is private', async () => {
   const card = await mountCard('/', { 'POST /api/parties': () => ({ party: { id: 'duo12345', state: { kind: 'gathering' } } }) });
   await card.pick('Formato de la batalla', '2 vs 2');
-  expect(card.shown()).toEqual(['Juego', 'Modo', 'Compañeros']);
+  expect(card.shown()).toEqual(['Juego', 'Modo', 'Sala']);
   expect(card.main.querySelector('.nb-head p')?.textContent).toBe('Cada uno ve los 6 del otro y elige 3 · turnos de 60 s');
   expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toMatch(/^Sala 2 vs 2: cuatro asientos, dos por lado\./);
-  expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-search', ' Buscar jugadores · 2 vs 2']);
-  await card.pick('Con quién juegas', 'Con amigos');
   expect([card.start.querySelector('svg')?.getAttribute('class'), card.start.textContent]).toEqual(['glyph g-users', ' Armar sala · 2 vs 2']);
+  expect(card.field('Tipo de sala').querySelector('.nb-note')?.textContent).toMatch(/^Aparece en Salas abiertas/);
+  await card.pick('Tipo de sala', 'Privada');
   await card.pick('Modo de juego', 'Batalla aleatoria');
   fireEvent.click(card.start);
   await settle();
-  expect(card.posted()).toEqual([['/api/parties', { format: 'duo', mode: 'random', partner: 'friend' }]]);
+  expect(card.posted()).toEqual([['/api/parties', { format: 'duo', mode: 'random', visibility: 'private' }]]);
   expect(card.elsewhere()).toBe('/cola/duo12345?formato=duo');
 });
 
@@ -206,9 +204,21 @@ test('a tournament picks its size and room, and goes to its bracket', async () =
   expect(card.start.textContent).toBe(' Crear torneo privado de 16');
   fireEvent.click(card.start);
   await settle();
-  expect(card.posted()).toEqual([['/api/tournaments', { mode: 'team', size: 16, visibility: 'private' }]]);
+  expect(card.posted()).toEqual([['/api/tournaments', { mode: 'team', size: 16, visibility: 'private', format: 'singles' }]]);
   expect(toastState().message).toBe('Te uniste a un torneo abierto');
   expect(card.elsewhere()).toBe('/t/tour1234');
+});
+
+test('a tournament can be 2 vs 2: the pairs are drawn when it starts', async () => {
+  const card = await mountCard('/', { 'POST /api/tournaments': () => ({ tournament: { id: 'tour5678' }, joined: false }) });
+  await card.pick('Tipo de juego', 'Torneo');
+  await card.pick('Formato de la batalla', '2 vs 2');
+  expect(card.field('Formato de la batalla').querySelector('.nb-format + .nb-note')?.textContent).toMatch(/^Parejas sorteadas al empezar/);
+  expect(card.start.textContent).toBe(' Buscar torneo de 8 · 2 vs 2');
+  fireEvent.click(card.start);
+  await settle();
+  expect(card.posted()).toEqual([['/api/tournaments', { mode: 'team', size: 8, visibility: 'public', format: 'duo' }]]);
+  expect(card.elsewhere()).toBe('/t/tour5678');
 });
 
 test('?rival=torre opens on the tower, which starts a climb at the chosen level and length', async () => {

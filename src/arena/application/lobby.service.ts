@@ -3,6 +3,7 @@ import { now } from '../../shared/domain/clock.js';
 import { AccountsService } from '../../trainers/application/accounts.service.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
 import type { Challenge } from '../domain/challenge.js';
+import type { Party } from '../domain/party.js';
 import { HOST_GRACE_MS, openRooms, openTournaments } from '../domain/lobby.js';
 import type { Tournament } from '../domain/tournament.js';
 import { ArenaViews } from './arena-views.js';
@@ -11,6 +12,9 @@ import { Presence, tournamentWatchKey, watchKey, type Room } from './presence.js
 import { Timers } from './timers.js';
 
 const LISTED = 40;
+
+@Injectable()
+export class Parties extends Map<string, Party> {}
 
 @Injectable()
 export class LobbyService implements OnModuleDestroy {
@@ -25,6 +29,7 @@ export class LobbyService implements OnModuleDestroy {
     private readonly accounts: AccountsService,
     private readonly presence: Presence,
     private readonly views: ArenaViews,
+    private readonly parties: Parties,
   ) {}
 
   onModuleDestroy(): void {
@@ -41,7 +46,8 @@ export class LobbyService implements OnModuleDestroy {
   }
 
   list(viewerId: string | null) {
-    const list = [...this.publicRooms().map((c) => this.views.room(c, viewerId)), ...this.listedTournaments().map((T) => this.views.tournamentRoom(T, viewerId))].sort((a, b) => a.createdAt - b.createdAt);
+    const tables = [...this.parties.values()].filter((party) => party.listed).map((party) => this.views.partyRoom(party, viewerId));
+    const list = [...this.publicRooms().map((c) => this.views.room(c, viewerId)), ...tables, ...this.listedTournaments().map((T) => this.views.tournamentRoom(T, viewerId))].sort((a, b) => a.createdAt - b.createdAt);
     return list.slice(0, LISTED);
   }
 

@@ -28,8 +28,9 @@ const LegacySeats = z.object({ a: z.number().nullable(), b: z.number().nullable(
 const namedSeats = (bracket: Bracket): Bracket => bracket.map((round) => round.map((match) => ({ ...match, ...LegacySeats.parse(match) })));
 
 function withNamedSeats<State extends TournamentState>(tournament: State): State {
-  if (!tournament.bracket) return tournament;
-  return { ...tournament, bracket: namedSeats(tournament.bracket) };
+  const singles = { ...tournament, format: tournament.format ?? 'singles' };
+  if (!singles.bracket) return singles;
+  return { ...singles, bracket: namedSeats(singles.bracket) };
 }
 
 const ABSENT_COLUMNS = { levelCap: null, ai: null, aiOnly: null, guestId: null, guestName: null, guestTeam: null, tournamentId: null, round: null, winnerId: null, turns: null, final: null, finishedAt: null, staging: null, format: null, partners: null };

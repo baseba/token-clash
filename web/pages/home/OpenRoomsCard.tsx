@@ -5,7 +5,7 @@ import { AvatarPic } from '../../trainer/AvatarPic.tsx';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { ModeGlyph } from '../../ui/ModeGlyph.tsx';
 import { WinLoss } from '../../trainer/WinLoss.tsx';
-import { MODE_LABEL, type BattleMode } from '../../lib/battle.ts';
+import { MODE_LABEL, QUEUE_SEARCH, type BattleMode } from '../../lib/battle.ts';
 import { trainerShort } from '../room/names.ts';
 import { ago } from '../../lib/format.ts';
 import { token } from '../../auth/session.ts';
@@ -20,7 +20,7 @@ interface Player {
 }
 
 export interface OpenRoom {
-  kind: 'challenge' | 'tournament';
+  kind: 'challenge' | 'tournament' | 'party';
   id: string;
   mode: BattleMode;
   host: Player;
@@ -122,9 +122,14 @@ function RoomRow(props: { room: OpenRoom; fresh: boolean; now: number }) {
   const [joining, setJoining] = createSignal(false);
   const [gone, setGone] = createSignal(false);
   const tournament = () => props.room.kind === 'tournament';
-  const href = () => (tournament() ? `/t/${props.room.id}` : `/b/${props.room.id}`);
+  const table = () => props.room.kind === 'party';
+  const href = () => {
+    if (tournament()) return `/t/${props.room.id}`;
+    return table() ? `/cola/${props.room.id}${QUEUE_SEARCH.duo}` : `/b/${props.room.id}`;
+  };
   const title = () => {
     if (tournament()) return props.room.mine ? 'Tu torneo' : `Torneo de ${props.room.host.name}`;
+    if (table()) return props.room.mine ? 'Tu sala 2 vs 2' : `2 vs 2 de ${props.room.host.name}`;
     return props.room.mine ? 'Tu sala' : props.room.host.name;
   };
   const join = async () => {
@@ -134,6 +139,7 @@ function RoomRow(props: { room: OpenRoom; fresh: boolean; now: number }) {
         await api(`/api/tournaments/${props.room.id}/join`, { method: 'POST' });
         return navigate(`/t/${props.room.id}`);
       }
+      if (table()) return navigate(href());
       await api(`/api/challenges/${props.room.id}/accept`, { method: 'POST' });
       navigate(`/b/${props.room.id}`);
     } catch (failure) {
@@ -155,6 +161,10 @@ function RoomRow(props: { room: OpenRoom; fresh: boolean; now: number }) {
           <Show when={tournament()}>
             <Glyph name="trophy" />
             {` Torneo de ${props.room.size} · ${props.room.filled}/${props.room.size} · `}
+          </Show>
+          <Show when={table()}>
+            <Glyph name="users" />
+            {` 2 vs 2 · ${props.room.filled}/${props.room.size} · `}
           </Show>
           <ModeGlyph mode={props.room.mode} />
           {` ${MODE_LABEL[props.room.mode] ?? MODE_LABEL.team} · ${ago(props.room.createdAt, props.now)}`}

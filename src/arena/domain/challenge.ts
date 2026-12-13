@@ -87,6 +87,8 @@ function duoLineup(opponent: Opponent, partners: Partners | undefined): Lineup {
   return { format: 'duo', hostPartner: partners.host, guestPartner: partners.guest };
 }
 
+const partnerOf = ({ id, name, team }: Guest): Guest => ({ id, name, team });
+
 export function picksFor(format: MatchFormat, { partnered }: { partnered: boolean }): number {
   return format === 'duo' && !partnered ? MATCH_RULES.doubles.picks : MATCH_RULES[format].picks;
 }
@@ -368,13 +370,15 @@ export class Challenge {
     id: string;
     host: Player & { team: RosterEntry[]; ai: string | null };
     guest: Player & { team: RosterEntry[]; ai: string | null };
+    partners?: { host: Guest & { ai: string | null }; guest: Guest & { ai: string | null } };
     mode: BattleMode;
     tournamentId: string;
     round: number;
     match: number;
     at: number;
   }): Challenge {
-    const { host, guest } = input;
+    const { host, guest, partners } = input;
+    const everyone = [host, guest, ...(partners ? [partners.host, partners.guest] : [])];
     return new Challenge({
       id: input.id,
       hostId: host.id,
@@ -385,9 +389,9 @@ export class Challenge {
       guestTeam: guest.team,
       mode: input.mode,
       ai: guest.ai ?? host.ai ?? null,
-      aiOnly: !!(host.ai && guest.ai),
+      aiOnly: everyone.every((player) => player.ai),
       visibility: 'private',
-      lineup: SINGLES,
+      lineup: partners ? { format: 'duo', hostPartner: partnerOf(partners.host), guestPartner: partnerOf(partners.guest) } : SINGLES,
       tournamentId: input.tournamentId,
       round: input.round,
       match: input.match,

@@ -118,9 +118,9 @@ test('tournaments count apart from 1v1 and only when at least two people played'
       m1: { ...battle('m1', 'a', 'b', 0), tournamentId: 't1' },
     },
     tournaments: {
-      t1: { id: 't1', size: 4, mode: 'team', status: 'finished', createdAt: 1, finishedAt: 5, seats: seats(['a', 'b']), bracket: bracket(0, 2, 0), champion: 0 },
-      t2: { id: 't2', size: 4, mode: 'random', status: 'finished', createdAt: 2, finishedAt: 6, seats: seats(['a']), bracket: bracket(0, 2, 0), champion: 0 },
-      t3: { id: 't3', size: 4, mode: 'team', status: 'running', createdAt: 3, seats: seats(['a', 'b']), bracket: bracket(null, null, null) },
+      t1: { id: 't1', size: 4, format: 'singles', mode: 'team', status: 'finished', createdAt: 1, finishedAt: 5, seats: seats(['a', 'b']), bracket: bracket(0, 2, 0), champion: 0 },
+      t2: { id: 't2', size: 4, format: 'singles', mode: 'random', status: 'finished', createdAt: 2, finishedAt: 6, seats: seats(['a']), bracket: bracket(0, 2, 0), champion: 0 },
+      t3: { id: 't3', size: 4, format: 'singles', mode: 'team', status: 'running', createdAt: 3, seats: seats(['a', 'b']), bracket: bracket(null, null, null) },
     },
   };
   const t = tournamentStats(db);
@@ -128,4 +128,17 @@ test('tournaments count apart from 1v1 and only when at least two people played'
   assert.deepEqual(t.ranking.map((r) => [r.name, r.titles, r.finals, r.wins, r.losses]), [['Ana', 1, 1, 2, 0], ['Beto', 0, 0, 0, 1]]);
   assert.deepEqual(t.recent.map((r) => [r.id, r.champion, r.humans]), [['t1', 'Ana', 2]]);
   assert.equal(serverStats(db).totals.battles, 0);
+});
+
+test('a 2 vs 2 tournament counts its matches between pairs and names both champions, crediting each partner', () => {
+  const seats = ['a', 'b', 'ai:easy#1', 'ai:easy#2'].map((id) => (id.startsWith('ai') ? { id, name: id, ai: 'easy' } : { id, name: id.toUpperCase() }));
+  const db: any = {
+    trainers: { a: trainer('a', 'Ana', 0, 0, []), b: trainer('b', 'Beto', 0, 0, []) },
+    challenges: {},
+    tournaments: { t1: { id: 't1', size: 4, format: 'duo', mode: 'team', status: 'finished', createdAt: 1, finishedAt: 5, seats, bracket: [[{ seatA: 0, seatB: 2, winner: 0 }]], champion: 0 } },
+  };
+  const t = tournamentStats(db);
+  assert.deepEqual(t.totals, { tournaments: 1, matches: 1, aiTitles: 0 });
+  assert.deepEqual(t.ranking.map((r) => [r.name, r.titles, r.finals, r.wins, r.losses]), [['Ana', 1, 1, 1, 0], ['Beto', 1, 1, 1, 0]]);
+  assert.deepEqual(t.recent.map((r) => [r.id, r.champion]), [['t1', 'Ana y Beto']]);
 });

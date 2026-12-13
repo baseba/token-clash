@@ -1,12 +1,9 @@
 import { aiSeatId, type AiLevel } from '../../combat/domain/ai.js';
 import { conflict, type DomainError, forbidden, invalid } from '../../shared/domain/errors.js';
-import { aiName, type BattleMode, MATCH_RULES, type MatchFormat } from './challenge.js';
+import { aiName, type BattleMode, MATCH_RULES, type MatchFormat, type Visibility } from './challenge.js';
 
 export const QUEUE_FORMATS = ['doubles', 'duo'] as const satisfies readonly Exclude<MatchFormat, 'singles'>[];
 export type QueueFormat = (typeof QUEUE_FORMATS)[number];
-
-export const PARTNER_CHOICES = ['friend', 'random'] as const;
-export type PartnerChoice = (typeof PARTNER_CHOICES)[number];
 
 const SEATS_PER_SIDE = 2;
 
@@ -30,11 +27,6 @@ export const sideOfSeat = (seat: number): 0 | 1 => (seat < SEATS_PER_SIDE ? 0 : 
 
 const SEAT_COUNT: Record<QueueFormat, number> = { doubles: 1, duo: SEATS_PER_SIDE * 2 };
 
-export interface Placement {
-  member: PartyMember;
-  seat: number;
-}
-
 export class Party {
   readonly #seats: (PartySeat | null)[];
   #state: PartyState = { kind: 'gathering' };
@@ -43,15 +35,16 @@ export class Party {
     readonly id: string,
     readonly format: QueueFormat,
     readonly mode: BattleMode,
-    readonly matchmaking: boolean,
+    readonly visibility: Visibility,
+    readonly openedAt: number,
     leader: PartyMember,
     readonly rematchOf: string | null,
   ) {
     this.#seats = Array.from({ length: SEAT_COUNT[format] }, (_, seat) => (seat === 0 ? { ...leader, ai: null } : null));
   }
 
-  static open(input: { id: string; format: QueueFormat; leader: PartyMember; mode?: BattleMode; matchmaking?: boolean; rematchOf?: string }): Party {
-    return new Party(input.id, input.format, input.mode ?? 'team', input.format === 'doubles' || !!input.matchmaking, input.leader, input.rematchOf ?? null);
+  static open(input: { id: string; format: QueueFormat; leader: PartyMember; mode?: BattleMode; visibility?: Visibility; at?: number; rematchOf?: string }): Party {
+    return new Party(input.id, input.format, input.mode ?? 'team', input.visibility ?? 'private', input.at ?? 0, input.leader, input.rematchOf ?? null);
   }
 
   get solo(): boolean {
@@ -78,6 +71,10 @@ export class Party {
     return this.#seats.every((seat) => seat !== null);
   }
 
+  get listed(): boolean {
+    return !this.solo && this.visibility === 'public' && this.#state.kind === 'gathering' && !this.full;
+  }
+
   get waiting(): boolean {
     return this.#state.kind === 'gathering' || this.#state.kind === 'searching';
   }
@@ -94,7 +91,7 @@ export class Party {
     this.assertLeads(byId, 'buscar jugadores');
     if (this.#state.kind === 'searching') return;
     if (this.#state.kind !== 'gathering') throw conflict('Esta cola ya no está buscando.');
-    if (!this.solo && this.full) throw conflict('La sala ya está completa.');
+    if (!this.solo) throw conflict('El 2 vs 2 no busca jugadores: comparte el link de la sala o siéntales IAs.');
     const away = this.members.find((member) => !present(member.id));
     if (away) throw conflict(`${away.name} no está conectado: espera a que vuelva para buscar jugadores.`);
     this.#state = { kind: 'searching', since: at };
@@ -144,13 +141,6 @@ export class Party {
     if (seat === 0 || !held) throw invalid('Ese asiento no se puede liberar.');
     this.#seats[seat] = null;
     return held;
-  }
-
-  seatAll(placements: readonly Placement[]): void {
-    for (const { member, seat } of placements) {
-      if (this.#seats[seat]) throw conflict('Ese asiento ya está ocupado.');
-      this.#seats[seat] = { ...member, ai: null };
-    }
   }
 
   matched(challengeId: string): void {

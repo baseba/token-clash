@@ -5,15 +5,15 @@ import { aiLevelOf } from '../../combat/domain/ai.js';
 import { DomainError } from '../../shared/domain/errors.js';
 import { AI_NAMES } from './challenge.js';
 
-const tournament = (size = 4, extra = {}) => Tournament.restore({ id: 't', hostId: 'h', mode: 'team', size, visibility: 'public', status: 'open', createdAt: 0, seats: [{ id: 'h', name: 'Host', ai: null, ready: false }], ...extra });
+const tournament = (size = 4, extra = {}) => Tournament.restore({ id: 't', hostId: 'h', mode: 'team', format: 'singles', size, visibility: 'public', status: 'open', createdAt: 0, seats: [{ id: 'h', name: 'Host', ai: null, ready: false }], ...extra });
 const lobby = () => {
   const created = Tournament.create({ id: 't', host: { id: 'h', name: 'Host' }, mode: 'team', size: 4, visibility: 'private', at: 0 });
   created.join({ id: 'p', name: 'Pía' });
   return created;
 };
 const inSeatOrder = () => 0.99;
-const fullOfAis = (size: number) => {
-  const filled = Tournament.create({ id: 't', host: { id: 'h', name: 'Host' }, mode: 'team', size, visibility: 'private', at: 0 });
+const fullOfAis = (size: number, format: 'singles' | 'duo' = 'singles') => {
+  const filled = Tournament.create({ id: 't', host: { id: 'h', name: 'Host' }, mode: 'team', format, size, visibility: 'private', at: 0 });
   filled.addAis('h', 'easy', size - 1);
   filled.setReady('h', true);
   return filled;
@@ -125,7 +125,7 @@ test('the match being played is named by its place in the bracket and its room, 
   const started = fullOfAis(4);
   started.startIfReady(startNow());
   const next = started.startNextMatch('room1')!;
-  assert.equal(next.seatA.id, 'h');
+  assert.equal(next.teamA[0].id, 'h');
   assert.deepEqual(started.current, { round: 0, index: 0, challengeId: 'room1' });
   assert.equal(started.bracket![0][0].challengeId, 'room1');
   assert.equal(started.nextAt, null);
@@ -243,6 +243,7 @@ test('restore keeps every field of the state, the optional ones included', () =>
     id: 't',
     hostId: 'h',
     mode: 'team',
+    format: 'duo',
     size: 4,
     visibility: 'public',
     status: 'finished',
@@ -348,4 +349,35 @@ test('a final with only one finalist cannot be decided by a coin flip', () => {
   otherHalf.startIfReady(startNow());
   otherHalf.matchFinished({ round: 0, index: 1 }, 'ai:easy#3', { now: 0, nextMatchAt: 0 });
   assert.deepEqual(refusal(() => otherHalf.matchFinished({ round: 1, index: 0 }, null, { now: 0, nextMatchAt: 0 })), ['conflict', 'Esa pelea todavía no tiene a sus dos asientos.']);
+});
+
+test('a 2 vs 2 tournament draws the pairs at the start and plays the bracket between pairs', () => {
+  const duo = fullOfAis(8, 'duo');
+  assert.equal(duo.startIfReady(startNow()), true);
+  assert.deepEqual(duo.bracket!.map((round) => round.map((match) => [match.seatA, match.seatB])), [[[0, 2], [4, 6]], [[null, null]]]);
+  assert.deepEqual(duo.progress(), { played: 0, total: 3 });
+  assert.equal(duo.label({ round: 0, index: 0 })?.round, 'Semifinal');
+  const first = duo.startNextMatch('room1')!;
+  assert.deepEqual([first.teamA, first.teamB].map((team) => team.map((seat) => seat.id)), [['h', 'ai:easy#1'], ['ai:easy#2', 'ai:easy#3']]);
+  duo.matchFinished({ round: 0, index: 0 }, 'ai:easy#1', { now: 0, nextMatchAt: 0 });
+  assert.equal(duo.bracket![0][0].winner, 0, 'the partner of the captain wins for the pair');
+  assert.equal(duo.reachedBy('h'), 'Final');
+});
+
+test('the pairs of a 2 vs 2 tournament are drawn, so friends may land on opposite sides', () => {
+  const duo = fullOfAis(4, 'duo');
+  duo.startIfReady(startNow(() => 0));
+  assert.deepEqual(new Set(duo.seats.map((seat) => seat.id)), new Set(['h', 'ai:easy#1', 'ai:easy#2', 'ai:easy#3']));
+  assert.notDeepEqual(duo.seats.map((seat) => seat.id), ['h', 'ai:easy#1', 'ai:easy#2', 'ai:easy#3']);
+  assert.deepEqual(duo.bracket!.map((round) => round.map((match) => [match.seatA, match.seatB])), [[[0, 2]]]);
+});
+
+test('the host skips a 2 vs 2 match only when all four seats are AIs', () => {
+  const duo = fullOfAis(8, 'duo');
+  duo.startIfReady(startNow());
+  duo.startNextMatch('room1');
+  assert.deepEqual(refusal(() => duo.skippableMatch('h')), ['conflict', 'Solo se pueden simular las peleas entre IAs.']);
+  duo.matchFinished({ round: 0, index: 0 }, 'h', { now: 0, nextMatchAt: 0 });
+  duo.startNextMatch('room2');
+  assert.equal(duo.skippableMatch('h'), 'room2');
 });

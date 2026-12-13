@@ -10,6 +10,7 @@ import type { Challenge } from '../domain/challenge.js';
 import type { ChallengeRepository } from '../domain/arena.repositories.js';
 import type { ClientConnection } from './connection.js';
 import type { ArenaViews } from './arena-views.js';
+import { Parties, type LobbyService } from './lobby.service.js';
 import type { DuelService, TableSeat } from './duel.service.js';
 import { QueueService } from './queue.service.js';
 
@@ -98,6 +99,8 @@ function queueWorld() {
     { assertOffered: () => {} } as unknown as SkynetService,
     { findById: (id: string) => (finished.has(id) ? ({ seats: () => finished.get(id) }) as unknown as Challenge : undefined) } as unknown as ChallengeRepository,
     { avatarOf: () => 'red', frameOf: () => null } as unknown as ArenaViews,
+    new Parties(),
+    { notify: () => {} } as unknown as LobbyService,
   );
   const connect = (partyId: string, trainerId: string) => {
     const ws = new FakeConnection();
@@ -114,7 +117,7 @@ function queueWorld() {
     ws.open = false;
     queue.left(ws);
   };
-  const table = (leaderId: string, options: { partner?: 'friend' | 'random'; mode?: 'team' | 'random' } = {}) => {
+  const table = (leaderId: string, options: { mode?: 'team' | 'random' } = {}) => {
     const party = queue.open(trainer(leaderId), { format: 'duo', ...options });
     return { partyId: party.id, leader: connect(party.id, leaderId) };
   };
@@ -267,7 +270,6 @@ test('each refusal names the action it refuses, so the page can tell a refused A
   world.queue.playAgainstAi(ana.ws, 'easy');
   world.queue.search(ana.ws);
   world.queue.playAgainstAi(ana.ws, 'easy');
-  world.queue.stop(ana.ws);
   assert.deepEqual(refusals(ana.ws), [
     ['search', 'Esta cola ya no está buscando.'],
     ['ai', 'Esta cola ya no está buscando.'],
@@ -284,7 +286,6 @@ interface SeatFrame {
 
 const lastParty = (ws: FakeConnection) => ws.frames.findLast((frame) => frame.party)?.party as unknown as { seats: (SeatFrame | null)[]; searching: number; members: { id: string; online: boolean }[] } | undefined;
 const seatsOf = (ws: FakeConnection) => lastParty(ws)?.seats.map((seat) => (seat ? `${seat.id}${seat.online ? '' : '?'}` : null));
-const movedTo = (ws: FakeConnection) => (ws.frames.findLast((frame) => frame.type === 'moved') as unknown as { party: string } | undefined)?.party;
 
 test('friends with the link fill a 2 vs 2 room, beside the leader first, and the battle starts once the four are in', () => {
   const world = queueWorld();
@@ -343,52 +344,6 @@ test('a player the leader frees is told why and hears nothing more from the room
   world.queue.seatAi(room.leader, 2, 'easy');
   assert.equal(beto.frames.length, heard);
   assert.deepEqual(seatsOf(room.leader), ['ana', null, 'ai:easy#1', null]);
-  world.queue.onModuleDestroy();
-});
-
-test('random players searching alone end up in the oldest room, and the fourth starts the battle', () => {
-  const world = queueWorld();
-  const ana = world.table('ana', { partner: 'random' });
-  world.queue.search(ana.leader);
-  const beto = world.table('beto', { partner: 'random' });
-  world.queue.search(beto.leader);
-  assert.equal(movedTo(beto.leader), ana.partyId);
-  assert.deepEqual(seatsOf(ana.leader), ['ana', 'beto?', null, null]);
-  world.connect(ana.partyId, 'beto');
-  for (const id of ['caro', 'dani']) {
-    const next = world.table(id, { partner: 'random' });
-    world.queue.search(next.leader);
-    assert.equal(movedTo(next.leader), ana.partyId);
-    world.connect(ana.partyId, id);
-  }
-  assert.deepEqual(world.started, [['ana', 'beto', 'caro', 'dani']]);
-  world.queue.onModuleDestroy();
-});
-
-test('a pair invited by link searches as one and sits together across from a lone searcher', () => {
-  const world = queueWorld();
-  const solo = world.table('ana', { partner: 'random' });
-  world.queue.search(solo.leader);
-  const pair = world.table('beto');
-  const caro = world.connect(pair.partyId, 'caro');
-  world.queue.search(pair.leader);
-  assert.deepEqual([movedTo(pair.leader), movedTo(caro)], [solo.partyId, solo.partyId]);
-  assert.deepEqual(seatsOf(solo.leader), ['ana', null, 'beto?', 'caro?']);
-  world.queue.onModuleDestroy();
-});
-
-test('rooms only meet in the same battle mode, and each room sees how many others are searching in its mode', () => {
-  const world = queueWorld();
-  const dice = world.table('ana', { partner: 'random', mode: 'random' });
-  world.queue.search(dice.leader);
-  const team = world.table('beto', { partner: 'random' });
-  world.queue.search(team.leader);
-  assert.equal(movedTo(team.leader), undefined);
-  assert.equal(lastParty(dice.leader)?.searching, 0);
-  const pair = world.table('caro', { mode: 'random' });
-  world.connect(pair.partyId, 'dani');
-  world.queue.stop(pair.leader);
-  assert.equal(lastParty(dice.leader)?.searching, 0);
   world.queue.onModuleDestroy();
 });
 

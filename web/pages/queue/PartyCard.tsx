@@ -23,7 +23,7 @@ export interface QueueParty {
   id: string;
   format: QueueFormat;
   mode: BattleMode;
-  matchmaking: boolean;
+  visibility?: 'public' | 'private';
   leaderId: string;
   members: PartyMember[];
   seats: (PartySeat | null)[];
@@ -112,7 +112,6 @@ export function TableSeats(props: { party: QueueParty; you: string | null; onAdd
   const leads = () => props.party.leaderId === props.you;
   const yourSide = () => (props.party.seats.findIndex((seat) => seat?.id === props.you) >= 2 ? 1 : 0);
   const freeHint = (side: number) => {
-    if (props.party.matchmaking) return 'Lo llena la búsqueda';
     return side === yourSide() ? 'Para tu compañero' : 'Para la pareja rival';
   };
   const seatAt = (index: number) => {

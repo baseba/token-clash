@@ -8,6 +8,7 @@ import { SkynetService } from '../../combat/application/skynet.service.js';
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import { TournamentRepository } from '../domain/arena.repositories.js';
 import type { Challenge, Seat, Staging } from '../domain/challenge.js';
+import type { Party } from '../domain/party.js';
 import { humanCount, roundName, type Tournament } from '../domain/tournament.js';
 import { Presence, type BattlePhase, type CountdownPlayer } from './presence.js';
 
@@ -77,12 +78,27 @@ export class ArenaViews {
     };
   }
 
+  partyRoom(party: Party, viewerId: string | null) {
+    const host = this.trainers.byId(party.leaderId);
+    return {
+      id: party.id,
+      kind: 'party',
+      mode: party.mode,
+      size: party.seats.length,
+      filled: party.seats.filter(Boolean).length,
+      createdAt: party.openedAt,
+      host: { name: host?.name ?? party.seats[0]?.name, avatar: this.avatarOf(party.leaderId, { id: party.id, tournamentId: undefined }), frame: this.frameOf(party.leaderId), wins: host?.wins ?? 0, losses: host?.losses ?? 0 },
+      mine: party.isMember(viewerId),
+    };
+  }
+
   tournamentRoom(tournament: Tournament, viewerId: string | null) {
     const host = this.trainers.byId(tournament.hostId);
     return {
       id: tournament.id,
       kind: 'tournament',
       mode: tournament.mode,
+      format: tournament.format,
       size: tournament.size,
       filled: tournament.seats.length,
       createdAt: tournament.createdAt,
@@ -97,6 +113,7 @@ export class ArenaViews {
       id: tournament.id,
       status: tournament.status,
       mode: tournament.mode,
+      format: tournament.format,
       size: tournament.size,
       visibility: tournament.visibility,
       createdAt: tournament.createdAt,
@@ -118,7 +135,7 @@ export class ArenaViews {
         };
       }),
       rounds: (tournament.bracket ?? []).map((round, i) => ({
-        name: roundName(tournament.size, i),
+        name: roundName(tournament.teamCount, i),
         matches: round.map((m) => ({ seatA: m.seatA, seatB: m.seatB, winner: m.winner, coinFlip: !!m.coinFlip, challengeId: m.challengeId })),
       })),
       current: tournament.current ?? null,
@@ -160,7 +177,7 @@ export class ArenaViews {
       status: tournament.status,
       humans: humanCount(tournament),
       createdAt: tournament.createdAt,
-      champion: tournament.champion === tournament.seatOf(trainerId),
+      champion: tournament.champion === tournament.entryOf(tournament.seatOf(trainerId)),
       reached: tournament.reachedBy(trainerId),
     };
   }

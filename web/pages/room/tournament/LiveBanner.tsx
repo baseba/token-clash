@@ -1,25 +1,21 @@
 import { createSignal, Match, onSettled, Show, Switch } from 'solid-js';
 import { Glyph } from '../../../ui/Glyph.tsx';
 import { confettiOn } from '../confetti.ts';
-import { trainerShort } from '../names.ts';
 import type { TournamentBoard } from './board.ts';
 import type { TournamentAction } from './TournamentLobby.tsx';
-import { DRAW_LABEL_WINDOW_MS, isDrawing, playsIn, secondsLeft, skippableBy, type Tournament, type TournamentMatch } from './tournament.ts';
+import { trainerShort } from '../names.ts';
+import { DRAW_LABEL_WINDOW_MS, entryName, entryOf, isDrawing, playsIn, secondsLeft, skippableBy, type Tournament, type TournamentMatch } from './tournament.ts';
 
 function ChampionCard(props: { board: TournamentBoard; tournament: Tournament }) {
   let card!: HTMLElement;
   onSettled(() => {
     if (props.board.takeConfetti()) confettiOn(card);
   });
-  const champion = () => {
-    const seat = props.tournament.champion;
-    return seat === null ? undefined : props.tournament.seats[seat];
-  };
   return (
     <section ref={card} class="card tour-live is-champ">
       <h2>
         <Glyph name="trophy" />
-        {props.tournament.champion === props.tournament.you ? ' ¡Ganaste el torneo!' : ` ¡${trainerShort(champion()?.name)} gana el torneo!`}
+        {props.tournament.champion === entryOf(props.tournament, props.tournament.you) ? (props.tournament.format === 'duo' ? ' ¡Ganaron el torneo!' : ' ¡Ganaste el torneo!') : ` ¡${props.tournament.champion === null ? '' : entryName(props.tournament, props.tournament.champion, trainerShort)} ${props.tournament.format === 'duo' ? 'ganan' : 'gana'} el torneo!`}
       </h2>
       <p class="muted">{`${props.tournament.total} peleas jugadas.`}</p>
       <a class="btn primary" href="/" data-link="">
@@ -31,7 +27,7 @@ function ChampionCard(props: { board: TournamentBoard; tournament: Tournament })
 
 function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch; roundName: string; act: TournamentAction }) {
   const mine = () => playsIn(props.tournament, props.match);
-  const seatName = (seat: number | null) => (seat === null ? undefined : props.tournament.seats[seat]?.name);
+  const seatName = (entry: number | null) => (entry === null ? undefined : entryName(props.tournament, entry));
   const [skipping, setSkipping] = createSignal(false);
   const skip = async () => {
     setSkipping(true);
