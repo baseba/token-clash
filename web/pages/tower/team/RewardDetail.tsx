@@ -116,17 +116,31 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
   const info = REWARD_INFO[reward.kind];
   const partyWide = PARTY_REWARDS.includes(reward.kind);
   const teaches = MOVE_REWARDS.includes(reward.kind);
-  const fits = run.party.filter((mon) => reward.fits.includes(mon.uid));
-  const [target, setTarget] = createSignal<TowerMon | null>(fits.length === 1 ? fits[0] : null);
   const choosesStat = STAT_CHOICE_REWARDS.includes(reward.kind);
   const [stat, setStat] = createSignal<string | null>(choosesStat ? (reward.stat ?? null) : null);
+  const judgement = () => {
+    const picked = stat();
+    return (picked && reward.byStat?.[picked]) || reward;
+  };
+  const chosenReward = (): Reward => {
+    const picked = stat();
+    return picked ? { ...reward, ...judgement(), stat: picked } : reward;
+  };
+  const fits = () => run.party.filter((mon) => judgement().fits.includes(mon.uid));
+  const [picked, setTarget] = createSignal<TowerMon | null>(null);
+  const target = () => {
+    const mon = picked();
+    if (mon && judgement().fits.includes(mon.uid)) return mon;
+    const fitting = fits();
+    return fitting.length === 1 ? fitting[0] : null;
+  };
   const statChoice = (): Record<string, string> => {
     const picked = stat();
     return picked ? { stat: picked } : {};
   };
   const statsAfter = () => {
     const mon = target();
-    const stats = mon && reward.statsAfter?.[mon.uid];
+    const stats = mon && judgement().statsAfter?.[mon.uid];
     return mon && stats ? { mon, stats, natureInfo: run.natures.find((option) => option.key === reward.natures?.[mon.uid]) ?? mon.natureInfo } : null;
   };
   const effect = () => {
@@ -144,8 +158,8 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
   };
   return (
     <>
-      <RewardRow run={run} reward={reward} pick />
-      <p class="small">{info.text(reward)}</p>
+      <RewardRow run={run} reward={chosenReward()} pick />
+      <p class="small">{info.text(chosenReward())}</p>
       <Show when={reward.moveInfo}>{(move) => <MoveBlock move={move()} />}</Show>
       <Show when={choosesStat}>
         <span class="nb-label">Stat</span>
@@ -159,7 +173,7 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
           </For>
         </div>
       </Show>
-      <Show when={!choosesStat || stat() === reward.stat ? statsAfter() : null}>
+      <Show when={statsAfter()}>
         {(shown) => (
           <div class="info-card tw-info-card">
             <div class="stats-head">
@@ -175,15 +189,19 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
         <div class="tw-fits">
           <For each={run.party}>
             {(mon) => {
-              const fit = reward.fits.includes(mon.uid);
-              const swap = fit && teaches && mon.equipped.length >= 4 ? suggestedSwap(mon) : null;
+              const fit = () => judgement().fits.includes(mon.uid);
+              const swap = () => (fit() && teaches && mon.equipped.length >= 4 ? suggestedSwap(mon) : null);
+              const note = () => {
+                const replaced = swap();
+                return replaced ? `Reemplaza a ${replaced.name}` : (judgement().reasons?.[mon.uid] ?? '');
+              };
               return (
-                <button type="button" class={`tw-fit${fit ? '' : ' no'}${mon === target() ? ' picked' : ''}`} disabled={!fit || partyWide} onClick={() => setTarget(mon)}>
+                <button type="button" class={`tw-fit${fit() ? '' : ' no'}${mon === target() ? ' picked' : ''}`} disabled={!fit() || partyWide} onClick={() => setTarget(mon)}>
                   <span>
                     <Sprite mon={mon} />
                   </span>
                   <b>{mon.name}</b>
-                  <small>{swap ? `Reemplaza a ${swap.name}` : (reward.reasons?.[mon.uid] ?? '')}</small>
+                  <small>{note()}</small>
                 </button>
               );
             }}
