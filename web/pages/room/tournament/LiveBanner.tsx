@@ -1,9 +1,10 @@
-import { Match, onSettled, Show, Switch } from 'solid-js';
+import { createSignal, Match, onSettled, Show, Switch } from 'solid-js';
 import { Glyph } from '../../../ui/Glyph.tsx';
 import { confettiOn } from '../confetti.ts';
 import { trainerShort } from '../names.ts';
 import type { TournamentBoard } from './board.ts';
-import { DRAW_LABEL_WINDOW_MS, isDrawing, playsIn, secondsLeft, type Tournament, type TournamentMatch } from './tournament.ts';
+import type { TournamentAction } from './TournamentLobby.tsx';
+import { DRAW_LABEL_WINDOW_MS, isDrawing, playsIn, secondsLeft, skippableBy, type Tournament, type TournamentMatch } from './tournament.ts';
 
 function ChampionCard(props: { board: TournamentBoard; tournament: Tournament }) {
   let card!: HTMLElement;
@@ -28,9 +29,15 @@ function ChampionCard(props: { board: TournamentBoard; tournament: Tournament })
   );
 }
 
-function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch; roundName: string }) {
+function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch; roundName: string; act: TournamentAction }) {
   const mine = () => playsIn(props.tournament, props.match);
   const seatName = (seat: number | null) => (seat === null ? undefined : props.tournament.seats[seat]?.name);
+  const [skipping, setSkipping] = createSignal(false);
+  const skip = async () => {
+    setSkipping(true);
+    await props.act('/skip');
+    setSkipping(false);
+  };
   return (
     <section class={`card tour-live${mine() ? ' is-mine' : ''}`}>
       <div>
@@ -41,6 +48,11 @@ function LiveMatchCard(props: { tournament: Tournament; match: TournamentMatch; 
         <Glyph name={mine() ? 'swords' : 'eye'} />
         {mine() ? ' ¡Ir a tu pelea!' : ' Mirar la pelea'}
       </a>
+      <Show when={skippableBy(props.tournament, props.match)}>
+        <button class="btn" type="button" disabled={skipping()} onClick={() => void skip()}>
+          <Glyph name="skip" /> Simular
+        </button>
+      </Show>
     </section>
   );
 }
@@ -58,7 +70,7 @@ function CountdownCard(props: { board: TournamentBoard; tournament: Tournament; 
   );
 }
 
-export function LiveBanner(props: { board: TournamentBoard }) {
+export function LiveBanner(props: { board: TournamentBoard; act: TournamentAction }) {
   const tournament = () => props.board.shown();
   const liveMatch = () => {
     const current = tournament().current;
@@ -71,7 +83,7 @@ export function LiveBanner(props: { board: TournamentBoard }) {
       <Match when={tournament().status === 'finished'}>
         <ChampionCard board={props.board} tournament={tournament()} />
       </Match>
-      <Match when={liveMatch()}>{(live) => <LiveMatchCard tournament={tournament()} match={live().match} roundName={live().roundName} />}</Match>
+      <Match when={liveMatch()}>{(live) => <LiveMatchCard tournament={tournament()} match={live().match} roundName={live().roundName} act={props.act} />}</Match>
       <Match when={tournament().nextAt}>{(nextAt) => <CountdownCard board={props.board} tournament={tournament()} nextAt={nextAt()} />}</Match>
     </Switch>
   );

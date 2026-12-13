@@ -4,7 +4,7 @@ import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from '.
 import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
 import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
-import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
+import { autoOrder, choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
 import { activeOf, allyOf, fighterAt, foesOf, freshBoosts, positionOf, sideIndexOf } from './engine/state.js';
@@ -114,9 +114,6 @@ export function canAttack(id: number): boolean {
   return usableMovepool({ finalID: id }).filter(alwaysDamages).length >= GUARANTEED_ATTACKS;
 }
 
-export const AI_POOL_SHARE: Record<AiLevel, number> = { easy: 1, mid: 0.8, hard: 0.6, veryhard: 0.5, skynet: 0.4 };
-
-
 const diceBase = (id: number, index: number): RosterEntry => ({ id: `ai-${index}-${id}`, finalID: id, baseID: id, rarity: rarityOf(speciesData(id) as SpeciesData), shiny: false, level: BATTLE_LEVEL, ivs: PERFECT_IVS, learned: [] });
 
 function diceEntry(id: number, { random, index }: { random: Random; index: number }): RosterEntry {
@@ -133,11 +130,8 @@ function attacksForSure(id: number): boolean {
   return attacks;
 }
 
-export function aiTeamPool(difficulty: AiLevel): number[] {
-  const ranked = aiPool()
-    .filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && attacksForSure(id))
-    .sort((a, b) => bst(speciesData(b) as SpeciesData) - bst(speciesData(a) as SpeciesData));
-  return ranked.slice(0, Math.max(PARTY_SIZE, Math.ceil(ranked.length * AI_POOL_SHARE[difficulty])));
+export function aiTeamPool(): number[] {
+  return aiPool().filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && attacksForSure(id));
 }
 
 const TRAINED_LEVELS = ['hard', 'veryhard', 'skynet'] as const;
@@ -158,12 +152,12 @@ function trainedEntry(id: number, { random, index, difficulty }: { random: Rando
 }
 
 export function buildAiTeam({ difficulty, random = Math.random }: { difficulty: AiLevel; random?: Random }): RosterEntry[] {
-  const ids = shuffled(aiTeamPool(difficulty), random).slice(0, PARTY_SIZE);
+  const ids = shuffled(aiTeamPool(), random).slice(0, PARTY_SIZE);
   return ids.map((id, index) => (isTrainedLevel(difficulty) ? trainedEntry(id, { random, index, difficulty }) : diceEntry(id, { random, index })));
 }
 
 export function buildAiRandomParty({ random = Math.random }: { random?: Random } = {}): RosterEntry[] {
-  const ids = shuffled(aiTeamPool('easy'), random).slice(0, PARTY_SIZE);
+  const ids = shuffled(aiTeamPool(), random).slice(0, PARTY_SIZE);
   return ids.map((id, index) => diceEntry(id, { random, index }));
 }
 
@@ -172,7 +166,7 @@ const PICK_NOISE: Record<'hard' | 'veryhard', number> = { hard: 2, veryhard: 0.5
 
 export function aiRerollCandidates(own: RosterEntry[], random: Random = Math.random): RosterEntry[] {
   const taken = new Set(own.map((entry) => entry.finalID));
-  const pool = aiTeamPool('easy');
+  const pool = aiTeamPool();
   const picked = new Set<number>();
   for (let tries = 0; picked.size < REROLL_CHOICES && tries < REROLL_CHOICES * 20; tries++) {
     const id = pool[Math.floor(random() * pool.length)];
@@ -752,6 +746,22 @@ function searchOrders(battle: BattleState, seat: number, orders: Order[]): Actio
     if (value > bestValue) [best, bestValue] = [mine.actions, value];
   }
   return best;
+}
+
+const PLAY_OUT_LIMIT = 2000;
+
+function playAiOrder(battle: BattleState, seat: number, level: AiLevel, random: Random): void {
+  const planned = chooseOrder(battle, seat, level, random);
+  try {
+    submit(battle, seat, ...(planned.length ? planned : autoOrder(battle, seat)));
+  } catch {
+    submit(battle, seat, ...autoOrder(battle, seat));
+  }
+}
+
+export function playToTheEnd(battle: BattleState, levelOf: (seat: number) => AiLevel, random: Random = Math.random): void {
+  for (let rounds = 0; battle.status === 'active' && rounds < PLAY_OUT_LIMIT; rounds++)
+    for (const seat of battle.seats.keys()) if (battle.status === 'active' && needsAction(battle, seat)) playAiOrder(battle, seat, levelOf(seat), random);
 }
 
 export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, random: Random = Math.random): Action[] {

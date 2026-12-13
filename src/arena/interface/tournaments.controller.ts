@@ -68,6 +68,13 @@ export class TournamentsController {
     return this.after(trainer, id, (T) => this.tournaments.addAis(T, trainer, body));
   }
 
+  @Post(':id/skip')
+  @HttpCode(200)
+  @Authenticated(NO_SESSION)
+  skip(@CurrentTrainer() trainer: Trainer, @Param('id') id: string) {
+    return this.after(trainer, id, (T) => this.tournaments.skipMatch(T, trainer));
+  }
+
   @Delete(':id/seats/:seat')
   @HttpCode(200)
   @Authenticated(NO_SESSION)
@@ -75,7 +82,7 @@ export class TournamentsController {
     return { tournament: this.views.tournament(this.tournaments.kick(id, trainer, seat), trainer.id) };
   }
 
-  @All([':id', ':id/join', ':id/leave', ':id/ready', ':id/ai', ':id/seats/:seat'])
+  @All([':id', ':id/join', ':id/leave', ':id/ready', ':id/ai', ':id/skip', ':id/seats/:seat'])
   @HttpCode(405)
   @Authenticated(NO_SESSION)
   otherMethods(@Param('id') id: string) {

@@ -113,6 +113,14 @@ test('PokeTokenBar opens the evolutions Token Clash reaches from a regional form
   assert.deepEqual(patched.sort(), fromRegional.sort());
 });
 
+test('PokeTokenBar takes each learnset from the same game Token Clash does', () => {
+  const pokeapi = readFileSync(new URL('../../scripts/pokeapi-common.mjs', import.meta.url), 'utf8');
+  const tokenClash = /const LEARNSET_GROUPS = (\[[^\]]+\]);/.exec(pokeapi)?.[1];
+  const patched = /static let versionGroups = (\[[^\]]+\])/.exec(patch)?.[1];
+  assert.ok(tokenClash && patched);
+  assert.deepEqual(JSON.parse(patched.replace(/\n\+/g, '')), JSON.parse(tokenClash.replaceAll("'", '"')));
+});
+
 test('the patched PokeTokenBar keeps writing the file the automatic save sync watches', () => {
   const changed = patch.split('\n').filter((line) => /^[+-](?![+-])/.test(line));
   for (const line of changed) assert.doesNotMatch(line, /companion-state\.json|AppStatePaths|PTB_STATE_DIR|Application Support|CFBundleIdentifier/, line);

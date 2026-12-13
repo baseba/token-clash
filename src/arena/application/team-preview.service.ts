@@ -83,6 +83,21 @@ export class TeamPreviewService implements OnModuleDestroy {
     });
   }
 
+  fastForward(room: Room): void {
+    if (room.phase.kind === 'countdown') this.open(room);
+    const { phase } = room;
+    if (phase.kind === 'preview') {
+      clearTimeout(room.timer ?? undefined);
+      phase.preview.sides.forEach((side, sideIndex) => {
+        const level = aiLevelOf(side.trainerId);
+        if (level && !side.picks) pick(phase.preview, sideIndex, this.aiChoice(room, phase, sideIndex, level));
+      });
+      fillMissing(phase.preview);
+      this.battles.start(room, phase.preview);
+    }
+    this.battles.fastForward(room);
+  }
+
   playerArrived(room: Room, trainerId: string | null): void {
     const { phase } = room;
     if (phase.kind === 'preview'
@@ -175,25 +190,28 @@ export class TeamPreviewService implements OnModuleDestroy {
     room.timer.unref();
   }
 
+  private aiChoice(room: Room, phase: PreviewPhase, sideIndex: number, level: AiLevel): number[] {
+    const { preview } = phase;
+    const side = preview.sides[sideIndex];
+    const count = picksNeeded(preview, sideIndex);
+    const planned = room.challenge.staging?.aiPicks?.filter((index) => index >= 0 && index < side.entries.length).slice(0, count) ?? [];
+    if (planned.length === count) return planned;
+    if (canReroll(preview, sideIndex)) reroll(preview, sideIndex, aiRerollIndex({ difficulty: level, own: side.entries }), aiRerollCandidates(side.entries));
+    return aiPicks({ difficulty: level, own: side.entries, count });
+  }
+
   private scheduleAiPick(room: Room, phase: PreviewPhase, sideIndex: number, level: AiLevel): void {
     const { preview } = phase;
     const side = preview.sides[sideIndex];
     const still = () => room.phase === phase && !side.picks;
     const count = picksNeeded(preview, sideIndex);
     const step = this.timings.aiPickMs / (count + 2);
-    const planned = room.challenge.staging?.aiPicks?.filter((index) => index >= 0 && index < side.entries.length).slice(0, count) ?? [];
     let choice: number[] = [];
     this.timers.after(this.timings.diceAnimationMs + step, () => {
       if (!still()) return;
-      if (planned.length === count) {
-        choice = planned;
-        return;
-      }
-      if (canReroll(preview, sideIndex)) {
-        reroll(preview, sideIndex, aiRerollIndex({ difficulty: level, own: side.entries }), aiRerollCandidates(side.entries));
-        broadcast(room, { type: 'preview' });
-      }
-      choice = aiPicks({ difficulty: level, own: side.entries, count });
+      const rolled = preview.sides[sideIndex].rerolled;
+      choice = this.aiChoice(room, phase, sideIndex, level);
+      if (preview.sides[sideIndex].rerolled !== rolled) broadcast(room, { type: 'preview' });
     });
     Array.from({ length: count }).forEach((_, i) => {
       this.timers.after(this.timings.diceAnimationMs + step * (i + 2), () => {

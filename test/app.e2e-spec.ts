@@ -802,6 +802,7 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
   const feed = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   const seen = [];
   const playing = new Set();
+  const skips = [];
   const done = new Promise<any>((resolve) => {
     feed.on('message', async (raw) => {
       const m = JSON.parse(String(raw));
@@ -812,6 +813,7 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
         playing.add(cur);
         const c = (await call(`/api/challenges/${cur}`)).data.challenge;
         if (c.host.id === a.data.me.id || c.guest?.id === a.data.me.id) player(cur, a.data.token);
+        else skips.push([cur, await call(`/api/tournaments/${T.id}/skip`, { method: 'POST', token: a.data.token })]);
       }
       if (m.tournament.status === 'finished') resolve(m.tournament);
     });
@@ -823,6 +825,13 @@ test('a 4-player tournament filled with AIs plays every match in order until a c
   feed.close();
   assert.equal(end.played, 3);
   assert.equal(end.rounds.length, 2);
+  assert.ok(skips.length >= 1, 'a match between two AIs is skipped by the host');
+  for (const [skipped, reply] of skips) {
+    assert.equal(reply.status, 200);
+    assert.ok(reply.data.tournament.rounds.flatMap((r) => r.matches).some((m) => m.challengeId === skipped && m.winner !== null), 'the skipped match already has its winner');
+  }
+  assert.equal((await call(`/api/tournaments/${T.id}/skip`, { method: 'POST', token: b.data.token })).status, 403);
+  assert.equal((await call(`/api/tournaments/${T.id}/skip`, { method: 'POST', token: a.data.token })).status, 409);
   assert.ok(end.rounds[1].matches[0].winner === end.champion);
   assert.ok(end.rounds.flatMap((r) => r.matches).every((m) => m.winner !== null && m.challengeId));
   const mine = (await call('/api/me/challenges', { token: a.data.token })).data;
@@ -862,6 +871,7 @@ test('a tournament lobby: anyone reads it, a guest joins and leaves, a wrong met
   assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/leave`), [405, 'Método no permitido']);
   assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/ready`), [405, 'Método no permitido']);
   assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/ai`), [405, 'Método no permitido']);
+  assert.deepEqual(await wrongMethod(`/api/tournaments/${id}/skip`), [405, 'Método no permitido']);
 
   assert.equal((await call(`/api/tournaments/${id}`, { method: 'DELETE', token: guest.data.token })).status, 403);
   const closed = await call(`/api/tournaments/${id}`, { method: 'DELETE', token: host.data.token });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle } from './battle.js';
-import { dexNumber, PERFECT_IVS, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { dexNumber, PERFECT_IVS, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, usableMovepool } from './fighter.js';
 import { moveData } from './moves.js';
@@ -137,7 +137,7 @@ const rollsOnPool = (pool: number[], picks: number[], fallback = picks.at(-1)) =
 };
 
 test('the reroll offers three fresh entries of species the party does not have', () => {
-  const pool = aiTeamPool('easy');
+  const pool = aiTeamPool();
   const own = [rosterEntry(pool[0])];
   const candidates = aiRerollCandidates(own, rollsOnPool(pool, [0, pool.indexOf(ARIADOS), pool.indexOf(ETERNATUS), pool.indexOf(MEWTWO), 3, 4]));
   const fresh = (finalID: number, index: number, rarity: string) => ({ id: `ai-${index}-${finalID}`, finalID, baseID: finalID, rarity, shiny: false, level: BATTLE_LEVEL, ivs: PERFECT_IVS, learned: [] });
@@ -145,7 +145,7 @@ test('the reroll offers three fresh entries of species the party does not have',
 });
 
 test('the reroll gives up after sixty rolls that only find species the party has', () => {
-  const pool = aiTeamPool('easy');
+  const pool = aiTeamPool();
   const own = [rosterEntry(pool[0])];
   const ownedRolls = (count: number) => Array.from({ length: count }, () => 0);
   assert.deepEqual(aiRerollCandidates(own, rollsOnPool(pool, [...ownedRolls(60), 1, 2, 3])), []);
@@ -163,11 +163,3 @@ test('a very hard AI picks the Pokémon it knows nothing about last', () => {
   assert.deepEqual(aiPicks({ difficulty: 'veryhard', own, random: () => 0 }), [2, 1, 0]);
 });
 
-test('the AI pool lists the strongest species first, and the lower dex number first among equals', () => {
-  const pool = aiTeamPool('easy');
-  const strength = (id: number) => speciesData(id).stats.reduce((total, stat) => total + stat, 0);
-  for (let index = 1; index < pool.length; index++) {
-    const [before, after] = [pool[index - 1], pool[index]];
-    assert.ok(strength(before) > strength(after) || (strength(before) === strength(after) && before < after), `#${before} before #${after}`);
-  }
-});

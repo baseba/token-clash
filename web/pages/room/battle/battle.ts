@@ -144,7 +144,7 @@ export interface DuoView {
 }
 
 export interface BattleFrame {
-  type?: 'presence' | 'ready' | 'start' | 'events';
+  type?: 'presence' | 'ready' | 'start' | 'events' | 'skipped';
   state: BattleState;
   you: number | null;
   actions: BattleAction[];

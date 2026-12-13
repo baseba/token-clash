@@ -7,7 +7,7 @@ import type { ClientConnection } from './connection.js';
 import { inRoom, type BattlePhase, type Room } from './presence.js';
 
 export type FrameCause =
-  | { type: 'lobby' | 'countdown' | 'preview' | 'presence' | 'ready' | 'start' }
+  | { type: 'lobby' | 'countdown' | 'preview' | 'presence' | 'ready' | 'start' | 'skipped' }
   | { type: 'events'; events: BattleEvent[]; timedOut: boolean };
 
 export function sideIn(sides: { trainerId: string }[], trainerId: string | null | undefined): number | null {

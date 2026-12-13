@@ -1,7 +1,7 @@
 From 6b7a6029b8b5aaa4268bd19faaaf92382f108ca3 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 01/10] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 01/12] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -197,7 +197,7 @@ index 4f2c89a..ac106df 100644
 From 1b42c29a164958df6b8f2532a72ea9172d1ed067 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 02/10] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 02/12] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -889,7 +889,7 @@ index 0000000..c625f0f
 From 1b315dbc5b2f1eeb76c2d5a792dee64a10274a9c Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 03/10] feat(save): graduates that stopped short of their final
+Subject: [PATCH 03/12] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1034,7 +1034,7 @@ index 0000000..2cbeaa4
 From b70257f7f403f5e81e453581dd98000a80e01f64 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 04/10] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 04/12] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one. build-app.sh also takes extra swift build flags, which the installer uses to build past stale files a partial Command Line Tools update leaves behind.
@@ -1235,7 +1235,7 @@ index aa8cc1c..005b2af 100755
 From 1177d28ec0b0755676a587b2078680286f2ef8f0 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 05/10] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 05/12] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1695,7 +1695,7 @@ index 0000000..f00e29b
 From 2a89bfefc7b18522fb71f21cca5f263f4c98800b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 06/10] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 06/12] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1946,7 +1946,7 @@ index f00e29b..91162bd 100644
 From fba6e9eb733f55fdd258e7cfa300d9506ef08393 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 07/10] feat(update): the update button installs the new patch
+Subject: [PATCH 07/12] feat(update): the update button installs the new patch
  by itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2145,7 +2145,7 @@ index 0000000..f0de3cd
 From 3bc9d72bebf572b1d9e211674a7aff367d6ef947 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 12:00:00 +0000
-Subject: [PATCH 08/10] feat(sync): sign in to Token Clash with GitHub
+Subject: [PATCH 08/12] feat(sync): sign in to Token Clash with GitHub
 
 When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token. One sign-in runs at a time: while GitHub's page is open, Return in the password field and the Terminal pickup start nothing. The app comes to the front before opening the page, which attaches to a visible window of the app.
 
@@ -3158,7 +3158,7 @@ index 91162bd..4fe42ee 100644
 From d4b7e619ae05061c719ebf1fc6f81645994cb928 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 12:00:00 +0000
-Subject: [PATCH 09/10] fix(update): quit and reopen the new build once the
+Subject: [PATCH 09/12] fix(update): quit and reopen the new build once the
  installer is done
 
 build-app.sh stops the running app with pkill, but macOS pkill skips its own ancestors, and the installer runs as a child of this app, so the old build kept running with the spinner on, and the installer's open only brought it forward. When the installer exits cleanly, the app now starts a small shell that waits for this process to end and opens /Applications/PokeTokenBar.app, then quits normally, so the login agent does not relaunch it and no crash is recorded.
@@ -3305,7 +3305,7 @@ index f0de3cd..5c2a86d 100644
 From 8a86a6129b611379437f2b2ebc79f24ed060da90 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 12:00:00 +0000
-Subject: [PATCH 10/10] feat(forms): hatch the regional forms Token Clash
+Subject: [PATCH 10/12] feat(forms): hatch the regional forms Token Clash
  raises
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4069,3 +4069,199 @@ index 8429926..f0de630 100644
      func testHatchWithoutPreparationRollsAmongTheLineForms() async throws {
          var seen = Set<PokemonForm>()
          for seed in UInt64(1)...24 {
+
+From 10bd2247abfe78d4052a90eafcf7c2312a7d98c9 Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 18:00:00 +0000
+Subject: [PATCH 11/12] fix(details): learn moves from the game Token Clash
+ uses when Black 2/White 2 has none
+
+Moves were kept only from Black 2/White 2, which knows nothing past #649, so every species from Kalos on and every regional form showed an empty move list and learned nothing. The learnset now comes from the first version group with level-up moves, in Token Clash's order (Black 2/White 2, Scarlet/Violet, Sword/Shield, Ultra Sun/Ultra Moon, ...). Details are cached under new file names, so the empty lists cached before are fetched again.
+---
+ Sources/PokeTokenBar/Core/PokeAPIClient.swift | 14 +++++++----
+ .../PokeTokenBar/Core/PokemonProfile.swift    |  7 +++---
+ .../PokemonProfileTests.swift                 | 24 ++++++++++++++++++-
+ 3 files changed, 37 insertions(+), 8 deletions(-)
+
+diff --git a/Sources/PokeTokenBar/Core/PokeAPIClient.swift b/Sources/PokeTokenBar/Core/PokeAPIClient.swift
+index c99f87b..583e282 100644
+--- a/Sources/PokeTokenBar/Core/PokeAPIClient.swift
++++ b/Sources/PokeTokenBar/Core/PokeAPIClient.swift
+@@ -44,7 +44,7 @@ actor PokeAPIClient: PokeProviding, PokemonDetailProviding {
+     /// Default-form battle metadata. Memory → 30-day disk cache → REST, with stale disk fallback offline.
+     func pokemonDetails(speciesID: Int) async throws -> PokemonDetails {
+         if let cached = detailsCache[speciesID] { return cached }
+-        let file = Self.detailsDirectory.appendingPathComponent("\(speciesID).json")
++        let file = Self.detailsDirectory.appendingPathComponent("\(speciesID)-learnsets.json")
+         let disk = (try? Data(contentsOf: file))
+             .flatMap { try? JSONDecoder().decode(DetailSnapshot.self, from: $0) }
+         if let disk, Date().timeIntervalSince(disk.fetchedAt) < 30 * 86400 {
+@@ -82,11 +82,17 @@ actor PokeAPIClient: PokeProviding, PokemonDetailProviding {
+     }
+ 
+     /// Reduce PokéAPI's cross-generation move history at the trust boundary, before it reaches
+-    /// either memory or disk. Moves absent from the supported version group are omitted entirely.
++    /// either memory or disk. Moves absent from the chosen version group are omitted entirely.
+     static func normalizedMoves(_ moves: [PokemonMoveDTO]) -> [PokemonMoveOption] {
+-        moves.compactMap { move in
++        let learnsByLevel = { (group: String) in
++            moves.contains { move in
++                move.version_group_details.contains { $0.version_group.name == group && $0.move_learn_method.name == "level-up" }
++            }
++        }
++        guard let group = PokemonDetails.versionGroups.first(where: learnsByLevel) else { return [] }
++        return moves.compactMap { move in
+             let methods = move.version_group_details.compactMap { row -> PokemonMoveLearnMethod? in
+-                guard row.version_group.name == PokemonDetails.preferredVersionGroup else { return nil }
++                guard row.version_group.name == group else { return nil }
+                 return PokemonMoveLearnMethod(method: row.move_learn_method.name,
+                                               level: row.level_learned_at)
+             }
+diff --git a/Sources/PokeTokenBar/Core/PokemonProfile.swift b/Sources/PokeTokenBar/Core/PokemonProfile.swift
+index 5c3cbf1..49923a7 100644
+--- a/Sources/PokeTokenBar/Core/PokemonProfile.swift
++++ b/Sources/PokeTokenBar/Core/PokemonProfile.swift
+@@ -16,9 +16,10 @@ struct PokemonDetails: Codable, Sendable, Equatable {
+ 
+     var baseStatTotal: Int { baseStats.values.reduce(0, +) }
+ 
+-    /// Invariant: hatchable species are capped at Gen V by animated-sprite availability.
+-    /// Keep this learnset selection in sync if that species bound is ever raised.
+-    static let preferredVersionGroup = "black-2-white-2"
++    /// Learnsets come from the first of these version groups with level-up moves, the order Token Clash
++    /// uses: Black 2/White 2 up to #649, a later game for the species and regional forms it lacks.
++    static let versionGroups = ["black-2-white-2", "scarlet-violet", "sword-shield", "ultra-sun-ultra-moon",
++                                "sun-moon", "omega-ruby-alpha-sapphire", "x-y"]
+ 
+     func levelUpMoves(through level: Int) -> [PokemonKnownMove] {
+         var bestByName: [String: Int] = [:]
+diff --git a/Tests/PokeTokenBarTests/PokemonProfileTests.swift b/Tests/PokeTokenBarTests/PokemonProfileTests.swift
+index 5ef85ed..ba079e6 100644
+--- a/Tests/PokeTokenBarTests/PokemonProfileTests.swift
++++ b/Tests/PokeTokenBarTests/PokemonProfileTests.swift
+@@ -215,7 +215,7 @@ final class PokemonDetailNormalizationTests: XCTestCase {
+         let supported = PokemonMoveVersionDTO(
+             level_learned_at: 5,
+             move_learn_method: NamedRef(name: "level-up", url: nil),
+-            version_group: NamedRef(name: PokemonDetails.preferredVersionGroup, url: nil))
++            version_group: NamedRef(name: PokemonDetails.versionGroups[0], url: nil))
+         let unsupported = PokemonMoveVersionDTO(
+             level_learned_at: 9,
+             move_learn_method: NamedRef(name: "level-up", url: nil),
+@@ -233,6 +233,28 @@ final class PokemonDetailNormalizationTests: XCTestCase {
+         XCTAssertEqual(normalized[0].learnMethods,
+                        [PokemonMoveLearnMethod(method: "level-up", level: 5)])
+     }
++
++    func testSpeciesWithoutBlack2White2MovesUseTheNextGameTokenClashUses() {
++        let row = { (group: String, method: String, level: Int) in
++            PokemonMoveVersionDTO(level_learned_at: level, move_learn_method: NamedRef(name: method, url: nil),
++                                  version_group: NamedRef(name: group, url: nil))
++        }
++        let moves = [
++            PokemonMoveDTO(move: NamedRef(name: "night-slash", url: nil),
++                           version_group_details: [row("sword-shield", "level-up", 12), row("scarlet-violet", "level-up", 16)]),
++            PokemonMoveDTO(move: NamedRef(name: "dark-pulse", url: nil),
++                           version_group_details: [row("scarlet-violet", "machine", 0)]),
++            PokemonMoveDTO(move: NamedRef(name: "pay-day", url: nil),
++                           version_group_details: [row("sun-moon", "level-up", 1)]),
++        ]
++
++        let normalized = PokeAPIClient.normalizedMoves(moves)
++
++        XCTAssertEqual(normalized.map(\.name), ["dark-pulse", "night-slash"])
++        XCTAssertEqual(normalized.first { $0.name == "night-slash" }?.learnMethods,
++                       [PokemonMoveLearnMethod(method: "level-up", level: 16)])
++        XCTAssertTrue(PokeAPIClient.normalizedMoves([moves[1]]).isEmpty, "a group without level-up moves is skipped")
++    }
+ }
+ 
+ /// 이식 세이브는 다른 기기에서 온 파일이고 `PokemonProfile` 은 합성 디코더라 파일이 말하는 값을 그대로
+
+From cb857ff58223c31dd11500dada1c4631e1522c5f Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 18:00:00 +0000
+Subject: [PATCH 12/12] test: check the pruning of evolutions past the served
+ range with #1026
+
+Three tests pruned Annihilape (#979) and Farigiraf (#982) as species without an animated sprite, which stopped being true when the dex opened to #1025. They now use #1026, past the range.
+---
+ Tests/PokeTokenBarTests/CompanionTests.swift  | 4 ++--
+ Tests/PokeTokenBarTests/DittoTests.swift      | 8 ++++----
+ Tests/PokeTokenBarTests/ModelLogicTests.swift | 6 +++---
+ 3 files changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/Tests/PokeTokenBarTests/CompanionTests.swift b/Tests/PokeTokenBarTests/CompanionTests.swift
+index 5a67989..985b30d 100644
+--- a/Tests/PokeTokenBarTests/CompanionTests.swift
++++ b/Tests/PokeTokenBarTests/CompanionTests.swift
+@@ -1763,9 +1763,9 @@ final class CompanionIdentityTests: XCTestCase {
+     /// 복구하고 단계 수를 현재 에셋 개수에 맞춘다. 그렇지 않으면 트리에서 현재 종을 못 찾아 성장이 멈춘다.
+     func testLineLoadMigratesPersistedUnsupportedEvolution() async throws {
+         let url = FileManager.default.temporaryDirectory.appendingPathComponent("poke-assets-\(UUID().uuidString).json")
+-        let json = #"{"installBaselineSet":true,"lastDate":"d1","active":{"baseID":56,"pathIDs":[56,57,979],"stageIndex":2,"usedAtStage":123,"rarity":"common","totalForms":3},"dex":[]}"#
++        let json = #"{"installBaselineSet":true,"lastDate":"d1","active":{"baseID":56,"pathIDs":[56,57,1026],"stageIndex":2,"usedAtStage":123,"rarity":"common","totalForms":3},"dex":[]}"#
+         try Data(json.utf8).write(to: url)
+-        let supportedLine = makeLine(base: 56, tree: node(56, [node(57, [node(979)])]))
++        let supportedLine = makeLine(base: 56, tree: node(56, [node(57, [node(1026)])]))
+         let s = CompanionStore(provider: StubProvider(value: supportedLine), clock: { fixedNow },
+                                fileURL: url, rng: SeededRNG(seed: 5))
+ 
+diff --git a/Tests/PokeTokenBarTests/DittoTests.swift b/Tests/PokeTokenBarTests/DittoTests.swift
+index d7a7ba0..3f57450 100644
+--- a/Tests/PokeTokenBarTests/DittoTests.swift
++++ b/Tests/PokeTokenBarTests/DittoTests.swift
+@@ -11,7 +11,7 @@ private func dLine(base: Int, tree: EvoNode, rarity: Rarity) -> EvoLine {
+     return EvoLine(baseID: base, tree: tree, rarity: rarity, names: names)
+ }
+ private let disguiseLine = dLine(base: 1, tree: dNode(1, [dNode(2, [dNode(3)])]), rarity: .common) // 커먼 3형태: 첫 진화 125M
+-private let prunedDisguiseLine = dLine(base: 206, tree: dNode(206, [dNode(982)]), rarity: .common)
++private let prunedDisguiseLine = dLine(base: 206, tree: dNode(206, [dNode(1026)]), rarity: .common)
+ private let dittoLine = dLine(base: 132, tree: dNode(132), rarity: .rare)                           // 메타몽: rare 단일형태
+ private let dNow = Date(timeIntervalSince1970: 1_700_000_000)
+ 
+@@ -35,7 +35,7 @@ private struct DittoTestProvider: PokeProviding, PokemonDetailProviding {
+     }
+ }
+ 
+-/// #982는 애니메이션 에셋이 없어 EvoLine 초기화 때 제거되고, #206만 leaf로 남는다.
++/// #1026는 애니메이션 에셋이 없어 EvoLine 초기화 때 제거되고, #206만 leaf로 남는다.
+ private struct PrunedDittoTestProvider: PokeProviding {
+     func line(baseSpeciesID: Int) async throws -> EvoLine {
+         baseSpeciesID == PokemonOdds.dittoSpeciesID ? dittoLine : prunedDisguiseLine
+@@ -250,8 +250,8 @@ final class DittoRevealTests: XCTestCase {
+         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ditto-pruned-\(UUID().uuidString).json")
+         let threshold = PokemonBalance.phaseThreshold(rarity: .common, totalForms: 1, stageIndex: 0)
+         XCTAssertEqual(threshold, 750_000_000)
+-        XCTAssertTrue(prunedDisguiseLine.tree.children.isEmpty, "#982 제거 후 #206은 leaf여야 한다")
+-        let active = "{\"baseID\":206,\"pathIDs\":[206],\"plannedPathIDs\":[206,982],\"stageIndex\":0,"
++        XCTAssertTrue(prunedDisguiseLine.tree.children.isEmpty, "#1026 제거 후 #206은 leaf여야 한다")
++        let active = "{\"baseID\":206,\"pathIDs\":[206],\"plannedPathIDs\":[206,1026],\"stageIndex\":0,"
+             + "\"usedAtStage\":\(threshold),\"rarity\":\"common\",\"totalForms\":2,\"isShiny\":true,"
+             + "\"nature\":\"timid\",\"dittoDisguise\":206,\"dittoRevealed\":false}"
+         let json = "{\"installBaselineSet\":true,\"usedSinceInstall\":1000000000,\"lastDate\":\"d1\","
+diff --git a/Tests/PokeTokenBarTests/ModelLogicTests.swift b/Tests/PokeTokenBarTests/ModelLogicTests.swift
+index e4d3b10..e215308 100644
+--- a/Tests/PokeTokenBarTests/ModelLogicTests.swift
++++ b/Tests/PokeTokenBarTests/ModelLogicTests.swift
+@@ -77,17 +77,17 @@ final class PokeAPILanguageTests: XCTestCase {
+ 
+ final class EvoLineAssetTests: XCTestCase {
+     /// PokéAPI 원본 체인에 Gen-V 이후 진화형이 이어져도, 서비스가 제공하는 GIF가 있는 형태만
+-    /// 실제 진화 라인과 단계 수에 남아야 한다. 예: 망키(#56) → 성원숭(#57) → 저승갓숭(#979).
++    /// 실제 진화 라인과 단계 수에 남아야 한다. 예: 망키(#56) → 성원숭(#57) → #1026.
+     func testKeepsOnlyFormsWithAnimatedAssets() {
+         let line = EvoLine(
+             baseID: 56,
+-            tree: evoNode(56, [evoNode(57, [evoNode(979)])]),
++            tree: evoNode(56, [evoNode(57, [evoNode(1026)])]),
+             rarity: .common,
+             names: [:])
+ 
+         XCTAssertEqual(line.totalForms, 2)
+         XCTAssertEqual(line.tree.finalIDs, [57])
+-        XCTAssertNil(line.tree.node(withID: 979))
++        XCTAssertNil(line.tree.node(withID: 1026))
+     }
+ }
+ 

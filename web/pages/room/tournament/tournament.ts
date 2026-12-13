@@ -128,6 +128,9 @@ export function runnerUp(tournament: Pick<Tournament, 'rounds' | 'seats'>): Tour
 
 export const playsIn = (tournament: Pick<Tournament, 'you'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean => tournament.you !== null && (match.seatA === tournament.you || match.seatB === tournament.you);
 
+export const skippableBy = (tournament: Pick<Tournament, 'host' | 'seats'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean =>
+  tournament.host && [match.seatA, match.seatB].every((seat) => seat !== null && Boolean(tournament.seats[seat]?.ai));
+
 export function matchAt(tournament: Pick<Tournament, 'rounds'>, challengeId: string): MatchAt | null {
   for (const [round, { matches }] of tournament.rounds.entries()) {
     const index = matches.findIndex((match) => match.challengeId === challengeId);
