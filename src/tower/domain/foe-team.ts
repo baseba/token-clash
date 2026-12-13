@@ -23,7 +23,7 @@ const IV_EDGE: Record<AiLevel, number> = { easy: -6, mid: -3, hard: 0, veryhard:
 const BOSS_IV_EDGE = 2;
 const IV_SPREAD = 3;
 const UNKNOWN_IV = 15;
-const EV_SHARE: Record<AiLevel, number> = { easy: 0.5, mid: 0.8, hard: 1, veryhard: 1.15, skynet: 1.3 };
+const EV_SHARE: Record<AiLevel, number> = { easy: 0.4, mid: 0.6, hard: 0.75, veryhard: 0.9, skynet: 1 };
 const MACHINES_FROM_FLOOR = 3;
 const TUTORS_FROM_FLOOR = 10;
 const TAUGHT_EVERY = 12;
@@ -54,10 +54,15 @@ const powerCap = (level: number): number => 300 + level * 8;
 const STRONG_BONUS = 40;
 const GHOSTS_FROM_LEVEL = 15;
 
+const aceLevel = (floor: Floor): number => floor.level + (floor.strength === 'strong' ? 1 : 0);
+
+const ofThemeAtEveryLevel = (id: number, floor: Floor): boolean =>
+  [floor.level, aceLevel(floor)].every((level) => typesOf(formAtLevel(id, level)).some((type) => floor.types.includes(type)));
+
 function candidates(floor: Floor): number[] {
   const legends = floor.kind === 'champion' || floor.number >= LEGENDS_FROM_FLOOR;
   const all = towerSpecies().filter((id) => legends || baseStatTotal(id) < LEGENDARY_TOTAL);
-  const themed = floor.types.length ? all.filter((id) => typesOf(id).some((type) => floor.types.includes(type))) : all;
+  const themed = floor.types.length ? all.filter((id) => ofThemeAtEveryLevel(id, floor)) : all;
   const beatable = themed.filter((id) => floor.level >= GHOSTS_FROM_LEVEL || !typesOf(formAtLevel(id, floor.level)).includes('ghost'));
   const pool = beatable.length ? beatable : themed;
   const cap = powerCap(floor.level) + (floor.strength === 'strong' ? STRONG_BONUS : 0);
@@ -165,7 +170,7 @@ export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party
   const evBudget = averageOf(party.map((mon) => totalEvs(mon.evs)), 0) * EV_SHARE[difficulty];
   return finals.map((finalId, index) => {
     const ace = index === finals.length - 1;
-    const level = Math.max(2, ace ? floor.level + (floor.strength === 'strong' ? 1 : 0) : floor.level);
+    const level = Math.max(2, ace ? aceLevel(floor) : floor.level);
     const form = formAtLevel(finalId, level);
     const moveset = withTaughtMoves(form, level, floor.number, movesAtLevel(form, level), taughtSlots(floor, difficulty), random);
     const ivs = foeIvs(party, IV_EDGE[difficulty] + (isLeader(floor) ? BOSS_IV_EDGE : floor.strength === 'strong' ? BOSS_IV_EDGE / 2 : 0), random);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { dexNumber, moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng, type Random } from '../../shared/domain/random.js';
 import { moveData } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -27,6 +27,31 @@ test('a gym leader brings Pokémon of its type', () => {
     const team = foeTeam(floor, 'mid', rng(seed));
     assert.ok(team.every((mon) => speciesData(mon.finalID)?.types.includes(floor.type as string)), `${seed}`);
   }
+});
+
+test('a themed rival brings only Pokémon that already have its type at their level: Primeape for Fighting, never Chimchar', () => {
+  const fighting = { ...floorAt(12, 50, 'mid', 's'), types: ['fighting'], species: [], signature: null };
+  const lines = new Set<number>();
+  for (const level of [8, 14, 20, 30]) {
+    for (let seed = 0; seed < 30; seed++) {
+      for (const mon of foeTeam({ ...fighting, level }, 'mid', rng(seed))) {
+        assert.ok(speciesData(mon.finalID)?.types.includes('fighting'), `${level}:${seed} ${speciesData(mon.finalID)?.name}`);
+        lines.add(evolutionPath(mon.finalID)[0]);
+      }
+    }
+  }
+  assert.ok(lines.has(speciesIdByName('Mankey') as number), 'Mankey is Fighting from the start');
+});
+
+test('regional forms join the draw by their own types and climb their own line', () => {
+  const steel = { ...floorAt(20, 50, 'mid', 's'), types: ['steel'], species: [], signature: null };
+  const drawn = Array.from({ length: 40 }, (_, seed) => foeTeam({ ...steel, level: 30 }, 'mid', rng(seed))).flat();
+  const regional = drawn.filter((mon) => dexNumber(mon.finalID) !== mon.finalID || dexNumber(mon.baseID) !== mon.baseID);
+  assert.ok(regional.length > 0, 'some steel rival is a regional form, or comes from one');
+  assert.ok(drawn.every((mon) => speciesData(mon.finalID)?.types.includes('steel')));
+  const meowth = speciesIdByName('Meowth de Galar') as number;
+  const early = Array.from({ length: 40 }, (_, seed) => foeTeam({ ...steel, level: 12 }, 'mid', rng(seed))).flat().filter((mon) => mon.baseID === meowth);
+  assert.ok(early.length > 0 && early.every((mon) => mon.finalID === meowth), 'below level 28 the Perrserker line is a Galarian Meowth, never the regular one');
 });
 
 test('the first floors have no Ghosts nor legendaries: early moves could not touch them', () => {
@@ -64,7 +89,7 @@ const partyWith = (iv: number, evs: number) => Array.from({ length: 3 }, () => (
   evs: { hp: 0, atk: evs / 2, def: 0, satk: 0, sdef: 0, spd: evs / 2 },
 }));
 
-test('a rival has IVs around your party and, trained, about as many EVs as yours', () => {
+test('a rival has IVs around your party and, trained, fewer EVs than yours: it spends them better and has the right nature', () => {
   const floor = floorAt(15, 25, 'hard', 's');
   const total = (evs: object | undefined) => Object.values(evs ?? {}).reduce((sum: number, value: number) => sum + value, 0);
   for (let seed = 0; seed < 10; seed++) {
@@ -72,7 +97,7 @@ test('a rival has IVs around your party and, trained, about as many EVs as yours
     for (const mon of team) {
       assert.deepEqual(mon.battleIvs, mon.ivs);
       assert.ok(Object.values(mon.ivs).every((iv) => iv >= 12 - 3 + 2 && iv <= 12 + 3 + 2), `${seed} ${JSON.stringify(mon.ivs)}`);
-      assert.equal(total(mon.evs), 64);
+      assert.equal(total(mon.evs), 48);
     }
     assert.ok(foeTeam(floor, 'hard', rng(seed), partyWith(12, 0)).every((mon) => total(mon.evs) === 0), 'no EVs of yours, none of theirs');
   }
@@ -153,8 +178,8 @@ test('the rivals of a climb bring Pokémon of every generation, aces included', 
       for (const room of roomsAt(floorNumber, 50, seed)) {
         const floor = floorAt(floorNumber, 50, 'hard', seed, room);
         const team = foeTeam(floor, 'hard', rng(`${seed}:${floorNumber}:${room}`));
-        assert.ok(team.every((mon) => mon.finalID <= DEX_LIMIT && mon.baseID <= DEX_LIMIT), `${seed} ${floorNumber} ${room}: ${team.map((mon) => mon.finalID)}`);
-        for (const mon of team) if (mon.finalID > 649) later.add(mon.finalID);
+        assert.ok(team.every((mon) => dexNumber(mon.finalID) <= DEX_LIMIT && dexNumber(mon.baseID) <= DEX_LIMIT), `${seed} ${floorNumber} ${room}: ${team.map((mon) => mon.finalID)}`);
+        for (const mon of team) if (dexNumber(mon.finalID) > 649) later.add(mon.finalID);
       }
     }
   }
@@ -192,12 +217,12 @@ test('with the luckiest draw a rival brings the strongest that fit its floor: up
   assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 20 }, 'hard', always(0))), ['Lunatone', 'Solrock', 'Tropius'], 'all 460, the cap of level 20');
   assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 20, strength: 'strong' }, 'hard', always(0))), ['Pinsir', 'Scyther', 'Heracross'], 'all 500');
   assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 30 }, 'hard', always(0))), ['Lapras', 'Gyarados', 'Código Cero']);
-  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 30, strength: 'weak' }, 'hard', always(0))), ['Floragato', 'Quaxwell', 'Braixen'], 'a calm room only draws from the weaker half');
+  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 30, strength: 'weak' }, 'hard', always(0))), ['Ponyta de Galar', 'Ivysaur', 'Braixen'], 'a calm room only draws from the weaker half');
 });
 
 test('a theme with fewer than twelve Pokémon under the cap still draws from its twelve weakest', () => {
   const team = foeTeam({ ...routeFloor, number: 6, level: 10, types: ['dragon'] }, 'hard', always(0));
-  assert.deepEqual(namesOf(team), ['Tatsugiri', 'Tyrunt', 'Poipole']);
+  assert.deepEqual(namesOf(team), ['Druddigon', 'Cyclizar', 'Dracozolt']);
   assert.ok(team.some((mon) => baseStatTotal(mon.finalID) > 380), 'one above the cap of level 10');
 });
 
@@ -230,9 +255,9 @@ test('a rival has IVs around your party, lower on mid, higher in a tough room an
 test('a trained rival puts its EVs on its attack and speed first, then on HP, from a share of yours by difficulty', () => {
   const delibird = { ...routeFloor, number: 12, level: 20, teamSize: 1, species: [idOf('Delibird')], trained: true };
   const mid = foeTeam(delibird, 'mid', rng(1), partyOf(15, 100))[0];
-  assert.deepEqual(mid.evs, { hp: 0, atk: 0, def: 0, satk: 40, sdef: 0, spd: 40 }, 'mid takes 80% of your 100');
+  assert.deepEqual(mid.evs, { hp: 0, atk: 0, def: 0, satk: 30, sdef: 0, spd: 30 }, 'mid takes 60% of your 100');
   assert.equal(mid.natureChoice, 'modest');
-  assert.deepEqual(foeTeam(delibird, 'hard', rng(1), partyOf(15, 510))[0].evs, { hp: 6, atk: 0, def: 0, satk: 252, sdef: 0, spd: 252 });
+  assert.deepEqual(foeTeam(delibird, 'hard', rng(1), partyOf(15, 510))[0].evs, { hp: 0, atk: 0, def: 0, satk: 192, sdef: 0, spd: 191 }, 'hard takes 75% of your 510');
 });
 
 test('a rival is a plain Pokémon of the floor: common, not shiny, with nothing learned outside its level and an id of its own', () => {
@@ -344,7 +369,7 @@ test('a taught move must beat the weakest attack, not tie it, and only takes a s
 
 test('a rival never brings the same form twice, even from two of its own species', () => {
   const team = foeTeam({ ...routeFloor, number: 6, level: 10, teamSize: 3, species: [idOf('Eevee'), idOf('Eevee')] }, 'hard', always(0.5));
-  assert.deepEqual(namesOf(team), ['Eevee', 'Fuecoco', 'Quaxly']);
+  assert.deepEqual(namesOf(team), ['Mime Jr.', 'Eevee', 'Sprigatito']);
 });
 
 test('a rival brings no more than its team size, even of its own species', () => {
@@ -358,7 +383,7 @@ test('the ace of a tough room fights one level above its floor', () => {
 });
 
 test('a weak rival draws from the weaker half of its options', () => {
-  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 10, strength: 'weak' }, 'hard', always(0))), ['Tandemaus', 'Mareanie', 'Sizzlipede']);
+  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 10, strength: 'weak' }, 'hard', always(0))), ['Shelmet', 'Mareanie', 'Cubchoo']);
 });
 
 test('a rival taught no move spends no draw on moves, so its IVs come from the next draws', () => {

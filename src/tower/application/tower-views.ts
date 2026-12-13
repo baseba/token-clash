@@ -90,6 +90,7 @@ export class TowerViews {
         finalId: mon.entry.finalID,
         finalName: speciesName(mon.entry.finalID),
         evolvesInto: this.nextForm(mon.entry.finalID, mon.speciesId),
+        evolutionHeld: mon.heldAt != null,
         line: this.line(team[index], mon.entry.finalID),
         atCap: mon.level >= levelCap(run.floor),
         locked: { capsule: lockedAbilities(mon, false).map((key) => abilityInfo(key)), patch: lockedAbilities(mon, true).map((key) => abilityInfo(key)) },

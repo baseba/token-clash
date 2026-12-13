@@ -30,4 +30,12 @@ export class TowerRestService {
   holdEvolution(trainer: Trainer, uid: string): TowerRun {
     return this.tower.change(trainer, (run, at) => run.holdEvolution(uid, at));
   }
+
+  allowEvolution(trainer: Trainer, uid: string): TowerRun {
+    return this.tower.change(trainer, (run, at) => run.allowEvolution(uid, at));
+  }
+
+  declineRecruits(trainer: Trainer): TowerRun {
+    return this.tower.change(trainer, (run, at) => run.declineRecruits(at));
+  }
 }

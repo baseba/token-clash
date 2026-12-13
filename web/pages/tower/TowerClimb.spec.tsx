@@ -247,7 +247,8 @@ test('a reward for one Pokémon picks who gets it and sends the choice', async (
   await click(main.querySelector('.tw-main .tw-reward')!);
   const detail = openDialog();
   expect(detail.getAttribute('aria-label')).toBe('Vitamina · Ataque');
-  expect(text(detail.querySelector('.nb-label'))).toBe('A quién le sirve');
+  expect([...detail.querySelectorAll('.nb-label')].map(text)).toEqual(['Stat', 'A quién le sirve']);
+  expect(text(detail.querySelector('.tw-natures .ab-on'))).toBe('Ataque');
   expect([...detail.querySelectorAll<HTMLButtonElement>('.tw-fit')].map((fit) => [fit.className, fit.disabled])).toEqual([
     ['tw-fit picked', false],
     ['tw-fit no', true],
@@ -256,7 +257,7 @@ test('a reward for one Pokémon picks who gets it and sends the choice', async (
   expect(text(detail.querySelector('.info-stats .up b'))).toBe('50→66');
   await click(buttonWith(detail, 'Dársela a Charmander'));
   await settle();
-  expect(sent.at(-1)).toMatchObject({ path: '/api/tower/reward', body: { reward: 'r1', uid: '4' } });
+  expect(sent.at(-1)).toMatchObject({ path: '/api/tower/reward', body: { reward: 'r1', uid: '4', stat: 'atk' } });
   expect(dialogs()).toEqual([]);
 });
 
@@ -285,11 +286,12 @@ test('a mint previews the nature change, a patch picks the hidden ability, and a
   expect(sent.at(-1)?.body).toEqual({ reward: 'p', uid: '4', ability: 'solar-power' });
 
   await click(rows()[2]);
-  expect(text(openDialog().querySelector('.nb-label'))).toBe('A quiénes les sirve');
+  expect([...openDialog().querySelectorAll('.nb-label')].map(text)).toEqual(['Stat', 'A quiénes les sirve']);
+  await click(buttonWith(openDialog().querySelector('.tw-natures')!, 'Velocidad'));
   expect([...openDialog().querySelectorAll<HTMLButtonElement>('.tw-fit')].every((fit) => fit.disabled)).toBe(true);
   await click(buttonWith(openDialog(), 'Usarla en todo el equipo'));
   await settle();
-  expect(sent.at(-1)?.body).toEqual({ reward: 'f', uid: '4' });
+  expect(sent.at(-1)?.body).toEqual({ reward: 'f', uid: '4', stat: 'spd' });
 });
 
 test('a move reward for a full moveset asks what to replace, or just learns it', async () => {
@@ -298,7 +300,7 @@ test('a move reward for a full moveset asks what to replace, or just learns it',
   const sent = climbAt(run, { 'POST /api/tower/reward': () => ({ run }) });
   const { main } = await mountTower();
   await click(main.querySelector('.tw-main .tw-reward')!);
-  expect(text(openDialog().querySelector('.nb-label'))).toBe('Quién puede aprenderla');
+  expect(text(openDialog().querySelector('.nb-label'))).toBe('La aprenden todos estos: elige quién la equipa ya');
   expect(text(openDialog().querySelector('.tw-fit small'))).toBe('Reemplaza a Placaje');
   await click(buttonWith(openDialog(), 'Enseñársela a Charmander'));
   expect(openDialog().querySelector('.tw-learn')).not.toBeNull();
@@ -342,6 +344,16 @@ test('«Ahora no» skips the recruit for this floor', async () => {
   expect(text(main.querySelector('.tw-main h2'))).toBe('Listo para subir');
   expect(sessionStorage.getItem('tw-recruit-skip:run1:4')).toBe('1');
   expect(text(main.querySelector('.tw-cta'))).toBe('Subir al piso 4');
+});
+
+test('recruits you do not want turn into one more reward, after confirming', async () => {
+  const sent = climbAt(restRun({ offers: [offer('n1', BULBASAUR)] }), { 'POST /api/tower/decline-recruits': () => ({ run: restRun() }) });
+  const { main } = await mountTower();
+  await click(buttonWith(main.querySelector('.tw-recruit')!, 'Otro premio en su lugar'));
+  expect(openDialog().getAttribute('aria-label')).toBe('¿Otro premio en su lugar?');
+  await click(buttonWith(openDialog(), 'Elegir otro premio'));
+  await settle();
+  expect(sent.at(-1)).toMatchObject({ path: '/api/tower/decline-recruits' });
 });
 
 test('moving on with nothing pending walks up right away', async () => {

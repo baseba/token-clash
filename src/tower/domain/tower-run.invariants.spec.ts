@@ -290,9 +290,47 @@ const commands: readonly Command<Climb>[] = [
       const at = tick(climb);
       return {
         label: `holdEvolution(${uid})`,
-        legal: run.status === 'resting' ? undefined : false,
+        legal: editable(run) ? undefined : false,
         apply: () => {
           run.holdEvolution(uid, at);
+          assert.notEqual(run.party.find((mon) => mon.uid === uid)?.heldAt, null, 'a stopped evolution stays stopped');
+          return true;
+        },
+      };
+    },
+  },
+  {
+    name: 'allowEvolution',
+    weight: 3,
+    issue: (climb, random) => {
+      const { run } = climb;
+      const uid = pick(random, [...uids(run), 'ghost']);
+      const mon = run.party.find((member) => member.uid === uid);
+      const at = tick(climb);
+      return {
+        label: `allowEvolution(${uid})`,
+        legal: editable(run) && mon?.heldAt != null,
+        apply: () => {
+          run.allowEvolution(uid, at);
+          return true;
+        },
+      };
+    },
+  },
+  {
+    name: 'declineRecruits',
+    weight: 3,
+    issue: (climb) => {
+      const { run } = climb;
+      const at = tick(climb);
+      const picks = run.picks;
+      return {
+        label: 'declineRecruits',
+        legal: run.status === 'resting' && run.offers.length > 0,
+        apply: () => {
+          run.declineRecruits(at);
+          assert.equal(run.offers.length, 0);
+          assert.equal(run.picks, picks + 1, 'the recruits turn into one more reward');
           return true;
         },
       };
@@ -349,7 +387,9 @@ const machine: Machine<Climb, RunStatus> = {
     recruit: ['resting>resting'],
     release: ['climbing>climbing', 'resting>resting'],
     edit: ['climbing>climbing', 'resting>resting'],
-    holdEvolution: ['resting>resting'],
+    holdEvolution: ['climbing>climbing', 'resting>resting'],
+    allowEvolution: ['climbing>climbing', 'resting>resting'],
+    declineRecruits: ['resting>resting'],
     moveOn: ['resting>climbing'],
     abandon: ['drafting>abandoned', 'climbing>abandoned', 'resting>abandoned'],
   },
@@ -359,5 +399,5 @@ const machine: Machine<Climb, RunStatus> = {
 
 test('a tower run walks only the edges of its graph, keeps its party, floors and rewards consistent after every command and never leaves a terminal status', () => {
   const coverage = explore(machine);
-  assert.deepEqual([...coverage.refused].sort(), ['abandon', 'battleFinished', 'chooseRoom', 'draft', 'edit', 'enterBattle', 'holdEvolution', 'moveOn', 'recruit', 'release', 'reroll', 'takeReward']);
+  assert.deepEqual([...coverage.refused].sort(), ['abandon', 'allowEvolution', 'battleFinished', 'chooseRoom', 'declineRecruits', 'draft', 'edit', 'enterBattle', 'holdEvolution', 'moveOn', 'recruit', 'release', 'reroll', 'takeReward']);
 });

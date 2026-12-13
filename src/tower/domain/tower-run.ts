@@ -11,7 +11,7 @@ import { BATTLE_SIZE } from '../../combat/domain/battle.js';
 import { evolutionPath, expForLevel, expYield, formAtLevel, levelForExp, levelMovesUpTo, movesAtLevel } from './growth.js';
 import { labOffers, lineOf, natureOf, offerMoves, recruitOffers, type Offer } from './lab.js';
 import { floorScore, totalPoints, type FloorScore } from './score.js';
-import { cordEvolution, isNature, lockedAbilities, PARTY_REWARDS, restRewards, stoneEvolution, train, TWIST_REWARDS, type RestContext, type Reward, type TrainingChange } from './rewards.js';
+import { cordEvolution, isNature, lockedAbilities, PARTY_REWARDS, restRewards, statRoom, stoneEvolution, train, TWIST_REWARDS, type RestContext, type Reward, type StatKey, type TrainingChange } from './rewards.js';
 
 export type RunPhase =
   | { status: 'drafting' }
@@ -35,6 +35,7 @@ export interface TowerMon {
   abilities: string[];
   nature: string | null;
   evs: Ivs;
+  broughtIvs: Ivs;
   heldAt?: number | null;
   item?: string | null;
 }
@@ -60,6 +61,7 @@ export interface RewardChoice {
   replace?: string | null;
   ability?: string | null;
   nature?: string | null;
+  stat?: StatKey | null;
 }
 
 export interface TowerRunState {
@@ -99,8 +101,14 @@ function monFrom(offer: Offer): TowerMon {
     abilities: ability ? [ability] : [],
     nature: natureOf(offer.entry),
     evs: { ...NO_EVS },
+    broughtIvs: offer.entry.ivs,
   };
 }
+
+const canEvolveFurther = (mon: TowerMon): boolean => {
+  const path = evolutionPath(mon.entry.finalID);
+  return path.indexOf(mon.speciesId) < path.length - 1;
+};
 
 const NO_EVS: Ivs = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 export const REROLLS_PER_REST = 1;
@@ -280,7 +288,7 @@ export class TowerRun implements TowerRunState {
   }
 
   foeTeamAt(floor: Floor): RosterEntry[] {
-    const party = this.party.map((mon) => ({ ivs: mon.entry.ivs, evs: mon.evs }));
+    const party = this.party.map((mon) => ({ ivs: mon.broughtIvs, evs: mon.evs }));
     const met = this.log.filter((entry) => entry.floor < floor.number).flatMap((entry) => entry.lines ?? []);
     return foeTeam(floor, this.difficulty, rng(`${this.seed}:${this.rolls[floor.number]}:foe:${floor.number}`), party, met);
   }
@@ -388,7 +396,6 @@ export class TowerRun implements TowerRunState {
     mon.level = levelForExp(exp);
     const path = evolutionPath(mon.entry.finalID);
     const natural = formAtLevel(mon.entry.finalID, mon.level);
-    if (mon.heldAt != null && mon.level > mon.heldAt) mon.heldAt = null;
     const held = mon.heldAt != null;
     mon.speciesId = held ? mon.speciesId : path[Math.max(path.indexOf(natural), path.indexOf(mon.speciesId))];
     this.settleForm(mon, before.speciesId);
@@ -408,6 +415,7 @@ export class TowerRun implements TowerRunState {
 
   private evolveNow(mon: TowerMon, next: number | null): Growth {
     if (!next) throw invalid('Ese Pokémon no puede evolucionar con esto ahora.');
+    mon.heldAt = null;
     const before = { speciesId: mon.speciesId, known: [...mon.known] };
     mon.speciesId = next;
     this.settleForm(mon, before.speciesId);
@@ -458,15 +466,16 @@ export class TowerRun implements TowerRunState {
       case 'goldenEgg':
         this.offers = this.recruits(lastFloor(), roster, rng(`${this.seed}:egg:${this.floor}`), Math.max(...this.party.map((mon) => mon.level)));
         return [];
-      case 'feather':
-        for (const member of this.party) this.applyTraining(member, reward);
+      case 'feather': {
+        const feather = { kind: reward.kind, stat: choice.stat ?? reward.stat };
+        for (const member of this.party) this.applyTraining(member, feather);
         return [];
+      }
+      case 'candy':
+      case 'expCandy':
       case 'expShare':
       case 'candyJar':
         return this.party.filter((member) => reward.fits.includes(member.uid)).map((member) => levelUp(member, reward.levels));
-      case 'candy':
-      case 'expCandy':
-        return [levelUp(this.member(choice.uid), reward.levels)];
       case 'tm':
       case 'tutor':
       case 'eggMove':
@@ -477,13 +486,20 @@ export class TowerRun implements TowerRunState {
       case 'supportTm':
       case 'quickClaw':
       case 'teraShard':
+        for (const member of this.party) if (reward.fits.includes(member.uid) && !member.known.includes(reward.move)) member.known.push(reward.move);
         this.teach(this.member(choice.uid), reward.move, choice.replace ?? null);
         return [];
       case 'vitamin':
+      case 'bottleCap': {
+        const mon = this.member(choice.uid);
+        const change = { kind: reward.kind, stat: choice.stat ?? reward.stat };
+        if (!statRoom(change, { evs: mon.evs, ivs: mon.entry.ivs })) throw invalid('Ese stat ya está al máximo: elige otro.');
+        this.applyTraining(mon, change);
+        return [];
+      }
       case 'machoBrace':
       case 'vitaminBag':
       case 'weights':
-      case 'bottleCap':
       case 'goldCap':
       case 'idealMint':
         this.applyTraining(this.member(choice.uid), reward);
@@ -571,16 +587,44 @@ export class TowerRun implements TowerRunState {
   }
 
   holdEvolution(uid: string, at: number): void {
-    const phase = this.phase;
-    if (phase.status !== 'resting') throw conflict('Ahora no hay ninguna evolución que detener.');
-    const growth = phase.lastResult.growth.find((entry) => entry.uid === uid);
-    if (!growth || growth.toSpecies === growth.fromSpecies) throw invalid('Ese Pokémon no acaba de evolucionar.');
+    this.assertEditable();
     const mon = this.member(uid);
-    if (mon.speciesId !== growth.toSpecies) throw conflict('Su evolución ya cambió.');
-    mon.speciesId = growth.fromSpecies;
+    const phase = this.phase;
+    const growth = phase.status === 'resting' ? phase.lastResult.growth.find((entry) => entry.uid === uid && entry.toSpecies !== entry.fromSpecies) : undefined;
+    if (growth) {
+      if (mon.speciesId !== growth.toSpecies) throw conflict('Su evolución ya cambió.');
+      mon.speciesId = growth.fromSpecies;
+      this.settleForm(mon, growth.toSpecies);
+      growth.toSpecies = growth.fromSpecies;
+    } else if (!canEvolveFurther(mon)) throw invalid('Ese Pokémon ya no evoluciona.');
     mon.heldAt = mon.level;
-    this.settleForm(mon, growth.toSpecies);
-    growth.toSpecies = growth.fromSpecies;
+    this.updatedAt = at;
+  }
+
+  allowEvolution(uid: string, at: number): Growth {
+    this.assertEditable();
+    const mon = this.member(uid);
+    if (mon.heldAt == null) throw invalid('Ese Pokémon no tiene su evolución detenida.');
+    mon.heldAt = null;
+    const growth = this.grow(mon, mon.exp);
+    const phase = this.phase;
+    if (phase.status === 'resting' && growth.toSpecies !== growth.fromSpecies)
+      this.phase = { ...phase, lastResult: { ...phase.lastResult, growth: [...phase.lastResult.growth.filter((entry) => entry.uid !== uid), growth] } };
+    this.updatedAt = at;
+    return growth;
+  }
+
+  declineRecruits(at: number): void {
+    const phase = this.phase;
+    if (phase.status !== 'resting' || !this.offers.length) throw conflict('No hay nadie que reclutar ahora.');
+    this.offers = [];
+    this.picks += 1;
+    if (this.rewards.length < this.picks) {
+      const floor = this.floorAt(this.floor - 1, phase.lastResult.room ?? null);
+      const fresh = restRewards(this.rewardTargets(), this.restContext(floor, { recruitable: false }), rng(`${this.seed}:instead:${this.floor}`));
+      const kinds = new Set(this.rewards.map((reward) => reward.kind));
+      this.rewards = [...this.rewards, ...fresh.filter((reward) => !kinds.has(reward.kind)).map((reward) => ({ ...reward, id: `${reward.id}:i` }))];
+    }
     this.updatedAt = at;
   }
 

@@ -86,6 +86,13 @@ export class TowerController {
     return { run: this.views.run(this.rest.recruit(trainer, body)) };
   }
 
+  @Post('decline-recruits')
+  @HttpCode(200)
+  @Authenticated(NO_SESSION)
+  declineRecruits(@CurrentTrainer() trainer: Trainer) {
+    return { run: this.views.run(this.rest.declineRecruits(trainer)) };
+  }
+
   @Post('move-on')
   @HttpCode(200)
   @Authenticated(NO_SESSION)
@@ -98,6 +105,13 @@ export class TowerController {
   @Authenticated(NO_SESSION)
   hold(@CurrentTrainer() trainer: Trainer, @Param('uid') uid: string) {
     return { run: this.views.run(this.rest.holdEvolution(trainer, uid)) };
+  }
+
+  @Delete('party/:uid/hold')
+  @HttpCode(200)
+  @Authenticated(NO_SESSION)
+  allowEvolution(@CurrentTrainer() trainer: Trainer, @Param('uid') uid: string) {
+    return { run: this.views.run(this.rest.allowEvolution(trainer, uid)) };
   }
 
   @Put('party/:uid')

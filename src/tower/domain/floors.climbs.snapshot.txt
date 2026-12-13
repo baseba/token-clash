@@ -12,14 +12,14 @@ climb10 a6afcf07418ba95a4c22dd5fee971195c9d4f06bab572054a31601cd81ea7ac5 climb10
 climb11 a6ef19d19f98daea5af8ba943beb30f4ce6ac1820f695e645c366def9848a233 climb11: endless floors, mid, meteor
 climb12 8463782f617102e3b5ba8f5ce3254ab20edeb38ee7fd65cebb346d9927b5bd49 climb12: 10 floors, hard, veterans
 climb13 9736389e67c67cb3a66f9984ccd3188c9aa753161a6277935222e88ed798d9aa climb13: 25 floors, veryhard, breeding
-climb14 d99709a0a9bb9ef31a1fb2de3ec18028e6a7c9f754623f0a186d22084a5fc023 climb14: 50 floors, skynet, training
-climb15 468f1fcb52221e720542b67418ad5d79dbbc48c38a980a0280e83660e02038ee climb15: endless floors, easy, no rumour
+climb14 fc7861a9f6ba9f649d0443d37cec334a85a8c80d0ae16dfeb23ffaa69959fd5f climb14: 50 floors, skynet, training
+climb15 da7e611eb1563aeb63db45a34e4d3734d5072f6f7cb5cbf532608961f3db0fa0 climb15: endless floors, easy, no rumour
 climb16 d37dd0c6ce049eb6fb9f52ee078f19a9b5a54faa8debe7ff0d994e11cb49c767 climb16: 10 floors, mid, night
 climb17 a5c9bcf80394656a7a930ae5e4bcc5348d9bdcef7f354556728baa8f17110964 climb17: 25 floors, hard, market
 climb18 da0251c36095f5284caf8af81529c62a25e851ce98449cf72c8b4bdb056e349b climb18: 50 floors, veryhard, wild
-climb19 3e851820403a01fd9332f581b3ca226361158a93d79367b4c2d34c9ad1d50267 climb19: endless floors, skynet, tutors
+climb19 22e9a7aaa5efa30f333a98d284f25056752d1b252710b702087f4604a808ac15 climb19: endless floors, skynet, tutors
 climb20 9c04ef1eebe40b78be7d8500d491e9c0a3e2f676ab2695de5c971055798614be climb20: 10 floors, easy, sweet
-climb21 c9081c0d9a26f0779b5656167174e51f1cceee0097d41234c33db50c6967b35f climb21: 25 floors, mid, migration
+climb21 d12a7c319a74ff26e360bc5ca7ce7a799475500dda65837c94a5c853097d2280 climb21: 25 floors, mid, migration
 climb22 e21388a70389c714d7c362ed876a73f8068db84ebcd3c1ede052c7c673035a37 climb22: 50 floors, hard, caps
 climb23 d26933bb5d4d3043e517ace568f1751e5581cc5aa3886f27833cf3318a5c06cd climb23: endless floors, veryhard, breeze
 climb24 24da7cf6e4ba099acce9950504a936047f726cf23d8d62f9cf65c0249199332d climb24: 10 floors, skynet, blackMarket

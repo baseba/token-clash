@@ -5,6 +5,7 @@ import { lineFor, PARTY_LIMIT, RECRUIT_LINE, recruitSkipKey, sessionFlag, stopLi
 import type { Tower } from './tower-store.ts';
 import { rewardDetail, RewardRow } from './team/RewardDetail.tsx';
 import { PartyCell, prepInfoDialog } from './team/TowerMonCard.tsx';
+import { confirmDialog } from './TowerDialog.tsx';
 
 export const recruiting = (run: TowerRun): boolean => run.offers.length > 0 && !sessionFlag.get(recruitSkipKey(run));
 
@@ -70,6 +71,23 @@ function RecruitPanel(props: { tower: Tower; run: TowerRun }) {
         }}
       >
         Ahora no
+      </button>
+      <button
+        class="btn ghost block"
+        onClick={(event) => {
+          const button = event.currentTarget;
+          props.tower.openDialog(
+            confirmDialog({
+              title: '¿Otro premio en su lugar?',
+              text: 'No sumas a ninguno de estos Pokémon y a cambio eliges un premio más. No hay vuelta atrás.',
+              stay: 'Volver a mirarlos',
+              go: 'Elegir otro premio',
+              onGo: () => void props.tower.call(button, '/api/tower/decline-recruits'),
+            }),
+          );
+        }}
+      >
+        Otro premio en su lugar
       </button>
     </div>
   );

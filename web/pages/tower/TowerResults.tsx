@@ -135,7 +135,7 @@ function Evolve(props: { tower: Tower; growth: Growth }) {
     setState('stopped');
   };
   const say = () => {
-    if (state() === 'stopped') return `${growth.fromName} dejó de evolucionar. Lo intentará en su próximo nivel.`;
+    if (state() === 'stopped') return `${growth.fromName} dejó de evolucionar. Seguirá así hasta que lo dejes evolucionar.`;
     if (state() === 'evolved') return `¡Felicidades! ¡Tu ${growth.fromName} evolucionó en ${growth.toName}!`;
     return `¿Eh? ¡${growth.fromName} está evolucionando!`;
   };

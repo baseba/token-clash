@@ -78,6 +78,8 @@ export interface TowerMon extends TowerMonView {
   locked: { capsule: OptionAbility[]; patch: OptionAbility[] };
   stone: Evolution | null;
   cord: Evolution | null;
+  evolvesInto: { id: number; name: string } | null;
+  evolutionHeld: boolean;
 }
 
 export interface Offer {
