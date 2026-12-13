@@ -1,4 +1,4 @@
-import { finalForms, lineage, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { dexNumber, finalForms, lineage, ofRegularLine, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { GENERATIONS } from '../../catalog/domain/pokedex.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, SHINY_VARIANTS, spriteName, TRAINER_SPRITES, TRAINER_VARIANTS, VARIANT_COLOR_NAMES, VARIANT_COLOR_TYPES, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
@@ -112,9 +112,9 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
       speciesByType[type] = (speciesByType[type] ?? 0) + 1;
       if (entries.some((entry) => entry.shiny)) shinyByType[type] = (shinyByType[type] ?? 0) + 1;
     }
-  const registered = new Set(trainer.roster.flatMap((entry) => lineage(entry.finalID)));
+  const registered = new Set(trainer.roster.flatMap((entry) => lineage(entry.finalID).map(dexNumber)));
   const dexByRegion = Object.fromEntries(Object.keys(REGIONS).map((region) => [region, [...registered].filter((id) => inRegion(id, region as Region)).length])) as Record<Region, number>;
-  const shinySpecies = [...species].filter(([, entries]) => entries.some((entry) => entry.shiny)).map(([id]) => id);
+  const shinySpecies = [...new Set([...species].filter(([, entries]) => entries.some((entry) => entry.shiny)).map(([id]) => dexNumber(id)))];
   const legendary = [...species.values()].filter((entries) => entries.some((entry) => entry.rarity === 'legendary')).map((entries) => entries[0].finalID);
 
   const fought = foughtIn(challenges, trainer.id).sort((a, b) => a.challenge.finishedAt - b.challenge.finishedAt);
@@ -145,7 +145,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
     lowLevelWins: won.filter(lowLevel).length,
     diverseTeam: team.length >= 6 && new Set(teamTypes).size === teamTypes.length,
     owned: new Set(trainer.owned),
-    species: [...species.keys()],
+    species: [...new Set([...species.keys()].map(dexNumber))],
     shinySpecies,
   };
 }
@@ -177,7 +177,7 @@ const shinies = (need: number): GoalRule => (r) => goal('Pokémon shiny en tu co
 const tokens = (need: number, label: string): GoalRule => (r) => goal(`Tokens en PokeTokenBar (${label})`, r.tokens, need);
 const available = (id: number | null): id is number => id !== null;
 const nameOf = (id: number) => speciesData(id)?.name ?? `#${id}`;
-const finalsOf = (ids: readonly number[]) => [...new Set(ids.flatMap((id) => finalForms(id)))];
+const finalsOf = (ids: readonly number[]) => [...new Set(ids.flatMap((id) => finalForms(id)).filter(ofRegularLine))];
 const listNames = (ids: readonly number[]) => ids.map(nameOf).join(', ').replace(/, ([^,]+)$/, ' o $1');
 const ownsAnyOf = (ids: readonly number[]): GoalRule => {
   const finals = finalsOf(ids);

@@ -79,10 +79,11 @@ test('PokeTokenBar evolves the same graduates into the same species Token Clash 
   assert.equal(`0x${fnv1a('3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90').toString(16).padStart(8, '0')}`, /tokenClashHash\("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"\), (0x[0-9a-f]+)\)/.exec(patch)[1]);
 });
 
-test('PokeTokenBar leaves out the same regional-form evolutions Token Clash does', async () => {
-  const { REGIONAL_FORM_EVOLUTIONS } = await import('../../dist/src/catalog/domain/creatures.js');
+test('PokeTokenBar leaves out exactly the evolutions Token Clash reaches only from a regional form', async () => {
+  const { SPECIES_IDS, speciesData } = await import('../../dist/src/catalog/domain/creatures.js');
+  const fromRegional = SPECIES_IDS.filter((id) => id <= 1025 && speciesData(speciesData(id)?.evolvesFrom ?? 0)?.dex);
   const patched = /static let regionalFormEvolutions: Set<Int> = \[([\d, ]+)\]/.exec(patch)?.[1].split(', ').map(Number);
-  assert.deepEqual(patched, [...REGIONAL_FORM_EVOLUTIONS].sort((a, b) => a - b));
+  assert.deepEqual(patched, fromRegional.sort((a, b) => a - b));
 });
 
 test('the patched PokeTokenBar keeps writing the file the automatic save sync watches', () => {

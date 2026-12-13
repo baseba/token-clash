@@ -53,7 +53,7 @@ test('a candy says how many levels it gives, and stops at the level cap', () => 
   assert.deepEqual([candy.fits, candy.reasons], [['a'], { a: 'Nv 5 → 7', b: 'Ya está en el tope (Nv 20)' }]);
 });
 
-test('Exp. Candies need two Pokémon below the cap; Exp. Shares give one level and Candy Jars three, one more with sweet rumours', () => {
+test('Exp. Candies and Exp. Shares give one level and Candy Jars three, one more with sweet rumours, even with one Pokémon below the cap', () => {
   const party = [member('a', 'Charmander', 12, 'Charizard'), member('b', 'Pikachu', 12), member('c', 'Eevee', 20)];
   const levels = (kind: RewardKind, tier: RewardTier, candyBonus = 0) => {
     const reward = offer(party, kind, tier, { cap: 20, candyBonus });
@@ -64,7 +64,7 @@ test('Exp. Candies need two Pokémon below the cap; Exp. Shares give one level a
   assert.deepEqual([levels('expShare', 'common'), levels('expShare', 'common', 1)], [1, 2]);
   assert.deepEqual([levels('candyJar', 'epic'), levels('candyJar', 'epic', 1)], [3, 4]);
   assert.equal(offer(party, 'candyJar', 'epic', { cap: 20, candyBonus: 1 }).reasons.a, 'Nv 12 → 16 · ¡evoluciona en Charmeleon!');
-  assert.equal(offers([member('a', 'Charmander', 12, 'Charizard'), member('c', 'Eevee', 20)], 'expCandy', 'common', { cap: 20 }).length, 0);
+  assert.ok(offers([member('a', 'Charmander', 12, 'Charizard'), member('c', 'Eevee', 20)], 'expCandy', 'common', { cap: 20 }).length > 0);
 });
 
 const newborns = [{ ...member('a', 'Machop', 1, 'Machamp'), ivs: { ...PERFECT_IVS, hp: 30 } }, { ...member('b', 'Abra', 1, 'Alakazam'), ivs: PERFECT_IVS, nature: 'timid', evs: FULL_EVS }];
@@ -81,7 +81,7 @@ test('a training reward says what it raises, even when the battle stats stay the
   assert.deepEqual(reasons('goldCap', 'epic'), { a: '1 IVs suben a 31', b: 'Todos sus IVs ya son 31' });
   assert.equal(reasons('idealMint', 'common').b, 'Ya es Miedosa');
   const cap = offers(newborns, 'bottleCap', 'rare').find((reward) => 'stat' in reward && reward.stat === 'hp');
-  assert.deepEqual(cap && [cap.id, cap.reasons], ['20:bottleCap:hp', { a: 'IV de PS: 30 → 31', b: 'Su IV de PS ya es 31' }]);
+  assert.deepEqual(cap && [cap.id, cap.reasons], ['20:bottleCap:hp', { a: 'IV de PS: 30 → 31', b: 'Todos sus IVs ya son 31' }]);
 });
 
 test('EV rewards count only the EVs they add, and a vitamin says when no room is left at all', () => {

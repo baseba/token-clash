@@ -5,7 +5,7 @@ import { Sprite } from '../../../mon/Sprite.tsx';
 import { STAT_NAME, STAT_ROWS } from '../../../details/format.ts';
 import type { NatureInfo, StatKey } from '../../../api/mon.ts';
 import type { Reward, TowerMon, TowerMove, TowerRun } from '../tower.ts';
-import { EGG_REWARDS, MOVE_REWARDS, PARTY_CTA, PARTY_REWARDS, REWARD_INFO, REWARD_VERB, rewardSummary, TIER_LABEL } from './tower-rewards.ts';
+import { EGG_REWARDS, MOVE_REWARDS, PARTY_CTA, PARTY_REWARDS, REWARD_INFO, REWARD_VERB, rewardSummary, STAT_CHOICE_REWARDS, TIER_LABEL } from './tower-rewards.ts';
 import { suggestedSwap } from './tower-moves.ts';
 import type { DialogSpec, Tower } from '../tower-store.ts';
 import { ForgetPicker } from './ForgetPicker.tsx';
@@ -110,7 +110,7 @@ const EvolutionPreview = (props: { mon: TowerMon; sprite: string }) => (
   </div>
 );
 
-function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEffect: (mon: TowerMon) => void }) {
+function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEffect: (mon: TowerMon, stat: string | null) => void }) {
   const run = untrack(() => props.run);
   const reward = untrack(() => props.reward);
   const info = REWARD_INFO[reward.kind];
@@ -118,6 +118,12 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
   const teaches = MOVE_REWARDS.includes(reward.kind);
   const fits = run.party.filter((mon) => reward.fits.includes(mon.uid));
   const [target, setTarget] = createSignal<TowerMon | null>(fits.length === 1 ? fits[0] : null);
+  const choosesStat = STAT_CHOICE_REWARDS.includes(reward.kind);
+  const [stat, setStat] = createSignal<string | null>(choosesStat ? (reward.stat ?? null) : null);
+  const statChoice = (): Record<string, string> => {
+    const picked = stat();
+    return picked ? { stat: picked } : {};
+  };
   const statsAfter = () => {
     const mon = target();
     const stats = mon && reward.statsAfter?.[mon.uid];
@@ -125,7 +131,7 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
   };
   const effect = () => {
     const mon = target();
-    if (mon) props.onEffect(mon);
+    if (mon) props.onEffect(mon, stat());
   };
   const effectLabel = () => {
     const mon = target();
@@ -141,7 +147,19 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
       <RewardRow run={run} reward={reward} pick />
       <p class="small">{info.text(reward)}</p>
       <Show when={reward.moveInfo}>{(move) => <MoveBlock move={move()} />}</Show>
-      <Show when={statsAfter()}>
+      <Show when={choosesStat}>
+        <span class="nb-label">Stat</span>
+        <div class="tw-natures">
+          <For each={STAT_ROWS}>
+            {([label, key]) => (
+              <button type="button" class={`chip${key === stat() ? ' ab-on' : ''}`} onClick={() => setStat(key)}>
+                {label}
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
+      <Show when={!choosesStat || stat() === reward.stat ? statsAfter() : null}>
         {(shown) => (
           <div class="info-card tw-info-card">
             <div class="stats-head">
@@ -153,7 +171,7 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
       </Show>
       <Show when={evolution()}>{(shown) => <EvolutionPreview mon={shown().mon} sprite={shown().sprite} />}</Show>
       <Show when={!EGG_REWARDS.includes(reward.kind)}>
-        <span class="nb-label">{teaches ? 'Quién puede aprenderla' : partyWide ? 'A quiénes les sirve' : 'A quién le sirve'}</span>
+        <span class="nb-label">{teaches ? 'La aprenden todos estos: elige quién la equipa ya' : partyWide ? 'A quiénes les sirve' : 'A quién le sirve'}</span>
         <div class="tw-fits">
           <For each={run.party}>
             {(mon) => {
@@ -180,7 +198,7 @@ function RewardChooser(props: { run: TowerRun; reward: Reward; send: Send; onEff
           </button>
         }
       >
-        <button class="btn primary block" onClick={(event) => void props.send(event.currentTarget, { uid: run.party[0].uid })}>
+        <button class="btn primary block" onClick={(event) => void props.send(event.currentTarget, { uid: run.party[0].uid, ...statChoice() })}>
           {PARTY_CTA[reward.kind]}
         </button>
       </Show>
@@ -195,8 +213,9 @@ function RewardBody(props: { tower: Tower; run: TowerRun; reward: Reward; close:
   const send: Send = async (button, choice) => {
     if (await props.tower.call(button, '/api/tower/reward', { body: { reward: reward.id, ...choice } })) props.close();
   };
-  const effect = (mon: TowerMon) => {
-    if (reward.kind === 'mint') setStep({ kind: 'mint', mon });
+  const effect = (mon: TowerMon, stat: string | null) => {
+    if (stat) void send(null, { uid: mon.uid, stat });
+    else if (reward.kind === 'mint') setStep({ kind: 'mint', mon });
     else if (reward.kind === 'capsule' || reward.kind === 'patch') setStep({ kind: 'ability', mon });
     else if (MOVE_REWARDS.includes(reward.kind) && mon.equipped.length >= 4 && reward.moveInfo) setStep({ kind: 'forget', mon, move: reward.moveInfo });
     else void send(null, { uid: mon.uid });

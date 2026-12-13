@@ -76,7 +76,7 @@ const installed = { sprites: {} };
 globalThis.fetch = async (url) => (url.startsWith('/animated/') ? { ok: true, json: async () => installed } : { ok: true, json: async () => readManifest(url) });
 
 const pokeapi = JSON.parse(readFileSync(new URL('../../src/catalog/data/pokeapi.json', import.meta.url), 'utf8'));
-const creatures = [...Object.keys(pokeapi.species), ...Object.values(pokeapi.forms).map((form) => form.sprite)];
+const creatures = [...Object.entries(pokeapi.species).map(([id, species]) => species.sprite ?? id), ...Object.values(pokeapi.forms).map((form) => form.sprite)];
 const jsdelivr = (repo) => new RegExp(`^https://cdn\\.jsdelivr\\.net/gh/${repo}@[0-9a-f]{40}/`);
 
 test('every species, form and the substitute has its four sprites on jsDelivr', async () => {

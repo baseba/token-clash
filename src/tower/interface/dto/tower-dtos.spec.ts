@@ -11,7 +11,7 @@ test('a climb without length is endless, and only the offered lengths exist', ()
 
 test('the draft, the reward, the recruit and the editor reject empty or oversized choices', () => {
   assert.equal(DraftDto.safeParse({ offers: [] }).success, false);
-  assert.deepEqual(RewardDto.parse({ reward: 'r', uid: 'u' }), { reward: 'r', uid: 'u', replace: null, ability: null, nature: null });
+  assert.deepEqual(RewardDto.parse({ reward: 'r', uid: 'u' }), { reward: 'r', uid: 'u', replace: null, ability: null, nature: null, stat: null });
   assert.equal(RewardDto.safeParse({ reward: 'r' }).success, false);
   assert.deepEqual(RecruitDto.parse({ offer: 'o' }), { offer: 'o', release: null });
   assert.equal(EditMonDto.safeParse({ moves: ['a', 'b', 'c', 'd', 'e'] }).success, false);

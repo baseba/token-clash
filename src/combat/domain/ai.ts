@@ -1,4 +1,4 @@
-import { speciesData, formData, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { dexNumber, speciesData, formData, SPECIES_IDS, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
@@ -48,7 +48,7 @@ function rarityOf(data: SpeciesData): Rarity {
 }
 
 export function aiPool(): number[] {
-  return Array.from({ length: LAST_AI_SPECIES }, (_, index) => index + 1);
+  return SPECIES_IDS.filter((id) => dexNumber(id) <= LAST_AI_SPECIES);
 }
 
 function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number; satk: number } }): number {

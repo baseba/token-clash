@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle } from './battle.js';
-import { PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
+import { dexNumber, PERFECT_IVS, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, usableMovepool } from './fighter.js';
 import { moveData } from './moves.js';
@@ -37,11 +37,10 @@ test('only the AI levels name an AI trainer', () => {
   assert.equal(aiLevelOf('xx:hard'), null);
 });
 
-test('the AI pool numbers every species from the first to the last of the Pokédex', () => {
+test('the AI pool holds every species from the first to the last of the Pokédex, regional forms included', () => {
   const pool = aiPool();
-  assert.equal(pool.length, LAST_AI_SPECIES);
-  assert.equal(pool[0], 1);
-  assert.equal(pool.at(-1), LAST_AI_SPECIES);
+  assert.deepEqual([...new Set(pool.map(dexNumber))].sort((a, b) => a - b), Array.from({ length: LAST_AI_SPECIES }, (_, index) => index + 1));
+  assert.ok(pool.includes(speciesIdByName('Meowth de Alola') as number));
 });
 
 test('a species can attack only with two moves that always deal damage', () => {

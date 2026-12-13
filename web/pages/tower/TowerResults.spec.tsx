@@ -98,7 +98,7 @@ test('a learned move with a free slot is skipped and an evolution can be stopped
   await settle();
   expect(sent.at(-1)).toMatchObject({ method: 'POST', path: '/api/tower/party/4/hold' });
   await new Promise((resolve) => setTimeout(resolve, 1200));
-  expect(text(stage.querySelector('.tw-say-text'))).toBe('Charmander dejó de evolucionar. Lo intentará en su próximo nivel.');
+  expect(text(stage.querySelector('.tw-say-text'))).toBe('Charmander dejó de evolucionar. Seguirá así hasta que lo dejes evolucionar.');
   expect(stage.querySelector('.tw-evo-stage')?.classList.contains('glowing')).toBe(false);
   expect([...stage.querySelectorAll('button')].some((button) => text(button) === 'Detener')).toBe(false);
 });

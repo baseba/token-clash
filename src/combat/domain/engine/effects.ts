@@ -1,4 +1,4 @@
-import { type BoostKey, type Boosts, effectiveness, formData, type MajorStatus, statsFor, type Weather } from '../../../catalog/domain/creatures.js';
+import { type BoostKey, type Boosts, effectiveness, formData, type MajorStatus, spriteOf, statsFor, type Weather } from '../../../catalog/domain/creatures.js';
 import type { AbilityHook, BoostChanges, BoostOptions, ChainArgs, ChainHook, Hook, HookArgs } from '../rules/ability-effects.js';
 import { isSun, poisoned, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleState } from '../battle-types.js';
@@ -298,7 +298,7 @@ export function changeForm(battle: BattleState, fighter: BattleFighter, form: st
   }
   fighter.hp = fighter.hp > 0 ? clamp(fighter.hp + gained, 1, stats.hp) : 0;
   fighter.types = data ? [...data.types] : [...fighter.speciesTypes];
-  fighter.sprite = data ? data.sprite : String(fighter.speciesId);
+  fighter.sprite = data ? data.sprite : spriteOf(fighter.speciesId);
   fighter.form = form;
   if (permanent) {
     fighter.baseStats = { ...stats };

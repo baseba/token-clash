@@ -95,13 +95,16 @@ test('a stone evolves a Pokémon whose next form has no level, once it is near i
   assert.equal(stoneEvolution({ speciesId: speciesIdByName('Charmander') as number, finalId: speciesIdByName('Charizard') as number, level: 30 }), null, 'a level evolution comes by leveling');
 });
 
-test('a Bottle Cap only fits whoever has that IV below 31, and a Gold one whoever has any', () => {
+test('a Bottle Cap and a Gold one fit whoever has any IV below 31, and a Cap whose stat is maxed asks to pick another', () => {
   const perfect = { ...target('p', 'Squirtle'), ivs: { hp: MAX_IV, atk: MAX_IV, def: MAX_IV, satk: MAX_IV, sdef: MAX_IV, spd: MAX_IV } };
   const party = [target('a', 'Charmander'), perfect];
   for (let seed = 0; seed < 60; seed++)
     for (const reward of restRewards(party, { ...plain, ...TWIST_REWARDS.caps, minTier: 'rare' }, rng(seed))) {
       if (reward.kind === 'goldCap') assert.deepEqual(reward.fits, ['a']);
-      if (reward.kind === 'bottleCap') assert.deepEqual(reward.fits, reward.stat === 'atk' ? ['a'] : []);
+      if (reward.kind === 'bottleCap') {
+        assert.deepEqual(reward.fits, ['a']);
+        if (reward.stat !== 'atk') assert.match(reward.reasons.a, /elige otro stat$/);
+      }
     }
 });
 
@@ -186,9 +189,11 @@ test('EV and IV rewards stay inside the limits', () => {
 test('an ideal Mint gives each one the nature its stats want, and fits only who does not have it', () => {
   assert.equal(idealNature(speciesIdByName('Machop') as number), 'adamant');
   assert.equal(idealNature(speciesIdByName('Abra') as number), 'timid');
-  const party = [{ ...target('a', 'Machop'), nature: 'adamant' }, { ...target('b', 'Abra'), nature: 'brave' }];
-  for (const reward of offered(party, plain).filter((offer) => offer.kind === 'idealMint')) {
-    assert.deepEqual(reward.fits, ['b']);
+  const party = [{ ...target('a', 'Machop'), nature: 'adamant' }, { ...target('b', 'Abra'), nature: 'brave' }, { ...target('c', 'Abra'), nature: 'modest' }, { ...target('d', 'Machop'), nature: 'jolly' }];
+  const mints = offered(party, { ...plain, ...TWIST_REWARDS.training }, 50).filter((offer) => offer.kind === 'idealMint');
+  assert.ok(mints.length > 0);
+  for (const reward of mints) {
+    assert.deepEqual(reward.fits, ['b'], 'the other ideal nature, raising Speed instead, already counts');
     assert.equal('natures' in reward ? reward.natures.b : null, 'timid');
   }
 });
@@ -238,20 +243,22 @@ test('an Eviolite only fits who can still evolve, and a fully evolved party is n
 
 test('a reward that leaves the battle stats as they are still says what it changes', () => {
   const machop = target('a', 'Machop', [], 1);
-  const mint = offered([{ ...machop, nature: 'jolly' }], { ...plain, ...TWIST_REWARDS.training }).find((offer) => offer.kind === 'idealMint');
+  const mint = offered([{ ...machop, nature: 'impish' }], { ...plain, ...TWIST_REWARDS.training }).find((offer) => offer.kind === 'idealMint');
   assert.equal(mint?.reasons.a, 'Firme: mismos stats');
   const caps = offered([machop], { ...plain, ...TWIST_REWARDS.caps, minTier: 'rare' });
   assert.equal(caps.find((offer) => offer.kind === 'bottleCap' && offer.stat === 'atk')?.reasons.a, 'IV de Ataque: 10 → 31');
   assert.equal(caps.find((offer) => offer.kind === 'goldCap')?.reasons.a, '1 IVs suben a 31');
 });
 
-test('a vitamin says why it does not fit who already has the most EVs in its stat', () => {
+test('a vitamin asks to pick another stat when its own is full, and does not fit who has every EV', () => {
   const full = { ...target('b', 'Machop'), evs: { ...NO_EVS, hp: 252, spd: 252 } };
-  const vitamins = offered([target('a', 'Machop'), full], { ...plain, ...TWIST_REWARDS.training }).filter((offer) => offer.kind === 'vitamin' && 'stat' in offer && (offer.stat === 'hp' || offer.stat === 'spd'));
+  const done = { ...target('c', 'Machop'), evs: { ...NO_EVS, hp: 252, spd: 252, atk: 6 } };
+  const vitamins = offered([target('a', 'Machop'), full, done], { ...plain, ...TWIST_REWARDS.training }).filter((offer) => offer.kind === 'vitamin' && 'stat' in offer && (offer.stat === 'hp' || offer.stat === 'spd'));
   assert.ok(vitamins.length);
   for (const vitamin of vitamins) {
-    assert.deepEqual(vitamin.fits, ['a']);
-    assert.match(vitamin.reasons.b, /^(PS|Velocidad) ya tiene 252 EVs$/);
+    assert.deepEqual(vitamin.fits, ['a', 'b']);
+    assert.match(vitamin.reasons.b, /^(PS|Velocidad) ya tiene 252 EVs: elige otro stat$/);
+    assert.equal(vitamin.reasons.c, 'Ya tiene 510 EVs');
   }
 });
 

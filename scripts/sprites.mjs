@@ -60,7 +60,7 @@ const substituteTarget = { slug: 'substitute', candidates: async () => ({ gif: f
 
 export async function syncSprites({ log = (msg) => process.stderr.write(`${msg}\n`) } = {}) {
   const data = JSON.parse(readFileSync(DATA, 'utf8'));
-  const targets = [...Object.keys(data.species).map(speciesTarget), ...Object.values(data.forms ?? {}).map((form) => formTarget(form.sprite)), substituteTarget];
+  const targets = [...Object.entries(data.species).map(([id, species]) => (species.sprite ? formTarget(species.sprite) : speciesTarget(id))), ...Object.values(data.forms ?? {}).map((form) => formTarget(form.sprite)), substituteTarget];
   log(`Sprites: resolviendo ${targets.length} Pokémon y formas en PokeAPI/sprites@${UPSTREAM.sprites.commit.slice(0, 7)}.`);
   const firstOf = (paths) => firstExisting(UPSTREAM.sprites, paths);
   const resolved = new Map();

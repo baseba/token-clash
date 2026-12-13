@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle, submit, validActions, needsAction } from './battle.js';
-import { PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
+import { dexNumber, PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 import { moveData } from './moves.js';
@@ -21,7 +21,7 @@ test('every difficulty builds six distinct Pokémon from generations 1 to 9 with
       assert.equal(team.length, 6, difficulty);
       assert.equal(new Set(team.map((e) => e.finalID)).size, 6, difficulty);
       for (const e of team) {
-        assert.ok(e.finalID >= 1 && e.finalID <= LAST_AI_SPECIES, `${difficulty}: #${e.finalID}`);
+        assert.ok(e.finalID >= 1 && dexNumber(e.finalID) <= LAST_AI_SPECIES, `${difficulty}: #${e.finalID}`);
         const f = buildFighter(e);
         assert.ok(f.moves.length >= 1 && f.moves.every((m) => m.supported), `${difficulty}: ${f.name}`);
         assert.ok(fullyEvolved(e.finalID), `${difficulty}: ${f.name} no está evolucionado`);
@@ -82,7 +82,7 @@ test('the hard AIs still bring strong Pokémon, but not always the same ones', (
 test('the random party of the AI comes from fully evolved Pokémon of generations 1 to 9 too', () => {
   const party = buildAiRandomParty({ random: rng(3) });
   assert.equal(party.length, 6);
-  assert.ok(party.every((e) => e.finalID <= LAST_AI_SPECIES && e.level === 100 && fullyEvolved(e.finalID)));
+  assert.ok(party.every((e) => dexNumber(e.finalID) <= LAST_AI_SPECIES && e.level === 100 && fullyEvolved(e.finalID)));
 });
 
 test('the AI draws from every generation, up to the ninth', () => {

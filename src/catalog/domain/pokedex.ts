@@ -1,4 +1,4 @@
-import { lineage, family, speciesData } from './creatures.js';
+import { dexNumber, lineage, family, speciesData } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 import type { RosterEntry } from './roster-entry.js';
 
@@ -42,11 +42,16 @@ export interface Pokedex {
 }
 
 const abilityName = (key: string) => abilityInfo(key)?.name ?? key;
+function dexFamily(id: number): { id: number; stage: number }[] {
+  const byDex = new Map<number, { id: number; stage: number }>();
+  for (const member of family(id)) if (!byDex.has(dexNumber(member.id))) byDex.set(dexNumber(member.id), { id: dexNumber(member.id), stage: member.stage });
+  return [...byDex.values()];
+}
 
 export function pokedexOf(roster: RosterEntry[]): Pokedex {
   const rows = new Map<number, Omit<PokedexEntry, 'family'>>();
   for (const entry of roster) {
-    lineage(entry.finalID).forEach((id, depth) => {
+    lineage(entry.finalID).map(dexNumber).forEach((id, depth) => {
       const species = speciesData(id);
       if (!species) return;
       let row = rows.get(id);
@@ -82,6 +87,6 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
   }
   const entries = [...rows.values()]
     .sort((a, b) => a.id - b.id)
-    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), family: family(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
+    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), family: dexFamily(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
   return { total: DEX_LIMIT, generations: GENERATIONS, registered: entries.length, shinies: entries.filter((e) => e.shiny).length, entries };
 }

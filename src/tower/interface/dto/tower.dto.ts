@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ROOM_KINDS, TOWER_LENGTHS } from '../../../catalog/domain/tower-cast.js';
+import { STATS } from '../../domain/rewards.js';
 
 const LENGTHS = TOWER_LENGTHS.filter((length): length is number => length !== null);
 
@@ -23,6 +24,7 @@ export const RewardDto = z.object({
   replace: z.string().min(1).nullable().default(null),
   ability: z.string().min(1).nullable().default(null),
   nature: z.string().min(1).nullable().default(null),
+  stat: z.enum(STATS).nullable().default(null),
 });
 export type RewardDto = z.infer<typeof RewardDto>;
 

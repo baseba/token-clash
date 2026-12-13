@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEX_LIMIT, GENERATIONS, pokedexOf } from './pokedex.js';
-import { family } from './creatures.js';
+import { speciesIdByName } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 
 test('owning a Raichu registers its whole line, and a shiny one makes the line shiny', () => {
@@ -32,7 +32,14 @@ test('the family shows the whole tree but only names what you registered', () =>
   const names = new Map(eevee.family.map((f) => [f.id, f.name]));
   assert.equal(names.get(136), 'Flareon');
   assert.equal(names.get(134), null);
-  assert.equal(family(25).map((f) => f.id).join(), '172,25,26');
+  const pikachu = pokedexOf(<any[]>[{ finalID: 25, level: 30 }]).entries.find((e) => e.id === 25);
+  assert.equal(pikachu.family.map((f) => f.id).join(), '172,25,26', 'the Alolan Raichu is Raichu in the Pokédex');
+});
+
+test('a regional form registers its species: an Alolan Persian fills Meowth and Persian', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: speciesIdByName('Persian de Alola'), level: 30 }]);
+  assert.deepEqual(dex.entries.map((e) => [e.id, e.name]), [[52, 'Meowth'], [53, 'Persian']]);
+  assert.equal(dex.registered, 2);
 });
 
 test('a species without a hidden ability lists only its regular abilities', () => {

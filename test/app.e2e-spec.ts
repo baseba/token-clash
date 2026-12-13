@@ -652,7 +652,14 @@ test('a Tower team is edited before its first fight, and the rest after a floor 
   };
   assert.deepEqual(await refusal(call('/api/tower/reward', { method: 'POST', token, body: { reward: 'nada', uid: kept.uid } })), [409, 'No hay premios que tomar ahora.']);
   assert.deepEqual(await refusal(call('/api/tower/recruit', { method: 'POST', token, body: { offer: 'nada' } })), [409, 'No hay nadie que reclutar ahora.']);
-  assert.deepEqual(await refusal(call(`/api/tower/party/${kept.uid}/hold`, { method: 'POST', token })), [409, 'Ahora no hay ninguna evolución que detener.']);
+  assert.deepEqual(await refusal(call('/api/tower/decline-recruits', { method: 'POST', token })), [409, 'No hay nadie que reclutar ahora.']);
+  assert.deepEqual(await refusal(call(`/api/tower/party/${kept.uid}/hold`, { method: 'DELETE', token })), [400, 'Ese Pokémon no tiene su evolución detenida.']);
+  const held = await call(`/api/tower/party/${kept.uid}/hold`, { method: 'POST', token });
+  assert.ok(held.status === 200 || held.data.error === 'Ese Pokémon ya no evoluciona.', 'a Pokémon that still evolves can be kept as it is');
+  if (held.status === 200) {
+    assert.equal(held.data.run.party.find((mon: any) => mon.uid === kept.uid).evolutionHeld, true);
+    assert.equal((await call(`/api/tower/party/${kept.uid}/hold`, { method: 'DELETE', token })).data.run.party.find((mon: any) => mon.uid === kept.uid).evolutionHeld, false);
+  }
 
   const move = kept.equipped[0];
   const edited = await call(`/api/tower/party/${kept.uid}`, { method: 'PUT', token, body: { moves: [move] } });

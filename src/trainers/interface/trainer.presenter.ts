@@ -1,5 +1,5 @@
 import { abilityInfo } from '../../catalog/domain/abilities.js';
-import { abilityOptions, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData } from '../../catalog/domain/creatures.js';
+import { abilityOptions, dexNumber, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData, spriteOf } from '../../catalog/domain/creatures.js';
 import { buildFighter, movepool, movesetFor, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import { onlyInDoubles } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -30,7 +30,7 @@ export function shopView(trainer: Trainer) {
   return { ...shopSummary(trainer), avatar: trainer.look, items: SHOP_ITEMS.map((item) => ({ ...item, owned: trainer.owns(item.id) })) };
 }
 
-const recycledMon = ({ id, finalID, rarity, shiny }: Pick<RosterEntry, 'id' | 'finalID' | 'rarity' | 'shiny'>) => ({ id, name: speciesData(finalID)?.name ?? `#${finalID}`, sprite: String(finalID), rarity, shiny });
+const recycledMon = ({ id, finalID, rarity, shiny }: Pick<RosterEntry, 'id' | 'finalID' | 'rarity' | 'shiny'>) => ({ id, name: speciesData(finalID)?.name ?? `#${finalID}`, sprite: spriteOf(finalID), rarity, shiny });
 
 export function recyclingView(trainer: Trainer) {
   return {
@@ -50,8 +50,8 @@ export function myView(trainer: Trainer, aiLevels: string[]) {
     aiLevels,
     shop: shopSummary(trainer),
     roster: trainer.roster
-      .map((e) => ({ ...buildFighter(e), active: !!e.active, nickname: e.nickname || null }))
-      .sort((a, b) => a.speciesId - b.speciesId),
+      .map((e) => ({ ...buildFighter(e), dex: dexNumber(e.finalID), active: !!e.active, nickname: e.nickname || null }))
+      .sort((a, b) => a.dex - b.dex || a.speciesId - b.speciesId),
   };
 }
 

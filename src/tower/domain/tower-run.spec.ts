@@ -151,6 +151,31 @@ test('a machine teaches its move, replacing the one you say when the four slots 
   assert.ok(mon.moves.includes('protect') && !mon.moves.includes(replaced));
 });
 
+test('a move reward joins the list of everyone it fits, and only the one you choose equips it', () => {
+  const run = climbing();
+  win(run);
+  const [chosen, other, left] = run.party;
+  assert.ok(left, 'the climb starts with three');
+  run.rewards = [{ id: 'tm', kind: 'tm', tier: 'rare', move: 'protect', fits: [chosen.uid, other.uid], reasons: {} }];
+  const otherMoves = [...other.moves];
+  run.takeReward('tm', { uid: chosen.uid }, { at: 5, roster });
+  assert.ok(chosen.known.includes('protect') && other.known.includes('protect'));
+  assert.ok(!left.known.includes('protect'));
+  assert.deepEqual(other.moves, otherMoves);
+});
+
+test('a vitamin goes to the stat you choose, and one already full is refused', () => {
+  const run = climbing();
+  win(run);
+  const mon = run.party[0];
+  mon.evs = { ...mon.evs, atk: 252 };
+  run.rewards = [{ id: 'v', kind: 'vitamin', tier: 'common', stat: 'spd', fits: [mon.uid], reasons: {} }];
+  assert.throws(() => run.takeReward('v', { uid: mon.uid, stat: 'atk' }, { at: 5, roster }), DomainError);
+  run.takeReward('v', { uid: mon.uid, stat: 'hp' }, { at: 5, roster });
+  assert.equal(mon.evs.hp, VITAMIN_EVS);
+  assert.equal(mon.evs.spd, 0);
+});
+
 test('a reward only goes to a Pokémon it fits, and a Mint needs a real nature', () => {
   const run = climbing();
   win(run);
@@ -304,6 +329,19 @@ test('a vitamin adds EVs that the battle team carries', () => {
   assert.equal(run.battleTeam()[0].evs?.spd, VITAMIN_EVS);
 });
 
+test('the IVs your party earns on the climb are yours: rivals only match the ones it brought', () => {
+  const plain = roster.map((mon) => ({ ...mon, ivs: { hp: 10, atk: 10, def: 10, satk: 10, sdef: 10, spd: 10 } }));
+  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'hard', length: 25, roster: plain, at: 0, random: rng(1) });
+  run.draft(run.offers.slice(0, run.starters).map((offer) => offer.id), 1);
+  win(run);
+  const before = run.foeTeam().map((mon) => mon.ivs);
+  const [capped] = run.party;
+  run.rewards = [{ id: 'cap', kind: 'goldCap', tier: 'epic', fits: [capped.uid], reasons: {} }];
+  run.takeReward('cap', { uid: capped.uid }, { at: 5, roster: plain });
+  assert.deepEqual([capped.entry.ivs.spd, capped.broughtIvs.spd], [31, 10]);
+  assert.deepEqual(run.foeTeam().map((mon) => mon.ivs), before);
+});
+
 test('an evolution stone evolves now a Pokémon whose evolution has no level, and levels never undo it', () => {
   const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 50, roster: [entry('Alakazam', 1)], at: 0, random: rng(1) });
   run.draft([run.offers[0].id], 1);
@@ -323,7 +361,7 @@ test('an evolution stone evolves now a Pokémon whose evolution has no level, an
   assert.equal(abra.speciesId, speciesIdByName('Alakazam'));
 });
 
-test('stopping an evolution keeps the old form until the next level', () => {
+test('stopping an evolution keeps the old form for good, until you let it evolve', () => {
   const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster: [entry('Charizard', 1)], at: 0, random: rng(1) });
   run.draft([run.offers[0].id], 1);
   const mon = run.party[0];
@@ -337,10 +375,47 @@ test('stopping an evolution keeps the old form until the next level', () => {
   assert.equal(mon.speciesId, speciesIdByName('Charmeleon'));
   run.holdEvolution(mon.uid, 6);
   assert.equal(mon.speciesId, speciesIdByName('Charmander'));
-  assert.throws(() => run.holdEvolution(mon.uid, 7), DomainError);
   run.moveOn(8);
   win(run);
-  assert.equal(mon.speciesId, speciesIdByName('Charmeleon'), 'it evolves again on its next level');
+  assert.ok(mon.level > 16);
+  assert.equal(mon.speciesId, speciesIdByName('Charmander'), 'levels do not undo the stop');
+  assert.equal(run.allowEvolution(mon.uid, 9).toSpecies, speciesIdByName('Charmeleon'));
+  assert.equal(mon.speciesId, speciesIdByName('Charmeleon'));
+  assert.throws(() => run.allowEvolution(mon.uid, 10), DomainError);
+});
+
+test('a Pokémon can be kept from evolving before it does, but not one that no longer evolves', () => {
+  const run = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster: [entry('Charizard', 1), entry('Tauros', 2)], at: 0, random: rng(1) });
+  run.draft(run.offers.slice(0, 2).map((offer) => offer.id), 1);
+  const charmander = run.party.find((mon) => mon.entry.finalID === speciesIdByName('Charizard')) as TowerMon;
+  const tauros = run.party.find((mon) => mon.entry.finalID === speciesIdByName('Tauros')) as TowerMon;
+  run.holdEvolution(charmander.uid, 2);
+  assert.throws(() => run.holdEvolution(tauros.uid, 2), DomainError);
+  run.floor = 8;
+  win(run);
+  run.rewards = [{ id: 'c', kind: 'candy', tier: 'common', levels: 3, fits: [charmander.uid], reasons: {} }];
+  run.picks = 1;
+  run.takeReward('c', { uid: charmander.uid }, { at: 5, roster });
+  assert.ok(charmander.level >= 16);
+  assert.equal(charmander.speciesId, speciesIdByName('Charmander'));
+});
+
+test('recruits you do not want can be traded for one more reward', () => {
+  const run = climbing();
+  for (let floor = 1; floor < 5; floor++) {
+    win(run);
+    run.moveOn(4);
+  }
+  win(run);
+  assert.ok(run.offers.length);
+  while (run.picks > 0) run.takeReward(run.rewards[0].id, { uid: run.rewards[0].fits[0] ?? run.party[0].uid }, { at: 5, roster });
+  assert.deepEqual(run.rewards, []);
+  run.declineRecruits(6);
+  assert.deepEqual(run.offers, []);
+  assert.equal(run.picks, 1);
+  assert.ok(run.rewards.length > 0);
+  assert.ok(run.rewards.every((reward) => reward.kind !== 'egg' && reward.kind !== 'goldenEgg'));
+  assert.throws(() => run.declineRecruits(7), DomainError);
 });
 
 test('a floor is drawn when you reach it: before that its ways and rivals are unknown', () => {
@@ -461,9 +536,10 @@ test('after a boss you take two rewards', () => {
   assert.equal(run.picks, 2);
 });
 
-test('party rewards work on everyone whoever is picked: an Exp. Share and a Candy Jar level up all they fit, a Wing gives EVs to all', () => {
+test('party rewards work on everyone whoever is picked: an Exp. Share, a Rare Candy and a Candy Jar level up all they fit, a Wing gives EVs to all in the stat you choose', () => {
   const run = climbing();
   win(run);
+  run.floor = 10;
   for (const mon of run.party) {
     mon.level = 5;
     mon.exp = expForLevel(5);
@@ -472,14 +548,16 @@ test('party rewards work on everyone whoever is picked: an Exp. Share and a Cand
   run.rewards = [
     { id: 'x', kind: 'expShare', tier: 'common', levels: 1, fits: others, reasons: {} },
     { id: 'j', kind: 'candyJar', tier: 'epic', levels: 1, fits: others, reasons: {} },
+    { id: 'c', kind: 'candy', tier: 'common', levels: 1, fits: others, reasons: {} },
     { id: 'w', kind: 'feather', tier: 'common', stat: 'def', fits: [], reasons: {} },
   ];
-  run.picks = 3;
+  run.picks = 4;
   assert.equal(run.takeReward('x', { uid: picked }, { at: 5, roster }).length, others.length);
   run.takeReward('j', { uid: picked }, { at: 6, roster });
-  assert.deepEqual(run.party.map((mon) => mon.level), [5, ...others.map(() => 7)]);
-  assert.deepEqual(run.takeReward('w', { uid: picked }, { at: 7, roster }), []);
-  assert.ok(run.party.every((mon) => mon.evs.def === FEATHER_EVS));
+  assert.equal(run.takeReward('c', { uid: picked }, { at: 7, roster }).length, others.length);
+  assert.deepEqual(run.party.map((mon) => mon.level), [5, ...others.map(() => 8)]);
+  assert.deepEqual(run.takeReward('w', { uid: picked, stat: 'spd' }, { at: 8, roster }), []);
+  assert.ok(run.party.every((mon) => mon.evs.spd === FEATHER_EVS && mon.evs.def === 0));
 });
 
 test('a Golden Egg brings recruits at your best level, and a Shiny Charm makes the one you choose shiny', () => {
@@ -629,6 +707,11 @@ const rollUntil = (run: TowerRun, room: RoomKind) => {
   assert.ok(run.rooms().includes(room), `some roll of floor ${run.floor} offers ${room}`);
 };
 
+const fullyEvolved = (mon: TowerMon): TowerMon => {
+  mon.speciesId = mon.entry.finalID;
+  return mon;
+};
+
 test('every refusal of a climb tells the player why', () => {
   refuses(() => TowerRun.start({ id: 'r', trainerId: 't', difficulty: 'mid', length: 10, roster: [], at: 0 }), 'Necesitas Pokémon en tu colección para subir a la torre.');
   const drafting = TowerRun.start({ id: 'r1', trainerId: 't1', difficulty: 'mid', length: 25, roster, at: 0, random: rng(1) });
@@ -640,7 +723,7 @@ test('every refusal of a climb tells the player why', () => {
   refuses(() => run.moveOn(2), 'Ya estás listo para subir.');
   refuses(() => run.reroll(2), 'No hay premios que cambiar.');
   refuses(() => run.recruit('x', null, 2), 'No hay nadie que reclutar ahora.');
-  refuses(() => run.holdEvolution(first.uid, 2), 'Ahora no hay ninguna evolución que detener.');
+  refuses(() => run.allowEvolution(first.uid, 2), 'Ese Pokémon no tiene su evolución detenida.');
   refuses(() => run.edit('ghost', {}, 2), 'Ese Pokémon no está en tu equipo.');
   refuses(() => run.edit(first.uid, { moves: ['hyper-beam'] }, 2), 'Elige entre 1 y 4 movimientos que conozca.');
   refuses(() => run.edit(first.uid, { ability: 'wonder-guard' }, 2), 'Esa habilidad no la tiene desbloqueada.');
@@ -658,7 +741,8 @@ test('every refusal of a climb tells the player why', () => {
   refuses(() => run.takeReward('mint', { uid: second.uid, nature: 'jolly' }, { at: 4, roster }), 'Ese Pokémon no puede usar este premio.');
   refuses(() => run.takeReward('mint', { uid: first.uid, nature: 'grumpy' }, { at: 4, roster }), 'Elige una naturaleza.');
   refuses(() => run.takeReward('capsule', { uid: first.uid, ability: 'not-an-ability' }, { at: 4, roster }), 'Elige una habilidad que aún no tenga.');
-  refuses(() => run.holdEvolution(second.uid, 4), 'Ese Pokémon no acaba de evolucionar.');
+  refuses(() => run.holdEvolution(fullyEvolved(second).uid, 4), 'Ese Pokémon ya no evoluciona.');
+  refuses(() => run.declineRecruits(4), 'No hay nadie que reclutar ahora.');
   run.offers = [{ id: 'den:e99', guide: { key: 'den', title: 'Madriguera', line: '' }, entry: roster[0], speciesId: roster[0].finalID, level: 5 }];
   refuses(() => run.recruit('nope', null, 4), 'Esa oferta no existe.');
   const full = TowerRun.restore({ ...structuredClone({ ...run }), party: ['a', 'b', 'c', 'd', 'e', 'f'].map((uid) => ({ ...structuredClone(first), uid })) });
@@ -813,7 +897,7 @@ test('a Pokémon far below the cap gains many levels in one win, short of the ca
   run.party[0].level = 5;
   run.party[0].exp = expForLevel(5);
   win(run);
-  assert.equal(run.party[0].level, 57);
+  assert.equal(run.party[0].level, 56);
   assert.ok(run.party[0].level < levelCap(41));
 });
 
@@ -828,7 +912,7 @@ test('a level-up teaches the moves of the new level, into a free slot', () => {
   assert.deepEqual(munchlax.moves, fourMoves, 'a full Pokémon keeps its four');
 });
 
-test('a held evolution stays held while the level does not change, then lets go', () => {
+test('a held evolution stays held as it levels up, until you let it evolve', () => {
   const run = soloClimb('Charizard');
   const mon = run.party[0];
   run.floor = 8;
@@ -837,10 +921,9 @@ test('a held evolution stays held while the level does not change, then lets go'
   give(run, candy(1, mon.uid));
   run.holdEvolution(mon.uid, 6);
   assert.equal(mon.heldAt, 16);
-  give(run, candy(0, mon.uid));
-  assert.equal(mon.speciesId, speciesIdByName('Charmander'), 'no level gained, still held');
-  assert.equal(mon.heldAt, 16);
   give(run, candy(1, mon.uid));
+  assert.equal(mon.speciesId, speciesIdByName('Charmander'), 'a level gained, still held');
+  run.allowEvolution(mon.uid, 7);
   assert.equal(mon.speciesId, speciesIdByName('Charmeleon'));
   assert.equal(mon.heldAt, null);
 });

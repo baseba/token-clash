@@ -55,7 +55,7 @@ export const REWARD_TIERS: Record<RewardKind, RewardTier> = {
 
 const ITEM_REWARDS = { commonItem: 'common', rareItem: 'rare', epicItem: 'epic' } as const satisfies Readonly<Partial<Record<RewardKind, ItemTier>>>;
 
-export const PARTY_REWARDS: readonly RewardKind[] = ['egg', 'goldenEgg', 'feather', 'expShare', 'candyJar'];
+export const PARTY_REWARDS: readonly RewardKind[] = ['egg', 'goldenEgg', 'feather', 'candy', 'expCandy', 'expShare', 'candyJar'];
 const MOVE_REWARDS = ['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'] as const satisfies readonly RewardKind[];
 const LEVEL_REWARDS = ['candy', 'expCandy', 'expShare', 'candyJar'] as const satisfies readonly RewardKind[];
 
@@ -140,7 +140,7 @@ const BOSS_CANDY_LEVELS = 3;
 const USEFUL_POWER = 60;
 const tierWeights = (floor: number): Record<RewardTier, number> => ({ common: Math.max(30, 55 - floor * 0.6), rare: 35, epic: Math.min(25, 10 + floor * 0.3) });
 export const TIER_ORDER: readonly RewardTier[] = ['common', 'rare', 'epic'];
-export const STATS: readonly StatKey[] = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
+export const STATS = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'] as const satisfies readonly StatKey[];
 const STAT_NAMES: Record<StatKey, string> = { hp: 'PS', atk: 'Ataque', def: 'Defensa', satk: 'At. Esp.', sdef: 'Def. Esp.', spd: 'Velocidad' };
 
 const teachable = (target: RewardTarget, origins: readonly string[]): string[] =>
@@ -195,6 +195,10 @@ export function idealNature(speciesId: number): string {
   const fast = speed >= FAST_SPEED;
   return physical ? (fast ? 'jolly' : 'adamant') : fast ? 'timid' : 'modest';
 }
+
+const IDEAL_NATURES: Record<StatKey, readonly string[]> = { hp: [], atk: ['adamant', 'jolly'], def: [], satk: ['modest', 'timid'], sdef: [], spd: [] };
+
+const hasIdealNature = (target: Pick<RewardTarget, 'speciesId' | 'nature'>): boolean => IDEAL_NATURES[attackStat(target.speciesId)].includes(target.nature ?? '');
 
 export const attackStat = (speciesId: number): StatKey => {
   const [, attack, , specialAttack] = speciesData(speciesId)?.stats ?? [0, 0, 0, 0];
@@ -315,6 +319,9 @@ const totalEvs = (evs: Ivs): number => STATS.reduce((sum, stat) => sum + (evs[st
 
 export const vitaminRoom = (evs: Ivs, stat: StatKey): number => Math.max(0, Math.min(VITAMIN_EVS, MAX_STAT_EVS - (evs[stat] ?? 0), MAX_TOTAL_EVS - totalEvs(evs)));
 
+export const statRoom = (change: { kind: 'vitamin' | 'bottleCap'; stat: StatKey }, target: Pick<RewardTarget, 'evs' | 'ivs'>): boolean =>
+  change.kind === 'vitamin' ? vitaminRoom(target.evs, change.stat) > 0 : target.ivs[change.stat] < MAX_IV;
+
 export function stoneEvolution(target: Pick<RewardTarget, 'speciesId' | 'finalId' | 'level'>): number | null {
   const path = evolutionPath(target.finalId);
   const next = path[path.indexOf(target.speciesId) + 1];
@@ -351,7 +358,7 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     case 'expCandy': {
       const levels = 1 + (context.candyBonus ?? 0);
       const judgement = judged(party, (target) => levelsUp(target, levels, cap), atCap);
-      return judgement.fits.length >= 2 ? { ...base(kind), levels, ...judgement } : null;
+      return judgement.fits.length ? { ...base(kind), levels, ...judgement } : null;
     }
     case 'expShare':
     case 'candyJar': {
@@ -371,8 +378,8 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       const natures = Object.fromEntries(party.map((target) => [target.uid, idealNature(target.speciesId)]));
       const judgement = judged(
         party,
-        (target) => (target.nature !== natures[target.uid] ? `${natureInfo(natures[target.uid]).name}: ${statShift(target, { ivs: target.ivs, evs: target.evs, nature: natures[target.uid] }) ?? 'mismos stats'}` : null),
-        (target) => `Ya es ${natureInfo(natures[target.uid]).name}`,
+        (target) => (!hasIdealNature(target) ? `${natureInfo(natures[target.uid]).name}: ${statShift(target, { ivs: target.ivs, evs: target.evs, nature: natures[target.uid] }) ?? 'mismos stats'}` : null),
+        (target) => `Ya es ${natureInfo(target.nature ?? natures[target.uid]).name}`,
       );
       return judgement.fits.length ? { ...base(kind), natures, ...judgement } : null;
     }
@@ -405,7 +412,16 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     }
     case 'bottleCap': {
       const stat = usefulStat(party, random);
-      const judgement = judged(party, (target) => (target.ivs[stat] < MAX_IV ? statShift(target, train({ kind, stat }, target)) ?? `IV de ${STAT_NAMES[stat]}: ${target.ivs[stat]} → ${MAX_IV}` : null), () => `Su IV de ${STAT_NAMES[stat]} ya es ${MAX_IV}`);
+      const judgement = judged(
+        party,
+        (target) =>
+          target.ivs[stat] < MAX_IV
+            ? statShift(target, train({ kind, stat }, target)) ?? `IV de ${STAT_NAMES[stat]}: ${target.ivs[stat]} → ${MAX_IV}`
+            : STATS.some((other) => target.ivs[other] < MAX_IV)
+              ? `Su IV de ${STAT_NAMES[stat]} ya es ${MAX_IV}: elige otro stat`
+              : null,
+        () => `Todos sus IVs ya son ${MAX_IV}`,
+      );
       return judgement.fits.length ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'goldCap': {
@@ -417,7 +433,12 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       const stat = usefulStat(party, random);
       const judgement = judged(
         party,
-        (target) => (vitaminRoom(target.evs, stat) ? statShift(target, train({ kind, stat }, target)) ?? `+${vitaminRoom(target.evs, stat)} EVs de ${STAT_NAMES[stat]}` : null),
+        (target) =>
+          vitaminRoom(target.evs, stat)
+            ? statShift(target, train({ kind, stat }, target)) ?? `+${vitaminRoom(target.evs, stat)} EVs de ${STAT_NAMES[stat]}`
+            : STATS.some((other) => vitaminRoom(target.evs, other))
+              ? `${STAT_NAMES[stat]} ya tiene ${MAX_STAT_EVS} EVs: elige otro stat`
+              : null,
         (target) => (totalEvs(target.evs) >= MAX_TOTAL_EVS ? `Ya tiene ${MAX_TOTAL_EVS} EVs` : `${STAT_NAMES[stat]} ya tiene ${MAX_STAT_EVS} EVs`),
       );
       return judgement.fits.length ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
@@ -426,7 +447,7 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       const stat = usefulStat(party, random);
       const room = (target: RewardTarget) => Math.min(FEATHER_EVS, vitaminRoom(target.evs, stat));
       const judgement = judged(party, (target) => (room(target) ? statShift(target, train({ kind, stat }, target)) ?? `${STAT_NAMES[stat]}: +${room(target)} EVs` : null), () => `${STAT_NAMES[stat]} ya no tiene espacio para EVs`);
-      return judgement.fits.length >= 2 ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
+      return party.filter((target) => totalEvs(target.evs) < MAX_TOTAL_EVS).length >= 2 ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'tm':
     case 'tutor':

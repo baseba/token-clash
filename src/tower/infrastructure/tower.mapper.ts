@@ -49,7 +49,7 @@ export function towerRunToDomain(row: TowerRunRow): TowerRun {
     seed: row.seed,
     phase: phaseOf(row),
     floor: row.floor,
-    party: row.party.map((mon) => ({ ...mon, evs: mon.evs ?? { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 } })),
+    party: row.party.map((mon) => ({ ...mon, evs: mon.evs ?? { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 }, broughtIvs: mon.broughtIvs ?? mon.entry.ivs })),
     offers: row.offers,
     rewards: row.rewards,
     picks: row.picks,

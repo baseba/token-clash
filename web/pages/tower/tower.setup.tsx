@@ -52,6 +52,8 @@ export const towerMon = (uid: string, name: string, extra: Partial<TowerMon> = {
   locked: { capsule: [], patch: [{ key: 'solar-power', name: 'Poder Solar', desc: 'Más ataque especial con sol.', hidden: true }] },
   stone: null,
   cord: null,
+  evolvesInto: null,
+  evolutionHeld: false,
   ...extra,
 });
 

@@ -37,6 +37,9 @@ function MonEditorBody(props: { tower: Tower; run: TowerRun; mon: TowerMon; clos
     const same = equipped().join() === mon.equipped.join() && ability() === mon.ability;
     if (same || (await props.tower.call(button, `/api/tower/party/${encodeURIComponent(mon.uid)}`, { method: 'PUT', body: { moves: equipped(), ...(ability() ? { ability: ability() } : {}) } }))) props.close();
   };
+  const toggleEvolution = async (button: HTMLButtonElement) => {
+    if (await props.tower.call(button, `/api/tower/party/${encodeURIComponent(mon.uid)}/hold`, { method: mon.evolutionHeld ? 'DELETE' : 'POST' })) props.close();
+  };
   const release = async (button: HTMLButtonElement) => {
     if (!window.confirm(`¿Dejar ir a ${mon.name} para siempre?`)) return;
     if (await props.tower.call(button, `/api/tower/party/${encodeURIComponent(mon.uid)}`, { method: 'DELETE' })) props.close();
@@ -82,6 +85,19 @@ function MonEditorBody(props: { tower: Tower; run: TowerRun; mon: TowerMon; clos
                 </div>
               </div>
             </section>
+            <Show when={mon.evolvesInto}>
+              {(next) => (
+                <section>
+                  <h3>Evolución</h3>
+                  <div>
+                    <p class="small">{mon.evolutionHeld ? `No evolucionará en ${next().name} mientras no lo dejes.` : `Evoluciona en ${next().name}. Puedes dejarlo como está para siempre, por ejemplo para que aproveche el Mineral Evolutivo.`}</p>
+                    <button type="button" class="btn sm" onClick={(event) => void toggleEvolution(event.currentTarget)}>
+                      {mon.evolutionHeld ? 'Dejar que evolucione' : 'No evolucionar'}
+                    </button>
+                  </div>
+                </section>
+              )}
+            </Show>
             <section>
               <h3>Lleva a la pelea</h3>
               <ul class="info-moves">

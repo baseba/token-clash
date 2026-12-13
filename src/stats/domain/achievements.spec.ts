@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buyBlocker, isUnlocked, lookBlocker, originalOf, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
 import { isShopTrainer, STARTER_SPRITES, TRAINER_SPRITES, VARIANT_KEYS } from '../../catalog/domain/trainer-sprites.js';
 import { DOWNLOADED_SPRITES } from '../../../shared/trainer-sprites.js';
+import { speciesIdByName } from '../../catalog/domain/creatures.js';
 
 const IV = { hp: 15, atk: 15, def: 15, satk: 15, sdef: 15, spd: 15 };
 const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${extra.shiny ? 's' : 'n'}`, finalID, baseID: finalID, rarity: 'common', shiny: false, level: 50, ivs: IV, ...extra });
@@ -36,6 +37,11 @@ test('class trainers ask for what they are about, harder the rarer they are', ()
   assert.ok(isUnlocked(record({ roster: [entry(6)] }), 'player_m'), 'an evolved starter for the protagonist');
   assert.ok(!isUnlocked(record({ roster: [entry(6)] }), 'nate'), 'Nate wants Unova starters');
   assert.ok(isUnlocked(record({ roster: [entry(497), entry(500)] }), 'nate'));
+});
+
+test('a regional form counts as its own Pokémon for a goal by name, and does not make one more species or shiny', () => {
+  const persians = record({ roster: [entry(53, { shiny: true }), entry(speciesIdByName('Persian de Alola') as number, { shiny: true })] });
+  assert.deepEqual([persians.species, persians.shinySpecies, persians.shinies], [[53], [53], 1]);
 });
 
 test('a trainer that needs two of its three named Pokémon says how many', () => {

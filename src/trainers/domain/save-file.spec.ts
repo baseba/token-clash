@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseSave, firstOfEachSpecies, carryTeam, evolvedGraduate, withoutRegionalEvolution } from './save-file.js';
+import { parseSave, firstOfEachSpecies, carryTeam, evolvedGraduate } from './save-file.js';
+import { speciesIdByName } from '../../catalog/domain/creatures.js';
 import { DomainError } from '../../shared/domain/errors.js';
 import { uniqueSpecies, uniqueVariants } from '../../catalog/domain/roster-entry.js';
 import { PROJECT_ROOT } from '../../shared/paths.js';
@@ -54,19 +55,24 @@ test('a graduate whose next evolution needs a regional form PokeTokenBar does no
   for (const [finalID, chain] of regular) assert.equal(evolvedGraduate(graduate(finalID), chain).finalID, finalID, `#${finalID}`);
 });
 
-test('a Pokémon that evolved into a regional-form evolution goes back to the form it came from', () => {
-  const obstagoon = withoutRegionalEvolution({ ...graduate(862), baseID: 263, stage: 2, chainLen: 3 });
-  assert.deepEqual([obstagoon.finalID, obstagoon.stage, obstagoon.chainLen], [264, 1, 2]);
-  assert.equal(obstagoon.id, 'grad-862', 'it is the same Pokémon');
-  assert.equal(withoutRegionalEvolution({ ...graduate(83), stage: undefined, chainLen: undefined }).finalID, 83);
-  const kingambit = graduate(983);
-  assert.equal(withoutRegionalEvolution(kingambit), kingambit);
-});
-
-test('a save that already brings the regional-form evolution reads it as the form it came from', () => {
-  const dex = [{ id: 'aaaaaaaa-0000-0000-0000-000000000003', baseID: 263, finalID: 862, chainOrder: [263, 264, 862], caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } }];
-  const { roster } = parseSave(JSON.stringify({ format: 'poketokenbar.save', schema: 2, state: { dex } }));
-  assert.deepEqual(roster.map((entry) => [entry.finalID, entry.stage, entry.chainLen]), [[264, 1, 2]]);
+test('a regional form in the save is read as its own species, along its own line', () => {
+  const id = (name: string) => speciesIdByName(name) as number;
+  const dex = [
+    { id: 'aaaaaaaa-0000-0000-0000-000000000003', baseID: 263, finalID: 862, chainOrder: [263, 264, 862], form: 'galar', caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } },
+    { id: 'aaaaaaaa-0000-0000-0000-000000000004', baseID: 52, finalID: 53, chainOrder: [52, 53], form: 'alola', caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } },
+    { id: 'aaaaaaaa-0000-0000-0000-000000000005', baseID: 52, finalID: 53, chainOrder: [52, 53], caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } },
+    { id: 'aaaaaaaa-0000-0000-0000-000000000006', baseID: 555, finalID: 555, chainOrder: [554, 555], form: 'zen', caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } },
+  ];
+  const active = { baseID: 172, pathIDs: [172, 25, 26], plannedPathIDs: [172, 25, 26], stageIndex: 1, form: 'alola', profile: { level: 30 } };
+  const { roster } = parseSave(JSON.stringify({ format: 'poketokenbar.save', schema: 2, state: { dex, active } }));
+  const byId = new Map(roster.map((entry) => [entry.id, entry]));
+  const obstagoon = byId.get('aaaaaaaa-0000-0000-0000-000000000003')!;
+  assert.deepEqual([obstagoon.finalID, obstagoon.baseID, obstagoon.stage, obstagoon.chainLen], [862, id('Zigzagoon de Galar'), 2, 3]);
+  assert.deepEqual([byId.get('aaaaaaaa-0000-0000-0000-000000000004')!.finalID, byId.get('aaaaaaaa-0000-0000-0000-000000000004')!.baseID], [id('Persian de Alola'), id('Meowth de Alola')]);
+  assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000005')!.finalID, 53, 'no form, the regular Persian');
+  assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000006')!.finalID, 555, 'a battle form is not a regional one');
+  const pikachu = roster.find((entry) => entry.active)!;
+  assert.deepEqual([pikachu.finalID, pikachu.stage, pikachu.chainLen], [25, 1, 3], 'an Alolan Pikachu is a Pikachu until it becomes the Alolan Raichu');
 });
 
 test('reading a save evolves its graduates, but not the Pokémon still being raised', () => {
@@ -300,15 +306,18 @@ test('the tokens used are a finite count from zero up to a quadrillion', () => {
   assert.deepEqual(['-5', '0', '"abc"', '1e999', '2e15', '1234'].map(tokensOf), [0, 0, 0, 0, 1e15, 1234]);
 });
 
+test('a graduate evolves along its own line: a regular Pikachu never into an Alolan Raichu, a Galarian Linoone into Obstagoon', () => {
+  for (let index = 0; index < 20; index++) {
+    const pikachu = { ...graduate(25), id: `aaaaaaaa-0000-0000-0000-0000000000${String(index).padStart(2, '0')}` };
+    assert.equal(evolvedGraduate(pikachu, [172, 25]).finalID, 26);
+  }
+  const linoone = speciesIdByName('Linoone de Galar') as number;
+  assert.equal(evolvedGraduate(graduate(linoone), [speciesIdByName('Zigzagoon de Galar'), linoone]).finalID, speciesIdByName('Obstagoon'));
+});
+
 test('a final Pokémon that ended its chain is returned as it was', () => {
   const venusaur = graduate(3);
   assert.equal(evolvedGraduate(venusaur, [1, 2, 3]), venusaur);
-});
-
-test('a regional-form evolution with no stage goes back without inventing one', () => {
-  const reverted = withoutRegionalEvolution({ ...graduate(862), stage: undefined, chainLen: undefined });
-  assert.equal(reverted.finalID, 264);
-  assert.ok(!('stage' in reverted) && !('chainLen' in reverted));
 });
 
 test('a plain Pokémon sorts before the shiny one of its species, whichever was caught first', () => {

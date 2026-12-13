@@ -6,6 +6,7 @@ import { createLive } from '../state/live.ts';
 export interface RosterMon extends MonView {
   uid: string;
   speciesId: number;
+  dex: number;
   nickname?: string | null;
 }
 

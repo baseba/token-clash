@@ -111,6 +111,9 @@ const RAW_SPECIES = z.strictObject({
   chainLen: z.number(),
   evolvesFrom: z.number().optional(),
   evolvesAt: z.number().optional(),
+  dex: z.number().optional(),
+  form: z.string().optional(),
+  sprite: z.string().optional(),
 });
 
 type RawSpecies = z.infer<typeof RAW_SPECIES>;
@@ -179,6 +182,18 @@ export function speciesData(id: number): SpeciesData | null {
   return { ...species, base: { hp, attack, defense, spAttack, spDefense, speed } };
 }
 
+export const SPECIES_IDS: readonly number[] = Object.keys(POKEAPI).map(Number);
+
+export const dexNumber = (id: number): number => POKEAPI[id]?.dex ?? id;
+
+export const spriteOf = (id: number): string => POKEAPI[id]?.sprite ?? String(id);
+
+const REGIONAL_VARIANTS = new Map(Object.entries(POKEAPI).flatMap(([id, data]) => (data.dex && data.form ? [[`${data.dex}:${data.form}`, Number(id)] as const] : [])));
+
+export const ofRegularLine = (id: number): boolean => lineage(id).every((member) => dexNumber(member) === member);
+
+export const regionalVariant = (dex: number, form: string | null | undefined): number => (form ? REGIONAL_VARIANTS.get(`${dex}:${form}`) : undefined) ?? dex;
+
 const SPECIES_BY_NAME = new Map(Object.entries(POKEAPI).map(([id, data]) => [data.name, Number(id)]));
 
 export const speciesIdByName = (name: string): number | null => SPECIES_BY_NAME.get(name) ?? null;
@@ -231,12 +246,10 @@ export function family(id: number): { id: number; stage: number }[] {
   return out;
 }
 
-export const REGIONAL_FORM_EVOLUTIONS: ReadonlySet<number> = new Set([862, 863, 864, 865, 866, 867, 902, 903, 904, 980]);
-
 export function finalForms(id: number): number[] {
   const finals: number[] = [];
   const visit = (cur: number) => {
-    const next = childrenOf(cur).filter((child) => !REGIONAL_FORM_EVOLUTIONS.has(child));
+    const next = childrenOf(cur);
     if (!next.length) finals.push(cur);
     next.forEach(visit);
   };
@@ -340,7 +353,7 @@ export function species(entry: EntryLike): SpeciesView {
       spd: base + between(random, -18, 18),
     };
   }
-  return { id: finalID, name: data ? data.name : `#${finalID}`, sprite: String(finalID), types, stats, floats: floats(finalID) };
+  return { id: finalID, name: data ? data.name : `#${finalID}`, sprite: spriteOf(finalID), types, stats, floats: floats(finalID) };
 }
 
 function savedAbility(entry: EntryLike, data: SpeciesData): string {
