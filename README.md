@@ -50,9 +50,14 @@ Para probar sin tu propio save, sube `test/fixtures/export.json`. Las reglas del
 
 El PokeTokenBar oficial cría solo hasta la #649. `gen6-9.patch` lo abre hasta la #1025: regiones de Kalos a Paldea,
 sprites animados de las mismas tiras de Essentials que usa el juego, y los graduados con la cadena cortada que pasan a
-su forma final nueva. `install.sh` clona el tag oficial, revisa su commit, aplica el parche y compila la app en el Mac
-del jugador; Colección muestra el comando. `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas
-especies con los mismos archivos y tiempos que `public/upstream/essentials.json`.
+su forma final nueva. También cría las formas regionales del juego (Meowth de Alola o de Galar, Tauros de Paldea…)
+como formas de su especie, con sus propios tipos y stats: el huevo las sortea como cualquier otra forma, y las
+evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. `install.sh`
+clona el tag oficial, revisa su commit, aplica el parche y compila la app en el Mac del jugador; Colección muestra el
+comando.
+`test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas especies con los mismos archivos y tiempos
+que `public/upstream/essentials.json`, y que críe las mismas formas regionales, en las mismas líneas, que
+`src/catalog/data/pokeapi.json`.
 
 En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
 autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página

@@ -322,6 +322,60 @@ export const vitaminRoom = (evs: Ivs, stat: StatKey): number => Math.max(0, Math
 export const statRoom = (change: { kind: 'vitamin' | 'bottleCap'; stat: StatKey }, target: Pick<RewardTarget, 'evs' | 'ivs'>): boolean =>
   change.kind === 'vitamin' ? vitaminRoom(target.evs, change.stat) > 0 : target.ivs[change.stat] < MAX_IV;
 
+export type StatChoiceKind = 'vitamin' | 'feather' | 'bottleCap';
+
+const featherRoom = (evs: Ivs, stat: StatKey): number => Math.min(FEATHER_EVS, vitaminRoom(evs, stat));
+
+function statFit(kind: StatChoiceKind, stat: StatKey, target: RewardTarget): string | null {
+  const shift = () => statShift(target, train({ kind, stat }, target));
+  switch (kind) {
+    case 'vitamin':
+      return vitaminRoom(target.evs, stat) ? (shift() ?? `+${vitaminRoom(target.evs, stat)} EVs de ${STAT_NAMES[stat]}`) : null;
+    case 'feather':
+      return featherRoom(target.evs, stat) ? (shift() ?? `${STAT_NAMES[stat]}: +${featherRoom(target.evs, stat)} EVs`) : null;
+    case 'bottleCap':
+      return target.ivs[stat] < MAX_IV ? (shift() ?? `IV de ${STAT_NAMES[stat]}: ${target.ivs[stat]} → ${MAX_IV}`) : null;
+  }
+}
+
+function statMiss(kind: StatChoiceKind, stat: StatKey, target: RewardTarget): string {
+  switch (kind) {
+    case 'vitamin':
+      return totalEvs(target.evs) >= MAX_TOTAL_EVS ? `Ya tiene ${MAX_TOTAL_EVS} EVs` : `${STAT_NAMES[stat]} ya tiene ${MAX_STAT_EVS} EVs`;
+    case 'feather':
+      return `${STAT_NAMES[stat]} ya no tiene espacio para EVs`;
+    case 'bottleCap':
+      return STATS.every((other) => target.ivs[other] >= MAX_IV) ? `Todos sus IVs ya son ${MAX_IV}` : `Su IV de ${STAT_NAMES[stat]} ya es ${MAX_IV}`;
+  }
+}
+
+const judgeStat = (kind: StatChoiceKind, stat: StatKey, party: readonly RewardTarget[]) =>
+  judged(party, (target) => statFit(kind, stat, target), (target) => statMiss(kind, stat, target));
+
+export interface StatChoice {
+  fits: string[];
+  reasons: Record<string, string>;
+  statsAfter: Record<string, ReturnType<typeof statsWith>>;
+}
+
+export function statChoices(kind: StatChoiceKind, party: readonly RewardTarget[]): Record<StatKey, StatChoice> {
+  const choice = (stat: StatKey): StatChoice => {
+    const judgement = judgeStat(kind, stat, party);
+    const fitting = party.filter((target) => judgement.fits.includes(target.uid));
+    return { ...judgement, statsAfter: Object.fromEntries(fitting.map((target) => [target.uid, statsWith(target, train({ kind, stat }, target))])) };
+  };
+  return { hp: choice('hp'), atk: choice('atk'), def: choice('def'), satk: choice('satk'), sdef: choice('sdef'), spd: choice('spd') };
+}
+
+function judgeRolledStat(kind: 'vitamin' | 'bottleCap', stat: StatKey, party: readonly RewardTarget[]) {
+  const otherStatFits = (target: RewardTarget) => STATS.some((other) => statFit(kind, other, target));
+  return judged(
+    party,
+    (target) => statFit(kind, stat, target) ?? (otherStatFits(target) ? `${statMiss(kind, stat, target)}: elige otro stat` : null),
+    (target) => statMiss(kind, stat, target),
+  );
+}
+
 export function stoneEvolution(target: Pick<RewardTarget, 'speciesId' | 'finalId' | 'level'>): number | null {
   const path = evolutionPath(target.finalId);
   const next = path[path.indexOf(target.speciesId) + 1];
@@ -410,18 +464,10 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       );
       return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
-    case 'bottleCap': {
+    case 'bottleCap':
+    case 'vitamin': {
       const stat = usefulStat(party, random);
-      const judgement = judged(
-        party,
-        (target) =>
-          target.ivs[stat] < MAX_IV
-            ? statShift(target, train({ kind, stat }, target)) ?? `IV de ${STAT_NAMES[stat]}: ${target.ivs[stat]} → ${MAX_IV}`
-            : STATS.some((other) => target.ivs[other] < MAX_IV)
-              ? `Su IV de ${STAT_NAMES[stat]} ya es ${MAX_IV}: elige otro stat`
-              : null,
-        () => `Todos sus IVs ya son ${MAX_IV}`,
-      );
+      const judgement = judgeRolledStat(kind, stat, party);
       return judgement.fits.length ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'goldCap': {
@@ -429,24 +475,9 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
       const judgement = judged(party, (target) => (below(target) ? statShift(target, train({ kind }, target)) ?? `${below(target)} IVs suben a ${MAX_IV}` : null), () => `Todos sus IVs ya son ${MAX_IV}`);
       return judgement.fits.length ? { ...base(kind), ...judgement } : null;
     }
-    case 'vitamin': {
-      const stat = usefulStat(party, random);
-      const judgement = judged(
-        party,
-        (target) =>
-          vitaminRoom(target.evs, stat)
-            ? statShift(target, train({ kind, stat }, target)) ?? `+${vitaminRoom(target.evs, stat)} EVs de ${STAT_NAMES[stat]}`
-            : STATS.some((other) => vitaminRoom(target.evs, other))
-              ? `${STAT_NAMES[stat]} ya tiene ${MAX_STAT_EVS} EVs: elige otro stat`
-              : null,
-        (target) => (totalEvs(target.evs) >= MAX_TOTAL_EVS ? `Ya tiene ${MAX_TOTAL_EVS} EVs` : `${STAT_NAMES[stat]} ya tiene ${MAX_STAT_EVS} EVs`),
-      );
-      return judgement.fits.length ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
-    }
     case 'feather': {
       const stat = usefulStat(party, random);
-      const room = (target: RewardTarget) => Math.min(FEATHER_EVS, vitaminRoom(target.evs, stat));
-      const judgement = judged(party, (target) => (room(target) ? statShift(target, train({ kind, stat }, target)) ?? `${STAT_NAMES[stat]}: +${room(target)} EVs` : null), () => `${STAT_NAMES[stat]} ya no tiene espacio para EVs`);
+      const judgement = judgeStat(kind, stat, party);
       return party.filter((target) => totalEvs(target.evs) < MAX_TOTAL_EVS).length >= 2 ? { ...base(kind, `:${stat}`), stat, ...judgement } : null;
     }
     case 'tm':

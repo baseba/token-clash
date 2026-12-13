@@ -10,7 +10,7 @@ import { Injectable } from '@nestjs/common';
 import { levelCap, type Floor } from '../domain/floors.js';
 import { evolutionLevel, evolutionPath, expForLevel } from '../domain/growth.js';
 import { natureOf, offerMoves, type Offer } from '../domain/lab.js';
-import { cordEvolution, lockedAbilities, statsWith, stoneEvolution, trainingAfter, type Reward } from '../domain/rewards.js';
+import { cordEvolution, lockedAbilities, statChoices, statsWith, stoneEvolution, trainingAfter, type Reward } from '../domain/rewards.js';
 import type { TowerRun } from '../domain/tower-run.js';
 import type { TowerRecord } from './tower-records.js';
 
@@ -163,7 +163,13 @@ export class TowerViews {
       const after = trainingAfter(reward, target);
       if (after) statsAfter[mon.uid] = statsWith(target, after);
     }
-    return { ...reward, ...('move' in reward ? { moveInfo: moveInfo(reward.move) } : {}), ...('item' in reward ? { itemInfo: heldItemView(reward.item) } : {}), ...(Object.keys(statsAfter).length ? { statsAfter } : {}) };
+    return {
+      ...reward,
+      ...('move' in reward ? { moveInfo: moveInfo(reward.move) } : {}),
+      ...('item' in reward ? { itemInfo: heldItemView(reward.item) } : {}),
+      ...(Object.keys(statsAfter).length ? { statsAfter } : {}),
+      ...('stat' in reward ? { byStat: statChoices(reward.kind, run.rewardTargets()) } : {}),
+    };
   }
 
   private offer(offer: Offer) {

@@ -20,11 +20,20 @@ const strips = new Map([...patch.matchAll(STRIP)].map((match) => [Number(match[1
   showdown: match[7] ? JSON.parse(`[${match[7].replaceAll('nil', 'null')}]`) : undefined,
 }]));
 
-test('PokeTokenBar animates every species from #650 to #1025 with the strips and delays Token Clash uses', () => {
+const catalog = () => import('../../dist/src/catalog/domain/creatures.js');
+
+const patchedTable = (name) => {
+  const body = new RegExp(`static let ${name}: \\[Int: [^\\]]+\\] = \\[\\n((?:\\+ {8}.+\\n)+)\\+ {4}\\]`).exec(patch)?.[1] ?? '';
+  return [...body.matchAll(/^\+ {8}(.+)$/gm)].map((match) => match[1]).join(' ');
+};
+
+test('PokeTokenBar animates every species from #650 to #1025 and every regional form without a PokéAPI GIF with the strips and delays Token Clash uses', async () => {
+  const { SPECIES_IDS, speciesData, spriteOf } = await catalog();
   const lateSpecies = Object.keys(essentials).filter((slug) => /^\d+$/.test(slug) && Number(slug) >= 650).map(Number);
-  assert.deepEqual([...strips.keys()].sort((a, b) => a - b), lateSpecies.sort((a, b) => a - b));
+  const regionalStrips = SPECIES_IDS.filter((id) => speciesData(id)?.dex && essentials[spriteOf(id)]);
+  assert.deepEqual([...strips.keys()].sort((a, b) => a - b), [...lateSpecies, ...regionalStrips].sort((a, b) => a - b));
   for (const [id, strip] of strips) {
-    const entry = essentials[id];
+    const entry = essentials[id] ?? essentials[spriteOf(id)];
     assert.deepEqual(strip.files, entry.files, `#${id}`);
     assert.deepEqual(strip.delays, entry.delays, `#${id}`);
     assert.deepEqual(strip.showdown, entry.showdown, `#${id}`);
@@ -40,7 +49,7 @@ test('the installer builds the official tag the patch was made on, checked by co
   const commit = /^COMMIT="([0-9a-f]{40})"$/m.exec(installer)?.[1];
   const tag = /^TAG="(v[\d.]+)"$/m.exec(installer)?.[1];
   assert.ok(commit && tag);
-  assert.match(patch, /^Subject: \[PATCH 1\/\d+\]/m);
+  assert.match(patch, /^Subject: \[PATCH 0*1\/\d+\]/m);
   assert.match(installer, /rev-parse HEAD\)" == "\$COMMIT"/);
   assert.match(installer, /\/poketokenbar\/gen6-9\.patch/);
 });
@@ -79,11 +88,29 @@ test('PokeTokenBar evolves the same graduates into the same species Token Clash 
   assert.equal(`0x${fnv1a('3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90').toString(16).padStart(8, '0')}`, /tokenClashHash\("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"\), (0x[0-9a-f]+)\)/.exec(patch)[1]);
 });
 
-test('PokeTokenBar leaves out exactly the evolutions Token Clash reaches only from a regional form', async () => {
-  const { SPECIES_IDS, speciesData } = await import('../../dist/src/catalog/domain/creatures.js');
-  const fromRegional = SPECIES_IDS.filter((id) => id <= 1025 && speciesData(speciesData(id)?.evolvesFrom ?? 0)?.dex);
-  const patched = /static let regionalFormEvolutions: Set<Int> = \[([\d, ]+)\]/.exec(patch)?.[1].split(', ').map(Number);
-  assert.deepEqual(patched, fromRegional.sort((a, b) => a - b));
+test('PokeTokenBar hatches the regional forms Token Clash reads from the save, as forms of the same species', async () => {
+  const { SPECIES_IDS, speciesData } = await catalog();
+  const regional = SPECIES_IDS.filter((id) => speciesData(id)?.dex).map((id) => `${speciesData(id).dex}:${speciesData(id).form}:${id}`);
+  const patched = [...patch.matchAll(/^\+ {8}(\d+): \[(\.regional\(.+)\],$/gm)].flatMap(([, dex, entries]) =>
+    [...entries.matchAll(/\.regional\("([^"]+)", formID: \d+, pokemonID: (\d+)\)/g)].map(([, form, id]) => `${dex}:${form}:${id}`));
+  assert.deepEqual(patched.sort(), regional.sort());
+});
+
+test('PokeTokenBar carries the regional form from the base of the line, as Token Clash does', async () => {
+  const { SPECIES_IDS, speciesData, lineage, dexNumber } = await catalog();
+  const lineBases = Object.fromEntries([...patchedTable('lineBaseIDs').matchAll(/(\d+): (\d+)/g)].map(([, id, base]) => [id, Number(base)]));
+  for (const id of SPECIES_IDS.filter((id) => speciesData(id)?.dex)) {
+    const dex = speciesData(id).dex;
+    assert.equal(lineBases[dex] ?? dex, dexNumber(lineage(id).at(-1)), `#${id}`);
+  }
+});
+
+test('PokeTokenBar opens the evolutions Token Clash reaches from a regional form only to that form', async () => {
+  const { SPECIES_IDS, speciesData } = await catalog();
+  const fromRegional = SPECIES_IDS.filter((id) => id <= 1025 && speciesData(speciesData(id)?.evolvesFrom ?? 0)?.dex)
+    .map((id) => `${id}:${speciesData(speciesData(id).evolvesFrom).form}`);
+  const patched = [...patchedTable('regionalFormEvolutions').matchAll(/(\d+): PokemonForm\("([^"]+)"\)/g)].map(([, id, form]) => `${id}:${form}`);
+  assert.deepEqual(patched.sort(), fromRegional.sort());
 });
 
 test('the patched PokeTokenBar keeps writing the file the automatic save sync watches', () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { speciesIdByName } from '../../catalog/domain/creatures.js';
 import { HELD_ITEMS } from '../../catalog/domain/held-items.js';
 import { rng, type Random } from '../../shared/domain/random.js';
-import { cordEvolution, restRewards, stoneEvolution, type RestContext, type Reward, type RewardKind, type RewardTarget, type RewardTier } from './rewards.js';
+import { cordEvolution, restRewards, statChoices, stoneEvolution, type RestContext, type Reward, type RewardKind, type RewardTarget, type RewardTier } from './rewards.js';
 
 const NO_EVS = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 const PERFECT_IVS = { hp: 31, atk: 31, def: 31, satk: 31, sdef: 31, spd: 31 };
@@ -89,6 +89,18 @@ test('EV rewards count only the EVs they add, and a vitamin says when no room is
   assert.equal(offer(party, 'vitaminBag', 'rare').reasons.a, '+128 EVs');
   const vitamin = offers(party, 'vitamin', 'common').find((reward) => 'stat' in reward && reward.stat === 'atk');
   assert.deepEqual(vitamin && [vitamin.id, vitamin.reasons], ['20:vitamin:atk', { a: '+64 EVs de Ataque', b: 'Ya tiene 510 EVs' }]);
+});
+
+test('choosing another stat for a vitamin, a Wing or a Bottle Cap judges again who it serves and how', () => {
+  const party = [{ ...member('a', 'Machop', 1, 'Machamp'), evs: { ...NO_EVS, atk: 252 } }, { ...member('b', 'Pikachu', 1), evs: FULL_EVS }];
+  const vitamin = statChoices('vitamin', party);
+  assert.deepEqual([vitamin.atk.fits, vitamin.atk.reasons], [[], { a: 'Ataque ya tiene 252 EVs', b: 'Ya tiene 510 EVs' }]);
+  assert.deepEqual([vitamin.spd.fits, vitamin.spd.reasons.a], [['a'], '+64 EVs de Velocidad']);
+  assert.deepEqual(Object.keys(vitamin.spd.statsAfter), ['a']);
+  assert.ok(vitamin.spd.statsAfter.a.spd >= 5);
+  assert.deepEqual(statChoices('feather', party).def.reasons, { a: 'Defensa: +24 EVs', b: 'Defensa ya no tiene espacio para EVs' });
+  const caps = statChoices('bottleCap', party);
+  assert.deepEqual([caps.atk.fits, caps.hp.fits, caps.hp.reasons.a], [['a', 'b'], [], 'Su IV de PS ya es 31']);
 });
 
 test('a Wing needs two Pokémon with room for its EVs', () => {

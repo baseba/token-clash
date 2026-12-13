@@ -105,6 +105,13 @@ export interface Reward {
   moveInfo?: TowerMove;
   itemInfo?: HeldItem;
   statsAfter?: Record<string, Stats>;
+  byStat?: Record<string, StatJudgement>;
+}
+
+export interface StatJudgement {
+  fits: string[];
+  reasons: Record<string, string>;
+  statsAfter: Record<string, Stats>;
 }
 
 export interface Room {
