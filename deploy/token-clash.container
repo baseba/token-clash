@@ -18,7 +18,6 @@ Environment=JEV_API_URL=http://token-clash-jev:8081/v1/systemone
 Environment=GITHUB_CLIENT_ID=Ov23lisJmQdcir1dfd9k
 Environment=GITHUB_IDENTITY_URL=http://token-clash-jev:8081/github/identify
 Volume=%h/code/token-clash/data:/data:Z,U
-Volume=%h/.local/share/token-clash/poketokenbar:/app/public/poketokenbar:ro,Z
 
 ReadOnly=true
 DropCapability=ALL

@@ -15,32 +15,10 @@ GITHUB_REPO=${GITHUB_REPO:-baseba/token-clash}
 BRANCH=${BRANCH:-main}
 REQUIRED_CHECKS=${REQUIRED_CHECKS:-"test container"}
 STATE_DIR=${STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/token-clash-deploy}
-POKETOKENBAR_DIR=${POKETOKENBAR_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/token-clash/poketokenbar}
 # Paths that change the host side (systemd/quadlet units, this script): deployed by hand only.
 MANUAL_PATHS=(deploy/deploy.sh 'deploy/*.container' 'deploy/*.network' 'deploy/*.service' 'deploy/*.timer')
 
 log() { echo "$*"; }
-
-publish_poketokenbar() {
-  local commit=$1 last staging file changed=0
-  last=$(cat "$STATE_DIR/poketokenbar" 2>/dev/null || true)
-  [[ $last == "$commit" ]] && return 0
-  if [[ -n $last ]] && git cat-file -e "$last^{commit}" 2>/dev/null; then
-    git merge-base --is-ancestor "$last" "$commit" || return 0
-  fi
-  mkdir -p "$POKETOKENBAR_DIR"
-  staging=$(mktemp -d "$POKETOKENBAR_DIR.XXXXXX")
-  git archive "$commit" public/poketokenbar | tar -x -C "$staging" --strip-components=2
-  for file in "$staging"/*; do cmp -s "$file" "$POKETOKENBAR_DIR/${file##*/}" || changed=1; done
-  for file in "$staging"/*; do [[ ${file##*/} == version.json ]] || mv -f "$file" "$POKETOKENBAR_DIR/"; done
-  mv -f "$staging/version.json" "$POKETOKENBAR_DIR/version.json"
-  rmdir "$staging"
-  echo "$commit" >"$STATE_DIR/poketokenbar"
-  if ((changed)); then
-    log "${commit:0:7}: PokeTokenBar $(jq -r .version "$POKETOKENBAR_DIR/version.json") publicado, sin reiniciar la app."
-  fi
-}
-
 mkdir -p "$STATE_DIR"
 cd "$REPO_DIR"
 
@@ -51,10 +29,7 @@ fi
 git fetch --quiet origin "$BRANCH"
 cur=$(git rev-parse HEAD)
 new=$(git rev-parse "origin/$BRANCH")
-if [[ $cur == "$new" ]]; then
-  publish_poketokenbar "$cur"
-  exit 0
-fi
+[[ $cur == "$new" ]] && exit 0
 if [[ $(cat "$STATE_DIR/failed" 2>/dev/null) == "$new" ]]; then
   exit 0 # already failed once; waits for the next commit
 fi
@@ -88,8 +63,6 @@ if [[ -n $manual ]]; then
   echo "$new" >"$STATE_DIR/failed"
   exit 1
 fi
-
-publish_poketokenbar "$new"
 
 # Restarting cuts live battles: wait until nobody is fighting. An old image without the endpoint, or a
 # container that's down, answers nothing and doesn't block the deploy.
