@@ -153,6 +153,18 @@ test('no match starts while the tournament is not running or once every match ha
   assert.deepEqual(decided.current, { round: 0, index: 0, challengeId: 'room1' });
 });
 
+test('only the host skips the match being played, and only when both seats are AIs', () => {
+  const ais = fullOfAis(4);
+  assert.deepEqual(refusal(() => ais.skippableMatch('h')), ['conflict', 'No hay ninguna pelea en curso.']);
+  ais.startIfReady(startNow());
+  ais.startNextMatch('room1');
+  assert.deepEqual(refusal(() => ais.skippableMatch('h')), ['conflict', 'Solo se pueden simular las peleas entre IAs.']);
+  ais.matchFinished({ round: 0, index: 0 }, 'h', { now: 0, nextMatchAt: 0 });
+  ais.startNextMatch('room2');
+  assert.deepEqual(refusal(() => ais.skippableMatch('ai:easy#2')), ['forbidden', 'Solo el dueño puede simular peleas.']);
+  assert.equal(ais.skippableMatch('h'), 'room2');
+});
+
 test('only a running tournament is cut by a restart', () => {
   const waiting = lobby();
   const cancelled = lobby();

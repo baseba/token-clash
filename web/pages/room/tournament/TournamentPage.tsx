@@ -135,7 +135,7 @@ function TournamentRoom(props: { id: string; initial: Tournament }) {
           when={board.shown().status === 'open'}
           fallback={
             <>
-              <LiveBanner board={board} />
+              <LiveBanner board={board} act={act} />
               <section class="card">
                 <h2>Llaves</h2>
                 <TournamentBracket board={board} />

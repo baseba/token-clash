@@ -112,6 +112,11 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
     this.afterSeatsChange(tournament);
   }
 
+  skipMatch(tournament: Tournament, trainer: Trainer): void {
+    const room = this.presence.findRoom(tournament.skippableMatch(trainer.id));
+    if (room) this.previews.fastForward(room);
+  }
+
   kick(id: string, trainer: Trainer, seat: string): Tournament {
     if (!/^\d+$/.test(seat)) throw notFound('No encontrado');
     const tournament = this.find(id);

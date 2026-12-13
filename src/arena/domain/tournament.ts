@@ -327,6 +327,16 @@ export class Tournament {
     }
   }
 
+  skippableMatch(trainerId: string): string {
+    this.assertHost(trainerId, 'simular peleas');
+    const state = this.#state;
+    if (state.status !== 'running' || !state.current) throw conflict('No hay ninguna pelea en curso.');
+    const { current } = state;
+    const { seatA, seatB } = state.bracket[current.round][current.index];
+    if (![seatA, seatB].every((seat) => seat !== null && this.seats[seat].ai)) throw conflict('Solo se pueden simular las peleas entre IAs.');
+    return current.challengeId;
+  }
+
   close(trainerId: string): void {
     this.assertHost(trainerId, 'cerrar el torneo');
     this.assertLobby();

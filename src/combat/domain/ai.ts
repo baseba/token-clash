@@ -4,7 +4,7 @@ import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from '.
 import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
 import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
-import { choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
+import { autoOrder, choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
 import { activeOf, allyOf, fighterAt, foesOf, freshBoosts, positionOf, sideIndexOf } from './engine/state.js';
@@ -746,6 +746,22 @@ function searchOrders(battle: BattleState, seat: number, orders: Order[]): Actio
     if (value > bestValue) [best, bestValue] = [mine.actions, value];
   }
   return best;
+}
+
+const PLAY_OUT_LIMIT = 2000;
+
+function playAiOrder(battle: BattleState, seat: number, level: AiLevel, random: Random): void {
+  const planned = chooseOrder(battle, seat, level, random);
+  try {
+    submit(battle, seat, ...(planned.length ? planned : autoOrder(battle, seat)));
+  } catch {
+    submit(battle, seat, ...autoOrder(battle, seat));
+  }
+}
+
+export function playToTheEnd(battle: BattleState, levelOf: (seat: number) => AiLevel, random: Random = Math.random): void {
+  for (let rounds = 0; battle.status === 'active' && rounds < PLAY_OUT_LIMIT; rounds++)
+    for (const seat of battle.seats.keys()) if (battle.status === 'active' && needsAction(battle, seat)) playAiOrder(battle, seat, levelOf(seat), random);
 }
 
 export function chooseOrder(battle: BattleState, seat: number, level: AiLevel, random: Random = Math.random): Action[] {

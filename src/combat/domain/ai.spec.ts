@@ -6,7 +6,7 @@ import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { AI_LEVELS, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage } from './ai.js';
+import { AI_LEVELS, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
 const fullyEvolved = (id) => {
@@ -164,6 +164,23 @@ function aiVsAi(levelA, levelB, seed) {
 
 test('battles between AIs always end, with legal actions only', () => {
   for (const x of AI_LEVELS) for (const y of AI_LEVELS) aiVsAi(x, y, `${x}-${y}`);
+});
+
+test('a battle between AIs plays out to the end at once, with each side deciding at its own level', () => {
+  for (const [levelA, levelB] of [['easy', 'skynet'], ['veryhard', 'mid']] as const) {
+    for (const slots of [1, 2] as const) {
+      const random = rng(`play-out-${levelA}-${levelB}-${slots}`);
+      const sides = [levelA, levelB].map((level, side) => ({ trainerId: `ai:${level}`, name: `${side}`, entries: buildAiTeam({ difficulty: level, random }).slice(0, slots === 2 ? 4 : 3) }));
+      const battle = createBattle({ id: `play-out-${slots}`, random, slots, sides });
+      const asked = new Set<number>();
+      playToTheEnd(battle, (seat) => {
+        asked.add(seat);
+        return [levelA, levelB][seat];
+      }, random);
+      assert.equal(battle.status, 'finished', `${levelA} vs ${levelB}, ${slots} slots`);
+      assert.deepEqual([...asked].sort(), [0, 1]);
+    }
+  }
 });
 
 test('the very hard AI beats the easy one most of the time', () => {

@@ -140,6 +140,10 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
     leavePreview();
     if (message.type === 'lobby') return setRoom({ stage: 'lobby', frame: message });
     if (message.type === 'countdown') return setRoom({ stage: 'countdown', frame: message });
+    if (message.type === 'skipped') {
+      combat?.destroy();
+      combat = null;
+    }
     (combat ?? startCombat({ sendAction: (action) => void send({ type: 'act', action }), sendOrder: (actions) => void send({ type: 'act', actions }), sendSeen: (turn) => void send({ type: 'seen', turn }), sendSurrender: () => void send({ type: 'surrender' }), onLeftSide: setLeftSide })).push(message);
   };
 

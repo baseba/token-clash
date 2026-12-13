@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { notifier } from '../../../state/audio.ts';
 import { setCameFromMatch, takeCameFromMatch } from '../tournament-handoff.ts';
 import { createTournamentAlerts } from './alerts.ts';
-import { advanceTarget, drawDuration, followDelay, frameKey, isDrawing, lobbyCount, matchAt, matchNumber, roundState, runnerUp, secondsLeft, seedOf, upcomingMatch } from './tournament.ts';
+import { advanceTarget, drawDuration, followDelay, frameKey, isDrawing, lobbyCount, matchAt, matchNumber, roundState, runnerUp, secondsLeft, seedOf, skippableBy, upcomingMatch } from './tournament.ts';
 import { aiSeat, FOUR, lobby, match, running, seat } from './tournament.setup.tsx';
 
 afterEach(() => vi.restoreAllMocks());
@@ -15,6 +15,12 @@ const EIGHT = running({
     { name: 'Semifinales', matches: [match(5, 4), match(null, null)] },
     { name: 'Final', matches: [match(null, null)] },
   ],
+});
+
+test('only the host can skip a live match, and only one between two AIs', () => {
+  const hosting = running({ seats: FOUR });
+  expect([skippableBy(hosting, match(1, 3)), skippableBy(hosting, match(0, 1)), skippableBy(hosting, match(1, null))]).toEqual([true, false, false]);
+  expect(skippableBy({ ...hosting, host: false }, match(1, 3))).toBe(false);
 });
 
 test('seeds follow the first-round order and matches are numbered across rounds', () => {

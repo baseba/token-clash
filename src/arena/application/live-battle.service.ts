@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { aiLevelOf, chooseAction, chooseOrder, JEV_LEVEL, type AiLevel } from '../../combat/domain/ai.js';
+import { aiLevelOf, chooseAction, chooseOrder, JEV_LEVEL, playToTheEnd, type AiLevel } from '../../combat/domain/ai.js';
 import { actionsOf, autoAction, autoOrder, captainOf, createBattle, forcedOrder, forfeit, needsAction, publicState, submit, timeOut, type Action, type BattleEvent, type BattleSideInput, type BattleState, type SeatInput } from '../../combat/domain/battle.js';
 import { chosenEntries, type PreviewState } from '../../combat/domain/team-preview.js';
 import { SkynetService } from '../../combat/application/skynet.service.js';
@@ -81,6 +81,18 @@ export class LiveBattleService implements OnModuleDestroy {
     broadcast(room, { type: 'start' });
     this.lobby.notify();
     this.nextAiTurn(room, phase);
+  }
+
+  fastForward(room: Room): void {
+    const { phase } = room;
+    if (phase.kind !== 'battle' || phase.battle.status !== 'active') return;
+    const { battle } = phase;
+    playToTheEnd(battle, (seat) => aiLevelOf(battle.seats[seat].trainerId) ?? AUTOPILOT_LEVEL);
+    phase.surrenders.clear();
+    if (battle.status === 'finished') this.finish(room, phase);
+    else this.armTimer(room, phase);
+    broadcast(room, { type: 'skipped' });
+    if (battle.status === 'active') this.nextAiTurn(room, phase);
   }
 
   seatLeft(room: Room, trainerId: string | null): void {
