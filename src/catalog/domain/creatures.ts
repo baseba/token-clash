@@ -190,6 +190,8 @@ export const spriteOf = (id: number): string => POKEAPI[id]?.sprite ?? String(id
 
 const REGIONAL_VARIANTS = new Map(Object.entries(POKEAPI).flatMap(([id, data]) => (data.dex && data.form ? [[`${data.dex}:${data.form}`, Number(id)] as const] : [])));
 
+export const ofRegularLine = (id: number): boolean => lineage(id).every((member) => dexNumber(member) === member);
+
 export const regionalVariant = (dex: number, form: string | null | undefined): number => (form ? REGIONAL_VARIANTS.get(`${dex}:${form}`) : undefined) ?? dex;
 
 const SPECIES_BY_NAME = new Map(Object.entries(POKEAPI).map(([id, data]) => [data.name, Number(id)]));
@@ -244,10 +246,10 @@ export function family(id: number): { id: number; stage: number }[] {
   return out;
 }
 
-export function finalForms(id: number, maxId = Infinity): number[] {
+export function finalForms(id: number): number[] {
   const finals: number[] = [];
   const visit = (cur: number) => {
-    const next = childrenOf(cur).filter((child) => child <= maxId);
+    const next = childrenOf(cur);
     if (!next.length) finals.push(cur);
     next.forEach(visit);
   };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buyBlocker, isUnlocked, lookBlocker, originalOf, recordOf, spriteProgress, UNLOCKS } from './achievements.js';
 import { isShopTrainer, STARTER_SPRITES, TRAINER_SPRITES, VARIANT_KEYS } from '../../catalog/domain/trainer-sprites.js';
 import { DOWNLOADED_SPRITES } from '../../../shared/trainer-sprites.js';
+import { speciesIdByName } from '../../catalog/domain/creatures.js';
 
 const IV = { hp: 15, atk: 15, def: 15, satk: 15, sdef: 15, spd: 15 };
 const entry = (finalID: number, extra: any = {}): any => ({ id: `e${finalID}-${extra.shiny ? 's' : 'n'}`, finalID, baseID: finalID, rarity: 'common', shiny: false, level: 50, ivs: IV, ...extra });
@@ -36,6 +37,11 @@ test('class trainers ask for what they are about, harder the rarer they are', ()
   assert.ok(isUnlocked(record({ roster: [entry(6)] }), 'player_m'), 'an evolved starter for the protagonist');
   assert.ok(!isUnlocked(record({ roster: [entry(6)] }), 'nate'), 'Nate wants Unova starters');
   assert.ok(isUnlocked(record({ roster: [entry(497), entry(500)] }), 'nate'));
+});
+
+test('a regional form counts as its own Pokémon for a goal by name, and does not make one more species or shiny', () => {
+  const persians = record({ roster: [entry(53, { shiny: true }), entry(speciesIdByName('Persian de Alola') as number, { shiny: true })] });
+  assert.deepEqual([persians.species, persians.shinySpecies, persians.shinies], [[53], [53], 1]);
 });
 
 test('a trainer that needs two of its three named Pokémon says how many', () => {
@@ -317,12 +323,12 @@ test('each kind of goal tells the player what it counts and how many it needs', 
     collector: [[['Pokémon shiny en tu colección', 1]]],
     rich_kid_m: [[['Tokens en PokeTokenBar (500 millones)', 500_000_000]]],
     ace_trainer_m: [[['Especies en tu colección', 40]]],
-    rocket_grunt_m: [[['Tener Pokémon del Team Rocket en tu colección', 1, 'Cuentan: Arbok, Weezing, Weezing de Galar, Crobat, Raticate']]],
+    rocket_grunt_m: [[['Tener Pokémon del Team Rocket en tu colección', 1, 'Cuentan: Arbok, Weezing, Crobat, Raticate']]],
     interviewers: [[['Tener a Chatot y Exploud en tu colección', 2, 'Cuentan: Chatot, Exploud']]],
     artist: [[['Tener a Smeargle en tu colección', 1]]],
     dancer: [[['Tener a Hitmontop o Ludicolo en tu colección', 1, 'Cuentan: Hitmontop, Ludicolo']]],
     young_couple: [[['Tener 2 de Luvdisc, Volbeat o Illumise en tu colección', 2, 'Cuentan: Luvdisc, Volbeat, Illumise']]],
-    nate: [[['Iniciales de Teselia evolucionados en tu colección', 2, 'Cuentan: Serperior, Emboar, Samurott, Samurott de Hisui']]],
+    nate: [[['Iniciales de Teselia evolucionados en tu colección', 2, 'Cuentan: Serperior, Emboar, Samurott']]],
     ace_trainer_m__forest: [[['Desbloquear a Entrenador guay', 1], ['Pokémon tipo Planta en tu colección', 5]]],
     ace_trainer_f__forest: [[['Desbloquear a Entrenadora guay', 1], ['Pokémon tipo Planta en tu colección', 5]]],
   };

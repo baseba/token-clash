@@ -306,6 +306,15 @@ test('the tokens used are a finite count from zero up to a quadrillion', () => {
   assert.deepEqual(['-5', '0', '"abc"', '1e999', '2e15', '1234'].map(tokensOf), [0, 0, 0, 0, 1e15, 1234]);
 });
 
+test('a graduate evolves along its own line: a regular Pikachu never into an Alolan Raichu, a Galarian Linoone into Obstagoon', () => {
+  for (let index = 0; index < 20; index++) {
+    const pikachu = { ...graduate(25), id: `aaaaaaaa-0000-0000-0000-0000000000${String(index).padStart(2, '0')}` };
+    assert.equal(evolvedGraduate(pikachu, [172, 25]).finalID, 26);
+  }
+  const linoone = speciesIdByName('Linoone de Galar') as number;
+  assert.equal(evolvedGraduate(graduate(linoone), [speciesIdByName('Zigzagoon de Galar'), linoone]).finalID, speciesIdByName('Obstagoon'));
+});
+
 test('a final Pokémon that ended its chain is returned as it was', () => {
   const venusaur = graduate(3);
   assert.equal(evolvedGraduate(venusaur, [1, 2, 3]), venusaur);

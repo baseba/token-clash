@@ -1,4 +1,4 @@
-import { effectiveness, finalForms, moveOrigins, speciesData } from '../../catalog/domain/creatures.js';
+import { effectiveness, finalForms, moveOrigins, ofRegularLine, speciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, type Random } from '../../shared/domain/random.js';
 import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import type { AiLevel } from '../../combat/domain/ai.js';
@@ -158,7 +158,7 @@ export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party
     forms.add(form);
     finals.push(id);
   };
-  const themed = floor.species.map((id) => shuffled(finalForms(id), random)[0]);
+  const themed = floor.species.map((id) => shuffled(finalForms(id).filter((final) => ofRegularLine(final) === ofRegularLine(id)), random)[0]);
   for (const id of shuffled(themed, random).slice(0, 1 + Math.floor(random() * OWN_SPECIES))) add(id);
   const options = candidates(floor);
   const lean = LEAN[isLeader(floor) ? 'leader' : floor.strength];

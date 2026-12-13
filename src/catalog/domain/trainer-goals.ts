@@ -191,7 +191,7 @@ export const SIGNATURE: Readonly<Record<string, string>> = {
   katy: 'Lokix', brassius: 'Sudowoodo', iono: 'Bellibolt', kofu: 'Crabominable', ryme: 'Houndstone', tulip: 'Espathra', grusha: 'Cetitan',
   lorelei: 'Lapras', bruno: 'Machamp', agatha: 'Gengar', will: 'Xatu', karen: 'Houndoom', sidney: 'Absol', phoebe: 'Dusknoir', glacia: 'Walrein', drake: 'Salamence',
   aaron: 'Drapion', bertha: 'Hippowdon', flint: 'Infernape', lucian: 'Gallade', shauntal: 'Chandelure', grimsley: 'Bisharp', caitlin: 'Gothitelle', marshal: 'Conkeldurr',
-  malva: 'Pyroar', siebold: 'Clawitzer', wikstrom: 'Aegislash', drasna: 'Noivern', hala: 'Crabominable', olivia: 'Lycanroc', acerola: 'Palossand', kahili: 'Toucannon', molayne: 'Dugtrio de Alola',
+  malva: 'Pyroar', siebold: 'Clawitzer', wikstrom: 'Aegislash', drasna: 'Noivern', hala: 'Crabominable', olivia: 'Lycanroc', acerola: 'Palossand', kahili: 'Toucannon', molayne: 'Dugtrio',
   rika: 'Whiscash', poppy: 'Tinkaton', larry: 'Staraptor', hassel: 'Baxcalibur',
   red: 'Snorlax', blue: 'Pidgeot', lance: 'Gyarados', steven: 'Aggron', wallace: 'Ludicolo', cynthia: 'Spiritomb', alder: 'Volcarona', iris: 'Druddigon',
   kukui: 'Lycanroc', hau: 'Decidueye', leon: 'Charizard', geeta: 'Glimmora', nemona: 'Pawmot',

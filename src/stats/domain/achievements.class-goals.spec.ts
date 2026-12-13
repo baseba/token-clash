@@ -62,7 +62,7 @@ test('a trainer after a few named Pokémon lists them by name', () => {
   assert.equal(goalOf('janitor').text, 'Tener a Muk o Garbodor en tu colección');
   assert.equal(goalOf('doctor_f').text, 'Tener a Blissey o Audino en tu colección');
   assert.equal(goalOf('twins').text, 'Tener a Plusle y Minun en tu colección');
-  assert.equal(goalOf('harlequin').text, 'Tener a Mr. Mime y Mr. Rime en tu colección');
+  assert.equal(goalOf('harlequin').text, 'Tener a Mr. Mime en tu colección');
 });
 
 test('the protagonist counts an evolved starter from any region', () => {

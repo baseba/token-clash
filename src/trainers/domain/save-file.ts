@@ -1,4 +1,4 @@
-import { finalForms, NATURE_NAMES, regionalVariant, speciesData } from '../../catalog/domain/creatures.js';
+import { finalForms, NATURE_NAMES, ofRegularLine, regionalVariant, speciesData } from '../../catalog/domain/creatures.js';
 import { fnv1a } from '../../shared/domain/random.js';
 import { uniqueSpecies, variantKey, type Gender, type Ivs, type Rarity, type RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
@@ -104,7 +104,7 @@ function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain
 export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry {
   const endOfSavedChain = Array.isArray(chain) && chain[chain.length - 1] === entry.finalID;
   if (entry.level !== GRADUATED_LEVEL || !endOfSavedChain) return entry;
-  const later = finalForms(entry.finalID).filter((id) => id !== entry.finalID);
+  const later = finalForms(entry.finalID).filter((id) => id !== entry.finalID && ofRegularLine(id) === ofRegularLine(entry.finalID));
   if (!later.length) return entry;
   const finalID = later[fnv1a(entry.id) % later.length];
   const species = speciesData(finalID);

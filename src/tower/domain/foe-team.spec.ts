@@ -372,6 +372,11 @@ test('a rival never brings the same form twice, even from two of its own species
   assert.deepEqual(namesOf(team), ['Mime Jr.', 'Eevee', 'Sprigatito']);
 });
 
+test('a rival\'s own Pikachu grows into the Raichu of its line, never the Alolan one', () => {
+  const raichus = new Set(Array.from({ length: 30 }, (_, seed) => foeTeam({ ...routeFloor, number: 20, level: 40, teamSize: 1, species: [idOf('Pikachu')] }, 'hard', rng(seed))[0].finalID));
+  assert.deepEqual([...raichus], [idOf('Raichu')]);
+});
+
 test('a rival brings no more than its team size, even of its own species', () => {
   const team = foeTeam({ ...routeFloor, number: 6, level: 30, teamSize: 1, species: [idOf('Charizard'), idOf('Blastoise')] }, 'hard', always(0.99));
   assert.equal(team.length, 1);
