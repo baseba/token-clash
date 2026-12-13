@@ -9,7 +9,7 @@ import { fieldedOf, fighterAt, slotIndex, spotKey, spotsFor, toBoard, type At, t
 import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions } from './combat-events.ts';
 import { preloadFor } from '../../prep/prep.ts';
 import { resultView, type ResultView } from './result.ts';
-import { fighterOwner, sideTitle, sideTitles } from '../duo.ts';
+import { fighterOwner, ownerOf, sideTitle, sideTitles, sideTrainers } from '../duo.ts';
 
 const ACTION_GAP_MS = 750;
 const SPLASH_MS = 1700;
@@ -210,8 +210,10 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       if (dead) return;
       const position = spotOf(at);
       const spot = arena.spot(position);
+      const owner = ownerOf(frame, at.side, fighterIndex(at));
+      const ball = owner.ball ?? view.sides[at.side].ball;
       arena.toggle(position, 'incoming', true);
-      if (arena.trainerShown(position.half)) void arena.trainerThrow(position.half);
+      if (arena.trainerShown(position.half)) void arena.trainerThrow(position.half, owner.partner);
       sound('throw');
       await arena.fx.sendOut(
         spot,
@@ -219,11 +221,11 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
         () => {
           if (dead) return;
           sound('switch');
-          music.cues(ballFx.ballSounds(view.sides[at.side].ball));
+          music.cues(ballFx.ballSounds(ball));
           arena.toggle(position, 'incoming', false);
           cry(at);
         },
-        view.sides[at.side].ball,
+        ball,
       );
       if (dead) return;
       arena.toggle(position, 'incoming', false);
@@ -231,8 +233,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
 
     const sendOutSide = (side: number) => Promise.all(slotsOf(side).map(sendOut));
 
-    const trainerLook = (side: number) => view.sides[side].avatar ?? trainerSprites.trainerSpriteFor(view.sides[side].name);
-    const paintTrainer = (side: number) => arena.paintTrainer(half(side), trainerLook(side));
+    const paintTrainer = (side: number) => arena.paintTrainer(half(side), sideTrainers({ duo: frame.duo, state: view }, side).map((trainer) => trainer.avatar ?? trainerSprites.trainerSpriteFor(trainer.name)));
 
     async function trainersReturn(winner: number | null) {
       if (dead) return;
@@ -344,7 +345,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       const animKeys = [...moveKeys, ...moveKeys.map(battleAnims.chargeAnim), ...battleAnims.COMMON_PRELOAD];
       preloadBattle({ sprites: fighters.map((fighter) => fighter.sprite), moves: animKeys });
       arena.fx.preload(animKeys);
-      const balls = view.sides.map((side) => side.ball ?? 'pb');
+      const balls = [...new Set([...view.sides.map((side) => side.ball ?? 'pb'), ...(frame.duo?.seats ?? []).flatMap((seat) => seat.ball ?? [])])];
       arena.fx.warmBalls(balls);
       music.preloadCues(balls.flatMap(ballFx.ballSounds));
       arena.setSlots(view.slots);
