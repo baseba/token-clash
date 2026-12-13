@@ -1,5 +1,6 @@
 import type { AiLevel, BattleMode } from '../../../lib/battle.ts';
 import type { Seat } from '../SeatCard.tsx';
+import { trainerShort } from '../names.ts';
 
 export const ROOM_ID = /^[A-Za-z0-9_-]{4,20}$/;
 export const BRACKET_HOLD_MS = 4000;
@@ -33,6 +34,7 @@ export interface TournamentRound {
 interface TournamentBasics {
   id: string;
   mode: BattleMode;
+  format?: 'singles' | 'duo';
   size: number;
   visibility: 'public' | 'private';
   createdAt?: number;
@@ -119,17 +121,29 @@ export function roundState(tournament: Pick<Tournament, 'current' | 'rounds'>, r
   return tournament.current?.round === round || upcomingMatch(tournament)?.round === round ? 'now' : 'later';
 }
 
-export function runnerUp(tournament: Pick<Tournament, 'rounds' | 'seats'>): TournamentSeat | null {
+export function runnerUp(tournament: Pick<Tournament, 'rounds' | 'seats' | 'format'>): string | null {
   const final = tournament.rounds.at(-1)?.matches[0];
   if (!final || final.winner === null) return null;
   const loser = final.winner === final.seatA ? final.seatB : final.seatA;
-  return loser === null ? null : (tournament.seats[loser] ?? null);
+  return loser === null || !tournament.seats[loser] ? null : entryName(tournament, loser, trainerShort);
 }
 
-export const playsIn = (tournament: Pick<Tournament, 'you'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean => tournament.you !== null && (match.seatA === tournament.you || match.seatB === tournament.you);
+const teamSize = (tournament: Pick<Tournament, 'format'>): number => (tournament.format === 'duo' ? 2 : 1);
 
-export const skippableBy = (tournament: Pick<Tournament, 'host' | 'seats'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean =>
-  tournament.host && [match.seatA, match.seatB].every((seat) => seat !== null && Boolean(tournament.seats[seat]?.ai));
+export const entryOf = (tournament: Pick<Tournament, 'format'>, seat: number | null): number | null => (seat === null ? null : seat - (seat % teamSize(tournament)));
+
+export const teamAt = (tournament: Pick<Tournament, 'format' | 'seats'>, entry: number): TournamentSeat[] => tournament.seats.slice(entry, entry + teamSize(tournament));
+
+export const entryName = (tournament: Pick<Tournament, 'format' | 'seats'>, entry: number, label: (name: string) => string = (name) => name): string =>
+  teamAt(tournament, entry).map((seat) => label(seat.name)).join(' y ');
+
+export const playsIn = (tournament: Pick<Tournament, 'you' | 'format'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean => {
+  const yours = entryOf(tournament, tournament.you);
+  return yours !== null && (match.seatA === yours || match.seatB === yours);
+};
+
+export const skippableBy = (tournament: Pick<Tournament, 'host' | 'seats' | 'format'>, match: Pick<TournamentMatch, 'seatA' | 'seatB'>): boolean =>
+  tournament.host && [match.seatA, match.seatB].every((entry) => entry !== null && teamAt(tournament, entry).every((seat) => Boolean(seat.ai)));
 
 export function matchAt(tournament: Pick<Tournament, 'rounds'>, challengeId: string): MatchAt | null {
   for (const [round, { matches }] of tournament.rounds.entries()) {

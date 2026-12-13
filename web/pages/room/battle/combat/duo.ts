@@ -1,5 +1,5 @@
 import { trainerShort } from '../../names.ts';
-import type { BattleFrame } from '../battle.ts';
+import type { BattleFrame, BattleSide, DuoSeat } from '../battle.ts';
 
 type DuoFrame = Pick<BattleFrame, 'you' | 'seat' | 'duo'>;
 
@@ -30,6 +30,20 @@ export const sideTitle = (frame: DuoFrame & { state: { sides: { name: string }[]
 export const sideTitles = (frame: DuoFrame & { state: { sides: { name: string }[] } }): [string, string] => [sideTitle(frame, 0), sideTitle(frame, 1)];
 
 export const youSurrendered = (frame: DuoFrame): boolean => frame.seat != null && Boolean(frame.duo?.surrenders.includes(frame.seat));
+
+export function sideTrainers(frame: Pick<BattleFrame, 'duo'> & { state: { sides: Pick<BattleSide, 'name' | 'avatar'>[] } }, side: number): Pick<DuoSeat, 'name' | 'avatar'>[] {
+  const seats = frame.duo?.seats.filter((seat) => seat.side === side) ?? [];
+  const captain = frame.state.sides[side];
+  return seats.length > 1 ? seats : [{ name: captain.name, avatar: captain.avatar }];
+}
+
+export function ownerOf(frame: Pick<BattleFrame, 'duo'>, side: number, index: number): { ball: string | null; partner: boolean } {
+  const owner = frame.duo?.owners[side]?.[index];
+  const seats = frame.duo?.seats ?? [];
+  const seat = owner === undefined ? undefined : seats[owner];
+  if (!seat) return { ball: null, partner: false };
+  return { ball: seat.ball ?? null, partner: seats.findIndex((other) => other.side === side) !== owner };
+}
 
 export const partnerFighter = (frame: DuoFrame, side: number, index: number): boolean => {
   const owner = frame.duo?.owners[side]?.[index];

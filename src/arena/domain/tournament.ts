@@ -3,6 +3,13 @@ import { conflict, forbidden } from '../../shared/domain/errors.js';
 import { aiName, type BattleMode, type Visibility } from './challenge.js';
 
 export const TOURNAMENT_SIZES = [4, 8, 16] as const;
+export const TOURNAMENT_FORMATS = ['singles', 'duo'] as const;
+export type TournamentFormat = (typeof TOURNAMENT_FORMATS)[number];
+const TEAM_SIZE: Record<TournamentFormat, number> = { singles: 1, duo: 2 };
+
+export const entryOfSeat = (format: TournamentFormat, seat: number): number => (seat === -1 ? -1 : seat - (seat % TEAM_SIZE[format]));
+
+export const teamCountOf = ({ format, size }: { format: TournamentFormat; size: number }): number => size / TEAM_SIZE[format];
 export type TournamentStatus = 'open' | 'running' | 'finished' | 'cancelled' | 'abandoned';
 
 const ROUND_NAMES: Record<number, string> = { 1: 'Final', 2: 'Semifinal', 4: 'Cuartos de final', 8: 'Octavos de final' };
@@ -101,8 +108,8 @@ export function totalMatches(bracket: Bracket): number {
   return bracket.reduce((n, r) => n + r.length, 0);
 }
 
-export function tournamentMatchFor(tournaments: Tournament[], { trainerId, mode, size }: { trainerId: string; mode: BattleMode; size: number }) {
-  const same = tournaments.filter((t) => t.mode === mode && t.size === size && !isFull(t));
+export function tournamentMatchFor(tournaments: Tournament[], { trainerId, mode, size, format = 'singles' }: { trainerId: string; mode: BattleMode; size: number; format?: TournamentFormat }) {
+  const same = tournaments.filter((t) => t.mode === mode && t.size === size && t.format === format && !isFull(t));
   return { own: same.find((t) => t.hostId === trainerId) ?? null, rival: same.find((t) => t.seatOf(trainerId) === -1) ?? null, seated: same.find((t) => t.seatOf(trainerId) > 0) ?? null };
 }
 
@@ -110,6 +117,7 @@ interface TournamentBasics {
   id: string;
   hostId: string;
   mode: BattleMode;
+  format: TournamentFormat;
   size: number;
   visibility: Visibility;
   createdAt: number;
@@ -182,11 +190,12 @@ export class Tournament {
     return new Tournament(state);
   }
 
-  static create(input: { id: string; host: { id: string; name: string }; mode: BattleMode; size: number; visibility: Visibility; at: number }): Tournament {
+  static create(input: { id: string; host: { id: string; name: string }; mode: BattleMode; format?: TournamentFormat; size: number; visibility: Visibility; at: number }): Tournament {
     const tournament = new Tournament({
       id: input.id,
       hostId: input.host.id,
       mode: input.mode,
+      format: input.format ?? 'singles',
       size: input.size,
       visibility: input.visibility,
       status: 'open',
@@ -217,8 +226,24 @@ export class Tournament {
     return this.#state.mode;
   }
 
+  get format(): TournamentFormat {
+    return this.#state.format;
+  }
+
   get size(): number {
     return this.#state.size;
+  }
+
+  get teamCount(): number {
+    return teamCountOf(this);
+  }
+
+  entryOf(seat: number): number {
+    return entryOfSeat(this.format, seat);
+  }
+
+  teamOf(entry: number): Seat[] {
+    return this.seats.slice(entry, entry + TEAM_SIZE[this.format]);
   }
 
   get visibility(): Visibility {
@@ -333,7 +358,7 @@ export class Tournament {
     if (state.status !== 'running' || !state.current) throw conflict('No hay ninguna pelea en curso.');
     const { current } = state;
     const { seatA, seatB } = state.bracket[current.round][current.index];
-    if (![seatA, seatB].every((seat) => seat !== null && this.seats[seat].ai)) throw conflict('Solo se pueden simular las peleas entre IAs.');
+    if (![seatA, seatB].every((entry) => entry !== null && this.teamOf(entry).every((seat) => seat.ai))) throw conflict('Solo se pueden simular las peleas entre IAs.');
     return current.challengeId;
   }
 
@@ -352,11 +377,16 @@ export class Tournament {
 
   startIfReady({ at, firstMatchAt, random = Math.random }: { at: number; firstMatchAt: number; random?: () => number }): boolean {
     if (this.status !== 'open' || !allReady(this)) return false;
+    const basics = basicsOf(this.#state);
+    const teamSize = TEAM_SIZE[this.format];
+    const seats = teamSize === 1 ? basics.seats : shuffledOrder(this.size, random).map((seat) => basics.seats[seat]);
+    const entries = teamSize === 1 ? shuffledOrder(this.size, random) : Array.from({ length: this.teamCount }, (_, team) => team * teamSize);
     this.#state = {
-      ...basicsOf(this.#state),
+      ...basics,
+      seats,
       status: 'running',
       startedAt: at,
-      bracket: createBracket(shuffledOrder(this.size, random)),
+      bracket: createBracket(entries),
       drawAt: at,
       nextAt: firstMatchAt,
       current: null,
@@ -364,7 +394,7 @@ export class Tournament {
     return true;
   }
 
-  startNextMatch(challengeId: string): (MatchRef & { seatA: Seat; seatB: Seat; challengeId: string }) | null {
+  startNextMatch(challengeId: string): (MatchRef & { teamA: Seat[]; teamB: Seat[]; challengeId: string }) | null {
     const state = this.#state;
     if (state.status !== 'running') return null;
     const next = nextMatch(state.bracket);
@@ -372,13 +402,13 @@ export class Tournament {
     const { seatA, seatB, ...at } = next;
     state.bracket[at.round][at.index].challengeId = challengeId;
     this.#state = { ...state, current: { ...at, challengeId }, nextAt: null };
-    return { ...at, seatA: this.seats[seatA], seatB: this.seats[seatB], challengeId };
+    return { ...at, teamA: this.teamOf(seatA), teamB: this.teamOf(seatB), challengeId };
   }
 
   matchFinished(at: MatchRef, winnerId: string | null, { now, nextMatchAt, random = Math.random }: { now: number; nextMatchAt: number; random?: () => number }): number | null {
     const state = this.running();
     const match = state.bracket[at.round][at.index];
-    let winner = this.seats.findIndex((seat) => seat.id === winnerId);
+    let winner = this.entryOf(this.seats.findIndex((seat) => seat.id === winnerId));
     if (winner === -1) {
       const { seatA: firstSeat, seatB: secondSeat } = match;
       if (firstSeat === null || secondSeat === null) throw conflict('Esa pelea todavía no tiene a sus dos asientos.');
@@ -394,21 +424,21 @@ export class Tournament {
   }
 
   progress(): { played: number; total: number } {
-    if (!this.bracket) return { played: 0, total: this.size - 1 };
+    if (!this.bracket) return { played: 0, total: this.teamCount - 1 };
     return { played: this.bracket.flat().filter((m) => m.winner !== null).length, total: totalMatches(this.bracket) };
   }
 
   reachedBy(trainerId: string): string | null {
-    const seat = this.seatOf(trainerId);
+    const seat = this.entryOf(this.seatOf(trainerId));
     let reached = -1;
     this.bracket?.forEach((round, roundIndex) => round.forEach((match) => (match.seatA === seat || match.seatB === seat) && (reached = roundIndex)));
-    return reached === -1 ? null : roundName(this.size, reached);
+    return reached === -1 ? null : roundName(this.teamCount, reached);
   }
 
   label(at: MatchRef): TournamentLabel | null {
     const { bracket } = this.#state;
     if (!bracket) return null;
     const final = at.round === bracket.length - 1;
-    return { id: this.id, size: this.size, round: roundName(this.size, at.round), next: final ? null : roundName(this.size, at.round + 1), final, number: matchNumber(bracket, at), total: totalMatches(bracket) };
+    return { id: this.id, size: this.size, round: roundName(this.teamCount, at.round), next: final ? null : roundName(this.teamCount, at.round + 1), final, number: matchNumber(bracket, at), total: totalMatches(bracket) };
   }
 }

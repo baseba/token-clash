@@ -19,8 +19,7 @@ type QueueFrame =
   | { type: 'gone'; reason?: string }
   | { type: 'foreign' }
   | { type: 'refused'; error: string }
-  | { type: 'moved'; party: string }
-  | { type: 'party-refused'; action: 'search' | 'stop' | 'ai' | 'seat'; error: string }
+  | { type: 'party-refused'; action: 'search' | 'ai' | 'seat'; error: string }
   | { type: 'error'; error: string };
 
 type Queue =
@@ -131,10 +130,6 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
         if (leaving) goHome();
         else if (shown.format === 'duo') {
           setQueue({ stage: 'gathering', party: shown });
-          if (shown.matchmaking && shown.leaderId === you() && freeSeatCount(shown) > 0 && autoSearch()) {
-            setAutoSearch(false);
-            send({ type: 'party-search' });
-          }
         } else if (autoSearch()) send({ type: 'party-search' });
         else setQueue({ stage: 'paused', party: shown });
         return;
@@ -153,7 +148,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
     }
   };
 
-  const refused = (action: 'search' | 'stop' | 'ai' | 'seat') => {
+  const refused = (action: 'search' | 'ai' | 'seat') => {
     switch (action) {
       case 'ai':
         setAsking(false);
@@ -161,7 +156,6 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
       case 'search':
         setAutoSearch(false);
         return;
-      case 'stop':
       case 'seat':
         return;
     }
@@ -176,7 +170,6 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
             id: frame.party.id,
             format: frame.party.format,
             mode: frame.party.mode ?? 'team',
-            matchmaking: frame.party.matchmaking ?? false,
             leaderId: frame.party.leaderId,
             members: frame.party.members,
             seats: frame.party.seats ?? [],
@@ -184,10 +177,6 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
           },
           frame.party.state,
         );
-        return;
-      case 'moved':
-        stopListening();
-        navigate(`/cola/${frame.party}${QUEUE_SEARCH.duo}`, { replace: true });
         return;
       case 'refused':
         stopListening();
@@ -220,10 +209,6 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
   const searchAgain = () => {
     if (send({ type: 'party-search' })) setAutoSearch(true);
     else toast(OFFLINE);
-  };
-
-  const stopSearch = () => {
-    if (!send({ type: 'party-stop' })) toast(OFFLINE);
   };
 
   const seatAi = (seat: number) => {
@@ -314,7 +299,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
           <Show when={duo()}>
             {(shown) => (
               <>
-                <Show when={leads() && freeSeatCount(shown()) > 0 && (queue().stage === 'gathering' || queue().stage === 'searching')}>
+                <Show when={leads() && freeSeatCount(shown()) > 0 && queue().stage === 'gathering'}>
                   <AiLevelPicker levels={seatLevels()} level={seatLevel()} onLevel={setSeatLevel} />
                 </Show>
                 <TableSeats party={shown()} you={you()} onAddAi={seatAi} onFree={freeSeat} />
@@ -327,18 +312,13 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
                 {(shown) => (
                   <>
                     <span class="muted pulse" role="status">
-                      <Glyph name="hourglass" /> {`${duo() ? 'Buscando jugadores' : 'Buscando rival'}… ${elapsed(clock() - shown().since)}${searchingNote(party())}`}
+                      <Glyph name="hourglass" /> {`Buscando rival… ${elapsed(clock() - shown().since)}${searchingNote(party())}`}
                     </span>
-                    <Show when={duo() && leads()}>
-                      <button type="button" class="btn" onClick={stopSearch}>
-                        Dejar de buscar
-                      </button>
-                    </Show>
                   </>
                 )}
               </Match>
               <Match when={queue().stage === 'gathering' ? duo() : null}>
-                {(shown) => <DuoGathering party={shown()} leads={leads()} search={searchAgain} />}
+                {(shown) => <DuoGathering party={shown()} leads={leads()} />}
               </Match>
               <Match when={queue().stage === 'leaving'}>
                 <span class="muted pulse" role="status">
@@ -376,7 +356,7 @@ function QueueRoom(props: { id: string; format: QueueParty['format'] }) {
   );
 }
 
-function DuoGathering(props: { party: QueueParty; leads: boolean; search: () => void }) {
+function DuoGathering(props: { party: QueueParty; leads: boolean }) {
   const free = () => freeSeatCount(props.party);
   const missing = () => missingMembers(props.party);
   const waitingFor = () => missing().map((member) => trainerShort(member.name)).join(' y ');
@@ -393,16 +373,13 @@ function DuoGathering(props: { party: QueueParty; leads: boolean; search: () => 
         when={props.leads}
         fallback={
           <span class="muted pulse" role="status">
-            {`Esperando a que ${leaderName(props.party)} complete la sala con amigos, jugadores al azar o IAs…`}
+            {`Esperando a que ${leaderName(props.party)} complete la sala con amigos, jugadores de Salas abiertas o IAs…`}
           </span>
         }
       >
         <span class="muted" role="status">
-          {free() === 1 ? 'Falta 1 jugador: invita a un amigo, busca jugadores o siéntale una IA.' : `Faltan ${free()} jugadores: invita a tus amigos, busca jugadores o siéntales IAs.`}
+          {free() === 1 ? 'Falta 1 jugador: invita a un amigo, espera a alguien de Salas abiertas o siéntale una IA.' : `Faltan ${free()} jugadores: invita a tus amigos, espera a alguien de Salas abiertas o siéntales IAs.`}
         </span>
-        <button type="button" class="btn primary" disabled={missing().length > 0} onClick={() => props.search()}>
-          <Glyph name="search" /> Buscar jugadores
-        </button>
       </Show>
     </Show>
   );

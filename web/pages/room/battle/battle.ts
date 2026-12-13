@@ -132,6 +132,8 @@ export interface SlotChoice {
 export interface DuoSeat {
   name: string;
   side: number;
+  avatar?: string | null;
+  ball?: string;
 }
 
 export interface DuoView {

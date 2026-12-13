@@ -10,7 +10,6 @@ import type { Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 
 type Rival = 'friend' | 'ai' | 'tournament' | 'tower';
-type Partner = 'friend' | 'random';
 type Visibility = 'public' | 'private';
 type TowerLength = number | 'infinite';
 
@@ -81,15 +80,12 @@ const AI_FORMATS: Choice<MatchFormat>[] = [
 
 const PLAYER_FORMATS: Choice<MatchFormat>[] = [...AI_FORMATS, { value: 'duo', label: '2 vs 2' }];
 
-const PARTNERS: Choice<Partner>[] = [
-  { value: 'random', icon: 'dice', label: 'Al azar' },
-  { value: 'friend', icon: 'users', label: 'Con amigos' },
+const TOURNAMENT_FORMATS: Choice<MatchFormat>[] = [
+  { value: 'singles', label: 'Individual' },
+  { value: 'duo', label: '2 vs 2' },
 ];
 
-const PARTNER_NOTES: Record<Partner, string> = {
-  random: 'Buscamos a otros tres jugadores que también quieran 2 vs 2. Si invitas a alguien con el link, pelea a tu lado.',
-  friend: 'Abres tu sala y mandas el link: el primero se sienta a tu lado y los siguientes enfrente. Puedes sentar IAs en los asientos libres.',
-};
+const TOURNAMENT_DUO_NOTE = `Parejas sorteadas al empezar: cada pelea es 2 vs 2 y cada uno elige ${FORMAT_PICKS.duo} de sus ${PARTY_SIZE}. Las IAs rellenan los asientos libres.`;
 
 const FORMAT_NOTES: Record<MatchFormat, string> = {
   singles: 'Uno contra uno: sale un Pokémon por lado.',
@@ -158,7 +154,6 @@ export function NewBattleCard(props: { me: Me }) {
   const [size, setSize] = createSignal(8);
   const [aiLevel, setAiLevel] = createSignal<AiLevel>('mid');
   const [format, setFormat] = createSignal<MatchFormat>('singles');
-  const [partner, setPartner] = createSignal<Partner>('random');
   const [towerLength, setTowerLength] = createSignal<TowerLength>(25);
   const [climb, setClimb] = createSignal<Climb | null>(null);
   const [starting, setStarting] = createSignal(false);
@@ -171,6 +166,7 @@ export function NewBattleCard(props: { me: Me }) {
   const tournament = () => rival() === 'tournament';
   const formats = (): Choice<MatchFormat>[] => {
     if (rival() === 'friend') return PLAYER_FORMATS;
+    if (tournament()) return TOURNAMENT_FORMATS;
     return rival() === 'ai' && aiLevel() !== 'skynet' ? AI_FORMATS : [];
   };
   const doublesOffered = () => formats().length > 0;
@@ -180,14 +176,15 @@ export function NewBattleCard(props: { me: Me }) {
     const shown = shownFormat();
     return rival() === 'friend' && shown !== 'singles' ? shown : null;
   };
-  const queueing = () => queueFormat() !== null;
   const formatNote = () => {
     const queued = queueFormat();
+    if (tournament() && shownFormat() === 'duo') return TOURNAMENT_DUO_NOTE;
     return queued ? QUEUE_NOTES[queued] : FORMAT_NOTES[shownFormat()];
   };
   const aiLevels = () => AI_ORDER.filter((level) => props.me.aiLevels.includes(level)).map((level) => ({ value: level, label: AI_LABEL[level] }));
   const roomNote = () => {
     if (visibility() === 'private') return 'No aparece en Salas abiertas: solo entra quien tenga el link que te damos.';
+    if (queueFormat() === 'duo') return 'Aparece en Salas abiertas y cualquiera puede sentarse. Comparte el link para que tu amigo se siente a tu lado.';
     return tournament()
       ? 'Si ya hay un torneo abierto con este modo y tamaño, entras a ese. Si no, abrimos el tuyo y aparece en Salas abiertas.'
       : 'Si ya hay una sala abierta con este modo, entras a esa. Si no, abrimos la tuya y aparece en Salas abiertas.';
@@ -197,8 +194,9 @@ export function NewBattleCard(props: { me: Me }) {
     if (tower()) return running ? ['flag', `Continuar subida · piso ${running.floor}`] : ['flag', `Subir a la torre · ${AI_LABEL[aiLevel()]} · ${lengthLabel(towerLength())}`];
     if (rival() === 'ai') return ['robot', `Pelear contra la IA · ${AI_LABEL[aiLevel()]}${doubles() ? ' · Dobles' : ''}`];
     if (queueFormat() === 'doubles') return ['swords', 'Buscar rival · Solocola'];
-    if (queueFormat() === 'duo') return partner() === 'random' ? ['search', 'Buscar jugadores · 2 vs 2'] : ['users', 'Armar sala · 2 vs 2'];
-    if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}`] : ['lock', `Crear torneo privado de ${size()}`];
+    if (queueFormat() === 'duo') return ['users', 'Armar sala · 2 vs 2'];
+    const duoTournament = shownFormat() === 'duo' ? ' · 2 vs 2' : '';
+    if (tournament()) return visibility() === 'public' ? ['trophy', `Buscar torneo de ${size()}${duoTournament}`] : ['lock', `Crear torneo privado de ${size()}${duoTournament}`];
     return visibility() === 'public' ? ['swords', 'Buscar rival'] : ['lock', 'Crear sala privada'];
   };
 
@@ -213,11 +211,11 @@ export function NewBattleCard(props: { me: Me }) {
       }
       const queued = queueFormat();
       if (queued) {
-        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: queued, mode: mode(), ...(queued === 'duo' ? { partner: partner() } : {}) } });
+        const { party } = await api<{ party: { id: string } }>('/api/parties', { method: 'POST', body: { format: queued, mode: mode(), ...(queued === 'duo' ? { visibility: visibility() } : {}) } });
         return navigate(`/cola/${party.id}${QUEUE_SEARCH[queued]}`);
       }
       if (tournament()) {
-        const { tournament: created, joined } = await api<{ tournament: { id: string }; joined: boolean }>('/api/tournaments', { method: 'POST', body: { mode: mode(), size: size(), visibility: visibility() } });
+        const { tournament: created, joined } = await api<{ tournament: { id: string }; joined: boolean }>('/api/tournaments', { method: 'POST', body: { mode: mode(), size: size(), visibility: visibility(), format: shownFormat() } });
         if (joined) toast('Te uniste a un torneo abierto');
         return navigate(`/t/${created.id}`);
       }
@@ -256,19 +254,13 @@ export function NewBattleCard(props: { me: Me }) {
             <p class="nb-note">{formatNote()}</p>
           </Show>
         </Field>
-        <Field label="Compañeros" hidden={queueFormat() !== 'duo'}>
-          <div class="segmented" role="group" aria-label="Con quién juegas">
-            <ChoiceItems kind="seg" options={PARTNERS} current={partner()} onPick={setPartner} />
-          </div>
-          <p class="nb-note">{PARTNER_NOTES[partner()]}</p>
-        </Field>
         <Field label="Jugadores" hidden={!tournament()}>
           <div class="segmented" role="group" aria-label="Jugadores del torneo">
             <ChoiceItems kind="seg" options={TOURNAMENT_SIZES} current={size()} onPick={setSize} />
           </div>
           <p class="nb-note">Llaves de eliminación directa. El dueño puede rellenar los asientos libres con IAs.</p>
         </Field>
-        <Field label="Sala" hidden={rival() === 'ai' || tower() || queueing()}>
+        <Field label="Sala" hidden={rival() === 'ai' || tower() || queueFormat() === 'doubles'}>
           <div class="segmented" role="group" aria-label="Tipo de sala">
             <ChoiceItems kind="seg" options={VISIBILITIES} current={visibility()} onPick={setVisibility} />
           </div>

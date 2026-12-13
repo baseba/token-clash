@@ -488,32 +488,22 @@ test('the solo queue: two trainers meet in one doubles battle and a lone one pla
   assert.equal(aiEnd.state.slots, 2);
 });
 
-function tableMember(partyId: string, token: string, { search = false }: { search?: boolean } = {}): { frames: any[]; matched: Promise<string>; seated: (count: number) => Promise<void>; send: (message: object) => void; close: () => void } {
+function tableMember(partyId: string, token: string): { frames: any[]; matched: Promise<string>; seated: (count: number) => Promise<void>; send: (message: object) => void; close: () => void } {
   const frames: any[] = [];
   let resolveMatched: (room: string) => void;
   const matched = new Promise<string>((resolve) => (resolveMatched = resolve));
   const waiters: { count: number; resolve: () => void }[] = [];
   let ws: WebSocket;
-  let searched = false;
   const connect = (id: string) => {
     ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
     ws.on('open', () => ws.send(JSON.stringify({ type: 'party', id, token })));
     ws.on('message', (raw) => {
       const frame = JSON.parse(String(raw));
       frames.push(frame);
-      if (frame.type === 'moved') {
-        ws.close();
-        connect(frame.party);
-        return;
-      }
       const party = frame.party;
       if (!party) return;
       const humans = party.seats.filter((seat: any) => seat && !seat.ai && seat.online).length;
       for (const waiter of waiters) if (humans >= waiter.count) waiter.resolve();
-      if (search && !searched && party.state.kind === 'gathering' && party.leaderId === frames.find((first) => first.party)?.party.leaderId) {
-        searched = true;
-        ws.send(JSON.stringify({ type: 'party-search' }));
-      }
       if (party.state.kind === 'matched') resolveMatched(party.state.room);
     });
   };
@@ -527,25 +517,23 @@ function tableMember(partyId: string, token: string, { search = false }: { searc
   };
 }
 
-test('the 2 vs 2 room: a friend by the link, two strangers matched at random, a full battle, and a rematch against seated AIs', async () => {
+test('the 2 vs 2 room: a friend by the link, two players from Salas abiertas, a full battle, and a rematch against seated AIs', async () => {
   const names = ['DuoAna', 'DuoCaro', 'DuoBeto', 'DuoDani', 'DuoEli'];
   const [ana, caro, beto, dani, eli] = await Promise.all(names.map((name, i) => call('/api/import', { method: 'POST', body: { name, save, ...newAccount() }, ip: `10.9.2.${i + 1}` })));
   const openRoom = (token: string, body: object = {}) => call('/api/parties', { method: 'POST', token, body: { format: 'duo', ...body } });
-  const home = await openRoom(ana.data.token);
+  const home = await openRoom(ana.data.token, { visibility: 'public' });
   assert.equal(home.status, 200);
   assert.deepEqual([home.data.party.format, home.data.party.mode, home.data.party.seats.length, home.data.party.state], ['duo', 'team', 4, { kind: 'gathering' }]);
   const homeId = home.data.party.id;
+  const listedRoom = async () => (await call('/api/rooms', { token: beto.data.token })).data.rooms.find((room: any) => room.id === homeId);
   assert.equal((await fetch(`${base}/cola/${homeId}?formato=duo`)).status, 200, 'the invite link opens the room page');
   const anaSeat = tableMember(homeId, ana.data.token);
   const caroSeat = tableMember(homeId, caro.data.token);
   await anaSeat.seated(2);
-  anaSeat.send({ type: 'party-search' });
-
-  const searchAlone = async (token: string) => tableMember((await openRoom(token, { partner: 'random' })).data.party.id, token, { search: true });
-  const betoSeat = await searchAlone(beto.data.token);
-  const betoSatDownBeforeDaniArrives = anaSeat.seated(3);
-  await betoSatDownBeforeDaniArrives;
-  const daniSeat = await searchAlone(dani.data.token);
+  assert.deepEqual(await listedRoom().then((room) => room && [room.kind, room.size, room.filled]), ['party', 4, 2], 'a public room shows in Salas abiertas');
+  const betoSeat = tableMember(homeId, beto.data.token);
+  await anaSeat.seated(3);
+  const daniSeat = tableMember(homeId, dani.data.token);
   const rooms = await Promise.all([anaSeat, caroSeat, betoSeat, daniSeat].map((member) => member.matched));
   assert.equal(new Set(rooms).size, 1, 'all four meet in one room');
   for (const member of [anaSeat, caroSeat, betoSeat, daniSeat]) member.close();

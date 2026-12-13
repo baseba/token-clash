@@ -1575,6 +1575,10 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 .field-trainer img { display: block; max-width: none; transform-origin: 50% 100%; }
 .field-trainer.me img { transform: scaleX(-1) scale(1.3); }
 .field-trainer.lost img { filter: grayscale(.55) brightness(.8); }
+.field-trainer img.partner { position: absolute; bottom: 0; z-index: -1; }
+.field-trainer img.partner[hidden] { display: none; }
+.field-trainer.foe img.partner { right: 60%; }
+.field-trainer.me img.partner { left: 70%; }
 .match-avatar.has-sprite { overflow: hidden; align-items: start; background: radial-gradient(circle at 50% 35%, rgb(255 255 255 / .16), var(--card-2) 72%); border: 2px solid var(--line); }
 .match-player.side-1 .match-avatar.has-sprite { background: radial-gradient(circle at 50% 35%, rgb(255 255 255 / .16), var(--card-2) 72%); }
 .match-avatar.has-sprite img { height: 175%; width: auto; max-width: none; margin-top: 6%; }

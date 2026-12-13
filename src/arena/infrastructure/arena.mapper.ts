@@ -1,6 +1,6 @@
 import { compact } from '../../platform/database/compact.js';
 import { Challenge, MATCH_FORMATS, type BattleMode, type ChallengeState, type ChallengeStatus, type Lineup, type Visibility } from '../domain/challenge.js';
-import { Tournament, type Bracket, type TournamentState, type TournamentStatus } from '../domain/tournament.js';
+import { Tournament, type Bracket, type TournamentState, type TournamentFormat, type TournamentStatus } from '../domain/tournament.js';
 import type { challenges, ChallengeRow, MatchRow, SeatRow, tournamentMatches, TournamentRow, tournaments, tournamentSeats } from './arena.schema.js';
 
 export function challengeToDomain(row: ChallengeRow): Challenge {
@@ -115,6 +115,7 @@ function tournamentStateOf(row: TournamentRow, seats: SeatRow[], matches: MatchR
     id: row.id,
     hostId: row.hostId,
     mode: row.mode as BattleMode,
+    format: row.format as TournamentFormat,
     size: row.size,
     visibility: row.visibility as Visibility,
     createdAt: row.createdAt,
@@ -143,6 +144,7 @@ export function tournamentToRows(tournament: Tournament): {
       id: tournament.id,
       hostId: tournament.hostId,
       mode: tournament.mode,
+      format: tournament.format,
       size: tournament.size,
       visibility: tournament.visibility,
       status: tournament.status,

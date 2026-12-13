@@ -38,6 +38,7 @@ export const tournaments = sqliteTable('tournaments', {
   id: text().primaryKey(),
   hostId: text('host_id').notNull(),
   mode: text().notNull(),
+  format: text().notNull().default('singles'),
   levelCap: integer('level_cap'),
   size: integer().notNull(),
   visibility: text().notNull(),

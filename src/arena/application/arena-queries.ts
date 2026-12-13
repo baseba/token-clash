@@ -71,7 +71,7 @@ export class ArenaQueries {
       mode: tournament.mode,
       visibility: tournament.visibility,
       size: tournament.size,
-      host: this.views.nameOf(tournament.hostId, tournament.seats[0]?.name) ?? '',
+      host: this.views.nameOf(tournament.hostId, tournament.seats.find((seat) => seat.id === tournament.hostId)?.name) ?? '',
       seats,
     };
   }

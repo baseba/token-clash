@@ -9,7 +9,7 @@ import { ArenaViews } from './application/arena-views.js';
 import { ChallengesService } from './application/challenges.service.js';
 import { DuelService } from './application/duel.service.js';
 import { LiveBattleService } from './application/live-battle.service.js';
-import { LobbyService } from './application/lobby.service.js';
+import { LobbyService, Parties } from './application/lobby.service.js';
 import { Presence } from './application/presence.js';
 import { QueueService } from './application/queue.service.js';
 import { TeamPreviewService } from './application/team-preview.service.js';
@@ -27,6 +27,7 @@ import { TournamentsController } from './interface/tournaments.controller.js';
     { provide: ChallengeRepository, useClass: DrizzleChallengeRepository },
     { provide: TournamentRepository, useClass: DrizzleTournamentRepository },
     Presence,
+    Parties,
     ArenaEvents,
     ArenaViews,
     LobbyService,

@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { notifier } from '../../../state/audio.ts';
 import { setCameFromMatch, takeCameFromMatch } from '../tournament-handoff.ts';
 import { createTournamentAlerts } from './alerts.ts';
-import { advanceTarget, drawDuration, followDelay, frameKey, isDrawing, lobbyCount, matchAt, matchNumber, roundState, runnerUp, secondsLeft, seedOf, skippableBy, upcomingMatch } from './tournament.ts';
+import { advanceTarget, drawDuration, entryName, entryOf, followDelay, frameKey, isDrawing, lobbyCount, matchAt, matchNumber, playsIn, roundState, runnerUp, secondsLeft, seedOf, skippableBy, upcomingMatch } from './tournament.ts';
 import { aiSeat, FOUR, lobby, match, running, seat } from './tournament.setup.tsx';
 
 afterEach(() => vi.restoreAllMocks());
@@ -23,6 +23,15 @@ test('only the host can skip a live match, and only one between two AIs', () => 
   expect(skippableBy({ ...hosting, host: false }, match(1, 3))).toBe(false);
 });
 
+test('in a 2 vs 2 tournament each pair plays as its captain seat, named by both partners', () => {
+  const duo = running({ seats: FOUR, format: 'duo', you: 1 });
+  expect([entryOf(duo, 1), entryOf(duo, 2), entryOf(duo, null)]).toEqual([0, 2, null]);
+  expect(entryName(duo, 0)).toBe(`${FOUR[0].name} y ${FOUR[1].name}`);
+  expect([playsIn(duo, match(0, 2)), playsIn(duo, match(2, null))]).toEqual([true, false]);
+  expect(runnerUp({ ...duo, rounds: [{ name: 'Final', matches: [match(0, 2, { winner: 0 })] }] })).toBe('Misty y nora ai');
+  expect(skippableBy({ ...duo, host: true }, match(0, 2))).toBe(false);
+});
+
 test('seeds follow the first-round order and matches are numbered across rounds', () => {
   expect([5, 0, 4, 6, 9].map((seatIndex) => seedOf(EIGHT, seatIndex))).toEqual([1, 2, 4, 8, null]);
   expect(seedOf(lobby(), 0)).toBeNull();
@@ -39,8 +48,8 @@ test('the next match is the first one with both players and no winner, and only 
 
 test('the runner-up is the loser of a decided final', () => {
   expect(runnerUp(running())).toBeNull();
-  expect(runnerUp(running({ rounds: [{ name: 'Final', matches: [match(0, 2, { winner: 2 })] }] }))?.name).toBe('Ash');
-  expect(runnerUp(running({ rounds: [{ name: 'Final', matches: [match(0, 2, { winner: 0 })] }] }))?.name).toBe('Misty');
+  expect(runnerUp(running({ rounds: [{ name: 'Final', matches: [match(0, 2, { winner: 2 })] }] }))).toBe('Ash');
+  expect(runnerUp(running({ rounds: [{ name: 'Final', matches: [match(0, 2, { winner: 0 })] }] }))).toBe('Misty');
 });
 
 test('a played match advances its winner to the matching side of the next round, and the final to the trophy', () => {

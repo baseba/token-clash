@@ -9,7 +9,7 @@ import { countdownCaption } from './lobby/CountdownView.tsx';
 import { waitingCaption } from './lobby/DuelLobby.tsx';
 import { fieldStates } from './combat/FieldPill.tsx';
 import { matchupOf, slotNote, togglePick } from './prep/prep.ts';
-import { duoColumns, fighterOwner, ownerName, sideTitles, yourFightersDown } from './combat/duo.ts';
+import { duoColumns, fighterOwner, ownerName, ownerOf, sideTitles, sideTrainers, yourFightersDown } from './combat/duo.ts';
 import { resultView } from './combat/engine/result.ts';
 
 afterEach(() => {
@@ -132,6 +132,21 @@ test('a 2 vs 2 names each side by its pair and each fighter by the player who ow
   expect([ownerName(duoOf(0, 0), 0, 2), ownerName(duoOf(0, 0), 1, 0)]).toEqual(['Brock', 'Misty']);
   expect(ownerName({ you: 0, seat: 0 }, 0, 0)).toBeNull();
   expect([fighterOwner(duoOf(0, 0), 0, 0), fighterOwner(duoOf(0, 0), 0, 2), fighterOwner(duoOf(0, 0), 1, 0)]).toEqual([{ you: true, name: 'Ash' }, { you: false, name: 'Brock' }, { you: false, name: 'Misty' }]);
+});
+
+test('a 2 vs 2 brings both trainers of a side on stage, and each fighter comes out of its own trainer\'s ball', () => {
+  const seats = [
+    { name: 'Ash', side: 0, avatar: 'red', ball: 'gb' },
+    { name: 'Misty', side: 1, avatar: 'misty', ball: 'pb' },
+    { name: 'Brock', side: 0, avatar: null, ball: 'ub' },
+    { name: 'Gary', side: 1, avatar: 'blue', ball: 'mb' },
+  ];
+  const base = duoOf(0, 0);
+  const duo = { duo: { ...base.duo, seats }, state: { sides: [{ name: 'Ash', avatar: 'red' }, { name: 'Misty', avatar: 'misty' }] } };
+  expect(sideTrainers(duo, 0)).toEqual([seats[0], seats[2]]);
+  expect(sideTrainers({ state: duo.state }, 1)).toEqual([{ name: 'Misty', avatar: 'misty' }]);
+  expect([ownerOf(duo, 0, 0), ownerOf(duo, 0, 2), ownerOf(duo, 1, 3)]).toEqual([{ ball: 'gb', partner: false }, { ball: 'ub', partner: true }, { ball: 'mb', partner: true }]);
+  expect(ownerOf({}, 0, 0)).toEqual({ ball: null, partner: false });
 });
 
 test('a 2 vs 2 team panel keeps three rows: one column per player, yours first', () => {

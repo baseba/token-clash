@@ -10,8 +10,8 @@ import { AccountsService } from '../../trainers/application/accounts.service.js'
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
-import { Challenge, type BattleMode, type Visibility } from '../domain/challenge.js';
-import { tournamentMatchFor, type Seat, Tournament } from '../domain/tournament.js';
+import { Challenge, MATCH_RULES, type BattleMode, type Visibility } from '../domain/challenge.js';
+import { tournamentMatchFor, type Seat, Tournament, type TournamentFormat } from '../domain/tournament.js';
 import { ArenaEvents, type MatchFinished } from './arena-events.js';
 import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
@@ -22,6 +22,7 @@ import { Timers } from './timers.js';
 
 export interface NewTournament {
   mode: BattleMode;
+  format?: TournamentFormat;
   size: number;
   visibility: Visibility;
 }
@@ -190,17 +191,25 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
     if (ai) return tournament.mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: ai });
     const trainer = this.trainers.byId(seat.id);
     if (!trainer?.roster.length) return buildAiRandomParty();
-    return tournament.mode === 'random' ? randomParty(trainer.roster) : trainer.teamSnapshot();
+    return tournament.mode === 'random' ? randomParty(trainer.roster, Math.random, MATCH_RULES[tournament.format].slots) : trainer.teamSnapshot();
+  }
+
+  private player(tournament: Tournament, seat: Seat) {
+    return { id: seat.id, name: seat.name, team: this.seatTeam(tournament, seat), ai: seat.ai };
   }
 
   private startMatch(tournament: Tournament): void {
     const next = tournament.startNextMatch(newId());
     if (!next) return;
-    const [host, guest] = next.seatA.ai && !next.seatB.ai ? [next.seatB, next.seatA] : [next.seatA, next.seatB];
+    const allAi = (team: Seat[]) => team.every((seat) => seat.ai);
+    const [home, away] = allAi(next.teamA) && !allAi(next.teamB) ? [next.teamB, next.teamA] : [next.teamA, next.teamB];
+    const [host, hostPartner] = home;
+    const [guest, guestPartner] = away;
     const challenge = Challenge.tournamentMatch({
       id: next.challengeId,
-      host: { id: host.id, name: host.name, team: this.seatTeam(tournament, host), ai: host.ai },
-      guest: { id: guest.id, name: guest.name, team: this.seatTeam(tournament, guest), ai: guest.ai },
+      host: this.player(tournament, host),
+      guest: this.player(tournament, guest),
+      ...(hostPartner && guestPartner ? { partners: { host: this.player(tournament, hostPartner), guest: this.player(tournament, guestPartner) } } : {}),
       mode: tournament.mode,
       tournamentId: tournament.id,
       round: next.round,

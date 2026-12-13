@@ -7,6 +7,7 @@ const lobbyRow: TournamentRow = {
   id: 'T1',
   hostId: 'ana',
   mode: 'team',
+  format: 'singles',
   levelCap: null,
   size: 4,
   visibility: 'public',

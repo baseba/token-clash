@@ -39,6 +39,11 @@ function TournamentHead(props: { tournament: Tournament; watch: WatchState }) {
           <ModeGlyph mode={props.tournament.mode} />
           {` ${MODE_LABEL[props.tournament.mode]}`}
         </span>
+        <Show when={props.tournament.format === 'duo'}>
+          <span class="chip">
+            <Glyph name="users" /> 2 vs 2
+          </span>
+        </Show>
         <span class="chip">
           <Glyph name={props.tournament.visibility === 'public' ? 'globe' : 'lock'} />
           {props.tournament.visibility === 'public' ? ' Público' : ' Privado'}

@@ -76,6 +76,8 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
   let trainerFoe!: HTMLDivElement;
   let trainerImageMe!: HTMLImageElement;
   let trainerImageFoe!: HTMLImageElement;
+  let partnerImageMe!: HTMLImageElement;
+  let partnerImageFoe!: HTMLImageElement;
   let say!: HTMLDivElement;
   let log!: HTMLDivElement;
 
@@ -145,7 +147,7 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
 
   onSettled(() => {
     const controller = createArena(
-      { arena, field, spots: { me0: spotMe, me1: spotMeSecond, foe0: spotFoe, foe1: spotFoeSecond }, trainers: { me: trainerMe, foe: trainerFoe }, trainerImages: { me: trainerImageMe, foe: trainerImageFoe } },
+      { arena, field, spots: { me0: spotMe, me1: spotMeSecond, foe0: spotFoe, foe1: spotFoeSecond }, trainers: { me: trainerMe, foe: trainerFoe }, trainerImages: { me: trainerImageMe, foe: trainerImageFoe }, partnerImages: { me: partnerImageMe, foe: partnerImageFoe } },
       scene,
     );
     combat.attach(controller, { log, say });
@@ -182,9 +184,11 @@ export function CombatView(props: { challenge: Challenge; combat: Combat; bar: R
               <div ref={spotMeSecond} class="spot me second" hidden onClick={() => tapSpot({ half: 'me', slot: 1 })} />
               <div ref={trainerFoe} class="field-trainer foe" aria-hidden="true">
                 <img ref={trainerImageFoe} class="trainer-img" alt="" draggable="false" />
+                <img ref={partnerImageFoe} class="trainer-img partner" alt="" draggable="false" hidden />
               </div>
               <div ref={trainerMe} class="field-trainer me" aria-hidden="true">
                 <img ref={trainerImageMe} class="trainer-img" alt="" draggable="false" />
+                <img ref={partnerImageMe} class="trainer-img partner" alt="" draggable="false" hidden />
               </div>
               <div class={sky()} aria-hidden="true" />
             </div>

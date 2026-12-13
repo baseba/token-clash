@@ -8,15 +8,16 @@ import { AccountsService } from '../../trainers/application/accounts.service.js'
 import { TrainersService } from '../../trainers/application/trainers.service.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { ChallengeRepository } from '../domain/arena.repositories.js';
-import { type BattleMode, type Challenge, MATCH_RULES, teamBlocker } from '../domain/challenge.js';
-import { Party, type PartnerChoice, type PartyMember, type PartySeat, type PartyState, type QueueFormat } from '../domain/party.js';
-import { nextMerge, pairUp } from '../domain/queue.js';
+import { type BattleMode, type Challenge, MATCH_RULES, teamBlocker, type Visibility } from '../domain/challenge.js';
+import { Party, type PartyMember, type PartySeat, type PartyState, type QueueFormat } from '../domain/party.js';
+import { pairUp } from '../domain/queue.js';
 import type { ClientConnection } from './connection.js';
 import { ArenaViews } from './arena-views.js';
 import { DuelService, type TableSeat } from './duel.service.js';
+import { LobbyService, Parties } from './lobby.service.js';
 import { refusalOf } from './room-frames.js';
 
-type PartyAction = 'search' | 'stop' | 'ai' | 'seat';
+type PartyAction = 'search' | 'ai' | 'seat';
 
 const refusal = (action: PartyAction, error: string) => ({ type: 'party-refused', action, error });
 
@@ -36,7 +37,7 @@ export interface PartyView {
   id: string;
   format: QueueFormat;
   mode: BattleMode;
-  matchmaking: boolean;
+  visibility: Visibility;
   leaderId: string;
   members: PartyMemberView[];
   seats: (PartySeatView | null)[];
@@ -47,7 +48,7 @@ export interface PartyView {
 export interface NewParty {
   format: QueueFormat;
   mode?: BattleMode;
-  partner?: PartnerChoice;
+  visibility?: Visibility;
   rematchOf?: string;
 }
 
@@ -71,7 +72,6 @@ const entryTeam = (trainer: Trainer, mode: BattleMode) => (mode === 'random' ? t
 export class QueueService implements OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
   private readonly timings: ArenaTimings;
-  private readonly parties = new Map<string, Party>();
   private readonly sockets = new Map<string, Set<ClientConnection>>();
   private readonly absences = new Map<string, NodeJS.Timeout>();
 
@@ -83,6 +83,8 @@ export class QueueService implements OnModuleDestroy {
     private readonly skynet: SkynetService,
     private readonly challenges: ChallengeRepository,
     private readonly views: ArenaViews,
+    private readonly parties: Parties,
+    private readonly lobby: LobbyService,
   ) {
     this.timings = config.timings;
   }
@@ -92,17 +94,18 @@ export class QueueService implements OnModuleDestroy {
     this.absences.clear();
   }
 
-  open(trainer: Trainer, { format, mode = 'team', partner = 'friend', rematchOf }: NewParty): PartyView {
+  open(trainer: Trainer, { format, mode = 'team', visibility = 'private', rematchOf }: NewParty): PartyView {
     const blocked = teamBlocker(format, entryTeam(trainer, mode));
     if (blocked) throw blocked;
     const rematch = format === 'duo' && rematchOf ? this.rematchTable(rematchOf, trainer.id) : undefined;
     if (rematch) return this.joinRematch(rematch, trainer.id);
-    const party = Party.open({ id: newId(), format, mode, matchmaking: partner === 'random', leader: { id: trainer.id, name: trainer.name }, ...(format === 'duo' && rematchOf ? { rematchOf } : {}) });
+    const party = Party.open({ id: newId(), format, mode, visibility, at: now(), leader: { id: trainer.id, name: trainer.name }, ...(format === 'duo' && rematchOf ? { rematchOf } : {}) });
     for (const old of this.parties.values()) if (old.isMember(trainer.id)) this.leave(old, trainer.id);
     if (party.rematchOf) this.reseatAis(party, party.rematchOf);
     this.parties.set(party.id, party);
     this.sockets.set(party.id, new Set());
     this.awaitReturn(party, trainer.id);
+    if (party.listed) this.lobby.notify();
     return this.view(party);
   }
 
@@ -126,15 +129,7 @@ export class QueueService implements OnModuleDestroy {
     this.act(ws, 'search', (party, trainerId) => {
       party.search(trainerId, now(), (memberId) => this.present(party, memberId));
       this.broadcast(party);
-      this.matchAll(party.format);
-      this.refreshSearchers(party);
-    });
-  }
-
-  stop(ws: ClientConnection): void {
-    this.act(ws, 'stop', (party, trainerId) => {
-      party.stop(trainerId);
-      this.broadcast(party);
+      this.matchAll();
       this.refreshSearchers(party);
     });
   }
@@ -166,7 +161,6 @@ export class QueueService implements OnModuleDestroy {
       const freed = party.removeSeat(trainerId, seat);
       if (!freed.ai) this.unsubscribe(party, freed.id, { type: 'gone', reason: `${party.seats[0]?.name ?? 'Quien armó la sala'} te sacó de la sala.` });
       this.broadcast(party);
-      this.matchAll(party.format);
     });
   }
 
@@ -176,7 +170,7 @@ export class QueueService implements OnModuleDestroy {
     if (!party || !trainerId || !party.isMember(trainerId)) return;
     this.leave(party, trainerId);
     if (!party.isMember(trainerId)) this.unsubscribe(party, trainerId);
-    this.matchAll(party.format);
+    if (party.solo) this.matchAll();
   }
 
   left(ws: ClientConnection): void {
@@ -200,21 +194,8 @@ export class QueueService implements OnModuleDestroy {
     }
   }
 
-  private matchAll(format: QueueFormat): void {
-    if (format === 'duo') {
-      for (let merge = nextMerge([...this.parties.values()]); merge; merge = nextMerge([...this.parties.values()])) this.merge(merge.host, merge.guest, merge.placements);
-      return;
-    }
-    for (let pair = pairUp([...this.parties.values()], format); pair; pair = pairUp([...this.parties.values()], format)) this.startPair(pair);
-  }
-
-  private merge(host: Party, guest: Party, placements: Parameters<Party['seatAll']>[0]): void {
-    host.seatAll(placements);
-    for (const ws of this.socketsOf(guest)) if (ws.open) ws.send({ type: 'moved', party: host.id });
-    this.drop(guest);
-    for (const { member } of placements) this.awaitReturn(host, member.id);
-    this.broadcast(host);
-    this.startIfSeated(host);
+  private matchAll(): void {
+    for (let pair = pairUp([...this.parties.values()], 'doubles'); pair; pair = pairUp([...this.parties.values()], 'doubles')) this.startPair(pair);
   }
 
   private startIfSeated(party: Party): void {
@@ -381,6 +362,7 @@ export class QueueService implements OnModuleDestroy {
     for (const member of party.members) this.cancelAbsence(party, member.id);
     this.parties.delete(party.id);
     this.sockets.delete(party.id);
+    if (!party.solo) this.lobby.notify();
   }
 
   private partyOf(ws: ClientConnection): Party | undefined {
@@ -420,7 +402,7 @@ export class QueueService implements OnModuleDestroy {
       id: party.id,
       format: party.format,
       mode: party.mode,
-      matchmaking: party.matchmaking,
+      visibility: party.visibility,
       leaderId: party.leaderId,
       members: party.members.map((member) => ({ ...member, online: online(member.id) })),
       seats: party.seats.map((seat) => seat && this.seatView(party, seat, online(seat.id))),
@@ -432,5 +414,6 @@ export class QueueService implements OnModuleDestroy {
   private broadcast(party: Party): void {
     const frame = { type: 'party', party: this.view(party) };
     for (const ws of this.socketsOf(party)) if (ws.open) ws.send(frame);
+    if (!party.solo) this.lobby.notify();
   }
 }

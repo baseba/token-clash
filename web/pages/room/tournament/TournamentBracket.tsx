@@ -5,7 +5,7 @@ import { SkinTitle } from '../TrainerName.tsx';
 import { AI_LABEL } from '../../../lib/battle.ts';
 import { aiColor, capitalize, initialOf, nameSize, trainerShort, trainerTitle } from '../names.ts';
 import type { DrawSlot, TournamentBoard } from './board.ts';
-import { advanceTarget, matchAt, matchNumber, playsIn, roundState, runnerUp, seedOf, upcomingMatch, type Tournament, type TournamentMatch, type TournamentSeat } from './tournament.ts';
+import { advanceTarget, entryName, entryOf, matchAt, matchNumber, playsIn, roundState, runnerUp, seedOf, upcomingMatch, type Tournament, type TournamentMatch, type TournamentSeat } from './tournament.ts';
 
 type Side = 'seatA' | 'seatB';
 
@@ -95,13 +95,13 @@ function BracketSlot(props: { tournament: Tournament; match: TournamentMatch; si
     return size ? ` ${size}` : '';
   };
   const label = () => {
-    const shown = seat();
-    return shown ? trainerShort(shown.name) : 'Por definir';
+    const at = index();
+    return at !== null && seat() ? entryName(props.tournament, at, trainerShort) : 'Por definir';
   };
   const done = () => props.match.winner !== null;
   const won = () => done() && props.match.winner === index();
   const className = () =>
-    ['bk-slot', seat() ? '' : 'is-tbd', seat() && index() === props.tournament.you ? 'is-you' : '', won() ? 'won' : '', done() && !won() ? 'lost' : '', props.landing ? 'is-landed' : '', props.advanced ? 'just-advanced' : '']
+    ['bk-slot', seat() ? '' : 'is-tbd', seat() && index() === entryOf(props.tournament, props.tournament.you) ? 'is-you' : '', won() ? 'won' : '', done() && !won() ? 'lost' : '', props.landing ? 'is-landed' : '', props.advanced ? 'just-advanced' : '']
       .filter(Boolean)
       .join(' ');
   return (
@@ -193,6 +193,10 @@ function ChampionColumn(props: { board: TournamentBoard }) {
     const seat = tournament().champion;
     return seat === null ? null : (tournament().seats[seat] ?? null);
   };
+  const championName = () => {
+    const entry = tournament().champion;
+    return entry === null ? '¿Quién será?' : entryName(tournament(), entry);
+  };
   const advanced = () => {
     const challengeId = props.board.justPlayed();
     const from = challengeId === null ? null : matchAt(tournament(), challengeId);
@@ -206,7 +210,7 @@ function ChampionColumn(props: { board: TournamentBoard }) {
       </div>
       <div class="bk-matches">
         <div class={`bk-cell is-solo${champion() ? ' is-decided' : ''}`}>
-          <div class={`bk-trophy${champion() ? ' has-champ' : ''}${tournament().champion !== null && tournament().champion === tournament().you ? ' is-you' : ''}${advanced() ? ' just-advanced' : ''}`}>
+          <div class={`bk-trophy${champion() ? ' has-champ' : ''}${tournament().champion !== null && tournament().champion === entryOf(tournament(), tournament().you) ? ' is-you' : ''}${advanced() ? ' just-advanced' : ''}`}>
             <span class="bk-cup" aria-hidden="true">
               <Glyph name="trophy" />
             </span>
@@ -219,12 +223,12 @@ function ChampionColumn(props: { board: TournamentBoard }) {
                 </span>
               )}
             </Show>
-            <b class="bk-champ-name">{champion()?.name ?? '¿Quién será?'}</b>
+            <b class="bk-champ-name">{championName()}</b>
             <Show when={runnerUp(tournament())} fallback={<small class="muted">{`${tournament().size} jugadores · ${tournament().total} peleas`}</small>}>
               {(second) => (
                 <small class="muted">
                   <Glyph name="medal2" />
-                  {` ${trainerShort(second().name)}`}
+                  {` ${second()}`}
                 </small>
               )}
             </Show>

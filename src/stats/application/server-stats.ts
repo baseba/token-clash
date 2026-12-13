@@ -1,4 +1,4 @@
-import { humanCount, type TournamentState } from '../../arena/domain/tournament.js';
+import { entryOfSeat, humanCount, teamCountOf, type TournamentState } from '../../arena/domain/tournament.js';
 import { isHumanDuel, type ChallengeState } from '../../arena/domain/challenge.js';
 import { TURN_LIMIT } from '../../combat/domain/battle.js';
 import { isContributor } from '../../trainers/domain/contributors.js';
@@ -23,6 +23,12 @@ export interface StatsSource {
 const nameOf = (source: StatsSource, id: string | null | undefined, fallback?: string | null) => (id ? source.trainers[id]?.name : undefined) ?? fallback ?? '¿?';
 
 const championOf = (tournament: TournamentState) => (tournament.champion === undefined ? undefined : tournament.seats[tournament.champion]);
+
+const championName = (source: StatsSource, tournament: TournamentState): string =>
+  tournament.seats
+    .filter((_, seat) => entryOfSeat(tournament.format, seat) === tournament.champion)
+    .map((seat) => nameOf(source, seat.ai ? null : seat.id, seat.name))
+    .join(' y ');
 
 const ratedDuelOf = (challenge: ChallengeState): RatedDuel[] =>
   isHumanDuel(challenge) && challenge.status === 'finished' && challenge.guestId
@@ -177,8 +183,9 @@ export function tournamentStats(source: StatsSource) {
   for (const tournament of done) {
     const bracket = tournament.bracket ?? [];
     const final = bracket.at(-1)?.[0];
-    tournament.seats.forEach((seat, i) => {
+    tournament.seats.forEach((seat, at) => {
       if (seat.ai) return;
+      const i = entryOfSeat(tournament.format, at);
       const stats = row(seat);
       stats.played += 1;
       if (tournament.champion === i) stats.titles += 1;
@@ -201,13 +208,13 @@ export function tournamentStats(source: StatsSource) {
         size: tournament.size,
         mode: tournament.mode,
         humans: humanCount(tournament),
-        champion: champ ? nameOf(source, champ.ai ? null : champ.id, champ.name) : '¿?',
+        champion: champ ? championName(source, tournament) : '¿?',
         championAi: !!champ?.ai,
         finishedAt: tournament.finishedAt ?? tournament.createdAt,
       };
     });
   return {
-    totals: { tournaments: done.length, matches: done.reduce((n, t) => n + t.size - 1, 0), aiTitles: done.filter((t) => championOf(t)?.ai).length },
+    totals: { tournaments: done.length, matches: done.reduce((n, t) => n + teamCountOf(t) - 1, 0), aiTitles: done.filter((t) => championOf(t)?.ai).length },
     ranking,
     recent,
   };

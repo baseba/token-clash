@@ -17,6 +17,7 @@ export interface ArenaElements {
   spots: Record<SpotKey, HTMLElement>;
   trainers: Record<Half, HTMLElement>;
   trainerImages: Record<Half, HTMLImageElement>;
+  partnerImages: Record<Half, HTMLImageElement>;
 }
 
 export interface Scene {
@@ -44,7 +45,7 @@ export const calm = (): boolean => document.hidden || matchMedia('(prefers-reduc
 
 export type Arena = ReturnType<typeof createArena>;
 
-export function createArena({ arena, field, spots, trainers, trainerImages }: ArenaElements, scene: Scene) {
+export function createArena({ arena, field, spots, trainers, trainerImages, partnerImages }: ArenaElements, scene: Scene) {
   for (const half of HALVES) {
     arena.style.setProperty(`--pad-${half}-fill`, scene[half][0]);
     arena.style.setProperty(`--pad-${half}-rim`, scene[half][1]);
@@ -125,10 +126,14 @@ export function createArena({ arena, field, spots, trainers, trainerImages }: Ar
       arena.append(pop);
       later(ABILITY_POP_MS, () => pop.remove());
     },
-    paintTrainer(half: Half, look: string) {
-      const img = trainerImages[half];
-      const src = served(`/trainers/${look}.png`);
-      if (img.getAttribute('src') !== src) img.src = src;
+    paintTrainer(half: Half, [look, partnerLook]: string[]) {
+      const paint = (img: HTMLImageElement, shown: string) => {
+        const src = served(`/trainers/${shown}.png`);
+        if (img.getAttribute('src') !== src) img.src = src;
+      };
+      paint(trainerImages[half], look);
+      partnerImages[half].hidden = !partnerLook;
+      if (partnerLook) paint(partnerImages[half], partnerLook);
     },
     markLoser(half: Half, lost: boolean) {
       trainers[half].classList.toggle('lost', lost);
@@ -147,9 +152,9 @@ export function createArena({ arena, field, spots, trainers, trainerImages }: Ar
         .finished.catch(() => undefined);
       if (!show) trainer.classList.remove('shown');
     },
-    trainerThrow(half: Half): Promise<unknown> {
+    trainerThrow(half: Half, partner: boolean): Promise<unknown> {
       if (calm()) return Promise.resolve();
-      return trainerImages[half]
+      return (partner ? partnerImages : trainerImages)[half]
         .animate(
           [
             { translate: '0 0', rotate: '0deg' },

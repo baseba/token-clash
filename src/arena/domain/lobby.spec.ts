@@ -55,7 +55,7 @@ test('joining explains why a room is no longer available', () => {
 
 test('only public open tournaments with free seats and a host still around are listed, oldest first', () => {
   const tournament = (id: string, extra = {}) =>
-    Tournament.restore({ id, hostId: `h-${id}`, mode: 'team', size: 4, visibility: 'public', status: 'open', createdAt: now - HOST_GRACE_MS - 1, seats: [{ id: `h-${id}`, name: id, ai: null, ready: false }], ...extra });
+    Tournament.restore({ id, hostId: `h-${id}`, mode: 'team', format: 'singles', size: 4, visibility: 'public', status: 'open', createdAt: now - HOST_GRACE_MS - 1, seats: [{ id: `h-${id}`, name: id, ai: null, ready: false }], ...extra });
   const fourSeats = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, ai: null, ready: false }));
   const tournaments = [
     tournament('a', { createdAt: now - HOST_GRACE_MS - 5 }),
