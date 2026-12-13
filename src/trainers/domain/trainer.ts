@@ -6,7 +6,7 @@ import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { conflict, forbidden, invalid, notFound } from '../../shared/domain/errors.js';
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';
 import { DEFAULT_BALL, isFreeItem, shopItem, shopItemOf, type ShopItem } from '../../catalog/domain/shop.js';
-import { carryTeam, withoutRegionalEvolution, type ParsedSave } from './save-file.js';
+import { carryTeam, type ParsedSave } from './save-file.js';
 import { recycledTokens, recycleReward, type Duplicate, type RecycledRecord } from './recycling.js';
 
 export interface TrainerState {
@@ -376,17 +376,6 @@ export class Trainer implements TrainerState {
 
   recordLoss(): void {
     this.losses += 1;
-  }
-
-  revertRegionalEvolutions(): boolean {
-    const roster = this.roster.map((entry) => {
-      const reverted = withoutRegionalEvolution(entry);
-      return reverted === entry ? entry : withValidChoices(reverted);
-    });
-    if (roster.every((entry, i) => entry === this.roster[i])) return false;
-    this.roster = roster;
-    this.team = carryTeam(this.team, roster, roster);
-    return true;
   }
 
   dropRepeatedSpecies(): boolean {

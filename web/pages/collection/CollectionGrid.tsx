@@ -45,7 +45,7 @@ export function CollectionGrid(props: { roster: readonly RosterMon[]; team: read
             <MonCard
               mon={mon()}
               stats
-              badge={`#${mon().speciesId}`}
+              badge={`#${mon().dex}`}
               class={`coll-card${inParty(mon()) ? ' in-party' : ''}${mon().uid === props.actions.selected() ? ' selected' : ''}`}
               label={`Editar a ${mon().name}`}
               sfx="none"

@@ -1,4 +1,4 @@
-import type { BoostKey, Boosts, MajorStatus, Stats } from '../../../catalog/domain/creatures.js';
+import { dexNumber, type BoostKey, type Boosts, type MajorStatus, type Stats } from '../../../catalog/domain/creatures.js';
 import { TYPES } from '../../../catalog/domain/type-chart.js';
 import type { AbilityEffect } from './ability-effects.js';
 import type { BattleEvent, BattleFighter, BattleMove, BattleSide, BattleState, FieldSlot, Guard, Hazards, MoveData, SideCondition, Volatiles, Where } from '../battle-types.js';
@@ -313,7 +313,7 @@ export const MOVE_RULES: Record<string, MoveRule> = {
   },
   telekinesis: {
     useOn: (api, me, target) =>
-      (api.battle.field.rooms.gravity || target.volatiles.ingrain || UNLIFTABLE.has(target.speciesId) ? api.nothing(me) : setVol(api, target, 'telekinesis', { turns: 3 })),
+      (api.battle.field.rooms.gravity || target.volatiles.ingrain || UNLIFTABLE.has(dexNumber(target.speciesId)) ? api.nothing(me) : setVol(api, target, 'telekinesis', { turns: 3 })),
   },
   roost: {
     use(api, me) {

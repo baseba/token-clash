@@ -65,7 +65,7 @@ function EditorView(props: { detail: MonDetail; host: EditorHost }) {
           </h2>
           <p class="muted small">
             {mon().name !== mon().speciesName ? `${mon().speciesName} · ` : ''}
-            {`#${mon().speciesId} · Nv ${mon().level} · ${natureLabel(editor.nature())}`}
+            {`#${mon().dex} · Nv ${mon().level} · ${natureLabel(editor.nature())}`}
           </p>
           <TypeChips types={mon().types} />
           <LiveStats editor={editor} />

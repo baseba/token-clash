@@ -1,4 +1,4 @@
-import { finalForms, NATURE_NAMES, REGIONAL_FORM_EVOLUTIONS, speciesData } from '../../catalog/domain/creatures.js';
+import { finalForms, NATURE_NAMES, regionalVariant, speciesData } from '../../catalog/domain/creatures.js';
 import { fnv1a } from '../../shared/domain/random.js';
 import { uniqueSpecies, variantKey, type Gender, type Ivs, type Rarity, type RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
@@ -9,6 +9,8 @@ const UUID = /^[0-9a-fA-F-]{8,40}$/;
 const MAX_DUPLICATES = 1000;
 const ABILITY_KEY = /^[a-z0-9-]{1,40}$/;
 const MOVE_KEY = /^[a-z0-9-]{1,40}$/;
+const FORM_KEY = /^[a-z0-9-]{1,40}$/;
+const HIGHEST_DEX = 5000;
 const MAX_LEARNED = 120;
 const GRADUATED_LEVEL = 100;
 
@@ -23,6 +25,10 @@ const isObject = (value: unknown): value is Json => !!value && typeof value === 
 const abilitySlotOf = (value: unknown): 1 | 2 | 3 | null => (value === 1 || value === 2 || value === 3 ? value : null);
 const genderOf = (value: unknown): Gender | null => (value === 'male' || value === 'female' ? value : null);
 const natureOf = (value: unknown): string | null => (typeof value === 'string' && NATURE_NAMES.has(value) ? value : null);
+
+const formOf = (value: unknown): string | null => (typeof value === 'string' && FORM_KEY.test(value) ? value : null);
+const inForm = (id: unknown, form: string | null): unknown => (Number.isInteger(id) ? regionalVariant(id as number, form) : id);
+const chainInForm = (chain: unknown, form: string | null): unknown => (Array.isArray(chain) ? chain.map((id) => inForm(id, form)) : chain);
 
 const int = (value: unknown, lo: number, hi: number, fallback: number) => {
   const number = Number(value);
@@ -66,10 +72,12 @@ interface EntryHints {
   stageHint?: number;
 }
 
+const readableId = (id: unknown): id is number => Number.isInteger(id) && (id as number) >= 1 && ((id as number) <= HIGHEST_DEX || !!speciesData(id as number)?.dex);
+
 function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain, stageHint }: EntryHints): RosterEntry | null {
-  if (!Number.isInteger(finalID) || (finalID as number) < 1 || (finalID as number) > 5000) return null;
-  const species = finalID as number;
-  const base = Number.isInteger(baseID) && (baseID as number) >= 1 && (baseID as number) <= 5000 ? (baseID as number) : species;
+  if (!readableId(finalID)) return null;
+  const species = finalID;
+  const base = readableId(baseID) ? baseID : species;
   const profile = isObject(raw.profile) ? raw.profile : null;
   const givenId = typeof raw.id === 'string' ? raw.id : profile?.instanceID;
   const id = typeof givenId === 'string' && UUID.test(givenId) ? givenId : fallbackId;
@@ -101,14 +109,6 @@ export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry
   const finalID = later[fnv1a(entry.id) % later.length];
   const species = speciesData(finalID);
   return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
-}
-
-export function withoutRegionalEvolution(entry: RosterEntry): RosterEntry {
-  const from = REGIONAL_FORM_EVOLUTIONS.has(entry.finalID) ? speciesData(entry.finalID)?.evolvesFrom : undefined;
-  if (!from) return entry;
-  const shorter = (value: number | undefined) => (value === undefined ? value : Math.max(0, value - 1));
-  const reverted: RosterEntry = { ...entry, finalID: from, stage: shorter(entry.stage), chainLen: shorter(entry.chainLen) };
-  return Object.fromEntries(Object.entries(reverted).filter(([, value]) => value !== undefined)) as RosterEntry;
 }
 
 export interface CaughtCandidate {
@@ -161,30 +161,32 @@ export function parseSave(text: string): ParsedSave {
 
   if (Array.isArray(state.dex)) state.dex.forEach((seen: unknown, i: number) => {
     if (!isObject(seen) || seen.releasedAt) return;
+    const form = formOf(seen.form);
+    const chain = chainInForm(seen.chainOrder, form);
     const entry = entryFrom(seen, {
-      finalID: seen.finalID,
-      baseID: seen.baseID,
+      finalID: inForm(seen.finalID, form),
+      baseID: inForm(seen.baseID, form),
       defaultLevel: 100,
       fallbackId: `dex-${i}-${seen.finalID}`,
-      chain: seen.chainOrder,
+      chain,
     });
-    const cameFromRegularForm = entry && Array.isArray(seen.chainOrder) && seen.chainOrder.includes(speciesData(entry.finalID)?.evolvesFrom);
-    add(entry && evolvedGraduate(cameFromRegularForm ? withoutRegionalEvolution(entry) : entry, seen.chainOrder), seen.caughtAt);
+    add(entry && evolvedGraduate(entry, chain), seen.caughtAt);
   });
 
   const active = state.active;
   if (isObject(active) && Array.isArray(active.pathIDs)) {
+    const form = formOf(active.form);
     const stage = int(active.stageIndex, 0, active.pathIDs.length - 1, 0);
     const current = active.pathIDs[stage];
     const planned = Array.isArray(active.plannedPathIDs) && active.plannedPathIDs.length >= active.pathIDs.length
       ? active.plannedPathIDs
       : active.pathIDs;
     const entry = entryFrom(active, {
-      finalID: current,
-      baseID: active.baseID,
+      finalID: inForm(current, form),
+      baseID: inForm(active.baseID, form),
       defaultLevel: 30,
       fallbackId: `active-${active.baseID}`,
-      chain: planned,
+      chain: chainInForm(planned, form),
       stageHint: stage,
     });
     if (entry) {

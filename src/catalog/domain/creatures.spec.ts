@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abilityFor, abilityOptions, ALL_MOVE_IDS, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, REGIONAL_FORM_EVOLUTIONS, species, speciesData, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { abilityFor, abilityOptions, ALL_MOVE_IDS, dexNumber, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, regionalVariant, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 import { knownAbility } from './abilities.js';
 import { DEX_LIMIT } from './pokedex.js';
 
@@ -56,13 +56,38 @@ test('movedex.json only names the statuses and weathers the engine knows', () =>
   }
 });
 
-test('a line only evolves into what its regular form reaches, the regional-form evolutions stay out', () => {
-  assert.deepEqual(finalForms(263), [264], 'Zigzagoon stops at Linoone: Obstagoon needs the Galarian one');
-  assert.deepEqual(finalForms(194), [195], 'Wooper stops at Quagsire: Clodsire needs the Paldean one');
-  assert.deepEqual(finalForms(215), [461], 'Sneasel reaches Weavile, not the Hisuian Sneasler');
+const named = (name: string): number => speciesIdByName(name) ?? assert.fail(name);
+
+test('a regional form is a species of its own: its types, its stats, its dex number and its sprite', () => {
+  const alolan = named('Meowth de Alola');
+  assert.deepEqual(speciesData(alolan)?.types, ['dark']);
+  assert.deepEqual(speciesData(named('Meowth de Galar'))?.types, ['steel']);
+  assert.notDeepEqual(speciesData(alolan)?.stats, speciesData(52)?.stats);
+  assert.equal(dexNumber(alolan), 52);
+  assert.equal(dexNumber(52), 52);
+  assert.equal(spriteOf(alolan), 'meowth-alola');
+  assert.equal(spriteOf(52), '52');
+  assert.equal(regionalVariant(52, 'alola'), alolan);
+  assert.equal(regionalVariant(52, 'galar'), named('Meowth de Galar'));
+  assert.equal(regionalVariant(52, null), 52);
+  assert.equal(regionalVariant(52, 'hisui'), 52, 'no Hisuian Meowth: the regular one');
+  assert.equal(regionalVariant(128, 'paldea-blaze-breed'), named('Tauros de Paldea (Ardiente)'));
+});
+
+test('each form evolves along its own line: the regular one into the regular evolution, the regional one into its own', () => {
+  assert.deepEqual(finalForms(52), [53], 'Meowth reaches Persian');
+  assert.deepEqual(finalForms(named('Meowth de Alola')), [named('Persian de Alola')]);
+  assert.deepEqual(finalForms(named('Meowth de Galar')), [863], 'Galarian Meowth reaches Perrserker');
+  assert.deepEqual(finalForms(263), [264], 'Zigzagoon stops at Linoone');
+  assert.deepEqual(finalForms(named('Zigzagoon de Galar')), [862], 'Galarian Zigzagoon reaches Obstagoon');
+  assert.deepEqual(finalForms(194), [195], 'Wooper reaches Quagsire');
+  assert.deepEqual(finalForms(named('Wooper de Paldea')), [980], 'Paldean Wooper reaches Clodsire');
+  assert.deepEqual(finalForms(215), [461], 'Sneasel reaches Weavile');
+  assert.deepEqual(finalForms(named('Sneasel de Hisui')), [903], 'Hisuian Sneasel reaches Sneasler');
+  assert.deepEqual(finalForms(104).sort((a, b) => a - b), [105, named('Marowak de Alola')], 'Cubone may become either Marowak');
+  assert.deepEqual(lineage(866), [866, named('Mr. Mime de Galar'), 439], 'Mr. Rime comes from the Galarian Mr. Mime');
   assert.deepEqual(finalForms(123).sort((a, b) => a - b), [212, 900], 'Scyther reaches Scizor and Kleavor');
   assert.deepEqual(finalForms(624), [983], 'Pawniard reaches Kingambit');
-  for (const id of REGIONAL_FORM_EVOLUTIONS) assert.ok(speciesData(id), `#${id} is still a species of its own`);
 });
 
 const FLATTENED_TARGET: Record<MoveReach, 'foe' | 'self' | 'field'> = {

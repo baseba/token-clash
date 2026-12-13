@@ -21,7 +21,7 @@ async function formPokemonId(name) {
 export async function syncCries({ log = (msg) => process.stderr.write(`${msg}\n`) } = {}) {
   const data = JSON.parse(readFileSync(DATA, 'utf8'));
   const targets = [
-    ...Object.keys(data.species).map((id) => ({ slug: id, pokemonId: async () => Number(id) })),
+    ...Object.entries(data.species).map(([id, species]) => ({ slug: species.sprite ?? id, pokemonId: async () => Number(id) })),
     ...Object.values(data.forms ?? {}).map((form) => ({ slug: form.sprite, pokemonId: () => formPokemonId(form.sprite) })),
   ];
   log(`Gritos: resolviendo ${targets.length} Pokémon y formas en PokeAPI/cries@${UPSTREAM.cries.commit.slice(0, 7)}.`);

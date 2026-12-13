@@ -1,4 +1,4 @@
-import { finalForms, lineage, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { dexNumber, finalForms, lineage, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { GENERATIONS } from '../../catalog/domain/pokedex.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { EARNED_VARIANTS, ELITE_FOUR, GYM_LEADERS, isShopTrainer, originalTier, SHINY_VARIANTS, spriteName, TRAINER_SPRITES, TRAINER_VARIANTS, VARIANT_COLOR_NAMES, VARIANT_COLOR_TYPES, VILLAINS } from '../../catalog/domain/trainer-sprites.js';
@@ -112,7 +112,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
       speciesByType[type] = (speciesByType[type] ?? 0) + 1;
       if (entries.some((entry) => entry.shiny)) shinyByType[type] = (shinyByType[type] ?? 0) + 1;
     }
-  const registered = new Set(trainer.roster.flatMap((entry) => lineage(entry.finalID)));
+  const registered = new Set(trainer.roster.flatMap((entry) => lineage(entry.finalID).map(dexNumber)));
   const dexByRegion = Object.fromEntries(Object.keys(REGIONS).map((region) => [region, [...registered].filter((id) => inRegion(id, region as Region)).length])) as Record<Region, number>;
   const shinySpecies = [...species].filter(([, entries]) => entries.some((entry) => entry.shiny)).map(([id]) => id);
   const legendary = [...species.values()].filter((entries) => entries.some((entry) => entry.rarity === 'legendary')).map((entries) => entries[0].finalID);
