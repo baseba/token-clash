@@ -38,8 +38,8 @@ export function createShinyView(): ShinyView {
   };
 }
 
-export function DexPic(props: { id: number; shiny: boolean; class: string }) {
-  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: String(props.id), shiny: props.shiny }) : ''} alt="" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
+export function DexPic(props: { sprite: string; shiny: boolean; class: string }) {
+  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: props.sprite, shiny: props.shiny }) : ''} alt="" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
 }
 
 const stop = (event: Event) => event.stopPropagation();

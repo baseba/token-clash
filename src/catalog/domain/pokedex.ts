@@ -1,4 +1,4 @@
-import { dexNumber, lineage, family, speciesData } from './creatures.js';
+import { dexNumber, lineage, family, speciesData, spriteOf } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 import type { RosterEntry } from './roster-entry.js';
 
@@ -31,6 +31,14 @@ export interface PokedexEntry {
   shiny: boolean;
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
+  forms: RegionalForm[];
+}
+
+export interface RegionalForm {
+  id: number;
+  name: string;
+  types: string[];
+  sprite: string;
 }
 
 export interface Pokedex {
@@ -48,10 +56,16 @@ function dexFamily(id: number): { id: number; stage: number }[] {
   return [...byDex.values()];
 }
 
+function regionalForm(id: number): RegionalForm | null {
+  const variety = speciesData(id);
+  return variety ? { id, name: variety.name, types: variety.types, sprite: spriteOf(id) } : null;
+}
+
 export function pokedexOf(roster: RosterEntry[]): Pokedex {
   const rows = new Map<number, Omit<PokedexEntry, 'family'>>();
   for (const entry of roster) {
-    lineage(entry.finalID).map(dexNumber).forEach((id, depth) => {
+    lineage(entry.finalID).forEach((variety, depth) => {
+      const id = dexNumber(variety);
       const species = speciesData(id);
       if (!species) return;
       let row = rows.get(id);
@@ -75,6 +89,7 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
           owned: 0,
           shiny: false,
           levels: [],
+          forms: [],
         };
         rows.set(id, row);
       }
@@ -83,10 +98,12 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
         row.levels.push(entry.level);
       }
       if (entry.shiny) row.shiny = true;
+      const form = variety === id ? null : regionalForm(variety);
+      if (form && !row.forms.some((seen) => seen.id === form.id)) row.forms.push(form);
     });
   }
   const entries = [...rows.values()]
     .sort((a, b) => a.id - b.id)
-    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), family: dexFamily(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
+    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), forms: row.forms.sort((a, b) => a.id - b.id), family: dexFamily(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
   return { total: DEX_LIMIT, generations: GENERATIONS, registered: entries.length, shinies: entries.filter((e) => e.shiny).length, entries };
 }

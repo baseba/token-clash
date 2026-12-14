@@ -37,8 +37,13 @@ function Tile(props: { id: number; entry: PokedexEntry | undefined; shiny: Shiny
               <Glyph name="sparkle" />
             </span>
           </Show>
+          <Show when={entry().forms.length}>
+            <span class="dex-forms-badge" data-tip={`Formas regionales: ${entry().forms.map((form) => form.name).join(', ')}`}>
+              {`+${entry().forms.length}`}
+            </span>
+          </Show>
           <div class="dex-pic">
-            <DexPic id={props.id} shiny={props.shiny.shows(entry())} class="dex-sprite" />
+            <DexPic sprite={String(props.id)} shiny={props.shiny.shows(entry())} class="dex-sprite" />
           </div>
           <b class="dex-name">{entry().name}</b>
           <span class="dex-types">

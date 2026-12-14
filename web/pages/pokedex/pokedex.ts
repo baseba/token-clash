@@ -13,6 +13,14 @@ export interface PokedexEntry {
   shiny: boolean;
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
+  forms: RegionalForm[];
+}
+
+export interface RegionalForm {
+  id: number;
+  name: string;
+  types: string[];
+  sprite: string;
 }
 
 export interface Pokedex {
