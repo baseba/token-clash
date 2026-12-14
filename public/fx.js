@@ -809,14 +809,16 @@ export function createFx(arena, field = arena) {
     onOpen();
     const open = uiSprite(`${kind}_open.png?v=dev`, { w: 12 * k, h: 16 * k });
     const img = spot.querySelector('.creature img');
-    const grow = img?.animate([
+    const theme = ballFx(kind);
+    const reveals = theme?.reveal && img?.complete && img.naturalWidth > 0;
+    const grow = reveals ? null : img?.animate([
       { transform: 'scale(0.5)', transformOrigin: '50% 100%', filter: 'brightness(0) invert(1)' },
       { transform: 'scale(1)', transformOrigin: '50% 100%', filter: 'none' },
     ], { duration: 250, easing: 'cubic-bezier(0.12, 0, 0.39, 0)' });
     await Promise.all([
       play(open, [{ transform: at(land), opacity: 1 }, { transform: at(land), opacity: 0 }], { duration: 200 }),
-      ballFx(kind) ? bursts.play(ground, k * near, ballFx(kind)) : openParticles(ground, k * near),
-      ballFx(kind)?.tier >= SHAKE_TIER || ballFx(kind)?.shake ? shakeField(k) : null,
+      theme ? bursts.play(ground, k * near, theme, reveals ? img : null) : openParticles(ground, k * near),
+      theme?.tier >= SHAKE_TIER || theme?.shake ? shakeField(k) : null,
       grow?.finished.catch(() => {}),
     ]);
   }

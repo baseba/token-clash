@@ -9,6 +9,7 @@ const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', i
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
 const sprites = JSON.parse(readFileSync(new URL('../../public/upstream/sprites.json', import.meta.url), 'utf8'));
 const githubSignIn = readFileSync(new URL('../../web/auth/github.ts', import.meta.url), 'utf8');
+const cosmeticForms = JSON.parse(readFileSync(new URL('../../src/catalog/data/cosmetic-forms.json', import.meta.url), 'utf8'));
 
 const webConstant = (name) => new RegExp(`export const ${name} = '([^']+)'`).exec(githubSignIn)?.[1];
 const GITHUB_CALLBACK_SCHEME = webConstant('POKETOKENBAR_SCHEME');
@@ -55,6 +56,41 @@ test('PokeTokenBar animates a female #650+ with the same Essentials strip and de
     assert.deepEqual(strip.files, entry.files, `#${id} female`);
     assert.deepEqual(strip.delays, entry.delays, `#${id} female`);
     assert.deepEqual(strip.showdown, entry.showdown, `#${id} female`);
+  }
+});
+
+const FORMS_ALREADY_IN_THE_FORK = ['201', '412', '422', '423', '585', '586', '647'];
+const formOfSlug = (slug) => slug.slice(slug.indexOf('-') + 1);
+
+const patchedCosmeticForms = () => {
+  const looks = {};
+  let species = null;
+  for (const line of patchedTableBody('cosmeticForms').split('\n')) {
+    species = /^\+ {8}(\d+): \[/.exec(line)?.[1] ?? species;
+    for (const [, form] of line.matchAll(/\.(?:init|variety)\("([^"]+)"/g)) (looks[species] ??= []).push(form);
+  }
+  return looks;
+};
+
+test('PokeTokenBar hatches the cosmetic looks Token Clash raises, with the default look it draws first', () => {
+  const patched = patchedCosmeticForms();
+  assert.deepEqual(Object.keys(patched).sort(), Object.keys(cosmeticForms).filter((id) => !FORMS_ALREADY_IN_THE_FORK.includes(id)).sort());
+  for (const [id, [usualLook, ...others]] of Object.entries(patched)) {
+    const looks = Object.keys(cosmeticForms[id].forms).map(formOfSlug);
+    assert.deepEqual(others.sort(), looks.sort(), `#${id}`);
+    assert.ok(!looks.includes(usualLook), `#${id} draws ${usualLook} as its usual look, as Token Clash does`);
+  }
+});
+
+test('PokeTokenBar animates the cosmetic looks of #650+ with the same Essentials strips Token Clash uses', () => {
+  const FORM_STRIP = /^\+ {8}"(\d+)-([a-z-]+)": \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)\),$/gm;
+  const patched = new Map([...patchedTableBody('formStrips').matchAll(FORM_STRIP)].map(([, id, form, files, front, back]) => [`${id}-${form}`, { files: JSON.parse(files), delays: [Math.round(front * 1000), Math.round(back * 1000)] }]));
+  const expected = Object.entries(cosmeticForms).flatMap(([id, { forms }]) => Object.keys(forms).filter((slug) => essentials[slug]).map((slug) => [`${id}-${formOfSlug(slug)}`, essentials[slug]]));
+  assert.deepEqual([...patched.keys()].sort(), expected.map(([key]) => key).sort());
+  for (const [key, entry] of expected) {
+    assert.deepEqual(patched.get(key).files, entry.files, key);
+    assert.deepEqual(patched.get(key).delays, entry.delays, key);
+    assert.equal(entry.showdown, undefined, key);
   }
 });
 

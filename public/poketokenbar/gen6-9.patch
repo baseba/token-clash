@@ -1,7 +1,7 @@
-From 6b7a6029b8b5aaa4268bd19faaaf92382f108ca3 Mon Sep 17 00:00:00 2001
+From bd0236b1afbaf94215c0e8a23ebf3b33d5fee00a Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 01/13] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 01/14] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -194,10 +194,10 @@ index 4f2c89a..ac106df 100644
          // 0.018 이라 재측정을 견디면서도 "부스트가 마진을 깎는다"는 성질은 그대로 잡는다.
          let boostedUncommon = weight[.uncommon]! * 0.70
 
-From 1b42c29a164958df6b8f2532a72ea9172d1ed067 Mon Sep 17 00:00:00 2001
+From df9251e83836ef4fc53f0cfb3c7d803feb0fc4e2 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 02/13] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 02/14] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -886,10 +886,10 @@ index 0000000..c625f0f
 +    }
 +}
 
-From 1b315dbc5b2f1eeb76c2d5a792dee64a10274a9c Mon Sep 17 00:00:00 2001
+From b3a74988999f26375e936bacaccd35c8ef123610 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 03/13] feat(save): graduates that stopped short of their final
+Subject: [PATCH 03/14] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1031,10 +1031,10 @@ index 0000000..2cbeaa4
 +    }
 +}
 
-From b70257f7f403f5e81e453581dd98000a80e01f64 Mon Sep 17 00:00:00 2001
+From 977b1697d749d9eeb5f272376765c0bfa960a200 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 04/13] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 04/14] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one. build-app.sh also takes extra swift build flags, which the installer uses to build past stale files a partial Command Line Tools update leaves behind.
@@ -1232,10 +1232,10 @@ index aa8cc1c..005b2af 100755
      <key>CFBundleIconFile</key><string>AppIcon</string>
      <key>LSUIElement</key><true/>
 
-From 1177d28ec0b0755676a587b2078680286f2ef8f0 Mon Sep 17 00:00:00 2001
+From 6fc10ffec967d3125db23ab6d84eb987e9b78cca Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 05/13] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 05/14] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1692,10 +1692,10 @@ index 0000000..f00e29b
 +    func add() { lock.withLock { count += 1 } }
 +}
 
-From 2a89bfefc7b18522fb71f21cca5f263f4c98800b Mon Sep 17 00:00:00 2001
+From 5686f8ee056f039149ae2a10693960985dec5699 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 06/13] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 06/14] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1943,10 +1943,10 @@ index f00e29b..91162bd 100644
  
  private final class CallCount: @unchecked Sendable {
 
-From fba6e9eb733f55fdd258e7cfa300d9506ef08393 Mon Sep 17 00:00:00 2001
+From 9461668803b3183d228996379b5aaf8abde1d4d3 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 07/13] feat(update): the update button installs the new patch
+Subject: [PATCH 07/14] feat(update): the update button installs the new patch
  by itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2142,10 +2142,10 @@ index 0000000..f0de3cd
 +    func set(_ value: Int32) { lock.withLock { status = value } }
 +}
 
-From 3bc9d72bebf572b1d9e211674a7aff367d6ef947 Mon Sep 17 00:00:00 2001
+From 7b7ad04efd17e3819c2d288bb890f37268c98a3e Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 12:00:00 +0000
-Subject: [PATCH 08/13] feat(sync): sign in to Token Clash with GitHub
+Subject: [PATCH 08/14] feat(sync): sign in to Token Clash with GitHub
 
 When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token. One sign-in runs at a time: while GitHub's page is open, Return in the password field and the Terminal pickup start nothing. The app comes to the front before opening the page, which attaches to a visible window of the app.
 
@@ -3155,10 +3155,10 @@ index 91162bd..4fe42ee 100644
 +    func add(_ request: URLRequest) { lock.withLock { requests.append(request) } }
  }
 
-From d4b7e619ae05061c719ebf1fc6f81645994cb928 Mon Sep 17 00:00:00 2001
+From e2fcac407fb295aaddda2585f7cda24de1c49c7d Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 12:00:00 +0000
-Subject: [PATCH 09/13] fix(update): quit and reopen the new build once the
+Subject: [PATCH 09/14] fix(update): quit and reopen the new build once the
  installer is done
 
 build-app.sh stops the running app with pkill, but macOS pkill skips its own ancestors, and the installer runs as a child of this app, so the old build kept running with the spinner on, and the installer's open only brought it forward. When the installer exits cleanly, the app now starts a small shell that waits for this process to end and opens /Applications/PokeTokenBar.app, then quits normally, so the login agent does not relaunch it and no crash is recorded.
@@ -3302,10 +3302,10 @@ index f0de3cd..5c2a86d 100644
          XCTAssertTrue(TokenClashInstaller.logFile().path.hasSuffix("Library/Logs/TokenClash/update.log"))
      }
 
-From 8a86a6129b611379437f2b2ebc79f24ed060da90 Mon Sep 17 00:00:00 2001
+From 14102347e496a80db338eee6b1e80eb782bcb6a4 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 12:00:00 +0000
-Subject: [PATCH 10/13] feat(forms): hatch the regional forms Token Clash
+Subject: [PATCH 10/14] feat(forms): hatch the regional forms Token Clash
  raises
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4070,10 +4070,10 @@ index 8429926..f0de630 100644
          var seen = Set<PokemonForm>()
          for seed in UInt64(1)...24 {
 
-From 10bd2247abfe78d4052a90eafcf7c2312a7d98c9 Mon Sep 17 00:00:00 2001
+From 252f195502ad127a0d0ad2d69adbd3a549372606 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 11/13] fix(details): learn moves from the game Token Clash
+Subject: [PATCH 11/14] fix(details): learn moves from the game Token Clash
  uses when Black 2/White 2 has none
 
 Moves were kept only from Black 2/White 2, which knows nothing past #649, so every species from Kalos on and every regional form showed an empty move list and learned nothing. The learnset now comes from the first version group with level-up moves, in Token Clash's order (Black 2/White 2, Scarlet/Violet, Sword/Shield, Ultra Sun/Ultra Moon, ...). Details are cached under new file names, so the empty lists cached before are fetched again.
@@ -4178,10 +4178,10 @@ index 5ef85ed..ba079e6 100644
  
  /// 이식 세이브는 다른 기기에서 온 파일이고 `PokemonProfile` 은 합성 디코더라 파일이 말하는 값을 그대로
 
-From cb857ff58223c31dd11500dada1c4631e1522c5f Mon Sep 17 00:00:00 2001
+From 366b0cdf6b3210572df1dd3971e6dd4babe8b58a Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 12/13] test: check the pruning of evolutions past the served
+Subject: [PATCH 12/14] test: check the pruning of evolutions past the served
  range with #1026
 
 Three tests pruned Annihilape (#979) and Farigiraf (#982) as species without an animated sprite, which stopped being true when the dex opened to #1025. They now use #1026, past the range.
@@ -4269,7 +4269,7 @@ index e4d3b10..e215308 100644
 From ac031563a30231df252c8ab3e0d925382a563d02 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 12:00:00 +0000
-Subject: [PATCH 13/13] feat(sprites): show a female with her own sprite, like
+Subject: [PATCH 13/14] feat(sprites): show a female with her own sprite, like
  Token Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4858,3 +4858,667 @@ index 0000000..3b14cfe
 +                       AppDelegate.menuSpriteKey(id: 1, shiny: false, floor: 0.4, back: true))
 +    }
 +}
+
+From cdc7a8dc377fe9c8d14388a579b67d61d6d63dc1 Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 18:00:00 +0000
+Subject: [PATCH 14/14] feat(sprites): show the cosmetic forms, like Token
+ Clash
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The looks Token Clash raises as variants of a species (Pikachu's caps and costumes, Spiky-eared Pichu, Vivillon's 20 patterns, the flower colors of Flabébé's line, Furfrou's trims, Alcremie's creams, Original Color Magearna, Dada Zarude, Maushold, Squawkabilly, Tatsugiri, Dudunsparce, and the authentic Sinistea and Poltchageist lines) join the form catalog, so an egg rolls one at hatch, the save keeps it with the Pokémon and the Pokédex lists them in the form picker with their PokéAPI names. Saves without one keep the usual look. Vivillon's usual look is Archipelago, the one its Essentials strip draws, and Meadow is a pattern of its own with PokéAPI's 666.png. The #650+ looks animate from the same Essentials strips Token Clash uses, the caps and costumes from their PokéAPI variety GIF, and the authentic Sinistea and Poltchageist lines, which have no animation of their own, play the usual one. An Artisan Poltchageist evolves into a Masterpiece Sinistcha.
+---
+ .../PokeTokenBar/Core/CompanionModel.swift    |   2 +-
+ .../Core/LateGenerationSpriteTable.swift      |  58 ++++++
+ .../PokeTokenBar/Core/LateGenerations.swift   |  14 ++
+ Sources/PokeTokenBar/Core/PokemonForm.swift   | 132 +++++++++++--
+ Sources/PokeTokenBar/UI/SpriteLoader.swift    |  11 +-
+ .../CosmeticFormsTests.swift                  | 176 ++++++++++++++++++
+ .../PokeTokenBarTests/PokemonFormTests.swift  |  18 +-
+ .../PokeTokenBarTests/SaveSnapshotTests.swift |   2 +-
+ Tests/PokeTokenBarTests/UnownTests.swift      |   2 +-
+ 9 files changed, 388 insertions(+), 27 deletions(-)
+ create mode 100644 Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+
+diff --git a/Sources/PokeTokenBar/Core/CompanionModel.swift b/Sources/PokeTokenBar/Core/CompanionModel.swift
+index eab2615..6586a7f 100644
+--- a/Sources/PokeTokenBar/Core/CompanionModel.swift
++++ b/Sources/PokeTokenBar/Core/CompanionModel.swift
+@@ -799,7 +799,7 @@ struct CompanionState: Codable, Sendable {
+         let owned = PokemonForm.formSpecies(baseID: baseID).map { ($0, collectedForms(speciesID: $0)) }
+         return Set(PokemonForm.lineForms(baseID: baseID).filter { form in
+             owned.allSatisfy { speciesID, forms in
+-                !PokemonForm.forms(speciesID: speciesID).contains(form) || forms.contains(form)
++                PokemonForm.carried(speciesID: speciesID, form: form).map(forms.contains) ?? true
+             }
+         })
+     }
+diff --git a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
+index ac1996a..bcdde2f 100644
+--- a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
++++ b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
+@@ -409,4 +409,62 @@ extension LateGenerationSprites {
+         902: .init(files: ["Front/BASCULEGION_female.PNG", "Front shiny/BASCULEGION_female.PNG", "Back/BASCULEGION_female.PNG", "Back shiny/BASCULEGION_female.PNG"], delays: (0.09, 0.09)),
+         916: .init(files: ["Front/OINKOLOGNE_1.png", "Front shiny/OINKOLOGNE_1.png", "Back/OINKOLOGNE_1.png", "Back shiny/OINKOLOGNE_1.png"], delays: (0.09, 0.09)),
+     ]
++
++    static let formStrips: [String: Strip] = [
++        "666-meadow": .init(files: ["Front/VIVILLON_8.png", "Front shiny/VIVILLON_8.png", "Back/VIVILLON_8.png", "Back shiny/VIVILLON_8.png"], delays: (0.09, 0.09)),
++        "666-icy-snow": .init(files: ["Front/VIVILLON_5.png", "Front shiny/VIVILLON_5.png", "Back/VIVILLON_5.png", "Back shiny/VIVILLON_5.png"], delays: (0.09, 0.09)),
++        "666-polar": .init(files: ["Front/VIVILLON_12.png", "Front shiny/VIVILLON_12.png", "Back/VIVILLON_12.png", "Back shiny/VIVILLON_12.png"], delays: (0.09, 0.09)),
++        "666-tundra": .init(files: ["Front/VIVILLON_17.png", "Front shiny/VIVILLON_17.png", "Back/VIVILLON_17.png", "Back shiny/VIVILLON_17.png"], delays: (0.09, 0.09)),
++        "666-continental": .init(files: ["Front/VIVILLON_1.png", "Front shiny/VIVILLON_1.png", "Back/VIVILLON_1.png", "Back shiny/VIVILLON_1.png"], delays: (0.09, 0.09)),
++        "666-garden": .init(files: ["Front/VIVILLON_3.png", "Front shiny/VIVILLON_3.png", "Back/VIVILLON_3.png", "Back shiny/VIVILLON_3.png"], delays: (0.09, 0.09)),
++        "666-elegant": .init(files: ["Front/VIVILLON_2.png", "Front shiny/VIVILLON_2.png", "Back/VIVILLON_2.png", "Back shiny/VIVILLON_2.png"], delays: (0.09, 0.09)),
++        "666-modern": .init(files: ["Front/VIVILLON_9.png", "Front shiny/VIVILLON_9.png", "Back/VIVILLON_9.png", "Back shiny/VIVILLON_9.png"], delays: (0.09, 0.09)),
++        "666-marine": .init(files: ["Front/VIVILLON_7.png", "Front shiny/VIVILLON_7.png", "Back/VIVILLON_7.png", "Back shiny/VIVILLON_7.png"], delays: (0.09, 0.09)),
++        "666-high-plains": .init(files: ["Front/VIVILLON_4.png", "Front shiny/VIVILLON_4.png", "Back/VIVILLON_4.png", "Back shiny/VIVILLON_4.png"], delays: (0.09, 0.09)),
++        "666-sandstorm": .init(files: ["Front/VIVILLON_14.png", "Front shiny/VIVILLON_14.png", "Back/VIVILLON_14.png", "Back shiny/VIVILLON_14.png"], delays: (0.09, 0.09)),
++        "666-river": .init(files: ["Front/VIVILLON_13.png", "Front shiny/VIVILLON_13.png", "Back/VIVILLON_13.png", "Back shiny/VIVILLON_13.png"], delays: (0.09, 0.09)),
++        "666-monsoon": .init(files: ["Front/VIVILLON_10.png", "Front shiny/VIVILLON_10.png", "Back/VIVILLON_10.png", "Back shiny/VIVILLON_10.png"], delays: (0.09, 0.09)),
++        "666-savanna": .init(files: ["Front/VIVILLON_15.png", "Front shiny/VIVILLON_15.png", "Back/VIVILLON_15.png", "Back shiny/VIVILLON_15.png"], delays: (0.09, 0.09)),
++        "666-sun": .init(files: ["Front/VIVILLON_16.png", "Front shiny/VIVILLON_16.png", "Back/VIVILLON_16.png", "Back shiny/VIVILLON_16.png"], delays: (0.09, 0.09)),
++        "666-ocean": .init(files: ["Front/VIVILLON_11.png", "Front shiny/VIVILLON_11.png", "Back/VIVILLON_11.png", "Back shiny/VIVILLON_11.png"], delays: (0.09, 0.09)),
++        "666-jungle": .init(files: ["Front/VIVILLON_6.png", "Front shiny/VIVILLON_6.png", "Back/VIVILLON_6.png", "Back shiny/VIVILLON_6.png"], delays: (0.09, 0.09)),
++        "666-fancy": .init(files: ["Front/VIVILLON_18.png", "Front shiny/VIVILLON_18.png", "Back/VIVILLON_18.png", "Back shiny/VIVILLON_18.png"], delays: (0.09, 0.09)),
++        "666-poke-ball": .init(files: ["Front/VIVILLON_19.png", "Front shiny/VIVILLON_19.png", "Back/VIVILLON_19.png", "Back shiny/VIVILLON_19.png"], delays: (0.09, 0.09)),
++        "669-yellow": .init(files: ["Front/FLABEBE_1.png", "Front shiny/FLABEBE_1.png", "Back/FLABEBE_1.png", "Back shiny/FLABEBE_1.png"], delays: (0.09, 0.09)),
++        "669-orange": .init(files: ["Front/FLABEBE_2.png", "Front shiny/FLABEBE_2.png", "Back/FLABEBE_2.png", "Back shiny/FLABEBE_2.png"], delays: (0.09, 0.09)),
++        "669-blue": .init(files: ["Front/FLABEBE_3.png", "Front shiny/FLABEBE_3.png", "Back/FLABEBE_3.png", "Back shiny/FLABEBE_3.png"], delays: (0.09, 0.09)),
++        "669-white": .init(files: ["Front/FLABEBE_4.png", "Front shiny/FLABEBE_4.png", "Back/FLABEBE_4.png", "Back shiny/FLABEBE_4.png"], delays: (0.09, 0.09)),
++        "670-yellow": .init(files: ["Front/FLOETTE_1.png", "Front shiny/FLOETTE_1.png", "Back/FLOETTE_1.png", "Back shiny/FLOETTE_1.png"], delays: (0.09, 0.09)),
++        "670-orange": .init(files: ["Front/FLOETTE_2.png", "Front shiny/FLOETTE_2.png", "Back/FLOETTE_2.png", "Back shiny/FLOETTE_2.png"], delays: (0.09, 0.09)),
++        "670-blue": .init(files: ["Front/FLOETTE_3.png", "Front shiny/FLOETTE_3.png", "Back/FLOETTE_3.png", "Back shiny/FLOETTE_3.png"], delays: (0.09, 0.09)),
++        "670-white": .init(files: ["Front/FLOETTE_4.png", "Front shiny/FLOETTE_4.png", "Back/FLOETTE_4.png", "Back shiny/FLOETTE_4.png"], delays: (0.09, 0.09)),
++        "671-yellow": .init(files: ["Front/FLORGES_1.png", "Front shiny/FLORGES_1.png", "Back/FLORGES_1.png", "Back shiny/FLORGES_1.png"], delays: (0.09, 0.09)),
++        "671-orange": .init(files: ["Front/FLORGES_2.png", "Front shiny/FLORGES_2.png", "Back/FLORGES_2.png", "Back shiny/FLORGES_2.png"], delays: (0.09, 0.09)),
++        "671-blue": .init(files: ["Front/FLORGES_3.png", "Front shiny/FLORGES_3.png", "Back/FLORGES_3.png", "Back shiny/FLORGES_3.png"], delays: (0.09, 0.09)),
++        "671-white": .init(files: ["Front/FLORGES_4.png", "Front shiny/FLORGES_4.png", "Back/FLORGES_4.png", "Back shiny/FLORGES_4.png"], delays: (0.09, 0.09)),
++        "676-heart": .init(files: ["Front/FURFROU_1.png", "Front shiny/FURFROU_1.png", "Back/FURFROU_1.png", "Back shiny/FURFROU_1.png"], delays: (0.09, 0.09)),
++        "676-star": .init(files: ["Front/FURFROU_2.png", "Front shiny/FURFROU_2.png", "Back/FURFROU_2.png", "Back shiny/FURFROU_2.png"], delays: (0.09, 0.09)),
++        "676-diamond": .init(files: ["Front/FURFROU_3.png", "Front shiny/FURFROU_3.png", "Back/FURFROU_3.png", "Back shiny/FURFROU_3.png"], delays: (0.09, 0.09)),
++        "676-debutante": .init(files: ["Front/FURFROU_4.png", "Front shiny/FURFROU_4.png", "Back/FURFROU_4.png", "Back shiny/FURFROU_4.png"], delays: (0.09, 0.09)),
++        "676-matron": .init(files: ["Front/FURFROU_5.png", "Front shiny/FURFROU_5.png", "Back/FURFROU_5.png", "Back shiny/FURFROU_5.png"], delays: (0.09, 0.09)),
++        "676-dandy": .init(files: ["Front/FURFROU_6.png", "Front shiny/FURFROU_6.png", "Back/FURFROU_6.png", "Back shiny/FURFROU_6.png"], delays: (0.09, 0.09)),
++        "676-la-reine": .init(files: ["Front/FURFROU_7.png", "Front shiny/FURFROU_7.png", "Back/FURFROU_7.png", "Back shiny/FURFROU_7.png"], delays: (0.09, 0.09)),
++        "676-kabuki": .init(files: ["Front/FURFROU_8.png", "Front shiny/FURFROU_8.png", "Back/FURFROU_8.png", "Back shiny/FURFROU_8.png"], delays: (0.09, 0.09)),
++        "676-pharaoh": .init(files: ["Front/FURFROU_9.png", "Front shiny/FURFROU_9.png", "Back/FURFROU_9.png", "Back shiny/FURFROU_9.png"], delays: (0.09, 0.09)),
++        "801-original": .init(files: ["Front/MAGEARNA_1.png", "Front shiny/MAGEARNA_1.png", "Back/MAGEARNA_1.png", "Back shiny/MAGEARNA_1.png"], delays: (0.09, 0.09)),
++        "869-ruby-cream-strawberry-sweet": .init(files: ["Front/ALCREMIE_7.png", "Front shiny/ALCREMIE_7.png", "Back/ALCREMIE_7.png", "Back shiny/ALCREMIE_7.png"], delays: (0.09, 0.09)),
++        "869-matcha-cream-strawberry-sweet": .init(files: ["Front/ALCREMIE_14.png", "Front shiny/ALCREMIE_14.png", "Back/ALCREMIE_14.png", "Back shiny/ALCREMIE_14.png"], delays: (0.09, 0.09)),
++        "869-mint-cream-strawberry-sweet": .init(files: ["Front/ALCREMIE_21.png", "Front shiny/ALCREMIE_21.png", "Back/ALCREMIE_21.png", "Back shiny/ALCREMIE_21.png"], delays: (0.09, 0.09)),
++        "869-lemon-cream-strawberry-sweet": .init(files: ["Front/ALCREMIE_28.png", "Front shiny/ALCREMIE_28.png", "Back/ALCREMIE_28.png", "Back shiny/ALCREMIE_28.png"], delays: (0.09, 0.09)),
++        "869-salted-cream-strawberry-sweet": .init(files: ["Front/ALCREMIE_35.png", "Front shiny/ALCREMIE_35.png", "Back/ALCREMIE_35.png", "Back shiny/ALCREMIE_35.png"], delays: (0.09, 0.09)),
++        "869-ruby-swirl-strawberry-sweet": .init(files: ["Front/ALCREMIE_42.png", "Front shiny/ALCREMIE_42.png", "Back/ALCREMIE_42.png", "Back shiny/ALCREMIE_42.png"], delays: (0.09, 0.09)),
++        "869-caramel-swirl-strawberry-sweet": .init(files: ["Front/ALCREMIE_49.png", "Front shiny/ALCREMIE_49.png", "Back/ALCREMIE_49.png", "Back shiny/ALCREMIE_49.png"], delays: (0.09, 0.09)),
++        "869-rainbow-swirl-strawberry-sweet": .init(files: ["Front/ALCREMIE_56.png", "Front shiny/ALCREMIE_56.png", "Back/ALCREMIE_56.png", "Back shiny/ALCREMIE_56.png"], delays: (0.09, 0.09)),
++        "893-dada": .init(files: ["Front/ZARUDE_1.png", "Front shiny/ZARUDE_1.png", "Back/ZARUDE_1.png", "Back shiny/ZARUDE_1.png"], delays: (0.09, 0.09)),
++        "925-family-of-three": .init(files: ["Front/MAUSHOLD_1.png", "Front shiny/MAUSHOLD_1.png", "Back/MAUSHOLD_1.png", "Back shiny/MAUSHOLD_1.png"], delays: (0.09, 0.09)),
++        "931-blue-plumage": .init(files: ["Front/SQUAWKABILLY_1.png", "Front shiny/SQUAWKABILLY_1.png", "Back/SQUAWKABILLY_1.png", "Back shiny/SQUAWKABILLY_1.png"], delays: (0.09, 0.09)),
++        "978-droopy": .init(files: ["Front/TATSUGIRI_1.png", "Front shiny/TATSUGIRI_1.png", "Back/TATSUGIRI_1.png", "Back shiny/TATSUGIRI_1.png"], delays: (0.09, 0.09)),
++        "978-stretchy": .init(files: ["Front/TATSUGIRI_2.png", "Front shiny/TATSUGIRI_2.png", "Back/TATSUGIRI_2.png", "Back shiny/TATSUGIRI_2.png"], delays: (0.09, 0.09)),
++        "982-three-segment": .init(files: ["Front/DUDUNSPARCE_1.png", "Front shiny/DUDUNSPARCE_1.png", "Back/DUDUNSPARCE_1.png", "Back shiny/DUDUNSPARCE_1.png"], delays: (0.09, 0.09)),
++    ]
+ }
+diff --git a/Sources/PokeTokenBar/Core/LateGenerations.swift b/Sources/PokeTokenBar/Core/LateGenerations.swift
+index b3989bb..4c08ba9 100644
+--- a/Sources/PokeTokenBar/Core/LateGenerations.swift
++++ b/Sources/PokeTokenBar/Core/LateGenerations.swift
+@@ -26,6 +26,15 @@ enum LateGenerationSprites {
+         female ? femaleStrips[speciesID] : strips[speciesID]
+     }
+ 
++    /// The strip that animates this look: the female one, a regional variety's, the species' own
++    /// for the default look, or the cosmetic form's (`666-meadow`).
++    static func strip(speciesID: Int, form: PokemonForm?, female: Bool = false) -> Strip? {
++        if female { return femaleStrips[speciesID] }
++        if let varietyID = PokemonForm.regionalVarietyID(speciesID: speciesID, form: form) { return strips[varietyID] }
++        if PokemonForm.isDefault(form, speciesID: speciesID) { return strips[speciesID] }
++        return formStrips[PokemonForm.assetName(speciesID: speciesID, form: form)]
++    }
++
+     static func variant(shiny: Bool, back: Bool) -> Int { (back ? 2 : 0) + (shiny ? 1 : 0) }
+ 
+     static func stripURLs(_ file: String) -> [URL] {
+@@ -43,6 +52,11 @@ enum LateGenerationSprites {
+     static func download(speciesID: Int, shiny: Bool, back: Bool, female: Bool = false,
+                          fetch: (URL) async -> (Data, Int)?) async -> Download {
+         guard let strip = strip(speciesID: speciesID, female: female) else { return .missing }
++        return await download(strip, shiny: shiny, back: back, fetch: fetch)
++    }
++
++    static func download(_ strip: Strip, shiny: Bool, back: Bool,
++                         fetch: (URL) async -> (Data, Int)? = liveFetch) async -> Download {
+         let variant = variant(shiny: shiny, back: back)
+         if let showdown = strip.showdown[variant], let url = URL(string: showdown) {
+             guard let (data, status) = await fetch(url) else { return .failed }
+diff --git a/Sources/PokeTokenBar/Core/PokemonForm.swift b/Sources/PokeTokenBar/Core/PokemonForm.swift
+index cdcbdc2..9d4f610 100644
+--- a/Sources/PokeTokenBar/Core/PokemonForm.swift
++++ b/Sources/PokeTokenBar/Core/PokemonForm.swift
+@@ -27,28 +27,45 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+     /// `pokemonID` is the PokéAPI variety whose static PNG holds this form (`10006.png` for Sky
+     /// Shaymin); nil means the static sprite is named like the animated one (`412-sandy.png`).
+     /// `formID` is the PokéAPI `pokemon-form` resource that carries the localized form names.
++    /// `staticAsset` names a static PNG that is neither of those (Archipelago Vivillon, whose plain
++    /// `666.png` is Meadow). `hasOwnAnimation` is false for looks without an animated sprite of their
++    /// own: they animate as the species default. `gifUsesVarietyID` marks GIFs named by variety id.
+     struct Entry: Sendable {
+         let form: PokemonForm
+         let formID: Int
+         let pokemonID: Int?
+         let isRegional: Bool
++        let staticAsset: String?
++        let hasOwnAnimation: Bool
++        let gifUsesVarietyID: Bool
+ 
+-        init(_ rawValue: String, formID: Int, pokemonID: Int? = nil, isRegional: Bool = false) {
++        init(_ rawValue: String, formID: Int, pokemonID: Int? = nil, isRegional: Bool = false,
++             staticAsset: String? = nil, hasOwnAnimation: Bool = true, gifUsesVarietyID: Bool = false) {
+             form = PokemonForm(rawValue)
+             self.formID = formID
+             self.pokemonID = pokemonID
+             self.isRegional = isRegional
++            self.staticAsset = staticAsset
++            self.hasOwnAnimation = hasOwnAnimation
++            self.gifUsesVarietyID = gifUsesVarietyID || isRegional
+         }
+ 
+         static func regional(_ rawValue: String, formID: Int, pokemonID: Int) -> Entry {
+             Entry(rawValue, formID: formID, pokemonID: pokemonID, isRegional: true)
+         }
++
++        static func variety(_ rawValue: String, formID: Int, pokemonID: Int) -> Entry {
++            Entry(rawValue, formID: formID, pokemonID: pokemonID, gifUsesVarietyID: true)
++        }
+     }
+ 
+     /// Every catalogued species lists its default appearance first; that one keeps the plain
+     /// `<id>.png`/`<id>.gif` sprites. Only forms with an animated sprite are listed, the same
+-    /// source that bounds hatchable species. Gender differences are not forms.
+-    static let catalog: [Int: [Entry]] = regionalForms.reduce(into: officialCatalog) { catalog, species in
++    /// source that bounds hatchable species, except the cosmetic looks Token Clash also raises:
++    /// those without one animate as the default. Gender differences are not forms.
++    static let catalog: [Int: [Entry]] = regionalForms.reduce(
++        into: officialCatalog.merging(cosmeticForms) { official, _ in official }
++    ) { catalog, species in
+         let usualLook = Entry(regionalUsualLooks[species.key] ?? "normal", formID: species.key)
+         catalog[species.key, default: [usualLook]] += species.value
+     }
+@@ -157,6 +174,71 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+         724: [.regional("hisui", formID: 10413, pokemonID: 10244)],
+     ]
+ 
++    static let cosmeticForms: [Int: [Entry]] = [
++        25: [.init("normal", formID: 25),
++             .variety("original-cap", formID: 10196, pokemonID: 10094),
++             .variety("hoenn-cap", formID: 10197, pokemonID: 10095),
++             .variety("sinnoh-cap", formID: 10198, pokemonID: 10096),
++             .variety("unova-cap", formID: 10199, pokemonID: 10097),
++             .variety("kalos-cap", formID: 10200, pokemonID: 10098),
++             .variety("alola-cap", formID: 10201, pokemonID: 10099),
++             .variety("partner-cap", formID: 10267, pokemonID: 10148),
++             .variety("world-cap", formID: 10319, pokemonID: 10160),
++             .variety("rock-star", formID: 10182, pokemonID: 10080),
++             .variety("belle", formID: 10183, pokemonID: 10081),
++             .variety("pop-star", formID: 10184, pokemonID: 10082),
++             .variety("phd", formID: 10185, pokemonID: 10083),
++             .variety("libre", formID: 10186, pokemonID: 10084),
++             .variety("cosplay", formID: 10187, pokemonID: 10085)],
++        172: [.init("normal", formID: 172), .init("spiky-eared", formID: 10065)],
++        666: [.init("archipelago", formID: 10094, staticAsset: "666-archipelago"),
++              .init("meadow", formID: 666, pokemonID: 666), .init("icy-snow", formID: 10086),
++              .init("polar", formID: 10087), .init("tundra", formID: 10088), .init("continental", formID: 10089),
++              .init("garden", formID: 10090), .init("elegant", formID: 10091), .init("modern", formID: 10092),
++              .init("marine", formID: 10093), .init("high-plains", formID: 10095), .init("sandstorm", formID: 10096),
++              .init("river", formID: 10097), .init("monsoon", formID: 10098), .init("savanna", formID: 10099),
++              .init("sun", formID: 10100), .init("ocean", formID: 10101), .init("jungle", formID: 10102),
++              .init("fancy", formID: 10161), .init("poke-ball", formID: 10162)],
++        669: [.init("red", formID: 669), .init("yellow", formID: 10103), .init("orange", formID: 10104),
++              .init("blue", formID: 10105), .init("white", formID: 10106)],
++        670: [.init("red", formID: 670), .init("yellow", formID: 10107), .init("orange", formID: 10108),
++              .init("blue", formID: 10109), .init("white", formID: 10110)],
++        671: [.init("red", formID: 671), .init("yellow", formID: 10111), .init("orange", formID: 10112),
++              .init("blue", formID: 10113), .init("white", formID: 10114)],
++        676: [.init("natural", formID: 676), .init("heart", formID: 10115), .init("star", formID: 10116),
++              .init("diamond", formID: 10117), .init("debutante", formID: 10118), .init("matron", formID: 10119),
++              .init("dandy", formID: 10120), .init("la-reine", formID: 10121), .init("kabuki", formID: 10122),
++              .init("pharaoh", formID: 10123)],
++        801: [.init("normal", formID: 801), .init("original", formID: 10266, pokemonID: 10147)],
++        854: [.init("phony", formID: 854), .init("antique", formID: 10344, hasOwnAnimation: false)],
++        855: [.init("phony", formID: 855), .init("antique", formID: 10345, hasOwnAnimation: false)],
++        869: [.init("vanilla-cream-strawberry-sweet", formID: 869),
++              .init("ruby-cream-strawberry-sweet", formID: 10346),
++              .init("matcha-cream-strawberry-sweet", formID: 10347),
++              .init("mint-cream-strawberry-sweet", formID: 10348),
++              .init("lemon-cream-strawberry-sweet", formID: 10349),
++              .init("salted-cream-strawberry-sweet", formID: 10350),
++              .init("ruby-swirl-strawberry-sweet", formID: 10351),
++              .init("caramel-swirl-strawberry-sweet", formID: 10352),
++              .init("rainbow-swirl-strawberry-sweet", formID: 10353)],
++        893: [.init("normal", formID: 893), .init("dada", formID: 10361, pokemonID: 10192)],
++        925: [.init("family-of-four", formID: 925), .init("family-of-three", formID: 10426, pokemonID: 10257)],
++        931: [.init("green-plumage", formID: 931), .init("blue-plumage", formID: 10429, pokemonID: 10260)],
++        978: [.init("curly", formID: 978), .init("droopy", formID: 10427, pokemonID: 10258),
++              .init("stretchy", formID: 10428, pokemonID: 10259)],
++        982: [.init("two-segment", formID: 982), .init("three-segment", formID: 10424, pokemonID: 10255)],
++        1012: [.init("counterfeit", formID: 1012), .init("artisan", formID: 10447, hasOwnAnimation: false)],
++        1013: [.init("unremarkable", formID: 1013), .init("masterpiece", formID: 10448, hasOwnAnimation: false)],
++    ]
++
++
++    /// A look that changes name when the species evolves: an Artisan Poltchageist becomes a
++    /// Masterpiece Sinistcha. The individual keeps the look of the line's first species.
++    private static let evolvedForms: [Int: [PokemonForm: PokemonForm]] = [
++        1013: [PokemonForm("counterfeit"): PokemonForm("unremarkable"),
++               PokemonForm("artisan"): PokemonForm("masterpiece")],
++    ]
++
+     private static let regionalUsualLooks: [Int: String] = [554: "standard"]
+ 
+     /// Catalogued species whose line starts elsewhere. The individual's form is chosen at hatch,
+@@ -166,6 +248,7 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+         20: 19, 26: 172, 28: 27, 38: 37, 51: 50, 53: 52, 59: 58, 75: 74, 76: 74, 78: 77, 80: 79, 89: 88, 101: 100,
+         103: 102, 105: 104, 110: 109, 122: 439, 157: 155, 199: 79, 264: 263, 503: 501, 549: 548, 571: 570,
+         628: 627, 705: 704, 706: 704, 713: 712, 724: 722,
++        25: 172, 666: 664, 670: 669, 671: 669, 855: 854, 869: 868, 925: 924, 982: 206, 1013: 1012,
+     ]
+ 
+     static func entries(speciesID: Int) -> [Entry] { catalog[speciesID] ?? [] }
+@@ -183,7 +266,15 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+     /// Everything an individual of this line can carry, default first.
+     static func lineForms(baseID: Int) -> [PokemonForm] {
+         var seen = Set<PokemonForm>()
+-        return formSpecies(baseID: baseID).flatMap(forms(speciesID:)).filter { seen.insert($0).inserted }
++        return formSpecies(baseID: baseID).flatMap { speciesID in
++            let evolved = Set(evolvedForms[speciesID].map { Array($0.values) } ?? [])
++            return forms(speciesID: speciesID).filter { !evolved.contains($0) }
++        }.filter { seen.insert($0).inserted }
++    }
++
++    /// The look this species shows for a form of its line, nil when the species does not carry it.
++    static func carried(speciesID: Int, form: PokemonForm) -> PokemonForm? {
++        forms(speciesID: speciesID).contains(form) ? form : evolvedForms[speciesID]?[form]
+     }
+ 
+     /// The appearance of an individual at one species: its own form when that species has it,
+@@ -191,7 +282,7 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+     static func resolved(speciesID: Int, form: PokemonForm?) -> PokemonForm? {
+         let forms = forms(speciesID: speciesID)
+         guard let first = forms.first else { return nil }
+-        return form.flatMap { forms.contains($0) ? $0 : nil } ?? first
++        return form.flatMap { carried(speciesID: speciesID, form: $0) } ?? first
+     }
+ 
+     /// Normalizes the form an individual stores: nil for lines without forms, and the line default
+@@ -251,17 +342,34 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+     }
+ 
+     static func animatedAssetName(speciesID: Int, form: PokemonForm?) -> String {
+-        regionalVarietyID(speciesID: speciesID, form: form).map(String.init)
++        let entry = entry(speciesID: speciesID, form: form)
++        return (entry?.gifUsesVarietyID == true ? entry?.pokemonID : nil).map(String.init)
+             ?? assetName(speciesID: speciesID, form: form)
+     }
+ 
++    /// The look whose animation plays: the form itself, or the default when it has no animation of its own.
++    static func animatedForm(speciesID: Int, form: PokemonForm?) -> PokemonForm? {
++        let resolved = resolved(speciesID: speciesID, form: form)
++        guard entry(speciesID: speciesID, form: resolved)?.hasOwnAnimation == false else { return resolved }
++        return forms(speciesID: speciesID).first
++    }
++
+     /// Static PNGs of forms that are separate PokéAPI varieties live under the variety id.
+     static func staticAssetName(speciesID: Int, form: PokemonForm?) -> String {
++        let entry = entry(speciesID: speciesID, form: form)
++        return entry?.staticAsset ?? entry?.pokemonID.map(String.init) ?? assetName(speciesID: speciesID, form: form)
++    }
++
++    /// Cache name of a sprite: the asset name, or the static PNG's own name when the default look
++    /// does not use the plain `<id>.png`, so a cached Meadow PNG is never shown as Archipelago.
++    static func cacheName(speciesID: Int, form: PokemonForm?, animated: Bool) -> String {
++        let staticAsset = animated ? nil : entry(speciesID: speciesID, form: form)?.staticAsset
++        return staticAsset ?? assetName(speciesID: speciesID, form: form)
++    }
++
++    private static func entry(speciesID: Int, form: PokemonForm?) -> Entry? {
+         let resolved = resolved(speciesID: speciesID, form: form)
+-        if let pokemonID = entries(speciesID: speciesID).first(where: { $0.form == resolved })?.pokemonID {
+-            return String(pokemonID)
+-        }
+-        return assetName(speciesID: speciesID, form: form)
++        return entries(speciesID: speciesID).first { $0.form == resolved }
+     }
+ 
+     /// PokéAPI `pokemon-form` id holding the localized form names. Nil for species without forms.
+@@ -301,9 +409,9 @@ extension PokemonForm {
+ }
+ 
+ extension PokemonForm {
+-    /// Castform, Rotom, Kyurem, Genesect and the species with a regional form have no official name
++    /// Castform, Rotom, Kyurem, Genesect, Pikachu, Pichu, Magearna, Zarude and the species with a regional form have no official name
+     /// for their usual look: PokéAPI only says "Forme de Motisma" or nothing at all.
+-    private static let unnamedDefaultSpecies = Set([351, 479, 646, 649])
++    private static let unnamedDefaultSpecies = Set([351, 479, 646, 649, 25, 172, 801, 893])
+         .union(Set(regionalForms.keys).subtracting(officialCatalog.keys))
+ 
+     private static func hasUnnamedDefault(speciesID: Int, form: PokemonForm?) -> Bool {
+diff --git a/Sources/PokeTokenBar/UI/SpriteLoader.swift b/Sources/PokeTokenBar/UI/SpriteLoader.swift
+index c193958..45c71cd 100644
+--- a/Sources/PokeTokenBar/UI/SpriteLoader.swift
++++ b/Sources/PokeTokenBar/UI/SpriteLoader.swift
+@@ -26,7 +26,8 @@ actor SpriteStore {
+     /// `back` sprites (the companion turned away) get their own `-back` segment; front keys are unchanged.
+     static func cacheKey(speciesID: Int, animated: Bool, shiny: Bool, form: PokemonForm? = nil,
+                          back: Bool = false, gender: PokemonGender? = nil) -> String {
+-        let name = PokemonForm.assetName(speciesID: speciesID, form: form)
++        let form = animated ? PokemonForm.animatedForm(speciesID: speciesID, form: form) : form
++        let name = PokemonForm.cacheName(speciesID: speciesID, form: form, animated: animated)
+         let female = showsFemale(speciesID: speciesID, animated: animated, form: form, gender: gender) ? "-female" : ""
+         return "\(name)\(female)-\(back ? "back-" : "")\(shiny ? "sh" : "")\(animated ? "a" : "s")"
+     }
+@@ -40,6 +41,7 @@ actor SpriteStore {
+     /// Back sprites sit in a `back/` folder in front of `shiny/`, for both GIFs and PNGs.
+     static func spriteURL(speciesID: Int, animated: Bool, shiny: Bool, form: PokemonForm? = nil,
+                           back: Bool = false, gender: PokemonGender? = nil) -> URL {
++        let form = animated ? PokemonForm.animatedForm(speciesID: speciesID, form: form) : form
+         let name = animated ? PokemonForm.animatedAssetName(speciesID: speciesID, form: form)
+                             : PokemonForm.staticAssetName(speciesID: speciesID, form: form)
+         let path = animated ? "versions/generation-v/black-white/animated/" : ""
+@@ -53,6 +55,7 @@ actor SpriteStore {
+     func data(speciesID: Int, animated: Bool, shiny: Bool = false, form: PokemonForm? = nil,
+               back: Bool = false, gender: PokemonGender? = nil) async -> Data? {
+         if animated, !PokemonAssets.hasAnimatedSprite(speciesID: speciesID) { return nil }
++        let form = animated ? PokemonForm.animatedForm(speciesID: speciesID, form: form) : form
+         let female = Self.showsFemale(speciesID: speciesID, animated: animated, form: form, gender: gender)
+         let key = Self.cacheKey(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back,
+                                 gender: gender)
+@@ -61,10 +64,8 @@ actor SpriteStore {
+         let file = directory.appendingPathComponent("\(key).\(ext)")
+         if let d = try? Data(contentsOf: file) { remember(key, d); return d }
+         if confirmedMissing.contains(key) { return nil }
+-        let stripID = PokemonForm.regionalVarietyID(speciesID: speciesID, form: form)
+-            ?? (PokemonForm.isDefault(form, speciesID: speciesID) ? speciesID : nil)
+-        if animated, let stripID, LateGenerationSprites.strip(speciesID: stripID, female: female) != nil {
+-            switch await LateGenerationSprites.download(speciesID: stripID, shiny: shiny, back: back, female: female) {
++        if animated, let strip = LateGenerationSprites.strip(speciesID: speciesID, form: form, female: female) {
++            switch await LateGenerationSprites.download(strip, shiny: shiny, back: back) {
+             case .gif(let d):
+                 try? d.write(to: file, options: .atomic)
+                 remember(key, d)
+diff --git a/Tests/PokeTokenBarTests/CosmeticFormsTests.swift b/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+new file mode 100644
+index 0000000..fc36d49
+--- /dev/null
++++ b/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+@@ -0,0 +1,176 @@
++import XCTest
++@testable import PokeTokenBar
++
++final class CosmeticFormsTests: XCTestCase {
++    private let archipelago = PokemonForm("archipelago"), meadow = PokemonForm("meadow")
++    private let artisan = PokemonForm("artisan"), masterpiece = PokemonForm("masterpiece")
++    private let originalCap = PokemonForm("original-cap")
++    private let base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
++
++    // MARK: Catalog
++
++    func testTheCosmeticLooksOfTokenClashAreFormsOfTheirSpecies() {
++        let looks: [Int: Int] = [25: 15, 172: 2, 666: 20, 669: 5, 670: 5, 671: 5, 676: 10, 801: 2, 854: 2, 855: 2,
++                                 869: 9, 893: 2, 925: 2, 931: 2, 978: 3, 982: 2, 1012: 2, 1013: 2]
++        for (speciesID, count) in looks {
++            XCTAssertEqual(PokemonForm.forms(speciesID: speciesID).count, count, "#\(speciesID)")
++        }
++        XCTAssertEqual(PokemonForm.forms(speciesID: 666).prefix(2), [archipelago, meadow])
++        XCTAssertEqual(PokemonForm.forms(speciesID: 586).count, 4, "Sawsbuck keeps its four seasons")
++    }
++
++    func testAnEggOfTheLineRollsAmongTheLooksOfItsLastSpecies() {
++        XCTAssertEqual(PokemonForm.lineForms(baseID: 664), PokemonForm.forms(speciesID: 666))
++        XCTAssertEqual(PokemonForm.lineForms(baseID: 669).map(\.rawValue), ["red", "yellow", "orange", "blue", "white"])
++        XCTAssertEqual(PokemonForm.lineForms(baseID: 868), PokemonForm.forms(speciesID: 869))
++        XCTAssertEqual(PokemonForm.lineForms(baseID: 924).map(\.rawValue), ["family-of-four", "family-of-three"])
++        XCTAssertEqual(PokemonForm.lineForms(baseID: 206).map(\.rawValue), ["two-segment", "three-segment"])
++        let pichu = PokemonForm.lineForms(baseID: 172)
++        XCTAssertEqual(pichu.first, PokemonForm("normal"))
++        XCTAssertTrue(pichu.contains(originalCap) && pichu.contains(PokemonForm("alola"))
++                      && pichu.contains(PokemonForm("spiky-eared")))
++        XCTAssertEqual(Set(pichu).count, pichu.count)
++    }
++
++    func testTheRollReachesEveryLookAndFavorsTheMissingOnes() {
++        let looks = PokemonForm.lineForms(baseID: 664)
++        let rolled = Set((0..<UInt64(looks.count * 2)).map { PokemonForm.roll($0, among: looks, collected: []) })
++        XCTAssertEqual(rolled, Set(looks))
++        let collected = Set(looks.dropFirst())
++        let draws = (0..<UInt64(looks.count + 1)).map { PokemonForm.roll($0, among: looks, collected: collected) }
++        XCTAssertEqual(draws.filter { $0 == archipelago }.count, 2)
++    }
++
++    func testAnArtisanPoltchageistBecomesAMasterpieceSinistcha() {
++        XCTAssertEqual(PokemonForm.lineForms(baseID: 1012).map(\.rawValue), ["counterfeit", "artisan"])
++        XCTAssertEqual(PokemonForm.resolved(speciesID: 1013, form: artisan), masterpiece)
++        XCTAssertEqual(PokemonForm.resolved(speciesID: 1013, form: masterpiece), masterpiece)
++        XCTAssertEqual(PokemonForm.resolved(speciesID: 1013, form: PokemonForm("counterfeit")), PokemonForm("unremarkable"))
++        XCTAssertEqual(PokemonForm.resolved(speciesID: 1012, form: artisan), artisan)
++        XCTAssertEqual(PokemonForm.resolved(baseID: 1012, form: artisan), artisan)
++    }
++
++    func testTheArtisanLookCountsAsCollectedOnlyWithTheMasterpieceSinistcha() {
++        var state = CompanionState()
++        state.dex = [DexEntry(baseID: 1012, finalID: 1012, chainOrder: [1012], rarity: .common, caughtAt: Date(),
++                              isShiny: false, nature: .brave, form: artisan)]
++        XCTAssertFalse(state.collectedLineForms(baseID: 1012).contains(artisan))
++        state.dex.append(DexEntry(baseID: 1012, finalID: 1013, chainOrder: [1012, 1013], rarity: .common,
++                                  caughtAt: Date(), isShiny: false, nature: .brave, form: artisan))
++        XCTAssertEqual(state.collectedForms(speciesID: 1013), [masterpiece])
++        XCTAssertTrue(state.collectedLineForms(baseID: 1012).contains(artisan))
++    }
++
++    // MARK: Sprites
++
++    func testAVivillonPatternAnimatesFromItsEssentialsStrip() {
++        XCTAssertEqual(LateGenerationSprites.strip(speciesID: 666, form: meadow)?.files.first, "Front/VIVILLON_8.png")
++        XCTAssertEqual(LateGenerationSprites.strip(speciesID: 666, form: archipelago)?.files.first, "Front/VIVILLON.png")
++        XCTAssertEqual(LateGenerationSprites.strip(speciesID: 869, form: PokemonForm("rainbow-swirl-strawberry-sweet"))?
++                        .files.first, "Front/ALCREMIE_56.png")
++        XCTAssertEqual(LateGenerationSprites.strip(speciesID: 705, form: PokemonForm("hisui"))?.files.first,
++                       "Front/SLIGGOO_1.png")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 666, animated: true, shiny: true, form: meadow), "666-meadow-sha")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 666, animated: true, shiny: false, form: archipelago), "666-a",
++                       "the usual Vivillon keeps its cached animation")
++    }
++
++    func testEveryFormStripBelongsToACataloguedLook() {
++        for (name, strip) in LateGenerationSprites.formStrips {
++            let parts = name.split(separator: "-", maxSplits: 1).map(String.init)
++            let speciesID = Int(parts[0]) ?? 0
++            XCTAssertTrue(PokemonForm.forms(speciesID: speciesID).contains(PokemonForm(parts[1])), name)
++            XCTAssertFalse(PokemonForm.isDefault(PokemonForm(parts[1]), speciesID: speciesID), name)
++            XCTAssertEqual(strip.files.count, 4, name)
++        }
++        XCTAssertEqual(LateGenerationSprites.formStrips.count, 55)
++    }
++
++    func testArchipelagoAndMeadowEachShowTheirOwnStaticPNG() {
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 666, animated: false, shiny: false).absoluteString,
++                       "\(base)/666-archipelago.png")
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 666, animated: false, shiny: true, form: meadow).absoluteString,
++                       "\(base)/shiny/666.png")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 666, animated: false, shiny: false), "666-archipelago-s",
++                       "a Meadow PNG cached before the forms is not shown as Archipelago")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 666, animated: false, shiny: false, form: meadow), "666-meadow-s")
++    }
++
++    func testAPikachuInACapPlaysTheGIFOfItsVariety() {
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 25, animated: true, shiny: true, form: originalCap).absoluteString,
++                       "\(base)/versions/generation-v/black-white/animated/shiny/10094.gif")
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 25, animated: false, shiny: false, form: originalCap).absoluteString,
++                       "\(base)/10094.png")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 25, animated: true, shiny: false, form: originalCap),
++                       "25-original-cap-a")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 25, animated: true, shiny: false), "25-a")
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 172, animated: true, shiny: false,
++                                             form: PokemonForm("spiky-eared")).absoluteString,
++                       "\(base)/versions/generation-v/black-white/animated/172-spiky-eared.gif")
++    }
++
++    func testALookWithoutItsOwnAnimationPlaysTheDefaultOne() {
++        let antique = PokemonForm("antique")
++        XCTAssertEqual(PokemonForm.animatedForm(speciesID: 854, form: antique), PokemonForm("phony"))
++        XCTAssertEqual(PokemonForm.animatedForm(speciesID: 1013, form: artisan), PokemonForm("unremarkable"))
++        XCTAssertEqual(PokemonForm.animatedForm(speciesID: 666, form: meadow), meadow)
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 854, animated: true, shiny: false, form: antique), "854-a")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 854, animated: false, shiny: false, form: antique), "854-antique-s")
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 1013, animated: false, shiny: false, form: artisan).absoluteString,
++                       "\(base)/1013-masterpiece.png")
++    }
++
++    func testAFemalePikachuInACapKeepsTheCap() {
++        XCTAssertFalse(FemaleSprites.shows(speciesID: 25, form: originalCap, gender: .female))
++        XCTAssertTrue(FemaleSprites.shows(speciesID: 25, form: PokemonForm("normal"), gender: .female))
++    }
++
++    func testAFormStripDownloadsItsOwnFiles() async {
++        var requested: [String] = []
++        guard let strip = LateGenerationSprites.strip(speciesID: 676, form: PokemonForm("pharaoh")) else {
++            return XCTFail("Pharaoh Trim Furfrou has a strip")
++        }
++        _ = await LateGenerationSprites.download(strip, shiny: true, back: true) { url in
++            requested.append(url.lastPathComponent)
++            return nil
++        }
++        XCTAssertEqual(requested, ["FURFROU_9.png", "FURFROU_9.png"])
++    }
++
++    // MARK: Names
++
++    @MainActor
++    func testUnnamedUsualLooksReadNormalAndTheOthersTheirPokemonForm() {
++        let names = PokemonNameDisplayStore()
++        for speciesID in [25, 172, 801, 893] {
++            XCTAssertNil(PokemonForm.nameResource(speciesID: speciesID, form: nil), "#\(speciesID)")
++            XCTAssertEqual(PokemonForm.label(speciesID: speciesID, form: nil, language: .es, names: names),
++                           L(.es).normalForm, "#\(speciesID)")
++        }
++        XCTAssertEqual(PokemonForm.nameResource(speciesID: 25, form: originalCap)?.name, "10196")
++        XCTAssertEqual(PokemonForm.nameResource(speciesID: 666, form: nil)?.name, "10094")
++        XCTAssertEqual(PokemonForm.nameResource(speciesID: 666, form: meadow)?.name, "666")
++        XCTAssertEqual(PokemonForm.displayName("Vivillon", speciesID: 666, form: meadow, label: "Motivo Floral"),
++                       "Vivillon [Motivo Floral]")
++        XCTAssertEqual(PokemonForm.displayName("Vivillon", speciesID: 666, form: nil, label: "Motivo Isleño"),
++                       "Vivillon")
++    }
++
++    // MARK: Saves
++
++    func testSavesWithoutALookKeepTheUsualOneAndUnknownLooksFallBackToIt() throws {
++        let json = """
++        {"active":{"baseID":664,"pathIDs":[664,665,666],"stageIndex":2,"usedAtStage":0,"rarity":"common",
++                   "totalForms":3},
++         "dex":[{"baseID":664,"finalID":666,"chainOrder":[664,665,666],"rarity":"common","form":"meadow"},
++                {"baseID":664,"finalID":666,"chainOrder":[664,665,666],"rarity":"common","form":"sky"},
++                {"baseID":172,"finalID":26,"chainOrder":[172,25,26],"rarity":"common","form":"alola"},
++                {"baseID":172,"finalID":25,"chainOrder":[172,25],"rarity":"common"}]}
++        """
++        let state = try JSONDecoder().decode(CompanionState.self, from: Data(json.utf8))
++        XCTAssertEqual(state.active?.form, archipelago)
++        XCTAssertEqual(state.dex.map(\.form), [meadow, archipelago, PokemonForm("alola"), PokemonForm("normal")])
++        let reencoded = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
++        XCTAssertEqual((reencoded["dex"] as? [[String: Any]])?.first?["form"] as? String, "meadow")
++    }
++}
+diff --git a/Tests/PokeTokenBarTests/PokemonFormTests.swift b/Tests/PokeTokenBarTests/PokemonFormTests.swift
+index f0de630..1b1e5e6 100644
+--- a/Tests/PokeTokenBarTests/PokemonFormTests.swift
++++ b/Tests/PokeTokenBarTests/PokemonFormTests.swift
+@@ -89,18 +89,21 @@ final class PokemonFormTests: XCTestCase {
+     // MARK: Catalog
+ 
+     func testCatalogListsDefaultFirstWithinTheHatchableRange() {
+-        XCTAssertEqual(PokemonForm.catalog.count, 76)
++        XCTAssertEqual(PokemonForm.catalog.count, 94)
+         for (speciesID, entries) in PokemonForm.catalog {
+             XCTAssertTrue(PokemonAssets.animatedSpeciesIDs.contains(speciesID))
+             XCTAssertGreaterThanOrEqual(entries.count, 2, "#\(speciesID)")
+             XCTAssertEqual(Set(entries.map(\.form)).count, entries.count, "#\(speciesID) repeats a form")
++            guard speciesID != 666 else { continue }
+             XCTAssertEqual(entries.first?.formID, speciesID, "#\(speciesID) default is the species' own form")
+             XCTAssertTrue(entries.dropFirst().allSatisfy { $0.formID > 10000 }, "#\(speciesID)")
+         }
++        XCTAssertEqual(PokemonForm.entries(speciesID: 666).map(\.formID).prefix(2), [10094, 666],
++                       "Vivillon's usual strip is Archipelago, and Meadow is PokéAPI's default form")
+         XCTAssertEqual(PokemonForm.forms(speciesID: 493).count, 18)
+         XCTAssertEqual(PokemonForm.forms(speciesID: 492), [land, sky])
+         XCTAssertFalse(PokemonForm.hasForms(speciesID: 414), "Mothim's cloaks share one sprite")
+-        XCTAssertFalse(PokemonForm.hasForms(speciesID: 172), "Spiky-eared Pichu has no Gen V animation")
++        XCTAssertFalse(PokemonForm.hasForms(speciesID: 1), "Bulbasaur has a single look")
+         XCTAssertFalse(PokemonForm.hasForms(speciesID: 592), "Gender differences are not forms")
+     }
+ 
+@@ -122,7 +125,7 @@ final class PokemonFormTests: XCTestCase {
+         XCTAssertNil(PokemonForm.resolved(speciesID: 414, form: sandy))
+         XCTAssertEqual(PokemonForm.resolved(speciesID: 492, form: nil), land)
+         XCTAssertEqual(PokemonForm.resolved(speciesID: 492, form: PokemonForm("future")), land)
+-        XCTAssertNil(PokemonForm.resolved(speciesID: 25, form: sky))
++        XCTAssertNil(PokemonForm.resolved(speciesID: 1, form: sky))
+     }
+ 
+     // MARK: Sprites
+@@ -180,8 +183,9 @@ final class PokemonFormTests: XCTestCase {
+         }
+         for (speciesID, forms) in PokemonForm.catalog.mapValues({ $0.map(\.form) }) {
+             for form in forms {
+-                let stripID = PokemonForm.regionalVarietyID(speciesID: speciesID, form: form)
+-                for animated in [false, true] where !(animated && LateGenerationSprites.strip(speciesID: stripID ?? 0) != nil) {
++                let drawn = PokemonForm.animatedForm(speciesID: speciesID, form: form)
++                let strip = LateGenerationSprites.strip(speciesID: speciesID, form: drawn)
++                for animated in [false, true] where !(animated && strip != nil) {
+                     for shiny in [false, true] {
+                         var request = URLRequest(url: SpriteStore.spriteURL(speciesID: speciesID, animated: animated,
+                                                                             shiny: shiny, form: form))
+@@ -416,14 +420,14 @@ final class PokemonFormTests: XCTestCase {
+         _ = await names.load(skyName, provider: FixedNames(names: ["fr": "Forme Céleste", "en": "Sky Forme"]))
+         XCTAssertEqual(PokemonForm.label(speciesID: 492, form: sky, language: .fr, names: names), "Forme Céleste")
+         XCTAssertEqual(PokemonForm.label(speciesID: 201, form: .question, language: .fr, names: names), "?")
+-        XCTAssertNil(PokemonForm.label(speciesID: 25, form: sky, language: .fr, names: names))
++        XCTAssertNil(PokemonForm.label(speciesID: 1, form: sky, language: .fr, names: names))
+ 
+         XCTAssertEqual(PokemonForm.displayName("Shaymin", speciesID: 492, form: sky, label: "Forme Céleste"),
+                        "Shaymin [Forme Céleste]")
+         XCTAssertEqual(PokemonForm.displayName("Shaymin", speciesID: 492, form: land, label: "Forme Terrestre"),
+                        "Shaymin")
+         XCTAssertEqual(PokemonForm.displayName("Zarbi", speciesID: 201, form: .a, label: nil), "Zarbi [A]")
+-        XCTAssertEqual(PokemonForm.displayName("Pikachu", speciesID: 25, form: sky, label: "Sky"), "Pikachu")
++        XCTAssertEqual(PokemonForm.displayName("Bulbizarre", speciesID: 1, form: sky, label: "Sky"), "Bulbizarre")
+     }
+ 
+     func testFormPickerKeepsSevenColumnsForUnownAndWidensNamedForms() {
+diff --git a/Tests/PokeTokenBarTests/SaveSnapshotTests.swift b/Tests/PokeTokenBarTests/SaveSnapshotTests.swift
+index 78e0da9..c1d8a7e 100644
+--- a/Tests/PokeTokenBarTests/SaveSnapshotTests.swift
++++ b/Tests/PokeTokenBarTests/SaveSnapshotTests.swift
+@@ -88,7 +88,7 @@ final class SaveSnapshotTests: XCTestCase {
+             ("invalid", 492, "future", "form", PokemonForm("land")),
+             ("unown", 201, "b", "unownForm", PokemonForm("b")),
+             ("precursor", 420, "sunshine", "form", nil),
+-            ("single", 25, "future", "form", nil),
++            ("single", 1, "future", "form", nil),
+         ]
+         for fixture in cases {
+             let url = tempURL("form-\(fixture.name)")
+diff --git a/Tests/PokeTokenBarTests/UnownTests.swift b/Tests/PokeTokenBarTests/UnownTests.swift
+index b180cd5..a0c8bcb 100644
+--- a/Tests/PokeTokenBarTests/UnownTests.swift
++++ b/Tests/PokeTokenBarTests/UnownTests.swift
+@@ -369,7 +369,7 @@ final class UnownTests: XCTestCase {
+         let nextNature = mintPool[Int(rng.next() % UInt64(mintPool.count))]
+ 
+         await s.hatch(baseID: 25)
+-        XCTAssertNil(s.currentForm)
++        XCTAssertNil(s.state.active?.form, "a Pikachu line without Pichu carries no look")
+         XCTAssertEqual(s.currentIsShiny, shiny)
+         XCTAssertEqual(s.currentNature, nature)
+         XCTAssertEqual(s.state.active?.profile?.seed, profileSeed)
