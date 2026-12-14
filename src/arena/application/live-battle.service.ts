@@ -15,7 +15,7 @@ import { ArenaViews } from './arena-views.js';
 import type { ClientConnection } from './connection.js';
 import { LobbyService } from './lobby.service.js';
 import { inRoom, Presence, someoneAbsent, type BattlePhase, type Room } from './presence.js';
-import { broadcast, refuse, sideIn } from './room-frames.js';
+import { broadcast, duoOf, refuse, sideIn } from './room-frames.js';
 import { Timers } from './timers.js';
 
 const FINISHED_ROOM_MS = 10 * 60_000;
@@ -296,7 +296,7 @@ export class LiveBattleService implements OnModuleDestroy {
     const { battle } = phase;
     const { challenge } = room;
     const winnerId = battle.winner !== null ? captainOf(battle, battle.winner).trainerId : null;
-    challenge.finish({ winnerId, turns: battle.turn, final: publicState(battle), at: now() });
+    challenge.finish({ winnerId, turns: battle.turn, final: { ...publicState(battle), ...duoOf(phase) }, at: now() });
     if (battle.winner !== null && isHumanDuel(challenge))
       this.trainers.recordRankedResult(captainOf(battle, battle.winner).trainerId, captainOf(battle, 1 - battle.winner).trainerId);
     this.challenges.save(challenge);

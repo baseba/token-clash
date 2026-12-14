@@ -50,7 +50,7 @@ interface ChallengeSetup {
 
 interface FinishedChallenge extends ChallengeSetup {
   status: 'finished';
-  final: BattleState;
+  final: BattleState & { duo?: DuoView };
 }
 
 interface PendingChallenge extends ChallengeSetup {
