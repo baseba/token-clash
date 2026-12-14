@@ -308,6 +308,7 @@ export interface BattleFighter extends Fighter {
   activeTurns: number;
   form: string | null;
   permanentForm?: string | null;
+  teraType?: string | null;
   baseTypes: string[];
   baseStats: Stats;
   baseSprite: string;

@@ -161,6 +161,12 @@ export function heal(battle: BattleState, fighter: BattleFighter, amount: number
   return healed;
 }
 
+export function terastallize(battle: BattleState, fighter: BattleFighter, type: string): void {
+  fighter.teraType = type;
+  fighter.baseTypes = [type];
+  setTypes(battle, fighter, [type]);
+}
+
 export function setTypes(battle: BattleState, fighter: BattleFighter, types: readonly string[]): void {
   fighter.types = [...types];
   emit(battle, { type: 'types', ...where(battle, fighter), types: fighter.types });

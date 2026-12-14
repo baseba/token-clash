@@ -336,6 +336,25 @@ test('Tera Shift turns Terapagos into its Terastal form for good on entry', () =
   assert.equal(terapagos.form, 'terapagos-terastal');
 });
 
+test('Tera Shift terastallizes Terapagos into the type its nature gives Hidden Power, for good, keeping its Normal STAB', () => {
+  const battle = battleOf([{ ...pokemon(1024, 'tera-shift', ['tackle']), nature: 'brave' }, pokemon(143, 'thick-fat')], pokemon(143, 'thick-fat'));
+  const terapagos = activeOn(battle, 0);
+  assert.deepEqual(battle.intro.filter((event: any) => event.type === 'types' && event.side === 0).map((event: any) => event.types), [['fire']]);
+  assert.deepEqual([terapagos.types, terapagos.teraType], [['fire'], 'fire']);
+  play(battle, { type: 'switch', to: 1 });
+  play(battle, { type: 'switch', to: 0 });
+  assert.deepEqual(terapagos.types, ['fire']);
+});
+
+test('a Terastallized Pokémon keeps the STAB of the types it had, on top of its Tera type', () => {
+  const damageOf = (nature: string, move: string) => {
+    const battle = battleOf({ ...pokemon(1024, 'tera-shift', [move]), nature }, pokemon(143, 'thick-fat'));
+    return damageTo(play(battle, move), 1);
+  };
+  assert.equal(damageOf('brave', 'tackle'), damageOf('lonely', 'tackle'), 'Normal STAB stays whatever the Tera type');
+  assert.ok(damageOf('brave', 'ember') > damageOf('lonely', 'ember'), 'a Fire Tera type adds STAB to Fire moves');
+});
+
 test('Tera Shift changes no Pokémon other than Terapagos', () => {
   const battle = battleOf([pokemon(143, 'thick-fat'), pokemon(143, 'thick-fat')], pokemon(143, 'thick-fat'));
   grant(battle.sides[0].team[1], 'tera-shift');

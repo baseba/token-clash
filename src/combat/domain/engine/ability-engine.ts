@@ -2,7 +2,7 @@ import type { Boosts, MajorStatus, Weather } from '../../../catalog/domain/creat
 import type { AbilityEffect, AbilityEngine, AbilityHook, BoostOptions, ChainArgs, ChainHook, Hook, HookArgs, MultiplierHook } from '../rules/ability-effects.js';
 import { HELD_ITEMS } from '../../../catalog/domain/held-items.js';
 import type { AbilityDetails, AnyMove, BattleFighter, BattleState } from '../battle-types.js';
-import { type AbilityTriggers, addToxicSpikes, addVolatileWithTriggers, asleep, boostWithTriggers, breakIllusion, changeForm, clearScreens, clearTerrainWithTriggers, clearWeatherWithTriggers, cure, currentWeather, grounded, heal, hurt, setStatusWithTriggers, setTerrainWithTriggers, setTypes, setWeatherWithTriggers, speedOfWithTriggers, transform, typeEffectiveness } from './effects.js';
+import { type AbilityTriggers, addToxicSpikes, addVolatileWithTriggers, asleep, boostWithTriggers, breakIllusion, changeForm, clearScreens, clearTerrainWithTriggers, clearWeatherWithTriggers, cure, currentWeather, grounded, heal, hurt, setStatusWithTriggers, setTerrainWithTriggers, setTypes, setWeatherWithTriggers, terastallize, speedOfWithTriggers, transform, typeEffectiveness } from './effects.js';
 import { allyOf, emit, foesOf, hasBench, lookOf, nameOf, sideIndexOf, where } from './state.js';
 import { abilityDef, abilityKey, anyActiveHas, itemDef, setAbility, showAbility } from './abilities.js';
 
@@ -114,6 +114,7 @@ function makeWiring(battle: BattleState): AbilityWiring {
     clearScreens: (sideIndex: number, cause: string) => clearScreens(battle, sideIndex, cause),
     transform: (fighter: BattleFighter, into: BattleFighter) => transform(battle, fighter, into),
     changeForm: (fighter: BattleFighter, form: string | null, opts?: { permanent?: boolean }) => changeForm(battle, fighter, form, opts),
+    terastallize: (fighter: BattleFighter, type: string) => terastallize(battle, fighter, type),
     breakIllusion: (fighter: BattleFighter) => breakIllusion(fighter),
     look: (fighter: BattleFighter) => lookOf(fighter),
     showItem: (fighter: BattleFighter) => showItem(battle, fighter),
