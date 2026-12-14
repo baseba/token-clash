@@ -1,10 +1,10 @@
-import { Match, Show, Switch } from 'solid-js';
+import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { AvatarPic, TrainerImg } from '../../trainer/AvatarPic.tsx';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { tokensM } from '../../lib/format.ts';
 import { served } from '../../served.ts';
 import { useProfileShop } from './profile.ts';
-import { ballVersions, baseOf, CORNER_TIP, familyLabel, genderPick, isEquipped, itemLabel, rarityLabel, rarityOf, shownBall, STATE_GLYPH, unlockTip, VERSION_STATUS, versionState, type ShopItem, type TrainerFamily } from './shop.ts';
+import { ballVersions, baseOf, CORNER_TIP, editionName, familyLabel, genderPick, isEquipped, itemLabel, rarityLabel, rarityOf, shownBall, STATE_GLYPH, unlockTip, VERSION_STATUS, versionState, type ShopItem, type TrainerFamily } from './shop.ts';
 
 export const ballIcon = (key: string, open = false): string => served(`/anims/ui/${key}${open ? '_open' : ''}.png`);
 
@@ -80,8 +80,9 @@ export function ShopAction(props: { item: ShopItem }) {
 
 export function ShopCard(props: { item: ShopItem }) {
   const profile = useProfileShop();
-  const shown = () => (props.item.kind === 'ball' ? shownBall(profile.context(), props.item) : props.item);
-  const colors = () => (props.item.kind === 'ball' ? ballVersions(profile.context(), props.item).length : 1);
+  const versions = () => (props.item.kind === 'ball' ? ballVersions(profile.context(), props.item) : [props.item]);
+  const [picked, setPicked] = createSignal<string | null>(null);
+  const shown = () => versions().find((item) => item.key === picked()) ?? (props.item.kind === 'ball' ? shownBall(profile.context(), props.item) : props.item);
   const state = () => versionState(profile.context(), shown());
   const label = () => itemLabel(shown());
   const rarity = () => rarityOf(profile.context(), props.item);
@@ -96,16 +97,28 @@ export function ShopCard(props: { item: ShopItem }) {
       <div class="shop-info">
         <b data-tip={shown().desc}>{label()}</b>
         <span class={`rarity-tag rarity-${rarity()}`}>{rarityLabel(rarity())}</span>
-        <Show when={colors() > 1}>
-          <small class="tile-colors" data-tip="Colores que trae la Ball">
-            <Glyph name="palette" />
-            {` ${colors()} colores`}
-          </small>
+        <Show when={versions().length > 1}>
+          <div class="ball-swatches" role="group" aria-label="Colores que trae la Ball">
+            <For each={versions()}>
+              {(item) => (
+                <button
+                  type="button"
+                  class={`ball-swatch${isEquipped(profile.context(), item) ? ' is-equipped' : ''}`}
+                  data-tip={editionName(item)}
+                  aria-label={editionName(item)}
+                  aria-pressed={item.key === shown().key ? 'true' : 'false'}
+                  onClick={() => setPicked(item.key)}
+                >
+                  <img src={ballIcon(item.key ?? 'pb')} alt="" draggable="false" />
+                </button>
+              )}
+            </For>
+          </div>
         </Show>
       </div>
       <div class="shop-action">
         <Show when={props.item.kind === 'ball'}>
-          <button class="btn sm ghost shop-try" type="button" data-tip="Ver en combate" aria-label={`Ver ${label()} en combate`} onClick={() => profile.open({ kind: 'ball', item: props.item })}>
+          <button class="btn sm ghost shop-try" type="button" data-tip="Ver en combate" aria-label={`Ver ${label()} en combate`} onClick={() => profile.open({ kind: 'ball', item: props.item, picked: shown().key ?? undefined })}>
             <Glyph name="play" />
             <span class="shop-try-label"> Probar</span>
           </button>

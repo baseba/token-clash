@@ -3,7 +3,7 @@ import type { Shop, ShopContext, ShopItem } from './shop.ts';
 
 export type ShopModal =
   | { kind: 'buy'; item: ShopItem }
-  | { kind: 'ball'; item: ShopItem }
+  | { kind: 'ball'; item: ShopItem; picked?: string }
   | { kind: 'family'; base: string; focus: string }
   | { kind: 'rename'; name: string }
   | { kind: 'renamed'; oldName: string };

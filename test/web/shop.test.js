@@ -122,8 +122,9 @@ test('a recolor costs much less than anything else of its rarity', async () => {
   }
 });
 
-test('every Ball, the Poké Ball included, comes with at least two recolors of its own rarity, each with a unique key', () => {
+test('every Ball, the Poké Ball included, comes with at least two recolors of its own rarity, three for a mythic, each with a unique key', () => {
   for (const ball of [{ key: 'pb' }, ...ORIGINAL_BALLS]) assert.ok(recolorsOf(ball.key).length >= 2, ball.key);
+  for (const ball of ORIGINAL_BALLS.filter(({ rarity }) => rarity === 'mythic')) assert.ok(recolorsOf(ball.key).length >= 3, ball.key);
   for (const { key, base } of BALL_RECOLORS) {
     const item = SHOP_ITEMS.find((i) => i.id === `ball:${key}`);
     assert.equal(item.recolorOf, base);
@@ -140,6 +141,7 @@ test('a recolor tone leaves grays, black and white alone and keeps the hue dista
   assert.deepEqual(toneRgb([0, 0, 255], { hue: 120 }, 0), [255, 0, 0]);
   assert.deepEqual(toneRgb([0, 0, 255], { hue: 120, uniform: true }, 0), [0, 255, 0]);
   assert.deepEqual(toneRgb([255, 0, 0], { sat: 0 }, 0), [128, 128, 128]);
+  assert.deepEqual(toneRgb([2, 12, 5], { hue: 0 }, 135), [12, 2, 2], 'the near-black shade of the Matrix rain is toned too');
 });
 
 test('a recolor Ball opens with the effect of its original, toned like its sprite', async () => {

@@ -1812,6 +1812,12 @@ body[data-watching="true"] .match-count { color: #5ec8ff; }
 .shop-stage { position: relative; overflow: hidden; aspect-ratio: 320 / 153; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); }
 .shop-arena { position: absolute; inset: 0 0 auto 0; width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 .ball-preview-note { margin: 0 !important; font-size: .85rem; }
+.ball-swatches { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; }
+.ball-swatch { display: grid; place-items: center; width: 36px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-2); cursor: pointer; }
+.ball-swatch img { width: 18px; height: 24px; image-rendering: pixelated; }
+.ball-swatch:hover { border-color: var(--accent); }
+.ball-swatch[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ball-swatch.is-equipped { background: color-mix(in srgb, var(--accent) 18%, var(--bg-2)); }
 .ball-versions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .ball-version { display: grid; justify-items: center; gap: .15rem; min-width: 4.2rem; min-height: 44px; padding: .35rem .5rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card-2); color: inherit; font: inherit; cursor: pointer; }
 .ball-version img { width: 24px; height: 32px; image-rendering: pixelated; }

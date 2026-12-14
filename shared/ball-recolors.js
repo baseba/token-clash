@@ -47,11 +47,11 @@ const RECOLORS_OF = {
   ro: [recolor('greninja', 'Greninja', { hue: 215 }), recolor('ninjask', 'Ninjask', { hue: 50 })],
   rv: [recolor('hoopa', 'Hoopa', { hue: 320 }), recolor('delphox', 'Delphox', { hue: 8 })],
   ms: [recolor('applin', 'Applin', { hue: 355 }), recolor('jardin-lunar', 'Jardín lunar', { hue: 232 })],
-  mr: [recolor('mismagius', 'Mismagius', { hue: 285 }), recolor('chandelure', 'Chandelure', { hue: 215 })],
-  mp: [recolor('solgaleo', 'Solgaleo', { hue: 40 }), recolor('aurora', 'Aurora', { hue: 155 })],
-  mx: [recolor('yveltal', 'Yveltal', { hue: 355 }), recolor('zekrom', 'Zekrom', { hue: 205 })],
-  mm: [recolor('pildora-roja', 'Píldora roja', { hue: 0 }), recolor('pildora-azul', 'Píldora azul', { hue: 220 })],
-  md: [recolor('plata', 'Plata', SILVER), recolor('rubi', 'Rubí', RUBY)],
+  mr: [recolor('mismagius', 'Mismagius', { hue: 285 }), recolor('chandelure', 'Chandelure', { hue: 215 }), recolor('houndoom', 'Houndoom', { hue: 25 })],
+  mp: [recolor('solgaleo', 'Solgaleo', { hue: 40 }), recolor('aurora', 'Aurora', { hue: 155 }), recolor('lunala', 'Lunala', { hue: 270 })],
+  mx: [recolor('yveltal', 'Yveltal', { hue: 355 }), recolor('zekrom', 'Zekrom', { hue: 205 }), recolor('rayquaza', 'Rayquaza', { hue: 140 })],
+  mm: [recolor('pildora-roja', 'Píldora roja', { hue: 0 }), recolor('pildora-azul', 'Píldora azul', { hue: 220 }), recolor('magenta', 'Magenta', { hue: 305 })],
+  md: [recolor('plata', 'Plata', SILVER), recolor('rubi', 'Rubí', RUBY), recolor('diancie', 'Diancie', { hue: 330 })],
 };
 
 export const BALL_RECOLORS = Object.entries(RECOLORS_OF).flatMap(([base, recolors]) => recolors.map(({ id, name, tone }) => ({ key: `${base}-${id}`, base, name, tone })));
@@ -105,7 +105,7 @@ function lightForLuma(hue, sat, target) {
 
 export function toneRgb(rgb, tone, baseHue, keepDark = false) {
   const [h, s, l] = rgbToHsl(rgb);
-  if (s <= GRAY_SAT || l <= 0.06 || l >= MAX_LIGHT) return rgb;
+  if (s <= GRAY_SAT || l >= MAX_LIGHT) return rgb;
   const strength = Math.min(1, (s - GRAY_SAT) / TINT_RAMP);
   const hue = tone.hue === undefined ? h : tone.uniform || baseHue === null ? tone.hue : (((tone.hue + h - baseHue) % 360) + 360) % 360;
   const sat = tone.sat !== undefined ? Math.min(s, tone.sat) : Math.max(s, Math.min(tone.satFloor ?? 0.45, GRAY_SAT + (s - GRAY_SAT) * 4));
