@@ -286,6 +286,7 @@ export interface Volatiles {
 export interface Look {
   name: string;
   speciesName: string;
+  gender: Gender | null;
   sprite: string;
   floats: boolean;
   types: string[];

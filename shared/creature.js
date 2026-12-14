@@ -21,15 +21,27 @@ export async function loadSprites() {
   animatedSprites = new Map(Object.entries(animated.sprites ?? {}));
 }
 
-export function spriteURL(mon, { back = false } = {}) {
+export const FEMALE_SUFFIX = '-female';
+
+function spriteSlug(mon) {
   const slug = String(mon.sprite);
+  if (mon.gender !== 'female') return slug;
+  const female = slug + FEMALE_SUFFIX;
+  const hasFemale = animatedSprites.has(slug) ? animatedSprites.has(female) : sprites.has(female);
+  return hasFemale ? female : slug;
+}
+
+export const hasFemaleSprite = (sprite) => spriteSlug({ sprite, gender: 'female' }) !== String(sprite);
+
+export function spriteURL(mon, { back = false } = {}) {
+  const slug = spriteSlug(mon);
   const variant = (back ? 2 : 0) + (mon.shiny ? 1 : 0);
   const animated = animatedSprites.get(slug);
   if (animated) return `/animated/${animated[variant]}?v=dev`;
   return sprites.get(slug)?.[variant] ?? '';
 }
 
-const isAnimated = (mon) => animatedSprites.has(String(mon.sprite)) || spriteURL(mon).endsWith('.gif');
+const isAnimated = (mon) => animatedSprites.has(spriteSlug(mon)) || spriteURL(mon).endsWith('.gif');
 
 const preloaded = new Map();
 export function preloadSprites(list, opts) {

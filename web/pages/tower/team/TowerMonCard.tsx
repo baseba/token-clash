@@ -9,7 +9,7 @@ import { BallFrame } from '../../../roster/PartyRow.tsx';
 import { Sprite } from '../../../mon/Sprite.tsx';
 import { TypeChip, TypeChips } from '../../../mon/TypeChips.tsx';
 import { STAT_ROWS, statBreakdown } from '../../../details/format.ts';
-import type { MoveView, NatureInfo, Stats } from '../../../api/mon.ts';
+import type { Gender, MoveView, NatureInfo, Stats } from '../../../api/mon.ts';
 import { PrepInfoCard } from '../../room/battle/prep/PrepInfoCard.tsx';
 import { typeDefense, upcomingFoes, type EvoStep, type TowerMon, type TowerMonView, type TowerRun } from '../tower.ts';
 import type { DialogSpec } from '../tower-store.ts';
@@ -68,7 +68,7 @@ export function InfoStats(props: { mon: TowerMonView; after?: StatsAfter | null 
   );
 }
 
-export function EvoLine(props: { line: readonly EvoStep[] | undefined; current?: number | null }) {
+export function EvoLine(props: { line: readonly EvoStep[] | undefined; current?: number | null; gender: Gender | null }) {
   return (
     <Show when={(props.line?.length ?? 0) >= 2}>
       <div class="tw-evo-line" aria-label="Línea evolutiva">
@@ -79,7 +79,7 @@ export function EvoLine(props: { line: readonly EvoStep[] | undefined; current?:
                 <small>{step.level ? `Nv ${step.level}` : '→'}</small>
               </Show>
               <span class={`tw-evo-step${step.id === props.current ? ' here' : ''}`} data-tip={step.name}>
-                <Sprite mon={{ sprite: step.sprite, shiny: false, rarity: 'common' }} />
+                <Sprite mon={{ sprite: step.sprite, shiny: false, rarity: 'common', gender: props.gender }} />
               </span>
             </>
           )}
@@ -89,12 +89,12 @@ export function EvoLine(props: { line: readonly EvoStep[] | undefined; current?:
   );
 }
 
-function EvoSection(props: { line: readonly EvoStep[] | undefined; current: number }) {
+function EvoSection(props: { line: readonly EvoStep[] | undefined; current: number; gender: Gender | null }) {
   return (
     <Show when={(props.line?.length ?? 0) > 1}>
       <section>
         <h3>Evolución</h3>
-        <EvoLine line={props.line} current={props.current} />
+        <EvoLine line={props.line} current={props.current} gender={props.gender} />
       </section>
     </Show>
   );
@@ -163,7 +163,7 @@ export function TowerInfoCard(props: { mon: TowerMon; cap?: number | null; extra
         </section>
       </Show>
       {props.extra}
-      <EvoSection line={props.mon.line} current={props.mon.speciesId} />
+      <EvoSection line={props.mon.line} current={props.mon.speciesId} gender={props.mon.gender} />
     </div>
   );
 }
@@ -215,7 +215,7 @@ export function prepInfoDialog(run: TowerRun, mon: TowerMonView, options: { line
         close={close}
         subtitle={<p class="muted small">{`Nv ${mon.level} · tope del piso ${run.cap}`}</p>}
         matchup={foes.length ? undefined : <TypeDefense types={mon.types ?? []} />}
-        extra={<EvoSection line={options.line ?? []} current={mon.speciesId} />}
+        extra={<EvoSection line={options.line ?? []} current={mon.speciesId} gender={mon.gender} />}
         action={options.action?.(close)}
       />
     ),

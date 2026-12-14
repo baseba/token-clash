@@ -64,9 +64,9 @@ const ALOLAN_IVYSAUR = { id: 10002, name: 'Ivysaur de Alola', types: ['ice', 'fa
 
 const WITH_FORMS: Pokedex = { ...POKEDEX, entries: POKEDEX.entries.map((entry) => (entry.id === 2 ? { ...entry, forms: [ALOLAN_IVYSAUR] } : entry)) };
 
-const SPRITES = { 'sprites/pokemon/': { ...Object.fromEntries([1, 2, 3, 4].map((id) => [id, [`${id}.png`, `shiny/${id}.png`]])), 'ivysaur-alola': ['10002.png', 'shiny/10002.png'] } };
+const SPRITES = { 'sprites/pokemon/': { ...Object.fromEntries([1, 2, 3, 4].map((id) => [id, [`${id}.png`, `shiny/${id}.png`]])), 'ivysaur-alola': ['10002.png', 'shiny/10002.png'], '2-female': ['female/2.png', 'shiny/female/2.png'] } };
 
-const spriteOf = (img: Element | null | undefined) => img?.getAttribute('src')?.match(/sprites\/pokemon\/((?:shiny\/)?\d+)\.png$/)?.[1] ?? null;
+const spriteOf = (img: Element | null | undefined) => img?.getAttribute('src')?.match(/sprites\/pokemon\/((?:shiny\/)?(?:female\/)?\d+)\.png$/)?.[1] ?? null;
 
 beforeAll(async () => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -409,6 +409,26 @@ test('the shiny switch in the detail paints the stage, the big sprite, the evolu
   expect(detail()!.querySelector('.dex-stage')?.className).toBe('dex-stage');
   expect(tile('Ivysaur').className).toBe('dex-tile is-known');
   expect(localStorage.getItem('tc_dex_shiny')).toBe('[]');
+});
+
+test('a species drawn apart by gender offers its female sprite in the detail, and the others do not', async () => {
+  pokedexServer();
+  signedIn();
+  const { tile, detail } = await mountPokedex();
+  fireEvent.click(tile('Ivysaur'));
+  await settle();
+  const female = detail()!.querySelector<HTMLInputElement>('[aria-label="Ver a Ivysaur hembra"]')!;
+  expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('2');
+  fireEvent.click(female);
+  await settle();
+  expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('female/2');
+  fireEvent.click(female);
+  await settle();
+  expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('2');
+  fireEvent.click([...detail()!.querySelectorAll('.dex-fam')][0]);
+  await settle();
+  expect(detail()!.querySelector('.dex-detail-top h2')?.textContent).toBe('Bulbasaur');
+  expect(detail()!.querySelector('[aria-label^="Ver a Bulbasaur hembra"]')).toBeNull();
 });
 
 test('the detail closes from its button, from a click on the backdrop, or from Escape, and a tile opens it again', async () => {

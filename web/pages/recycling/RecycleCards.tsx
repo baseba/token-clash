@@ -19,7 +19,7 @@ export function DuplicateCard(props: { mon: DuplicateMon; onGrab: (event: CardEv
       onKeyDown={(event) => event.key === 'Enter' && props.onShred(event.currentTarget)}
     >
       <div>
-        <Sprite mon={{ sprite: props.mon.sprite, shiny: props.mon.shiny }} />
+        <Sprite mon={{ sprite: props.mon.sprite, shiny: props.mon.shiny, gender: props.mon.gender }} />
       </div>
       <b>{props.mon.name}</b>
       <span class={`rarity-tag recycle-${props.mon.rarity}`}>{RECYCLE_RARITY[props.mon.rarity]}</span>
@@ -43,7 +43,7 @@ export function HistoryRow(props: { row: RecycledMon }) {
   return (
     <div class="recycle-row">
       <div class="recycle-row-sprite">
-        <Sprite mon={{ sprite: props.row.sprite, shiny: props.row.shiny }} />
+        <Sprite mon={{ sprite: props.row.sprite, shiny: props.row.shiny, gender: props.row.gender }} />
       </div>
       <span>
         <b>{props.row.name}</b>

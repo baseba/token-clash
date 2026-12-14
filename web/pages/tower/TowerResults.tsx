@@ -72,7 +72,7 @@ function LevelUp(props: { growth: Growth }) {
     <div class="tw-step-screen">
       <div class="card tw-levelup">
         <span>
-          <Sprite mon={{ sprite: props.growth.fromSprite, shiny: false, rarity: 'common' }} />
+          <Sprite mon={{ sprite: props.growth.fromSprite, shiny: false, rarity: 'common', gender: props.growth.gender }} />
         </span>
         <b>{`¡${props.growth.fromName} subió al nivel ${props.growth.toLevel}!`}</b>
         <div class="tw-stat-table">
@@ -142,7 +142,7 @@ function Evolve(props: { tower: Tower; growth: Growth }) {
   return (
     <div class="tw-step-screen tw-evolving">
       <div class={`tw-evo-stage${glowing() ? ' glowing' : ''}`}>
-        <Sprite mon={{ sprite: state() === 'evolved' ? growth.toSprite : growth.fromSprite, shiny: false, rarity: 'common' }} />
+        <Sprite mon={{ sprite: state() === 'evolved' ? growth.toSprite : growth.fromSprite, shiny: false, rarity: 'common', gender: growth.gender }} />
       </div>
       <Show when={say()} keyed>
         {(text) => <SayBox speaker="" text={text} />}

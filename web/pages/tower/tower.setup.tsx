@@ -93,6 +93,7 @@ export const growth = (mon: TowerMon, extra: Partial<Growth> = {}): Growth => ({
   toName: mon.name,
   fromSprite: mon.sprite,
   toSprite: mon.sprite,
+  gender: mon.gender,
   statsBefore: STATS,
   statsAfter: { ...STATS, atk: STATS.atk + 3 },
   learned: [],

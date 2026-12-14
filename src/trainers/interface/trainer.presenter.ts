@@ -1,5 +1,5 @@
 import { abilityInfo } from '../../catalog/domain/abilities.js';
-import { abilityOptions, dexNumber, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData, spriteOf } from '../../catalog/domain/creatures.js';
+import { abilityOptions, dexNumber, genderFor, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData, spriteOf } from '../../catalog/domain/creatures.js';
 import { buildFighter, movepool, movesetFor, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import { onlyInDoubles } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -30,7 +30,7 @@ export function shopView(trainer: Trainer) {
   return { ...shopSummary(trainer), avatar: trainer.look, items: SHOP_ITEMS.map((item) => ({ ...item, owned: trainer.owns(item.id) })) };
 }
 
-const recycledMon = ({ id, finalID, rarity, shiny }: Pick<RosterEntry, 'id' | 'finalID' | 'rarity' | 'shiny'>) => ({ id, name: speciesData(finalID)?.name ?? `#${finalID}`, sprite: spriteOf(finalID), rarity, shiny });
+const recycledMon = ({ id, finalID, rarity, shiny, gender }: Pick<RosterEntry, 'id' | 'finalID' | 'rarity' | 'shiny' | 'gender'>) => ({ id, name: speciesData(finalID)?.name ?? `#${finalID}`, sprite: spriteOf(finalID), rarity, shiny, gender: genderFor({ id, finalID, gender }) });
 
 export function recyclingView(trainer: Trainer) {
   return {

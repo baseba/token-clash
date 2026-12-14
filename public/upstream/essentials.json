@@ -1659,5 +1659,25 @@
   "minior-violet": {
     "files": ["Front/MINIOR_13.png","Front shiny/MINIOR_13.png","Back/MINIOR_13.png","Back shiny/MINIOR_13.png"],
     "delays": [90,90]
+  },
+  "668-female": {
+    "files": ["Front/PYROAR_female.png","Front shiny/PYROAR_female.png","Back/PYROAR_female.png","Back shiny/PYROAR_female.png"],
+    "delays": [90,90]
+  },
+  "678-female": {
+    "files": ["Front/MEOWSTIC_1.png","Front shiny/MEOWSTIC_1.png","Back/MEOWSTIC_1.png","Back shiny/MEOWSTIC_1.png"],
+    "delays": [90,90]
+  },
+  "876-female": {
+    "files": ["Front/INDEEDEE_1.png","Front shiny/INDEEDEE_1.png","Back/INDEEDEE_1.png","Back shiny/INDEEDEE_1.png"],
+    "delays": [90,90]
+  },
+  "916-female": {
+    "files": ["Front/OINKOLOGNE_1.png","Front shiny/OINKOLOGNE_1.png","Back/OINKOLOGNE_1.png","Back shiny/OINKOLOGNE_1.png"],
+    "delays": [90,90]
+  },
+  "902-female": {
+    "files": ["Front/BASCULEGION_female.PNG","Front shiny/BASCULEGION_female.PNG","Back/BASCULEGION_female.PNG","Back shiny/BASCULEGION_female.PNG"],
+    "delays": [90,90]
   }
 }

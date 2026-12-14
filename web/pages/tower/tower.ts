@@ -158,6 +158,7 @@ export interface Growth {
   toName: string;
   fromSprite: string;
   toSprite: string;
+  gender: Gender | null;
   statsBefore: Stats;
   statsAfter: Stats;
   learned: TowerMove[];

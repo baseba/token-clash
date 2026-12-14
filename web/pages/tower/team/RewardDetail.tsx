@@ -105,7 +105,7 @@ const EvolutionPreview = (props: { mon: TowerMon; sprite: string }) => (
     </span>
     <Glyph name="arrow" />
     <span>
-      <Sprite mon={{ sprite: props.sprite, shiny: false, rarity: 'common' }} />
+      <Sprite mon={{ sprite: props.sprite, shiny: false, rarity: 'common', gender: props.mon.gender }} />
     </span>
   </div>
 );

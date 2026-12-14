@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { FEMALE_SUFFIX } from '../shared/creature.js';
 import { UPSTREAM } from '../shared/upstream.js';
 import { fetchRetry, fetchUpstream, firstExisting, mapLimit, resolveVariants } from './upstream-files.js';
 
@@ -93,6 +94,8 @@ export const FORM_FILES = {
   'wooper-paldea': 'WOOPER_1',
 };
 
+const FEMALE_FORM_FILES = { MEOWSTIC: 'MEOWSTIC_1', INDEEDEE: 'INDEEDEE_1', OINKOLOGNE: 'OINKOLOGNE_1' };
+
 const SECTION = /^\[([^\]]+)\]\s*$/gm;
 
 export function speciesIdsByDex(speciesTexts) {
@@ -117,11 +120,15 @@ export function animationSpeeds(metricsTexts) {
 export const frameDelay = (speed) => (speed > 0 ? Math.max(MIN_FRAME_DELAY_MS, Math.round((speed / 2) * FRAME_DELAY_MS)) : 0);
 
 export function essentialsFileId(slug, speciesIds) {
+  if (slug.endsWith(FEMALE_SUFFIX)) {
+    const male = essentialsFileId(slug.slice(0, -FEMALE_SUFFIX.length), speciesIds);
+    return male && (FEMALE_FORM_FILES[male] ?? `${male}_female`);
+  }
   return /^\d+$/.test(slug) ? speciesIds[Number(slug) - 1] ?? null : FORM_FILES[slug] ?? null;
 }
 
 export function delaysOf(fileId, speeds) {
-  const speed = speeds.get(fileId) ?? speeds.get(fileId.replace(/_\d+$/, '')) ?? { front: DEFAULT_SPEED, back: DEFAULT_SPEED };
+  const speed = speeds.get(fileId) ?? speeds.get(fileId.replace(/_(\d+|female)$/, '')) ?? { front: DEFAULT_SPEED, back: DEFAULT_SPEED };
   return [frameDelay(speed.front), frameDelay(speed.back)];
 }
 

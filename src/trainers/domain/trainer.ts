@@ -251,7 +251,7 @@ export class Trainer implements TrainerState {
     if (this.recycled?.some((record) => record.id === entryId)) throw conflict('Ese Pokémon ya pasó por la trituradora.');
     const duplicate = this.duplicates?.find((entry) => entry.id === entryId);
     if (!duplicate) throw notFound('Ese Pokémon no está entre tus repetidos.');
-    const record: RecycledRecord = { id: duplicate.id, finalID: duplicate.finalID, rarity: duplicate.rarity, shiny: duplicate.shiny, tokens: recycleReward(duplicate), at };
+    const record: RecycledRecord = { id: duplicate.id, finalID: duplicate.finalID, rarity: duplicate.rarity, shiny: duplicate.shiny, gender: duplicate.gender, tokens: recycleReward(duplicate), at };
     this.recycled = [...(this.recycled ?? []), record];
     return record;
   }

@@ -59,6 +59,7 @@ export type MoveView = AttackMoveView | StatusMoveView;
 export interface SpriteView {
   sprite: string;
   shiny: boolean;
+  gender?: Gender | null;
   rarity?: Rarity;
   floats?: boolean;
 }
