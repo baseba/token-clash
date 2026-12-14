@@ -122,8 +122,9 @@ test('a recolor costs much less than anything else of its rarity', async () => {
   }
 });
 
-test('every Ball, the Poké Ball included, comes with at least two recolors of its own rarity, each with a unique key', () => {
+test('every Ball, the Poké Ball included, comes with at least two recolors of its own rarity, three for a mythic, each with a unique key', () => {
   for (const ball of [{ key: 'pb' }, ...ORIGINAL_BALLS]) assert.ok(recolorsOf(ball.key).length >= 2, ball.key);
+  for (const ball of ORIGINAL_BALLS.filter(({ rarity }) => rarity === 'mythic')) assert.ok(recolorsOf(ball.key).length >= 3, ball.key);
   for (const { key, base } of BALL_RECOLORS) {
     const item = SHOP_ITEMS.find((i) => i.id === `ball:${key}`);
     assert.equal(item.recolorOf, base);

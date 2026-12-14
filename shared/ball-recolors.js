@@ -47,11 +47,11 @@ const RECOLORS_OF = {
   ro: [recolor('greninja', 'Greninja', { hue: 215 }), recolor('ninjask', 'Ninjask', { hue: 50 })],
   rv: [recolor('hoopa', 'Hoopa', { hue: 320 }), recolor('delphox', 'Delphox', { hue: 8 })],
   ms: [recolor('applin', 'Applin', { hue: 355 }), recolor('jardin-lunar', 'Jardín lunar', { hue: 232 })],
-  mr: [recolor('mismagius', 'Mismagius', { hue: 285 }), recolor('chandelure', 'Chandelure', { hue: 215 })],
-  mp: [recolor('solgaleo', 'Solgaleo', { hue: 40 }), recolor('aurora', 'Aurora', { hue: 155 })],
-  mx: [recolor('yveltal', 'Yveltal', { hue: 355 }), recolor('zekrom', 'Zekrom', { hue: 205 })],
-  mm: [recolor('pildora-roja', 'Píldora roja', { hue: 0 }), recolor('pildora-azul', 'Píldora azul', { hue: 220 })],
-  md: [recolor('plata', 'Plata', SILVER), recolor('rubi', 'Rubí', RUBY)],
+  mr: [recolor('mismagius', 'Mismagius', { hue: 285 }), recolor('chandelure', 'Chandelure', { hue: 215 }), recolor('houndoom', 'Houndoom', { hue: 25 })],
+  mp: [recolor('solgaleo', 'Solgaleo', { hue: 40 }), recolor('aurora', 'Aurora', { hue: 155 }), recolor('lunala', 'Lunala', { hue: 270 })],
+  mx: [recolor('yveltal', 'Yveltal', { hue: 355 }), recolor('zekrom', 'Zekrom', { hue: 205 }), recolor('rayquaza', 'Rayquaza', { hue: 140 })],
+  mm: [recolor('pildora-roja', 'Píldora roja', { hue: 0 }), recolor('pildora-azul', 'Píldora azul', { hue: 220 }), recolor('magenta', 'Magenta', { hue: 305 })],
+  md: [recolor('plata', 'Plata', SILVER), recolor('rubi', 'Rubí', RUBY), recolor('diancie', 'Diancie', { hue: 330 })],
 };
 
 export const BALL_RECOLORS = Object.entries(RECOLORS_OF).flatMap(([base, recolors]) => recolors.map(({ id, name, tone }) => ({ key: `${base}-${id}`, base, name, tone })));
