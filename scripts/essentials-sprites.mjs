@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { FEMALE_SUFFIX } from '../shared/creature.js';
 import { UPSTREAM } from '../shared/upstream.js';
 import { fetchRetry, fetchUpstream, firstExisting, mapLimit, resolveVariants } from './upstream-files.js';
 
@@ -91,7 +92,68 @@ export const FORM_FILES = {
   'tauros-paldea-blaze-breed': 'TAUROS_2',
   'tauros-paldea-aqua-breed': 'TAUROS_3',
   'wooper-paldea': 'WOOPER_1',
+  'vivillon-continental': 'VIVILLON_1',
+  'vivillon-elegant': 'VIVILLON_2',
+  'vivillon-garden': 'VIVILLON_3',
+  'vivillon-high-plains': 'VIVILLON_4',
+  'vivillon-icy-snow': 'VIVILLON_5',
+  'vivillon-jungle': 'VIVILLON_6',
+  'vivillon-marine': 'VIVILLON_7',
+  'vivillon-meadow': 'VIVILLON_8',
+  'vivillon-modern': 'VIVILLON_9',
+  'vivillon-monsoon': 'VIVILLON_10',
+  'vivillon-ocean': 'VIVILLON_11',
+  'vivillon-polar': 'VIVILLON_12',
+  'vivillon-river': 'VIVILLON_13',
+  'vivillon-sandstorm': 'VIVILLON_14',
+  'vivillon-savanna': 'VIVILLON_15',
+  'vivillon-sun': 'VIVILLON_16',
+  'vivillon-tundra': 'VIVILLON_17',
+  'vivillon-fancy': 'VIVILLON_18',
+  'vivillon-poke-ball': 'VIVILLON_19',
+  'flabebe-yellow': 'FLABEBE_1',
+  'flabebe-orange': 'FLABEBE_2',
+  'flabebe-blue': 'FLABEBE_3',
+  'flabebe-white': 'FLABEBE_4',
+  'floette-yellow': 'FLOETTE_1',
+  'floette-orange': 'FLOETTE_2',
+  'floette-blue': 'FLOETTE_3',
+  'floette-white': 'FLOETTE_4',
+  'florges-yellow': 'FLORGES_1',
+  'florges-orange': 'FLORGES_2',
+  'florges-blue': 'FLORGES_3',
+  'florges-white': 'FLORGES_4',
+  'furfrou-heart': 'FURFROU_1',
+  'furfrou-star': 'FURFROU_2',
+  'furfrou-diamond': 'FURFROU_3',
+  'furfrou-debutante': 'FURFROU_4',
+  'furfrou-matron': 'FURFROU_5',
+  'furfrou-dandy': 'FURFROU_6',
+  'furfrou-la-reine': 'FURFROU_7',
+  'furfrou-kabuki': 'FURFROU_8',
+  'furfrou-pharaoh': 'FURFROU_9',
+  'magearna-original': 'MAGEARNA_1',
+  'sinistea-antique': 'SINISTEA_1',
+  'polteageist-antique': 'POLTEAGEIST_1',
+  'alcremie-ruby-cream-strawberry-sweet': 'ALCREMIE_7',
+  'alcremie-matcha-cream-strawberry-sweet': 'ALCREMIE_14',
+  'alcremie-mint-cream-strawberry-sweet': 'ALCREMIE_21',
+  'alcremie-lemon-cream-strawberry-sweet': 'ALCREMIE_28',
+  'alcremie-salted-cream-strawberry-sweet': 'ALCREMIE_35',
+  'alcremie-ruby-swirl-strawberry-sweet': 'ALCREMIE_42',
+  'alcremie-caramel-swirl-strawberry-sweet': 'ALCREMIE_49',
+  'alcremie-rainbow-swirl-strawberry-sweet': 'ALCREMIE_56',
+  'zarude-dada': 'ZARUDE_1',
+  'maushold-family-of-three': 'MAUSHOLD_1',
+  'squawkabilly-blue-plumage': 'SQUAWKABILLY_1',
+  'tatsugiri-droopy': 'TATSUGIRI_1',
+  'tatsugiri-stretchy': 'TATSUGIRI_2',
+  'dudunsparce-three-segment': 'DUDUNSPARCE_1',
+  'poltchageist-artisan': 'POLTCHAGEIST_1',
+  'sinistcha-masterpiece': 'SINISTCHA_1',
 };
+
+const FEMALE_FORM_FILES = { MEOWSTIC: 'MEOWSTIC_1', INDEEDEE: 'INDEEDEE_1', OINKOLOGNE: 'OINKOLOGNE_1' };
 
 const SECTION = /^\[([^\]]+)\]\s*$/gm;
 
@@ -117,11 +179,15 @@ export function animationSpeeds(metricsTexts) {
 export const frameDelay = (speed) => (speed > 0 ? Math.max(MIN_FRAME_DELAY_MS, Math.round((speed / 2) * FRAME_DELAY_MS)) : 0);
 
 export function essentialsFileId(slug, speciesIds) {
+  if (slug.endsWith(FEMALE_SUFFIX)) {
+    const male = essentialsFileId(slug.slice(0, -FEMALE_SUFFIX.length), speciesIds);
+    return male && (FEMALE_FORM_FILES[male] ?? `${male}_female`);
+  }
   return /^\d+$/.test(slug) ? speciesIds[Number(slug) - 1] ?? null : FORM_FILES[slug] ?? null;
 }
 
 export function delaysOf(fileId, speeds) {
-  const speed = speeds.get(fileId) ?? speeds.get(fileId.replace(/_\d+$/, '')) ?? { front: DEFAULT_SPEED, back: DEFAULT_SPEED };
+  const speed = speeds.get(fileId) ?? speeds.get(fileId.replace(/_(\d+|female)$/, '')) ?? { front: DEFAULT_SPEED, back: DEFAULT_SPEED };
   return [frameDelay(speed.front), frameDelay(speed.back)];
 }
 

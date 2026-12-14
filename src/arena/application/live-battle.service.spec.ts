@@ -181,6 +181,8 @@ test('a duo surrender is a vote: one partner alone does not lose the battle, bot
   world.battles.surrender(caro);
   assert.equal(world.phase.battle.status, 'finished');
   assert.deepEqual(world.finished, [1]);
+  const finalDuo = world.room.challenge.final?.duo as Frame['duo'];
+  assert.deepEqual(finalDuo?.seats.map(({ name, side }) => ({ name, side })), [{ name: 'Ana', side: 0 }, { name: 'Beto', side: 1 }, { name: 'Caro', side: 0 }, { name: 'Dani', side: 1 }], 'a finished duo keeps both trainers of each side');
   world.battles.onModuleDestroy();
 });
 

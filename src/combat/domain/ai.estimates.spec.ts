@@ -23,7 +23,7 @@ const snorlaxDuel = (attackerSpecies = SNORLAX, moves = ['tackle']) => duel([fig
 test('the AI sees a rival in disguise with the types of its disguise', () => {
   const battle = duel([fighterEntry('mine', SNORLAX, ['tackle'])], [fighterEntry('zoroark', ZOROARK, ['night-daze'])]);
   const zoroark = activeOf(battle, 1);
-  const snorlaxLook = { name: 'Snorlax', speciesName: 'Snorlax', sprite: String(SNORLAX), floats: false, types: ['normal'], shiny: false, rarity: 'rare' as const };
+  const snorlaxLook = { name: 'Snorlax', speciesName: 'Snorlax', gender: null, sprite: String(SNORLAX), floats: false, types: ['normal'], shiny: false, rarity: 'rare' as const };
   zoroark.seen = true;
   zoroark.seenAs = { ...snorlaxLook, types: ['dark'] };
   zoroark.volatiles.illusion = snorlaxLook;

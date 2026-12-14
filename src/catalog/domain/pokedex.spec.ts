@@ -33,13 +33,55 @@ test('the family shows the whole tree but only names what you registered', () =>
   assert.equal(names.get(136), 'Flareon');
   assert.equal(names.get(134), null);
   const pikachu = pokedexOf(<any[]>[{ finalID: 25, level: 30 }]).entries.find((e) => e.id === 25);
-  assert.equal(pikachu.family.map((f) => f.id).join(), '172,25,26', 'the Alolan Raichu is Raichu in the Pokédex');
+  assert.equal(pikachu.family.map((f) => f.id).join(), '172,25,26', 'the Alolan Raichu stays inside the Raichu entry, not in the family');
 });
 
-test('a regional form registers its species: an Alolan Persian fills Meowth and Persian', () => {
+test('a regional form registers its species with that form: an Alolan Persian fills Meowth and Persian, both Alolan', () => {
   const dex = pokedexOf(<any[]>[{ finalID: speciesIdByName('Persian de Alola'), level: 30 }]);
-  assert.deepEqual(dex.entries.map((e) => [e.id, e.name]), [[52, 'Meowth'], [53, 'Persian']]);
+  assert.deepEqual(dex.entries.map((entry) => [entry.id, entry.name, entry.forms.map((form) => form.name)]), [
+    [52, 'Meowth', ['Meowth de Alola']],
+    [53, 'Persian', ['Persian de Alola']],
+  ]);
   assert.equal(dex.registered, 2);
+});
+
+test('an Alolan Meowth registers Meowth with its own types and sprite in the Alolan form', () => {
+  const alolanMeowth = speciesIdByName('Meowth de Alola');
+  const meowth = pokedexOf(<any[]>[{ finalID: alolanMeowth, level: 20 }]).entries[0];
+  assert.deepEqual([meowth.id, meowth.name, meowth.types, meowth.owned], [52, 'Meowth', ['normal'], 1]);
+  assert.deepEqual(meowth.forms, [{ id: alolanMeowth, name: 'Meowth de Alola', types: ['dark'], sprite: 'meowth-alola' }]);
+});
+
+test('Alolan and Galarian Meowth together give one Meowth entry with both forms, once each', () => {
+  const dex = pokedexOf(<any[]>[
+    { finalID: speciesIdByName('Meowth de Galar'), level: 20 },
+    { finalID: speciesIdByName('Meowth de Alola'), level: 20 },
+    { finalID: speciesIdByName('Meowth de Alola'), level: 25 },
+  ]);
+  assert.equal(dex.registered, 1);
+  assert.deepEqual(dex.entries[0].forms.map((form) => [form.name, form.sprite]), [
+    ['Meowth de Alola', 'meowth-alola'],
+    ['Meowth de Galar', 'meowth-galar'],
+  ]);
+  assert.equal(dex.entries[0].owned, 3);
+});
+
+test('a species owned only in its regular form brings no regional forms', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: 52, level: 20 }, { finalID: 26, level: 30 }]);
+  assert.deepEqual(dex.entries.map((entry) => [entry.id, entry.forms]), [[25, []], [26, []], [52, []], [172, []]]);
+});
+
+test('a Sawsbuck brings its four seasons as variants of the same form, its default first, and Deerling brings its own', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: 586, level: 40 }]);
+  assert.deepEqual(dex.entries.map((entry) => [entry.id, entry.cosmeticForms.map((form) => [form.label, form.sprite])]), [
+    [585, [['Forma Primavera', '585'], ['Forma Verano', 'deerling-summer'], ['Forma Otoño', 'deerling-autumn'], ['Forma Invierno', 'deerling-winter']]],
+    [586, [['Forma Primavera', '586'], ['Forma Verano', 'sawsbuck-summer'], ['Forma Otoño', 'sawsbuck-autumn'], ['Forma Invierno', 'sawsbuck-winter']]],
+  ]);
+});
+
+test('a species that looks the same in every Pokémon has no variants', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: 6, level: 40 }]);
+  assert.deepEqual(dex.entries.map((entry) => entry.cosmeticForms), [[], [], []]);
 });
 
 test('a species without a hidden ability lists only its regular abilities', () => {

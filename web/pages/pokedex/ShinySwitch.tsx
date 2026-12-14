@@ -4,6 +4,7 @@ import { fallBackToRaw } from '../../mon/sprites.ts';
 import { creature } from '../../served.ts';
 import { spritesReady } from '../../state/sprites.ts';
 import { storage } from '../../state/storage.ts';
+import type { Gender } from '../../api/mon.ts';
 import type { PokedexEntry } from './pokedex.ts';
 
 const SHINY_KEY = 'tc_dex_shiny';
@@ -38,8 +39,8 @@ export function createShinyView(): ShinyView {
   };
 }
 
-export function DexPic(props: { id: number; shiny: boolean; class: string }) {
-  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: String(props.id), shiny: props.shiny }) : ''} alt="" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
+export function DexPic(props: { sprite: string; shiny: boolean; gender?: Gender | null; class: string }) {
+  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: props.sprite, shiny: props.shiny, gender: props.gender }) : ''} alt="" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
 }
 
 const stop = (event: Event) => event.stopPropagation();

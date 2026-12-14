@@ -272,7 +272,7 @@ const POKEDEX = {
   generations: [[1, 3]],
   registered: 1,
   shinies: 0,
-  entries: [{ id: 1, name: 'Bulbasaur', types: ['grass'], stats: [45, 49, 49, 65, 65, 45], genus: null, entry: null, height: null, weight: null, genderRate: null, abilities: [], owned: 1, shiny: false, levels: [5], family: [] }],
+  entries: [{ id: 1, name: 'Bulbasaur', types: ['grass'], stats: [45, 49, 49, 65, 65, 45], genus: null, entry: null, height: null, weight: null, genderRate: null, abilities: [], owned: 1, shiny: false, levels: [5], family: [], forms: [], cosmeticForms: [] }],
 };
 
 const pokedexServer = () =>

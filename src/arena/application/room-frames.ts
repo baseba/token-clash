@@ -32,6 +32,10 @@ function duoView({ battle, away, autopilot, surrenders }: BattlePhase) {
   };
 }
 
+export function duoOf(phase: BattlePhase) {
+  return phase.battle.seats.length > phase.battle.sides.length ? { duo: duoView(phase) } : {};
+}
+
 export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): Record<string, unknown> {
   const { phase } = room;
   switch (phase.kind) {
@@ -80,7 +84,7 @@ export function frameFor(room: Room, ws: ClientConnection, cause: FrameCause): R
         deadline: phase.deadline,
         watchers: room.sockets.size,
         ...(battle.slots === 2 ? { seat, choices: seat === null ? [] : choices(battle, seat) } : {}),
-        ...(battle.seats.length > battle.sides.length ? { duo: duoView(phase) } : {}),
+        ...duoOf(phase),
       };
     }
   }

@@ -1,5 +1,6 @@
 import type { Boosts, BoostKey, MajorStatus, StatKey, Weather } from '../../../catalog/domain/creatures.js';
 import { isIcy, isMajorStatus, isRain, isSun, poisoned, stageMult } from '../conditions.js';
+import { hiddenPowerType } from '../moves.js';
 import type { AbilityDetails, AnyMove, BattleFighter, BattleMove, BattleState, Look, MoveData } from '../battle-types.js';
 
 export type BoostChanges = Record<string, number>;
@@ -45,6 +46,7 @@ export interface AbilityEngine {
   clearScreens(sideIndex: number, cause: string): boolean;
   transform(fighter: BattleFighter, into: BattleFighter): void;
   changeForm(fighter: BattleFighter, form: string | null, opts?: { permanent?: boolean }): void;
+  terastallize(fighter: BattleFighter, type: string): void;
   breakIllusion(fighter: BattleFighter): boolean;
   look(fighter: BattleFighter): Look;
   showItem(fighter: BattleFighter): void;
@@ -1187,6 +1189,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
       if (me.speciesId !== 1024 || me.form === 'terapagos-terastal') return;
       engine.show(me, 'formTerastal');
       engine.changeForm(me, 'terapagos-terastal', { permanent: true });
+      engine.terastallize(me, hiddenPowerType(me.nature));
     },
   },
   'tera-shell': {

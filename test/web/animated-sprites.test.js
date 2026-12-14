@@ -10,6 +10,7 @@ import { decodePng } from '../../scripts/sync-trainers.js';
 const pokeapi = JSON.parse(readFileSync(new URL('../../src/catalog/data/pokeapi.json', import.meta.url), 'utf8'));
 const spritesManifest = JSON.parse(readFileSync(new URL('../../public/upstream/sprites.json', import.meta.url), 'utf8'));
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
+const cosmeticForms = JSON.parse(readFileSync(new URL('../../src/catalog/data/cosmetic-forms.json', import.meta.url), 'utf8'));
 
 test('an Essentials species file is found by its National Dex number, the order of the PBS species', () => {
   const ids = speciesIdsByDex(['#----\n[BULBASAUR]\nName = A\n[IVYSAUR]\n', '[NIDORANfE]\nName = B\n']);
@@ -20,8 +21,22 @@ test('an Essentials species file is found by its National Dex number, the order 
   assert.equal(essentialsFileId('pikachu-cosplay', ids), null);
 });
 
+test('a female sprite is the species file marked female, or the form Essentials draws her as', () => {
+  const ids = [...Array.from({ length: 667 }, (_, i) => `SPECIES${i}`), 'PYROAR', ...Array.from({ length: 9 }, (_, i) => `OTHER${i}`), 'MEOWSTIC'];
+  assert.equal(essentialsFileId('668-female', ids), 'PYROAR_female');
+  assert.equal(essentialsFileId('678-female', ids), 'MEOWSTIC_1');
+  assert.equal(essentialsFileId('2000-female', ids), null);
+});
+
 test('every form the catalog shows has its Essentials file', () => {
   for (const { sprite } of Object.values(pokeapi.forms)) assert.match(FORM_FILES[sprite] ?? '', /^[A-Z]+_\d+$/, sprite);
+});
+
+test('every variant of a species from #650 on has its Essentials file, numbered as Essentials numbers its forms', () => {
+  const late = Object.entries(cosmeticForms).filter(([id]) => Number(id) >= 650).flatMap(([, species]) => Object.keys(species.forms));
+  for (const slug of late) assert.match(FORM_FILES[slug] ?? '', /^[A-Z]+_\d+$/, slug);
+  assert.equal(FORM_FILES['vivillon-meadow'], 'VIVILLON_8', 'Vivillon patterns go in alphabetical order, Archipelago first');
+  assert.equal(FORM_FILES['alcremie-ruby-cream-strawberry-sweet'], 'ALCREMIE_7', 'each Alcremie cream takes seven forms, one per sweet');
 });
 
 test('each species animates at its own speed, back first, and a form without one takes its species speed', () => {
@@ -33,6 +48,7 @@ test('each species animates at its own speed, back first, and a form without one
   assert.deepEqual(delaysOf('MINIOR_8', speeds), [frameDelay(1), frameDelay(2)]);
   assert.deepEqual(delaysOf('PIKACHU', speeds), [90, 90], 'the default speed is a frame every 90 ms');
   assert.deepEqual(delaysOf('GRENINJA', speeds), [90, 90], 'a faster species never goes below a frame every 90 ms');
+  assert.deepEqual(delaysOf('TALONFLAME_female', speeds), delaysOf('TALONFLAME', speeds), 'a female animates at her species speed');
   assert.equal(frameDelay(3), 135);
 });
 

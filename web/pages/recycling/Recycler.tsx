@@ -62,7 +62,7 @@ export function Recycler(props: { recycling: Recycling }) {
     busy = true;
     card.classList.add('is-dragging');
     const request = api<{ tokens: number; recycling: Recycling }>('/api/me/recycling', { method: 'POST', body: { entry: mon.id } });
-    const { feed, sink, strips } = feedShredder(parts, creature.spriteURL({ sprite: mon.sprite, shiny: mon.shiny }));
+    const { feed, sink, strips } = feedShredder(parts, creature.spriteURL({ sprite: mon.sprite, shiny: mon.shiny, gender: mon.gender }));
     machine.classList.add('is-running');
     music.cues(SHRED_SOUNDS, { maxMs: SHRED_CUES_MS });
     schedule.later(() => music.sfx('cry', { sprite: mon.sprite, faint: true }), SHRED_CRY_MS);

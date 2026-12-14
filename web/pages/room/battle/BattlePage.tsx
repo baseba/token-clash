@@ -156,7 +156,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
       const found = seat ? final.sides.findIndex((side) => side.trainerId === seat) : -1;
       const you = found === -1 ? null : found;
       bar.update(you, final.sides);
-      startCombat({ sendAction: () => undefined, sendOrder: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null });
+      startCombat({ sendAction: () => undefined, sendOrder: () => undefined, sendSeen: () => undefined, sendSurrender: null }).push({ state: final, you, actions: [], deadline: null, duo: final.duo });
       return;
     }
     socket = connectLive(() => ({ type: 'hello', room: challenge.id, token: token() }), (message) => receive(message as RoomFrame));

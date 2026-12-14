@@ -66,6 +66,7 @@ export function lookOf(fighter: BattleFighter): Look {
   return {
     name: fighter.name,
     speciesName: fighter.speciesName,
+    gender: fighter.gender,
     sprite: fighter.sprite,
     floats: fighter.floats,
     types: fighter.types,

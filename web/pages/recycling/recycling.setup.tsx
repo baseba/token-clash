@@ -3,9 +3,9 @@ import type { DuplicateMon, RecycledMon, Recycling } from './recycling.ts';
 
 const MINUTE = 60_000;
 
-export const duplicate = (id: string, name: string, sprite: string, extra: Partial<DuplicateMon> = {}): DuplicateMon => ({ id, name, sprite, rarity: 'common', shiny: false, level: 30, tokens: 30_000_000, ...extra });
+export const duplicate = (id: string, name: string, sprite: string, extra: Partial<DuplicateMon> = {}): DuplicateMon => ({ id, name, sprite, rarity: 'common', shiny: false, gender: null, level: 30, tokens: 30_000_000, ...extra });
 
-export const recycled = (id: string, name: string, sprite: string, extra: Partial<RecycledMon> = {}): RecycledMon => ({ id, name, sprite, rarity: 'common', shiny: false, tokens: 30_000_000, at: Date.now() - 10 * MINUTE, ...extra });
+export const recycled = (id: string, name: string, sprite: string, extra: Partial<RecycledMon> = {}): RecycledMon => ({ id, name, sprite, rarity: 'common', shiny: false, gender: null, tokens: 30_000_000, at: Date.now() - 10 * MINUTE, ...extra });
 
 export const RECYCLING: Recycling = {
   balance: 500_000_000,

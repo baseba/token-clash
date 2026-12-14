@@ -118,6 +118,7 @@ export class TowerViews {
             toName: speciesName(growth.toSpecies),
             fromSprite: before.sprite,
             toSprite: after.sprite,
+            gender: before.gender,
             statsBefore: before.stats,
             statsAfter: after.stats,
             learned: growth.learned.map(moveInfo),

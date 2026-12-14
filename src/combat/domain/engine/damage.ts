@@ -338,7 +338,7 @@ export function computeDamage(
     weather: weatherMod,
     crit,
     roll: damageRoll(battle.random()),
-    stab: move.type && me.types.includes(move.type) ? abilityDef(battle, me)?.stab ?? 1.5 : 1,
+    stab: move.type && (me.types.includes(move.type) || (me.teraType && me.speciesTypes.includes(move.type))) ? abilityDef(battle, me)?.stab ?? 1.5 : 1,
     eff,
     burned: me.status?.kind === 'brn' && physical && !flag(battle, me, 'ignoresBurn') && move.id !== 'facade',
     final,

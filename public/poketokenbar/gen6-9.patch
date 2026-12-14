@@ -1,7 +1,7 @@
 From 6b7a6029b8b5aaa4268bd19faaaf92382f108ca3 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 01/12] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 01/13] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -197,7 +197,7 @@ index 4f2c89a..ac106df 100644
 From 1b42c29a164958df6b8f2532a72ea9172d1ed067 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 02/12] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 02/13] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -889,7 +889,7 @@ index 0000000..c625f0f
 From 1b315dbc5b2f1eeb76c2d5a792dee64a10274a9c Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 03/12] feat(save): graduates that stopped short of their final
+Subject: [PATCH 03/13] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1034,7 +1034,7 @@ index 0000000..2cbeaa4
 From b70257f7f403f5e81e453581dd98000a80e01f64 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 04/12] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 04/13] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one. build-app.sh also takes extra swift build flags, which the installer uses to build past stale files a partial Command Line Tools update leaves behind.
@@ -1235,7 +1235,7 @@ index aa8cc1c..005b2af 100755
 From 1177d28ec0b0755676a587b2078680286f2ef8f0 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 05/12] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 05/13] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1695,7 +1695,7 @@ index 0000000..f00e29b
 From 2a89bfefc7b18522fb71f21cca5f263f4c98800b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 06/12] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 06/13] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1946,7 +1946,7 @@ index f00e29b..91162bd 100644
 From fba6e9eb733f55fdd258e7cfa300d9506ef08393 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 07/12] feat(update): the update button installs the new patch
+Subject: [PATCH 07/13] feat(update): the update button installs the new patch
  by itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2145,7 +2145,7 @@ index 0000000..f0de3cd
 From 3bc9d72bebf572b1d9e211674a7aff367d6ef947 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 12:00:00 +0000
-Subject: [PATCH 08/12] feat(sync): sign in to Token Clash with GitHub
+Subject: [PATCH 08/13] feat(sync): sign in to Token Clash with GitHub
 
 When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token. One sign-in runs at a time: while GitHub's page is open, Return in the password field and the Terminal pickup start nothing. The app comes to the front before opening the page, which attaches to a visible window of the app.
 
@@ -3158,7 +3158,7 @@ index 91162bd..4fe42ee 100644
 From d4b7e619ae05061c719ebf1fc6f81645994cb928 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 12:00:00 +0000
-Subject: [PATCH 09/12] fix(update): quit and reopen the new build once the
+Subject: [PATCH 09/13] fix(update): quit and reopen the new build once the
  installer is done
 
 build-app.sh stops the running app with pkill, but macOS pkill skips its own ancestors, and the installer runs as a child of this app, so the old build kept running with the spinner on, and the installer's open only brought it forward. When the installer exits cleanly, the app now starts a small shell that waits for this process to end and opens /Applications/PokeTokenBar.app, then quits normally, so the login agent does not relaunch it and no crash is recorded.
@@ -3305,7 +3305,7 @@ index f0de3cd..5c2a86d 100644
 From 8a86a6129b611379437f2b2ebc79f24ed060da90 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 12:00:00 +0000
-Subject: [PATCH 10/12] feat(forms): hatch the regional forms Token Clash
+Subject: [PATCH 10/13] feat(forms): hatch the regional forms Token Clash
  raises
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4073,7 +4073,7 @@ index 8429926..f0de630 100644
 From 10bd2247abfe78d4052a90eafcf7c2312a7d98c9 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 11/12] fix(details): learn moves from the game Token Clash
+Subject: [PATCH 11/13] fix(details): learn moves from the game Token Clash
  uses when Black 2/White 2 has none
 
 Moves were kept only from Black 2/White 2, which knows nothing past #649, so every species from Kalos on and every regional form showed an empty move list and learned nothing. The learnset now comes from the first version group with level-up moves, in Token Clash's order (Black 2/White 2, Scarlet/Violet, Sword/Shield, Ultra Sun/Ultra Moon, ...). Details are cached under new file names, so the empty lists cached before are fetched again.
@@ -4181,7 +4181,7 @@ index 5ef85ed..ba079e6 100644
 From cb857ff58223c31dd11500dada1c4631e1522c5f Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 12/12] test: check the pruning of evolutions past the served
+Subject: [PATCH 12/13] test: check the pruning of evolutions past the served
  range with #1026
 
 Three tests pruned Annihilape (#979) and Farigiraf (#982) as species without an animated sprite, which stopped being true when the dex opened to #1025. They now use #1026, past the range.
@@ -4265,3 +4265,596 @@ index e4d3b10..e215308 100644
      }
  }
  
+
+From ac031563a30231df252c8ab3e0d925382a563d02 Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 12:00:00 +0000
+Subject: [PATCH 13/13] feat(sprites): show a female with her own sprite, like
+ Token Clash
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The sprite only knew the species, form, color and facing, so every female looked like a male. The gender the save keeps in the profile now reaches the sprite loader for the companion, the floating pet, the menu bar and the individual in the Pokédex. A female of the 96 species with a female Black/White GIF in PokéAPI (Venusaur, Pikachu, Hippowdon, ...) plays the GIF from the female/ folder, and Pyroar, Meowstic, Indeedee, Basculegion and Oinkologne play their female Essentials strip, the same files and delays Token Clash uses. Only the default look changes: a regional form keeps its own sprite. The female GIFs are cached under their own key, so males and species without a difference keep theirs.
+---
+ .../PokeTokenBar/Core/CompanionStore.swift    |  4 +-
+ Sources/PokeTokenBar/Core/FemaleSprites.swift | 17 ++++
+ .../Core/LateGenerationSpriteTable.swift      |  8 ++
+ .../PokeTokenBar/Core/LateGenerations.swift   | 12 +--
+ Sources/PokeTokenBar/PokeTokenBarApp.swift    | 12 ++-
+ Sources/PokeTokenBar/UI/CompanionView.swift   | 22 +++---
+ .../PokeTokenBar/UI/FloatingPetPanel.swift    |  2 +-
+ Sources/PokeTokenBar/UI/SpriteLoader.swift    | 74 +++++++++++-------
+ Tests/PokeTokenBarTests/CompanionTests.swift  | 16 ++++
+ .../FemaleSpritesTests.swift                  | 77 +++++++++++++++++++
+ 10 files changed, 195 insertions(+), 49 deletions(-)
+ create mode 100644 Sources/PokeTokenBar/Core/FemaleSprites.swift
+ create mode 100644 Tests/PokeTokenBarTests/FemaleSpritesTests.swift
+
+diff --git a/Sources/PokeTokenBar/Core/CompanionStore.swift b/Sources/PokeTokenBar/Core/CompanionStore.swift
+index a052cb9..d512b63 100644
+--- a/Sources/PokeTokenBar/Core/CompanionStore.swift
++++ b/Sources/PokeTokenBar/Core/CompanionStore.swift
+@@ -204,6 +204,7 @@ final class CompanionStore {
+         let speciesID: Int?
+         let isShiny: Bool
+         var form: PokemonForm? = nil
++        var gender: PokemonGender? = nil
+     }
+ 
+     var representativeSpeciesID: Int? { state.representativeSpeciesID }
+@@ -219,7 +220,7 @@ final class CompanionStore {
+                 form: PokemonForm.resolved(speciesID: selected, form: state.representativeForm))
+         } else {
+             next = RepresentativeSubject(speciesID: currentSpeciesID, isShiny: currentIsShiny,
+-                                         form: currentForm)
++                                         form: currentForm, gender: currentGender)
+         }
+         if representativeSubject != next { representativeSubject = next }
+     }
+@@ -264,6 +265,7 @@ final class CompanionStore {
+     var currentForm: PokemonForm? {
+         PokemonForm.resolved(speciesID: currentSpeciesID ?? 0, form: state.active?.form)
+     }
++    var currentGender: PokemonGender? { state.active?.profile?.gender }
+     var isFinalStage: Bool {
+         guard let a = state.active, let line = currentLine else { return false }
+         return line.tree(for: a.form).node(withID: a.currentID)?.children.isEmpty ?? true
+diff --git a/Sources/PokeTokenBar/Core/FemaleSprites.swift b/Sources/PokeTokenBar/Core/FemaleSprites.swift
+new file mode 100644
+index 0000000..6bcd359
+--- /dev/null
++++ b/Sources/PokeTokenBar/Core/FemaleSprites.swift
+@@ -0,0 +1,17 @@
++import Foundation
++
++enum FemaleSprites {
++    static let pokeAPIGIFSpeciesIDs: Set<Int> = [
++        3, 12, 19, 20, 25, 26, 41, 42, 44, 45, 64, 65, 84, 85, 97, 111,
++        112, 118, 119, 123, 129, 130, 154, 165, 166, 178, 185, 186, 190, 194, 195, 198,
++        202, 203, 207, 208, 212, 214, 215, 217, 221, 224, 229, 232, 255, 256, 257, 267,
++        269, 272, 274, 275, 307, 308, 315, 316, 317, 322, 323, 332, 350, 369, 396, 397,
++        398, 399, 400, 401, 402, 403, 404, 405, 407, 415, 417, 418, 419, 424, 443, 444,
++        445, 449, 450, 453, 454, 456, 457, 459, 460, 461, 464, 465, 473, 521, 592, 593,
++    ]
++
++    static func shows(speciesID: Int, form: PokemonForm?, gender: PokemonGender?) -> Bool {
++        guard gender == .female, PokemonForm.isDefault(form, speciesID: speciesID) else { return false }
++        return pokeAPIGIFSpeciesIDs.contains(speciesID) || LateGenerationSprites.strip(speciesID: speciesID, female: true) != nil
++    }
++}
+diff --git a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
+index 5a5af27..ac1996a 100644
+--- a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
++++ b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
+@@ -401,4 +401,12 @@ extension LateGenerationSprites {
+         10251: .init(files: ["Front/TAUROS_2.png", "Front shiny/TAUROS_2.png", "Back/TAUROS_2.png", "Back shiny/TAUROS_2.png"], delays: (0.09, 0.09)),
+         10252: .init(files: ["Front/TAUROS_3.png", "Front shiny/TAUROS_3.png", "Back/TAUROS_3.png", "Back shiny/TAUROS_3.png"], delays: (0.09, 0.09)),
+     ]
++
++    static let femaleStrips: [Int: Strip] = [
++        668: .init(files: ["Front/PYROAR_female.png", "Front shiny/PYROAR_female.png", "Back/PYROAR_female.png", "Back shiny/PYROAR_female.png"], delays: (0.09, 0.09)),
++        678: .init(files: ["Front/MEOWSTIC_1.png", "Front shiny/MEOWSTIC_1.png", "Back/MEOWSTIC_1.png", "Back shiny/MEOWSTIC_1.png"], delays: (0.09, 0.09)),
++        876: .init(files: ["Front/INDEEDEE_1.png", "Front shiny/INDEEDEE_1.png", "Back/INDEEDEE_1.png", "Back shiny/INDEEDEE_1.png"], delays: (0.09, 0.09)),
++        902: .init(files: ["Front/BASCULEGION_female.PNG", "Front shiny/BASCULEGION_female.PNG", "Back/BASCULEGION_female.PNG", "Back shiny/BASCULEGION_female.PNG"], delays: (0.09, 0.09)),
++        916: .init(files: ["Front/OINKOLOGNE_1.png", "Front shiny/OINKOLOGNE_1.png", "Back/OINKOLOGNE_1.png", "Back shiny/OINKOLOGNE_1.png"], delays: (0.09, 0.09)),
++    ]
+ }
+diff --git a/Sources/PokeTokenBar/Core/LateGenerations.swift b/Sources/PokeTokenBar/Core/LateGenerations.swift
+index 7478705..b3989bb 100644
+--- a/Sources/PokeTokenBar/Core/LateGenerations.swift
++++ b/Sources/PokeTokenBar/Core/LateGenerations.swift
+@@ -22,7 +22,9 @@ enum LateGenerationSprites {
+     static let commit = "4d4eb60502cf2b347d30d68100f3ef5b54c97c2f"
+     static let pokemonDirectory = "Graphics/Pokemon/"
+ 
+-    static func strip(speciesID: Int) -> Strip? { strips[speciesID] }
++    static func strip(speciesID: Int, female: Bool = false) -> Strip? {
++        female ? femaleStrips[speciesID] : strips[speciesID]
++    }
+ 
+     static func variant(shiny: Bool, back: Bool) -> Int { (back ? 2 : 0) + (shiny ? 1 : 0) }
+ 
+@@ -34,13 +36,13 @@ enum LateGenerationSprites {
+                 "https://raw.githubusercontent.com/\(repo)/\(commit)/\(path)"].compactMap(URL.init(string:))
+     }
+ 
+-    static func download(speciesID: Int, shiny: Bool, back: Bool) async -> Download {
+-        await download(speciesID: speciesID, shiny: shiny, back: back, fetch: liveFetch)
++    static func download(speciesID: Int, shiny: Bool, back: Bool, female: Bool = false) async -> Download {
++        await download(speciesID: speciesID, shiny: shiny, back: back, female: female, fetch: liveFetch)
+     }
+ 
+-    static func download(speciesID: Int, shiny: Bool, back: Bool,
++    static func download(speciesID: Int, shiny: Bool, back: Bool, female: Bool = false,
+                          fetch: (URL) async -> (Data, Int)?) async -> Download {
+-        guard let strip = strip(speciesID: speciesID) else { return .missing }
++        guard let strip = strip(speciesID: speciesID, female: female) else { return .missing }
+         let variant = variant(shiny: shiny, back: back)
+         if let showdown = strip.showdown[variant], let url = URL(string: showdown) {
+             guard let (data, status) = await fetch(url) else { return .failed }
+diff --git a/Sources/PokeTokenBar/PokeTokenBarApp.swift b/Sources/PokeTokenBar/PokeTokenBarApp.swift
+index bd817e9..20766ac 100644
+--- a/Sources/PokeTokenBar/PokeTokenBarApp.swift
++++ b/Sources/PokeTokenBar/PokeTokenBarApp.swift
+@@ -320,8 +320,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+         let id = subject.speciesID
+         let shiny = subject.isShiny
+         let form = subject.form
++        let gender = subject.gender
+         let back = companion.facesBack
+-        let key = id.map { Self.menuSpriteKey(id: $0, shiny: shiny, floor: menuFrameFloor, form: form, back: back) }
++        let key = id.map {
++            Self.menuSpriteKey(id: $0, shiny: shiny, floor: menuFrameFloor, form: form, back: back, gender: gender)
++        }
+         if key == menuSpriteKey, !menuFrames.isEmpty { return }   // 이미 이 개체로 애니메이션 중
+         menuLoadTask?.cancel()
+         menuLoadTask = nil
+@@ -343,7 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+             guard let self, gen == self.menuLoadGen else { return }
+             defer { if gen == self.menuLoadGen { self.menuLoadTask = nil } }
+             let raw = await SpriteLoader.recoveringAnimationFrames(
+-                speciesID: id, shiny: shiny, form: form, back: back,
++                speciesID: id, shiny: shiny, form: form, back: back, gender: gender,
+                 onUnavailable: {
+                     guard cached == nil, !Task.isCancelled, gen == self.menuLoadGen else { return }
+                     let sprite = await SpriteLoader.image(speciesID: id, shiny: shiny, form: form, back: back)
+@@ -500,10 +503,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+     /// 종·이로치만 담으면 설정을 바꿔도 다음 진화까지 옛 fps 로 계속 돈다(설계 시 확인된 함정).
+     /// 순수·테스트용: `testIdentityKeysIncludeTheFrameFloor`.
+     static func menuSpriteKey(id: Int, shiny: Bool, floor: TimeInterval, form: PokemonForm? = nil,
+-                              back: Bool = false) -> String {
++                              back: Bool = false, gender: PokemonGender? = nil) -> String {
+         let form = PokemonForm.resolved(speciesID: id, form: form)
+         let key = "\(id)-\(shiny)-\(floor)-\(form?.rawValue ?? "")"
+-        return back ? key + "-back" : key
++        let female = FemaleSprites.shows(speciesID: id, form: form, gender: gender)
++        return key + (female ? "-female" : "") + (back ? "-back" : "")
+     }
+ 
+     // MARK: 프레임 합성 (22px)
+diff --git a/Sources/PokeTokenBar/UI/CompanionView.swift b/Sources/PokeTokenBar/UI/CompanionView.swift
+index 632285a..5a40652 100644
+--- a/Sources/PokeTokenBar/UI/CompanionView.swift
++++ b/Sources/PokeTokenBar/UI/CompanionView.swift
+@@ -118,6 +118,7 @@ struct SpriteView: View {
+     /// 팝오버 등 일시적 표시는 0(기본)으로 두어 네이티브 fps 유지.
+     var minFrameDelay: TimeInterval = 0
+     var form: PokemonForm? = nil
++    var gender: PokemonGender? = nil
+     /// Show the back sprite (the companion turned away); missing back sprites fall back to the front one.
+     var back: Bool = false
+     /// Emit `SpriteVisibleTopKey` so an overlay can sit on the visible sprite instead of its box.
+@@ -130,7 +131,7 @@ struct SpriteView: View {
+ 
+     init(speciesID: Int?, size: CGFloat = 84, bob: Bool = false, animated: Bool = false,
+          shiny: Bool = false, minFrameDelay: TimeInterval = 0, spriteStore: SpriteStore = .shared,
+-         form: PokemonForm? = nil, back: Bool = false,
++         form: PokemonForm? = nil, gender: PokemonGender? = nil, back: Bool = false,
+          reportsVisibleTop: Bool = false) {
+         self.reportsVisibleTop = reportsVisibleTop
+         self.speciesID = speciesID
+@@ -142,6 +143,7 @@ struct SpriteView: View {
+         self.shiny = shiny
+         self.minFrameDelay = minFrameDelay
+         self.form = form
++        self.gender = gender
+         // 캐시에 있으면 즉시(동기) 표시 — 재렌더 플래시 방지 + 정적 스냅샷에서도 보임.
+         // speciesID==nil(알 상태)이면 알 스프라이트를 시드(없으면 body 가 🥚 폴백).
+         let resolvedForm = speciesID.flatMap { PokemonForm.resolved(speciesID: $0, form: form) }
+@@ -149,7 +151,7 @@ struct SpriteView: View {
+                                                             form: resolvedForm, back: back) } ?? SpriteLoader.cachedEggImage()
+         let cachedFrames = animated ? speciesID.map {
+             SpriteLoader.cachedFrames(speciesID: $0, shiny: shiny, directory: spriteStore.directory,
+-                                      form: resolvedForm, back: back)
++                                      form: resolvedForm, back: back, gender: gender)
+         } ?? [] : []
+         _frames = State(initialValue: GIFDecoder.capFrameRate(cachedFrames, floor: minFrameDelay))
+         _subject = State(initialValue: SpriteSubject(image: cached,
+@@ -166,10 +168,11 @@ struct SpriteView: View {
+     /// 프레임은 하한에 맞춰 솎아낸 결과물이라, 빠지면 fps 설정 변경이 종 교체까지 안 먹는다
+     /// (`AppDelegate.menuSpriteKey` 와 같은 이유). 순수·테스트용.
+     static func frameTaskID(speciesID: Int?, shiny: Bool, floor: TimeInterval, animated: Bool = true,
+-                            form: PokemonForm? = nil, back: Bool = false) -> String {
++                            form: PokemonForm? = nil, back: Bool = false, gender: PokemonGender? = nil) -> String {
+         let resolved = speciesID.flatMap { PokemonForm.resolved(speciesID: $0, form: form) }
+         let id = "\(speciesID.map(String.init) ?? "nil")-\(shiny)-\(floor)-\(animated)-\(resolved?.rawValue ?? "")"
+-        return back ? id + "-back" : id
++        let female = speciesID.map { FemaleSprites.shows(speciesID: $0, form: resolved, gender: gender) } == true
++        return id + (female ? "-female" : "") + (back ? "-back" : "")
+     }
+ 
+     /// 디코드된 GIF 프레임 중 실제로 재생할 것 — 취소됐거나 2프레임 미만이면 빈 배열(정적 폴백).
+@@ -247,11 +250,11 @@ struct SpriteView: View {
+         // GIF 재생 중엔 bob 정지(프레임 자체가 움직임) — 폴백/정적일 때만 상하 움직임
+         .offset(y: bob && frames.isEmpty && up ? -3 : 0)
+         .task(id: Self.frameTaskID(speciesID: speciesID, shiny: shiny, floor: minFrameDelay,
+-                                  animated: animated, form: resolvedForm, back: back)) {
++                                  animated: animated, form: resolvedForm, back: back, gender: gender)) {
+             // animated 프레임은 id/shiny 변경 시 항상 초기화(이전 개체 프레임 잔상 방지)
+             frames = animated ? GIFDecoder.capFrameRate(
+                 speciesID.map { SpriteLoader.cachedFrames(speciesID: $0, shiny: shiny, directory: spriteStore.directory,
+-                                                          form: resolvedForm, back: back) } ?? [],
++                                                          form: resolvedForm, back: back, gender: gender) } ?? [],
+                 floor: minFrameDelay) : []
+             frameIndex = 0
+             guard let id = speciesID else {
+@@ -277,7 +280,7 @@ struct SpriteView: View {
+             // Request animation before a missing static PNG can hold playback behind a network fetch.
+             if animated && frames.isEmpty {
+                 let decoded = await SpriteLoader.recoveringAnimationFrames(
+-                    speciesID: id, shiny: shiny, store: spriteStore, form: resolvedForm, back: back,
++                    speciesID: id, shiny: shiny, store: spriteStore, form: resolvedForm, back: back, gender: gender,
+                     onUnavailable: { await loadStaticImage(for: id) })
+                 guard !Task.isCancelled else { return }
+                 frames = GIFDecoder.capFrameRate(Self.framesToApply(decoded, cancelled: false), floor: minFrameDelay)
+@@ -700,7 +703,7 @@ struct CompanionHeader: View {
+             HStack(alignment: .center, spacing: 12) {
+                 SpriteView(speciesID: store.currentSpeciesID, size: 76, bob: true, animated: true,
+                            shiny: store.currentIsShiny, spriteStore: spriteStore, form: store.currentForm,
+-                           back: store.facesBack)
++                           gender: store.currentGender, back: store.facesBack)
+                     .frame(width: 76, height: 76)
+                     .background(Color.secondary.opacity(0.06))
+                     .clipShape(RoundedRectangle(cornerRadius: 12))
+@@ -1881,7 +1884,8 @@ struct PokemonDetailView: View {
+         let species = displayedSpecies
+         return HStack(spacing: 14) {
+             SpriteView(speciesID: species.id, size: 104, animated: true,
+-                       shiny: displayedShiny, spriteStore: spriteStore, form: species.form)
++                       shiny: displayedShiny, spriteStore: spriteStore, form: species.form,
++                       gender: individual?.profile?.gender)
+                 .frame(width: 104, height: 104)
+             VStack(alignment: .leading, spacing: 5) {
+                 HStack(alignment: .firstTextBaseline) {
+diff --git a/Sources/PokeTokenBar/UI/FloatingPetPanel.swift b/Sources/PokeTokenBar/UI/FloatingPetPanel.swift
+index f44ae93..d685375 100644
+--- a/Sources/PokeTokenBar/UI/FloatingPetPanel.swift
++++ b/Sources/PokeTokenBar/UI/FloatingPetPanel.swift
+@@ -1041,7 +1041,7 @@ struct FloatingPetView: View {
+             SpriteView(speciesID: subject.speciesID, size: size, animated: animated,
+                        shiny: subject.isShiny,
+                        minFrameDelay: store.animationQuality.frameFloor, spriteStore: spriteStore, form: subject.form,
+-                       back: companion.facesBack, reportsVisibleTop: true)
++                       gender: subject.gender, back: companion.facesBack, reportsVisibleTop: true)
+                 // One-shot wobble per prayer; keyframes run once per trigger change, never in a loop.
+                 .keyframeAnimator(initialValue: 0.0, trigger: burst.wobbleCount) { sprite, angle in
+                     sprite.rotationEffect(.degrees(angle))
+diff --git a/Sources/PokeTokenBar/UI/SpriteLoader.swift b/Sources/PokeTokenBar/UI/SpriteLoader.swift
+index 5f9b445..c193958 100644
+--- a/Sources/PokeTokenBar/UI/SpriteLoader.swift
++++ b/Sources/PokeTokenBar/UI/SpriteLoader.swift
+@@ -25,29 +25,37 @@ actor SpriteStore {
+     /// 기본 폼은 구캐시 키 그대로 유지. 다른 폼은 폼·이로치·애니메이션을 모두 구분한다.
+     /// `back` sprites (the companion turned away) get their own `-back` segment; front keys are unchanged.
+     static func cacheKey(speciesID: Int, animated: Bool, shiny: Bool, form: PokemonForm? = nil,
+-                         back: Bool = false) -> String {
++                         back: Bool = false, gender: PokemonGender? = nil) -> String {
+         let name = PokemonForm.assetName(speciesID: speciesID, form: form)
+-        return "\(name)-\(back ? "back-" : "")\(shiny ? "sh" : "")\(animated ? "a" : "s")"
++        let female = showsFemale(speciesID: speciesID, animated: animated, form: form, gender: gender) ? "-female" : ""
++        return "\(name)\(female)-\(back ? "back-" : "")\(shiny ? "sh" : "")\(animated ? "a" : "s")"
++    }
++
++    private static func showsFemale(speciesID: Int, animated: Bool, form: PokemonForm?, gender: PokemonGender?) -> Bool {
++        animated && FemaleSprites.shows(speciesID: speciesID, form: form, gender: gender)
+     }
+ 
+     /// PokeAPI names form GIFs `201-b`/`492-sky`; regional forms, and the static PNGs of separate
+     /// varieties, use the variety id (`10107.gif`, `10006.png`). Cache files keep the `<id>-<form>` name either way.
+     /// Back sprites sit in a `back/` folder in front of `shiny/`, for both GIFs and PNGs.
+     static func spriteURL(speciesID: Int, animated: Bool, shiny: Bool, form: PokemonForm? = nil,
+-                          back: Bool = false) -> URL {
++                          back: Bool = false, gender: PokemonGender? = nil) -> URL {
+         let name = animated ? PokemonForm.animatedAssetName(speciesID: speciesID, form: form)
+                             : PokemonForm.staticAssetName(speciesID: speciesID, form: form)
+         let path = animated ? "versions/generation-v/black-white/animated/" : ""
+         let facing = back ? "back/" : ""
+         let color = shiny ? "shiny/" : ""
++        let female = showsFemale(speciesID: speciesID, animated: animated, form: form, gender: gender) ? "female/" : ""
+         let ext = animated ? "gif" : "png"
+-        return URL(string: "\(base)/\(path)\(facing)\(color)\(name).\(ext)")!
++        return URL(string: "\(base)/\(path)\(facing)\(color)\(female)\(name).\(ext)")!
+     }
+ 
+     func data(speciesID: Int, animated: Bool, shiny: Bool = false, form: PokemonForm? = nil,
+-              back: Bool = false) async -> Data? {
++              back: Bool = false, gender: PokemonGender? = nil) async -> Data? {
+         if animated, !PokemonAssets.hasAnimatedSprite(speciesID: speciesID) { return nil }
+-        let key = Self.cacheKey(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back)
++        let female = Self.showsFemale(speciesID: speciesID, animated: animated, form: form, gender: gender)
++        let key = Self.cacheKey(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back,
++                                gender: gender)
+         if let d = mem[key] { touch(key); return d }
+         let ext = animated ? "gif" : "png"
+         let file = directory.appendingPathComponent("\(key).\(ext)")
+@@ -55,8 +63,8 @@ actor SpriteStore {
+         if confirmedMissing.contains(key) { return nil }
+         let stripID = PokemonForm.regionalVarietyID(speciesID: speciesID, form: form)
+             ?? (PokemonForm.isDefault(form, speciesID: speciesID) ? speciesID : nil)
+-        if animated, let stripID, LateGenerationSprites.strip(speciesID: stripID) != nil {
+-            switch await LateGenerationSprites.download(speciesID: stripID, shiny: shiny, back: back) {
++        if animated, let stripID, LateGenerationSprites.strip(speciesID: stripID, female: female) != nil {
++            switch await LateGenerationSprites.download(speciesID: stripID, shiny: shiny, back: back, female: female) {
+             case .gif(let d):
+                 try? d.write(to: file, options: .atomic)
+                 remember(key, d)
+@@ -68,7 +76,8 @@ actor SpriteStore {
+                 return nil
+             }
+         }
+-        let url = Self.spriteURL(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back)
++        let url = Self.spriteURL(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back,
++                                 gender: gender)
+         guard let (d, resp) = try? await URLSession.shared.data(from: url) else { return nil }
+         let status = (resp as? HTTPURLResponse)?.statusCode
+         if back, status == 404 { confirmedMissing.insert(key) }
+@@ -79,9 +88,10 @@ actor SpriteStore {
+     }
+ 
+     /// True once the server answered 404 for this sprite in this session.
+-    func isConfirmedMissing(speciesID: Int, animated: Bool, shiny: Bool, form: PokemonForm?, back: Bool) -> Bool {
++    func isConfirmedMissing(speciesID: Int, animated: Bool, shiny: Bool, form: PokemonForm?, back: Bool,
++                            gender: PokemonGender? = nil) -> Bool {
+         confirmedMissing.contains(Self.cacheKey(speciesID: speciesID, animated: animated, shiny: shiny,
+-                                                form: form, back: back))
++                                                form: form, back: back, gender: gender))
+     }
+ 
+     /// 아이템 스프라이트(정적 PNG, 이름 기반). 포켓몬과 같은 메모리/디스크 캐시 사용(키 "item-<name>",
+@@ -149,9 +159,10 @@ enum SpriteLoader {
+     /// back 캐시 미스는 앞모습으로 폴백 — 뒷모습이 없어도 화면이 비지 않게.
+     static func cachedImage(speciesID: Int, animated: Bool = false, shiny: Bool = false,
+                             directory: URL = cacheDir, form: PokemonForm? = nil,
+-                            back: Bool = false) -> NSImage? {
++                            back: Bool = false, gender: PokemonGender? = nil) -> NSImage? {
+         let ext = animated ? "gif" : "png"
+-        let key = SpriteStore.cacheKey(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back)
++        let key = SpriteStore.cacheKey(speciesID: speciesID, animated: animated, shiny: shiny, form: form, back: back,
++                                       gender: gender)
+         let f = directory.appendingPathComponent("\(key).\(ext)")
+         let imageKey = f.path as NSString
+         if let img = imageCache.object(forKey: imageKey) { return img }
+@@ -161,12 +172,12 @@ enum SpriteLoader {
+         }
+         // 폴백은 일반색 키에만 저장한다 — 나중에 받은 이로치 이미지를 가리지 않게.
+         if shiny, let plain = cachedImage(speciesID: speciesID, animated: animated, shiny: false,
+-                                          directory: directory, form: form, back: back) {
++                                          directory: directory, form: form, back: back, gender: gender) {
+             return plain
+         }
+         guard back else { return nil }
+         return cachedImage(speciesID: speciesID, animated: animated, shiny: shiny,
+-                           directory: directory, form: form, back: false)
++                           directory: directory, form: form, back: false, gender: gender)
+     }
+ 
+     private final class AnimationFrames {
+@@ -183,8 +194,9 @@ enum SpriteLoader {
+     /// First render and playback share the exact GIF pixels, including its canvas and delays.
+     /// A missing back GIF returns [] — callers keep the front fallback until it loads.
+     static func cachedFrames(speciesID: Int, shiny: Bool, directory: URL = cacheDir, form: PokemonForm? = nil,
+-                             back: Bool = false) -> [(image: NSImage, delay: TimeInterval)] {
+-        let key = SpriteStore.cacheKey(speciesID: speciesID, animated: true, shiny: shiny, form: form, back: back)
++                             back: Bool = false, gender: PokemonGender? = nil) -> [(image: NSImage, delay: TimeInterval)] {
++        let key = SpriteStore.cacheKey(speciesID: speciesID, animated: true, shiny: shiny, form: form, back: back,
++                                       gender: gender)
+         let file = directory.appendingPathComponent("\(key).gif")
+         if let cached = animationCache.object(forKey: file.path as NSString) { return cached.frames }
+         guard let data = try? Data(contentsOf: file) else { return [] }
+@@ -199,7 +211,7 @@ enum SpriteLoader {
+ 
+     /// With `back`, the back GIF is tried first (shiny, then plain) and the front GIF is the fallback.
+     static func animationFrames(speciesID: Int, shiny: Bool, store: SpriteStore = .shared,
+-                                form: PokemonForm? = nil, back: Bool = false) async
++                                form: PokemonForm? = nil, back: Bool = false, gender: PokemonGender? = nil) async
+         -> [(image: NSImage, delay: TimeInterval)] {
+         var backFailedTransiently = false
+         for facing in back ? [true, false] : [false] {
+@@ -209,18 +221,19 @@ enum SpriteLoader {
+             for variant in shiny ? [true, false] : [false] {
+                 guard !Task.isCancelled else { return [] }
+                 let cached = cachedFrames(speciesID: speciesID, shiny: variant,
+-                                          directory: store.directory, form: form, back: facing)
++                                          directory: store.directory, form: form, back: facing, gender: gender)
+                 if !cached.isEmpty { return cached }
+                 guard let data = await store.data(speciesID: speciesID, animated: true,
+-                                                 shiny: variant, form: form, back: facing) else {
++                                                 shiny: variant, form: form, back: facing, gender: gender) else {
+                     if facing, !(await store.isConfirmedMissing(speciesID: speciesID, animated: true,
+-                                                                shiny: variant, form: form, back: true)) {
++                                                                shiny: variant, form: form, back: true,
++                                                                gender: gender)) {
+                         backFailedTransiently = true
+                     }
+                     continue
+                 }
+                 let key = SpriteStore.cacheKey(speciesID: speciesID, animated: true,
+-                                                shiny: variant, form: form, back: facing)
++                                                shiny: variant, form: form, back: facing, gender: gender)
+                 let frames = rememberFrames(data, file: store.directory.appendingPathComponent("\(key).gif"))
+                 if !frames.isEmpty { return frames }
+             }
+@@ -232,7 +245,7 @@ enum SpriteLoader {
+     /// The caller owns this await: cancelling its view/load task also cancels requests and backoff.
+     static func recoveringAnimationFrames(
+         speciesID: Int, shiny: Bool, store: SpriteStore = .shared, form: PokemonForm? = nil,
+-        back: Bool = false,
++        back: Bool = false, gender: PokemonGender? = nil,
+         waitBeforeRetry: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         onUnavailable: () async -> Void
+     ) async -> [(image: NSImage, delay: TimeInterval)] {
+@@ -246,7 +259,7 @@ enum SpriteLoader {
+         var showedFallback = false
+         while !Task.isCancelled {
+             let frames = await animationFrames(speciesID: speciesID, shiny: shiny, store: store,
+-                                               form: form, back: back)
++                                               form: form, back: back, gender: gender)
+             guard !Task.isCancelled else { return [] }
+             if frames.count > 1 { return frames }
+             if !showedFallback {
+@@ -280,14 +293,16 @@ enum SpriteLoader {
+     /// shiny=true 는 색이 다른 스프라이트 — 미제공 종이면 일반으로 폴백.
+     /// back=true 는 뒷모습을 먼저 시도하고, 없으면 앞모습으로 폴백한다.
+     static func image(speciesID: Int, animated: Bool = false, shiny: Bool = false,
+-                      store: SpriteStore = .shared, form: PokemonForm? = nil, back: Bool = false) async -> NSImage? {
++                      store: SpriteStore = .shared, form: PokemonForm? = nil, back: Bool = false,
++                      gender: PokemonGender? = nil) async -> NSImage? {
+         for moving in animated ? [true, false] : [false] {
+-            let key = SpriteStore.cacheKey(speciesID: speciesID, animated: moving, shiny: shiny, form: form, back: back)
++            let key = SpriteStore.cacheKey(speciesID: speciesID, animated: moving, shiny: shiny, form: form, back: back,
++                                           gender: gender)
+             let ext = moving ? "gif" : "png"
+             let imageKey = store.directory.appendingPathComponent("\(key).\(ext)").path as NSString
+             if let img = imageCache.object(forKey: imageKey) { return img }
+             guard let d = await store.data(speciesID: speciesID, animated: moving,
+-                                          shiny: shiny, form: form, back: back) else { continue }
++                                          shiny: shiny, form: form, back: back, gender: gender) else { continue }
+             // await 중 같은 종의 다른 행이 로드를 끝냈으면 그 객체를 재사용한다.
+             if let img = imageCache.object(forKey: imageKey) { return img }
+             guard let img = NSImage(data: d) else { continue }
+@@ -296,11 +311,12 @@ enum SpriteLoader {
+         }
+         // shiny 미제공 → 일반 폴백, 그다음 back 미제공 → 앞모습 폴백
+         if shiny, let plain = await image(speciesID: speciesID, animated: animated, shiny: false,
+-                                          store: store, form: form, back: back) {
++                                          store: store, form: form, back: back, gender: gender) {
+             return plain
+         }
+         guard back else { return nil }
+-        return await image(speciesID: speciesID, animated: animated, shiny: shiny, store: store, form: form)
++        return await image(speciesID: speciesID, animated: animated, shiny: shiny, store: store, form: form,
++                           gender: gender)
+     }
+ 
+     /// 아이템 스프라이트 — 메모리·디스크 캐시 동기 조회(없으면 nil). 아이콘 즉시 표시용.
+diff --git a/Tests/PokeTokenBarTests/CompanionTests.swift b/Tests/PokeTokenBarTests/CompanionTests.swift
+index 985b30d..7c7a452 100644
+--- a/Tests/PokeTokenBarTests/CompanionTests.swift
++++ b/Tests/PokeTokenBarTests/CompanionTests.swift
+@@ -511,6 +511,22 @@ final class CompanionStoreTests: XCTestCase {
+                        CompanionStore.RepresentativeSubject(speciesID: 1, isShiny: true))
+     }
+ 
++    func testRepresentativeCarriesTheGenderOfTheCurrentCompanion() throws {
++        var profile = PokemonProfile.generate(seed: 7)
++        profile.gender = .female
++        let active = MonState(baseID: 1, pathIDs: [1, 2, 3], stageIndex: 2, usedAtStage: 0,
++                              rarity: .common, totalForms: 3, profile: profile)
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("poke-\(UUID().uuidString).json")
++        let activeJSON = String(decoding: try JSONEncoder().encode(active), as: UTF8.self)
++        try Data(#"{"active":\#(activeJSON)}"#.utf8).write(to: url)
++
++        let s = CompanionStore(provider: StubProvider(value: linear3), clock: { fixedNow },
++                               fileURL: url, rng: SeededRNG(seed: 7))
++        XCTAssertEqual(s.currentGender, .female)
++        XCTAssertEqual(s.representativeSubject,
++                       CompanionStore.RepresentativeSubject(speciesID: 3, isShiny: false, gender: .female))
++    }
++
+     /// 대표 종은 현재 개체와 무관하게 그 종을 그리고, 도감에서 이로치를 보유했다면 이로치 색을 쓴다.
+     /// 선택은 companion-state.json 에 저장돼 재실행 후에도 유지된다.
+     func testRepresentativeSelectionUsesOwnedShinySpeciesAndPersists() throws {
+diff --git a/Tests/PokeTokenBarTests/FemaleSpritesTests.swift b/Tests/PokeTokenBarTests/FemaleSpritesTests.swift
+new file mode 100644
+index 0000000..3b14cfe
+--- /dev/null
++++ b/Tests/PokeTokenBarTests/FemaleSpritesTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PokeTokenBar
++
++final class FemaleSpritesTests: XCTestCase {
++    func testAFemaleOfASpeciesWithAFemaleGIFGetsItsOwnCacheKey() {
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 3, animated: true, shiny: false, gender: .female), "3-female-a")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 3, animated: true, shiny: true, back: true, gender: .female),
++                       "3-female-back-sha")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 3, animated: false, shiny: false, gender: .female), "3-s",
++                       "the static PNG has no female variant")
++    }
++
++    func testMalesGenderlessAndSpeciesWithoutADifferenceKeepTheirKeys() {
++        for gender in [nil, PokemonGender.male, .genderless] {
++            XCTAssertEqual(SpriteStore.cacheKey(speciesID: 3, animated: true, shiny: false, gender: gender), "3-a")
++        }
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 1, animated: true, shiny: false, gender: .female), "1-a")
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 650, animated: true, shiny: false, gender: .female), "650-a")
++    }
++
++    func testAFemaleGIFComesFromThePokeAPIFemaleFolder() {
++        let base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated"
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 3, animated: true, shiny: false, gender: .female).absoluteString,
++                       "\(base)/female/3.gif")
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 3, animated: true, shiny: true, back: true,
++                                             gender: .female).absoluteString,
++                       "\(base)/back/shiny/female/3.gif")
++        XCTAssertEqual(SpriteStore.spriteURL(speciesID: 3, animated: true, shiny: false, gender: .male).absoluteString,
++                       "\(base)/3.gif")
++    }
++
++    func testARegionalFormKeepsItsOwnSpriteForEitherGender() {
++        let alola = PokemonForm("alola")
++        XCTAssertFalse(FemaleSprites.shows(speciesID: 26, form: alola, gender: .female))
++        XCTAssertTrue(FemaleSprites.shows(speciesID: 26, form: nil, gender: .female))
++        XCTAssertEqual(SpriteStore.cacheKey(speciesID: 26, animated: true, shiny: false, form: alola, gender: .female),
++                       SpriteStore.cacheKey(speciesID: 26, animated: true, shiny: false, form: alola))
++    }
++
++    func testTheFemaleGIFsStopAtBlackAndWhiteAndTheLaterOnesAreStrips() {
++        XCTAssertTrue(FemaleSprites.pokeAPIGIFSpeciesIDs.allSatisfy { $0 < LateGenerationSprites.firstSpeciesID })
++        XCTAssertEqual(Set(LateGenerationSprites.femaleStrips.keys), [668, 678, 876, 902, 916])
++        for (id, strip) in LateGenerationSprites.femaleStrips {
++            XCTAssertNotNil(LateGenerationSprites.strip(speciesID: id), "#\(id) has a species strip too")
++            XCTAssertEqual(strip.files.count, 4, "#\(id)")
++            XCTAssertTrue(FemaleSprites.shows(speciesID: id, form: nil, gender: .female), "#\(id)")
++            XCTAssertFalse(FemaleSprites.shows(speciesID: id, form: nil, gender: .male), "#\(id)")
++        }
++    }
++
++    func testAFemaleLateSpeciesDownloadsItsFemaleStrip() async {
++        var requested: [String] = []
++        _ = await LateGenerationSprites.download(speciesID: 668, shiny: true, back: false, female: true) { url in
++            requested.append(url.lastPathComponent)
++            return nil
++        }
++        _ = await LateGenerationSprites.download(speciesID: 668, shiny: true, back: false) { url in
++            requested.append(url.lastPathComponent)
++            return nil
++        }
++        XCTAssertEqual(requested, ["PYROAR_female.png", "PYROAR_female.png", "PYROAR.png", "PYROAR.png"])
++        let none = await LateGenerationSprites.download(speciesID: 650, shiny: false, back: false, female: true) { _ in nil }
++        XCTAssertEqual(none, .missing)
++    }
++
++    @MainActor
++    func testTheViewAndTheMenuBarReloadWhenTheFemaleSpriteApplies() {
++        XCTAssertNotEqual(SpriteView.frameTaskID(speciesID: 3, shiny: false, floor: 0.4, gender: .female),
++                          SpriteView.frameTaskID(speciesID: 3, shiny: false, floor: 0.4, gender: .male))
++        XCTAssertNotEqual(AppDelegate.menuSpriteKey(id: 3, shiny: false, floor: 0.4, gender: .female),
++                          AppDelegate.menuSpriteKey(id: 3, shiny: false, floor: 0.4, gender: .male))
++        XCTAssertEqual(SpriteView.frameTaskID(speciesID: 1, shiny: false, floor: 0.4, gender: .female),
++                       SpriteView.frameTaskID(speciesID: 1, shiny: false, floor: 0.4))
++        XCTAssertEqual(AppDelegate.menuSpriteKey(id: 1, shiny: false, floor: 0.4, back: true, gender: .female),
++                       AppDelegate.menuSpriteKey(id: 1, shiny: false, floor: 0.4, back: true))
++    }
++}

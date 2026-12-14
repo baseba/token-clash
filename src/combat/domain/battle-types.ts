@@ -286,6 +286,7 @@ export interface Volatiles {
 export interface Look {
   name: string;
   speciesName: string;
+  gender: Gender | null;
   sprite: string;
   floats: boolean;
   types: string[];
@@ -307,6 +308,7 @@ export interface BattleFighter extends Fighter {
   activeTurns: number;
   form: string | null;
   permanentForm?: string | null;
+  teraType?: string | null;
   baseTypes: string[];
   baseStats: Stats;
   baseSprite: string;

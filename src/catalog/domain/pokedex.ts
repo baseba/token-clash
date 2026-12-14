@@ -1,4 +1,6 @@
-import { dexNumber, lineage, family, speciesData } from './creatures.js';
+import { z } from 'zod';
+import { dexNumber, lineage, family, speciesData, spriteOf } from './creatures.js';
+import { readCatalog } from './data-file.js';
 import { abilityInfo } from './abilities.js';
 import type { RosterEntry } from './roster-entry.js';
 
@@ -31,6 +33,20 @@ export interface PokedexEntry {
   shiny: boolean;
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
+  forms: RegionalForm[];
+  cosmeticForms: CosmeticForm[];
+}
+
+export interface CosmeticForm {
+  label: string;
+  sprite: string;
+}
+
+export interface RegionalForm {
+  id: number;
+  name: string;
+  types: string[];
+  sprite: string;
 }
 
 export interface Pokedex {
@@ -41,6 +57,14 @@ export interface Pokedex {
   entries: PokedexEntry[];
 }
 
+const COSMETIC_FORMS = z.record(z.string(), z.strictObject({ regular: z.string(), forms: z.record(z.string(), z.string()) })).parse(readCatalog('cosmetic-forms.json'));
+
+function cosmeticFormsOf(id: number): CosmeticForm[] {
+  const cosmetic = COSMETIC_FORMS[id];
+  if (!cosmetic) return [];
+  return [{ label: cosmetic.regular, sprite: String(id) }, ...Object.entries(cosmetic.forms).map(([sprite, label]) => ({ label, sprite }))];
+}
+
 const abilityName = (key: string) => abilityInfo(key)?.name ?? key;
 function dexFamily(id: number): { id: number; stage: number }[] {
   const byDex = new Map<number, { id: number; stage: number }>();
@@ -48,10 +72,16 @@ function dexFamily(id: number): { id: number; stage: number }[] {
   return [...byDex.values()];
 }
 
+function regionalForm(id: number): RegionalForm | null {
+  const variety = speciesData(id);
+  return variety ? { id, name: variety.name, types: variety.types, sprite: spriteOf(id) } : null;
+}
+
 export function pokedexOf(roster: RosterEntry[]): Pokedex {
   const rows = new Map<number, Omit<PokedexEntry, 'family'>>();
   for (const entry of roster) {
-    lineage(entry.finalID).map(dexNumber).forEach((id, depth) => {
+    lineage(entry.finalID).forEach((variety, depth) => {
+      const id = dexNumber(variety);
       const species = speciesData(id);
       if (!species) return;
       let row = rows.get(id);
@@ -75,6 +105,8 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
           owned: 0,
           shiny: false,
           levels: [],
+          forms: [],
+          cosmeticForms: cosmeticFormsOf(id),
         };
         rows.set(id, row);
       }
@@ -83,10 +115,12 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
         row.levels.push(entry.level);
       }
       if (entry.shiny) row.shiny = true;
+      const form = variety === id ? null : regionalForm(variety);
+      if (form && !row.forms.some((seen) => seen.id === form.id)) row.forms.push(form);
     });
   }
   const entries = [...rows.values()]
     .sort((a, b) => a.id - b.id)
-    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), family: dexFamily(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
+    .map((row) => ({ ...row, levels: row.levels.sort((a, b) => b - a), forms: row.forms.sort((a, b) => a.id - b.id), family: dexFamily(row.id).map(({ id, stage }) => ({ id, stage, name: rows.get(id)?.name ?? null })) }));
   return { total: DEX_LIMIT, generations: GENERATIONS, registered: entries.length, shinies: entries.filter((e) => e.shiny).length, entries };
 }

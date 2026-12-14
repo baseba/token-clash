@@ -1,7 +1,10 @@
-import { For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import type { Gender } from '../../api/mon.ts';
 import { TypeChips } from '../../mon/TypeChips.tsx';
+import { creature } from '../../served.ts';
+import { spritesReady } from '../../state/sprites.ts';
 import { plural } from '../../lib/format.ts';
-import { DEX_STATS, dexNumber, genderText, type PokedexEntry } from './pokedex.ts';
+import { DEX_STATS, dexNumber, genderText, type PokedexEntry, type Variety, varietiesOf } from './pokedex.ts';
 import { DexPic, ShinySwitch, type ShinyView } from './ShinySwitch.tsx';
 
 const STAT_BAR_MAX = 200;
@@ -39,7 +42,7 @@ function EvolutionLine(props: { entry: PokedexEntry; byId: Map<number, PokedexEn
                         class={`dex-fam${member.id === props.entry.id ? ' is-current' : ''}`}
                         onClick={member.id === props.entry.id ? undefined : () => props.onOpen(member.id)}
                       >
-                        <DexPic id={member.id} shiny={props.shiny.shows(props.byId.get(member.id))} class="dex-fam-pic" />
+                        <DexPic sprite={String(member.id)} shiny={props.shiny.shows(props.byId.get(member.id))} class="dex-fam-pic" />
                         <small>{member.name}</small>
                       </button>
                     </Show>
@@ -54,8 +57,29 @@ function EvolutionLine(props: { entry: PokedexEntry; byId: Map<number, PokedexEn
   );
 }
 
+function FormPicker(props: { varieties: Variety[]; selected: Variety; shiny: boolean; onSelect: (variety: Variety) => void }) {
+  return (
+    <div class="dex-forms" role="group" aria-label="Formas y variantes">
+      <For each={props.varieties}>
+        {(variety) => (
+          <button type="button" class="dex-form" aria-pressed={variety.key === props.selected.key ? 'true' : 'false'} onClick={() => props.onSelect(variety)}>
+            <DexPic sprite={variety.sprite} shiny={props.shiny} class="dex-fam-pic" />
+            <small>{variety.caption}</small>
+          </button>
+        )}
+      </For>
+    </div>
+  );
+}
+
 export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, PokedexEntry>; shiny: ShinyView; onOpen: (id: number) => void; onClose: () => void }) {
   const total = () => props.entry.stats.reduce((sum, stat) => sum + stat, 0);
+  const varieties = () => varietiesOf(props.entry);
+  const [selectedKey, setSelectedKey] = createSignal<string | null>(null);
+  const selected = () => varieties().find((variety) => variety.key === selectedKey()) ?? varieties()[0];
+  const [female, setFemale] = createSignal(false);
+  const femaleDrawn = () => spritesReady() && creature.hasFemaleSprite(selected().sprite);
+  const gender = (): Gender | null => (female() && femaleDrawn() ? 'female' : null);
   return (
     <div class="dex-detail">
       <button class="dex-close" type="button" aria-label="Cerrar" onClick={() => props.onClose()}>
@@ -63,19 +87,34 @@ export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, Pokede
       </button>
       <div class="dex-detail-top">
         <span class="dex-num">{dexNumber(props.entry.id)}</span>
-        <h2>{props.entry.name}</h2>
+        <h2>{selected().name}</h2>
         <Show when={props.entry.genus}>
           <span class="dex-genus">{props.entry.genus}</span>
         </Show>
-        <TypeChips types={props.entry.types} />
+        <TypeChips types={selected().types} />
       </div>
       <div class={`dex-stage${props.shiny.shows(props.entry) ? ' is-shiny' : ''}`}>
-        <DexPic id={props.entry.id} shiny={props.shiny.shows(props.entry)} class="dex-big" />
+        <DexPic sprite={selected().sprite} shiny={props.shiny.shows(props.entry)} gender={gender()} class="dex-big" />
       </div>
+      <Show when={varieties().length > 1}>
+        <FormPicker varieties={varieties()} selected={selected()} shiny={props.shiny.shows(props.entry)} onSelect={(variety) => setSelectedKey(variety.key)} />
+      </Show>
       <div class="row center">
         <ShinySwitch entry={props.entry} shiny={props.shiny} />
         <span class="muted small">{props.entry.shiny ? 'Ver shiny' : 'Aún no lo tienes shiny'}</span>
       </div>
+      <Show when={femaleDrawn()}>
+        <div class="row center">
+          <label class="toggle-switch">
+            <input type="checkbox" role="switch" checked={female()} aria-label={`Ver a ${selected().name} hembra`} onChange={(event) => setFemale(event.currentTarget.checked)} />
+            <span class="toggle-track" aria-hidden="true">
+              <i />
+            </span>
+            <span class="toggle-switch-label">♀</span>
+          </label>
+          <span class="muted small">Ver hembra</span>
+        </div>
+      </Show>
       <Show when={props.entry.entry}>
         <blockquote class="dex-entry">{props.entry.entry}</blockquote>
       </Show>

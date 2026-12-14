@@ -1,6 +1,6 @@
 import { api } from '../../api/client.ts';
 import { tokensM } from '../../lib/format.ts';
-import type { Rarity } from '../../api/mon.ts';
+import type { Gender, Rarity } from '../../api/mon.ts';
 import { savestore } from '../../served.ts';
 import { me, setMe, type Me, type ShopSummary } from '../../auth/session.ts';
 import { storage } from '../../state/storage.ts';
@@ -11,6 +11,7 @@ export interface DuplicateMon {
   sprite: string;
   rarity: Rarity;
   shiny: boolean;
+  gender: Gender | null;
   level: number;
   tokens: number;
 }
@@ -21,6 +22,7 @@ export interface RecycledMon {
   sprite: string;
   rarity: Rarity;
   shiny: boolean;
+  gender: Gender | null;
   tokens: number;
   at: number;
 }
