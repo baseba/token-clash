@@ -140,6 +140,7 @@ test('a recolor tone leaves grays, black and white alone and keeps the hue dista
   assert.deepEqual(toneRgb([0, 0, 255], { hue: 120 }, 0), [255, 0, 0]);
   assert.deepEqual(toneRgb([0, 0, 255], { hue: 120, uniform: true }, 0), [0, 255, 0]);
   assert.deepEqual(toneRgb([255, 0, 0], { sat: 0 }, 0), [128, 128, 128]);
+  assert.deepEqual(toneRgb([2, 12, 5], { hue: 0 }, 135), [12, 2, 2], 'the near-black shade of the Matrix rain is toned too');
 });
 
 test('a recolor Ball opens with the effect of its original, toned like its sprite', async () => {

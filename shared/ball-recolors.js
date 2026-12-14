@@ -105,7 +105,7 @@ function lightForLuma(hue, sat, target) {
 
 export function toneRgb(rgb, tone, baseHue, keepDark = false) {
   const [h, s, l] = rgbToHsl(rgb);
-  if (s <= GRAY_SAT || l <= 0.06 || l >= MAX_LIGHT) return rgb;
+  if (s <= GRAY_SAT || l >= MAX_LIGHT) return rgb;
   const strength = Math.min(1, (s - GRAY_SAT) / TINT_RAMP);
   const hue = tone.hue === undefined ? h : tone.uniform || baseHue === null ? tone.hue : (((tone.hue + h - baseHue) % 360) + 360) % 360;
   const sat = tone.sat !== undefined ? Math.min(s, tone.sat) : Math.max(s, Math.min(tone.satFloor ?? 0.45, GRAY_SAT + (s - GRAY_SAT) * 4));
