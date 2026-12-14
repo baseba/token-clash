@@ -748,6 +748,212 @@ function runeGlyph(g, x, y, size, variant) {
   g.stroke();
 }
 
+const CODE_GLYPHS = [
+  ['111', '001', '010', '010', '100'], ['101', '101', '111', '001', '001'], ['111', '100', '111', '001', '111'],
+  ['010', '111', '010', '010', '010'], ['111', '010', '010', '010', '111'], ['110', '001', '011', '001', '110'],
+  ['100', '100', '111', '100', '100'], ['111', '001', '111', '001', '111'], ['101', '010', '101', '010', '101'],
+  ['011', '100', '100', '100', '011'], ['111', '101', '111', '001', '001'], ['010', '010', '011', '010', '010'],
+  ['111', '001', '001', '010', '100'], ['001', '010', '110', '010', '001'], ['111', '101', '101', '101', '111'],
+];
+const CODE_GREENS = ['#03200c', '#0a5a22', '#1fbf4a', '#5cff7a', '#d8ffd8'];
+const codeGlyphs = new Map();
+
+function codeGlyph(index, color) {
+  const id = `${index}|${color}`;
+  if (!codeGlyphs.has(id)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 3;
+    canvas.height = 5;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    CODE_GLYPHS[index].forEach((row, y) => [...row].forEach((bit, x) => bit === '1' && ctx.fillRect(x, y, 1, 1)));
+    codeGlyphs.set(id, canvas);
+  }
+  return codeGlyphs.get(id);
+}
+
+function mix(first, second, third = 0) {
+  let hash = (first * 374761393 + second * 668265263 + third * 1442695041) | 0;
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+const glyphIndex = (seed, row, tick) => mix(seed, row, tick) % CODE_GLYPHS.length;
+
+function codeTrail(ctx, { x, head, length, seed, time, cell, opacity }) {
+  const snapped = Math.floor(head / (cell * 6)) * cell * 6;
+  for (let i = 0; i < length; i++) {
+    const y = snapped - i * cell * 6;
+    const color = i === 0 ? CODE_GREENS[4] : i < 3 ? CODE_GREENS[3] : i < 6 ? CODE_GREENS[2] : CODE_GREENS[1];
+    ctx.globalAlpha = opacity * (1 - i / length);
+    ctx.drawImage(codeGlyph(glyphIndex(seed, Math.round(y / cell), Math.floor(time / 110) + i), color), x, y, cell * 3, cell * 5);
+  }
+}
+
+export function revealBlocks(isOpaque, width, height, size = 2) {
+  const blocks = [];
+  let left = width, top = height, right = 0, bottom = 0;
+  for (let y = 0; y < height; y += size) {
+    for (let x = 0; x < width; x += size) {
+      let filled = false;
+      for (let i = 0; i < size * size && !filled; i++) filled = isOpaque(x + (i % size), y + Math.floor(i / size));
+      if (!filled) continue;
+      blocks.push({ x, y });
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + size);
+      bottom = Math.max(bottom, y + size);
+    }
+  }
+  return { blocks, box: { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) } };
+}
+
+export const blockRise = (block, box) => (box.height ? (box.y + box.height - block.y) / box.height : 0);
+
+function opacityOf(ctx, width, height) {
+  const inside = (x, y) => x < width && y < height;
+  try {
+    const data = ctx.getImageData(0, 0, width, height).data;
+    return (x, y) => inside(x, y) && data[(y * width + x) * 4 + 3] > 40;
+  } catch {
+    return inside;
+  }
+}
+
+const REVEAL_BLOCK = 2;
+const SLOWEST_FRAME_MS = 20;
+
+async function framesOf(img) {
+  if (typeof ImageDecoder === 'undefined') return null;
+  try {
+    const response = await fetch(img.currentSrc || img.src);
+    const type = response.headers.get('content-type')?.split(';')[0].trim() ?? '';
+    if (!(await ImageDecoder.isTypeSupported(type))) return null;
+    const decoder = new ImageDecoder({ data: await response.arrayBuffer(), type });
+    await decoder.completed;
+    const count = decoder.tracks.selectedTrack?.frameCount ?? 0;
+    const frames = [];
+    let length = 0;
+    for (let index = 0; index < count; index++) {
+      const { image } = await decoder.decode({ frameIndex: index });
+      const ms = (image.duration ?? 0) / 1000;
+      frames.push({ image, start: length });
+      length += ms < SLOWEST_FRAME_MS ? 100 : ms;
+    }
+    decoder.close();
+    if (frames.length > 1) return { frames, length };
+    frames.forEach(({ image }) => image.close());
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function motionFrame(motion, time) {
+  if (!motion?.frames.length) return null;
+  const local = ((time % motion.length) + motion.length) % motion.length;
+  let current = motion.frames[0];
+  for (const frame of motion.frames) {
+    if (frame.start > local) break;
+    current = frame;
+  }
+  return current;
+}
+
+function createReveal(img, host) {
+  const width = img.naturalWidth;
+  const height = img.naturalHeight;
+  const holder = img.parentElement;
+  if (!width || !height || !holder) return null;
+  const surface = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  };
+  const frame = surface();
+  const frameCtx = frame.getContext('2d', { willReadFrequently: true });
+  frameCtx.drawImage(img, 0, 0);
+  const { blocks, box } = revealBlocks(opacityOf(frameCtx, width, height), width, height, REVEAL_BLOCK);
+  if (!blocks.length) return null;
+  const [skin, white] = [surface(), surface()];
+  const view = surface();
+  Object.assign(view.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', imageRendering: 'pixelated', pointerEvents: 'none' });
+  holder.append(view);
+  const hostBox = host.getBoundingClientRect();
+  const imgBox = img.getBoundingClientRect();
+  const origin = { x: imgBox.left - hostBox.left, y: imgBox.top - hostBox.top };
+  const scale = imgBox.width / width;
+  const opacity = img.style.opacity;
+  img.style.opacity = '0';
+  let done = false;
+  let motion = null;
+  framesOf(img).then((decoded) => {
+    if (done) decoded?.frames.forEach(({ image }) => image.close());
+    else motion = decoded;
+  });
+  const draw = (target, source, region) => {
+    target.save();
+    target.clip(region);
+    target.drawImage(source, 0, 0);
+    target.restore();
+  };
+  return {
+    blocks,
+    box,
+    scale,
+    size: REVEAL_BLOCK,
+    duration: 0,
+    toHost: (x, y) => ({ x: origin.x + x * scale, y: origin.y + y * scale }),
+    paint(time, planned, stateOf, dress) {
+      if (done) return;
+      frameCtx.clearRect(0, 0, width, height);
+      frameCtx.drawImage(motionFrame(motion, time)?.image ?? img, 0, 0, width, height);
+      const skinCtx = skin.getContext('2d');
+      skinCtx.globalCompositeOperation = 'source-over';
+      skinCtx.globalAlpha = 1;
+      skinCtx.clearRect(0, 0, width, height);
+      skinCtx.drawImage(frame, 0, 0);
+      dress(skinCtx, { frame, width, height, box, time });
+      const whiteCtx = white.getContext('2d');
+      whiteCtx.globalCompositeOperation = 'source-over';
+      whiteCtx.clearRect(0, 0, width, height);
+      whiteCtx.drawImage(frame, 0, 0);
+      whiteCtx.globalCompositeOperation = 'source-in';
+      whiteCtx.fillStyle = '#ffffff';
+      whiteCtx.fillRect(0, 0, width, height);
+      const regions = { skin: new Path2D(), white: new Path2D(), real: new Path2D() };
+      for (const block of planned) regions[stateOf(block)]?.rect(block.x, block.y, REVEAL_BLOCK, REVEAL_BLOCK);
+      const out = view.getContext('2d');
+      out.clearRect(0, 0, width, height);
+      draw(out, frame, regions.real);
+      draw(out, skin, regions.skin);
+      draw(out, white, regions.white);
+    },
+    finish() {
+      if (done) return;
+      done = true;
+      motion?.frames.forEach(({ image }) => image.close());
+      view.remove();
+      img.style.opacity = opacity;
+    },
+  };
+}
+
+function dressInCode(ctx, { frame, width, height }) {
+  ctx.globalCompositeOperation = 'color';
+  ctx.fillStyle = '#2fd65a';
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = '#5cff7a';
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(frame, 0, 0);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = 'rgba(2, 24, 8, 0.5)';
+  for (let y = 1; y < height; y += 2) ctx.fillRect(0, y, width, 1);
+}
+
 const SIGNATURES = {
   comet({ p, k, tier, theme, layer }) {
     const head = spriteFor('star', ['#ffffff', theme.accent[0], theme.colors[1]], true);
@@ -2843,11 +3049,139 @@ const SIGNATURES = {
       })) });
     }
   },
+
+  pixelbuild({ k: scale, body, layer, glow, reveal }) {
+    if (!reveal) return;
+    const fall = 420;
+    const meltTime = 460;
+    const { box, size, scale: pixel } = reveal;
+    const blocks = reveal.blocks.map((block) => ({ ...block, delay: 200 + blockRise(block, box) * 650 + rnd(0, 260), from: rnd(2, 40) * scale, cut: Math.random(), pop: Math.random() < 0.15 }));
+    const built = Math.max(...blocks.map((block) => block.delay)) + fall + 60;
+    const melt = built + 180;
+    const end = melt + meltTime * 1.15 + 40;
+    reveal.built = built;
+    reveal.duration = end;
+    const spark = spriteFor('star', ['#ffffff', CODE_GREENS[3], CODE_GREENS[2]], true);
+    layer((ctx, progress) => {
+      const time = progress * end;
+      const molten = (time - melt) / meltTime;
+      reveal.paint(time, blocks, (block) => {
+        const age = time - block.delay;
+        if (age < fall) return 'hidden';
+        if (age < fall + 70) return 'white';
+        if (molten > block.cut + 0.15) return 'real';
+        return molten > block.cut ? 'white' : 'skin';
+      }, dressInCode);
+      for (const block of blocks) {
+        const age = time - block.delay;
+        const target = reveal.toHost(block.x, block.y);
+        if (age >= 0 && age < fall) {
+          const y = -block.from + (target.y + block.from) * (age / fall) ** 3;
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = CODE_GREENS[1];
+          ctx.fillRect(target.x, y - 10 * pixel, pixel, 6 * pixel);
+          ctx.fillStyle = CODE_GREENS[2];
+          ctx.fillRect(target.x, y - 4 * pixel, pixel, 4 * pixel);
+          ctx.fillStyle = CODE_GREENS[4];
+          ctx.fillRect(target.x, y, size * pixel, size * pixel);
+        }
+        const popAge = (molten - block.cut) * meltTime;
+        if (block.pop && popAge > 0 && popAge < 300) {
+          const side = 6 * scale;
+          ctx.globalAlpha = 1 - popAge / 300;
+          ctx.drawImage(spark, target.x - side / 2, target.y - side / 2 - popAge * 0.02 * scale, side, side);
+        }
+      }
+    }, end, 0, true);
+    glow((ctx, progress) => {
+      const time = progress * (built + 300);
+      const radius = 40 * scale;
+      ctx.globalAlpha = 0.45 * Math.min(1, time / 600) * (1 - Math.max(0, (time - built) / 300));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = radial(ctx, body.x, body.y, radius, [[0, CODE_GREENS[4]], [0.4, alpha(CODE_GREENS[3], 0.6)], [1, alpha(CODE_GREENS[3], 0)]]);
+      ctx.fillRect(body.x - radius, body.y - radius, radius * 2, radius * 2);
+    }, built + 300);
+  },
+
+  coderain({ p: point, k: scale, body, layer, glow, reveal }) {
+    const cell = pixelSize(scale);
+    const span = (reveal?.built ?? 1500) + 900;
+    glow((ctx, progress, width, height) => {
+      const time = progress * span;
+      const dark = time < 300 ? time / 300 : 1 - Math.max(0, (time - span + 600) / 600);
+      const shadeLayer = lightSprite(`code-dark|${Math.round(body.x)}|${Math.round(body.y)}`, width, height, (shadeCtx) => {
+        shadeCtx.fillStyle = radial(shadeCtx, body.x, body.y, Math.max(width, height) * 0.6, [[0, alpha('#020c05', 0)], [0.1, alpha('#020c05', 0.2)], [0.45, alpha('#020c05', 0.8)], [1, alpha('#020c05', 0.95)]]);
+        shadeCtx.fillRect(0, 0, width, height);
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.85 * dark;
+      ctx.drawImage(shadeLayer, 0, 0, width, height);
+    }, span);
+    for (let i = 0; i < 46; i++) {
+      const drop = { x: Math.round((body.x + rnd(-150, 150) * scale) / cell) * cell, speed: rnd(0.07, 0.13) * scale, length: 4 + Math.floor(rnd(0, 6)), seed: Math.floor(rnd(0, 1e6)) };
+      const travel = (point.y + 30 * scale + drop.length * cell * 6) / drop.speed;
+      layer((ctx, progress) => {
+        const time = progress * travel;
+        codeTrail(ctx, { x: drop.x, head: -cell * 6 + time * drop.speed, length: drop.length, seed: drop.seed, time, cell, opacity: 0.75 });
+      }, travel, rnd(0, span - 700));
+    }
+  },
+
+  glyphcrown({ p: point, k: scale, body, layer, glow, reveal }) {
+    const built = reveal?.built ?? 900;
+    const head = reveal ? reveal.toHost(reveal.box.x + reveal.box.width / 2, reveal.box.y) : { x: body.x, y: body.y - 30 * scale };
+    const cell = pixelSize(scale);
+    for (const [delay, size, dur] of [[0, 120, 800], [200, 170, 1000]]) {
+      layer((ctx, progress) => {
+        const radius = (size / 2) * scale * (0.05 + ease.out(progress) * 0.95);
+        ctx.globalAlpha = 1 - progress;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = alpha(CODE_GREENS[3], 0.45);
+        ctx.lineWidth = Math.max(5, 6 * scale);
+        ctx.beginPath();
+        ctx.ellipse(point.x, point.y, radius, radius * 0.5, 0, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = CODE_GREENS[4];
+        ctx.lineWidth = Math.max(2, 2.4 * scale);
+        ctx.stroke();
+      }, dur, built + delay);
+    }
+    const burst = Array.from({ length: 30 }, (_, i) => ({ angle: (i / 30) * TAU + rnd(-0.1, 0.1), reach: rnd(60, 90) * scale, seed: i }));
+    layer((ctx, progress) => {
+      const spread = ease.out(Math.min(1, progress / 0.75));
+      ctx.globalAlpha = progress < 0.75 ? 1 : 1 - (progress - 0.75) / 0.25;
+      for (const glyph of burst) {
+        const color = glyph.seed % 4 ? CODE_GREENS[3] : CODE_GREENS[4];
+        const x = Math.round((point.x + Math.cos(glyph.angle) * glyph.reach * spread) / cell) * cell;
+        const y = Math.round((point.y + Math.sin(glyph.angle) * glyph.reach * spread * 0.6) / cell) * cell;
+        ctx.drawImage(codeGlyph(glyphIndex(glyph.seed, 3, Math.floor(progress * 12)), color), x, y, cell * 3, cell * 5);
+      }
+    }, 1000, built);
+    glow((ctx, progress, width, height) => {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (progress < 0.12 ? progress / 0.12 : 1 - (progress - 0.12) / 0.88) * 0.4;
+      ctx.fillStyle = CODE_GREENS[2];
+      ctx.fillRect(0, 0, width, height);
+      const radius = 70 * scale * (0.4 + ease.out(progress) * 0.6);
+      ctx.fillStyle = radial(ctx, body.x, body.y, radius, [[0, '#ffffff'], [0.3, CODE_GREENS[4]], [1, alpha(CODE_GREENS[3], 0)]]);
+      ctx.fillRect(body.x - radius, body.y - radius, radius * 2, radius * 2);
+    }, 900, built);
+    layer((ctx, progress) => {
+      for (let i = 0; i < 10; i++) {
+        const angle = (i / 10) * TAU + progress * TAU * 1.5;
+        const front = Math.sin(angle) > 0;
+        ctx.globalAlpha = Math.sin(progress * Math.PI) * (front ? 1 : 0.55);
+        const x = Math.round((head.x + Math.cos(angle) * 26 * scale) / cell) * cell;
+        const y = Math.round((head.y - 10 * scale + Math.sin(angle) * 6 * scale) / cell) * cell;
+        ctx.drawImage(codeGlyph(glyphIndex(i, 9, Math.floor(progress * 14)), front ? CODE_GREENS[4] : CODE_GREENS[2]), x, y, cell * 3, cell * 5);
+      }
+    }, 1700, built + 350, true);
+  },
 };
 
 export const SIGNATURE_KINDS = Object.keys(SIGNATURES);
 
-function planBurst(p, k, theme) {
+function planBurst(p, k, theme, reveal = null) {
   const tier = theme.tier;
   const ms = [0, 700, 900, 1150, 1400, 1800][tier];
   const glow = !theme.shadow;
@@ -3058,7 +3392,7 @@ function planBurst(p, k, theme) {
   const sprite = (shape, accent = false) => spriteFor(shape, accent ? theme.accent : theme.colors, glow);
   const palette = new Set([...theme.colors, ...theme.accent, '#ffffff', shade(theme.colors[2], 0.45), shade(theme.colors[2], 0.2), '#05040f']);
   const usePalette = (colors) => colors.forEach((color) => palette.add(color));
-  const fx = { p, k, body, tier, theme, add, layer, glow: lighting, sprite, ring, usePalette };
+  const fx = { p, k, body, tier, theme, add, layer, glow: lighting, sprite, ring, usePalette, reveal };
   for (const name of theme.signature ?? []) SIGNATURES[name](fx);
   return { items, blend, palette: [...palette], focus: { x: p.x, y: p.y - 22 * k, rx: 26 * k, ry: 32 * k } };
 }
@@ -3205,15 +3539,20 @@ export function createBallBursts(host) {
   };
 
   return {
-    play(p, k, theme) {
+    play(p, k, theme, creature = null) {
       fit();
-      const { items, blend, focus, palette } = planBurst(p, k, theme);
+      const reveal = theme.reveal && creature ? createReveal(creature, host) : null;
+      const { items, blend, focus, palette } = planBurst(p, k, theme, reveal);
       live.push({ items, blend, focus, palette, pixel: pixelSize(k), lo: document.createElement('canvas'), light: document.createElement('canvas'), start: performance.now(), end: Math.max(...items.map((item) => item.delay + item.dur)) });
       if (!running) {
         running = true;
         requestAnimationFrame(tick);
       }
-      return new Promise((resolve) => setTimeout(resolve, OPEN_MS));
+      const settle = reveal ? reveal.duration : OPEN_MS;
+      return new Promise((resolve) => setTimeout(() => {
+        reveal?.finish();
+        resolve();
+      }, settle));
     },
     warm(themes) {
       const run = () => {

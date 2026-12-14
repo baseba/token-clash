@@ -48,6 +48,7 @@ const THEMES = {
   mr: { sounds: [['dark-pulse1', 0, 0.6], ['inferno', 150, 0.6], ['flash', 0, 0.4], ['night-daze1', 400, 0.5]], rarity: 'mythic', colors: ['#ff8a6a', '#c8101e', '#3a040a'], accent: ['#fff0c0', '#d9a43a', '#6a4410'], shape: 'spark', accentShape: 'dot', motion: 'rise', shadow: true, signature: ['runes', 'hellfire', 'ashfall'] },
   mp: { sounds: [['heal-bell', 0, 0.6], ['moonlight', 150, 0.5], ['flash', 0, 0.6], ['healing-wish', 350, 0.6], ['sparkling-aria1', 700, 0.4]], rarity: 'mythic', colors: ['#ffffff', '#aab8e0', '#5f6c93'], accent: ['#ffffff', '#c9b4ff', '#5fd0ff'], shape: 'dot', accentShape: 'star', motion: 'rise', bare: true, signature: ['seraph', 'sanctum', 'halo', 'feathers', 'blessing'], soft: 0.35 },
   mx: { sounds: [['dragon-dance', 0, 0.6], ['twister', 150, 0.6], ['flash', 0, 0.5], ['noble-roar1', 420, 0.6], ['dragon-pulse', 900, 0.4]], rarity: 'mythic', colors: ['#5e5a78', '#26243a', '#07060c'], accent: ['#fff0a8', '#f2c14a', '#c98a1e'], shape: 'flame', accentShape: 'star', motion: 'rise', shadow: true, bare: true, signature: ['skydragon', 'cloudhalo', 'skybolts'] },
+  mm: { sounds: [['conversion', 0, 0.6], ['lock-on', 250, 0.5], ['flash', 0, 0.4], ['tri-attack', 1500, 0.6], ['conversion2', 1550, 0.5]], rarity: 'mythic', colors: ['#d8ffd8', '#2fd65a', '#0a5a22'], accent: ['#ffffff', '#a8ffb8', '#1fbf4a'], shape: 'square', accentShape: 'spark', motion: 'fall', reveal: true, signature: ['pixelbuild', 'coderain', 'glyphcrown'] },
   md: { sounds: [['pay-day1', 0, 0.8], ['pay-day2', 220, 0.7], ['flash', 0, 0.6], ['healing-wish', 350, 0.6], ['sparkling-aria1', 700, 0.4]], rarity: 'mythic', colors: GOLD, accent: ['#ffffff', '#ffd75e', '#c98a1a'], shape: 'star', accentShape: 'coin', motion: 'fall', signature: ['treasure', 'fountain', 'goldrain', 'aura'] },
 };
 
@@ -117,6 +118,9 @@ export const SIGNATURE_LABELS = {
   blocks: 'bloques que caen y parpadean',
   meteors: 'meteoros en llamas que impactan el suelo',
   mint: 'hojas de menta y una brisa fresca',
+  pixelbuild: 'píxeles que caen como código y arman al Pokémon bajo un filtro verde que se disuelve',
+  coderain: 'lluvia de código en un campo a oscuras',
+  glyphcrown: 'una corona de glifos que gira sobre su cabeza',
 };
 
 export function ballFx(key) {
