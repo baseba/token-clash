@@ -4,7 +4,7 @@ import { Glyph } from '../../ui/Glyph.tsx';
 import { tokensM } from '../../lib/format.ts';
 import { served } from '../../served.ts';
 import { useProfileShop } from './profile.ts';
-import { baseOf, CORNER_TIP, familyLabel, genderPick, isEquipped, itemLabel, rarityLabel, rarityOf, STATE_GLYPH, unlockTip, VERSION_STATUS, versionState, type ShopItem, type TrainerFamily } from './shop.ts';
+import { ballVersions, baseOf, CORNER_TIP, familyLabel, genderPick, isEquipped, itemLabel, rarityLabel, rarityOf, shownBall, STATE_GLYPH, unlockTip, VERSION_STATUS, versionState, type ShopItem, type TrainerFamily } from './shop.ts';
 
 export const ballIcon = (key: string, open = false): string => served(`/anims/ui/${key}${open ? '_open' : ''}.png`);
 
@@ -80,20 +80,28 @@ export function ShopAction(props: { item: ShopItem }) {
 
 export function ShopCard(props: { item: ShopItem }) {
   const profile = useProfileShop();
-  const state = () => versionState(profile.context(), props.item);
-  const label = () => itemLabel(props.item);
+  const shown = () => (props.item.kind === 'ball' ? shownBall(profile.context(), props.item) : props.item);
+  const colors = () => (props.item.kind === 'ball' ? ballVersions(profile.context(), props.item).length : 1);
+  const state = () => versionState(profile.context(), shown());
+  const label = () => itemLabel(shown());
   const rarity = () => rarityOf(profile.context(), props.item);
   return (
-    <div class={`shop-card state-${state()}${isEquipped(profile.context(), props.item) ? ' is-equipped' : ''}${props.item.rarity ? ` rarity-${props.item.rarity}` : ''}`}>
+    <div class={`shop-card state-${state()}${isEquipped(profile.context(), shown()) ? ' is-equipped' : ''}${props.item.rarity ? ` rarity-${props.item.rarity}` : ''}`}>
       <div class="shop-preview">
-        <ShopPreview item={props.item} />
+        <ShopPreview item={shown()} />
         <span class={`tile-corner state-${state()}`} data-tip={CORNER_TIP[state()]} aria-label={CORNER_TIP[state()]}>
           <Glyph name={STATE_GLYPH[state()]} />
         </span>
       </div>
       <div class="shop-info">
-        <b data-tip={props.item.desc}>{label()}</b>
+        <b data-tip={shown().desc}>{label()}</b>
         <span class={`rarity-tag rarity-${rarity()}`}>{rarityLabel(rarity())}</span>
+        <Show when={colors() > 1}>
+          <small class="tile-colors" data-tip="Colores que trae la Ball">
+            <Glyph name="palette" />
+            {` ${colors()} colores`}
+          </small>
+        </Show>
       </div>
       <div class="shop-action">
         <Show when={props.item.kind === 'ball'}>
@@ -102,7 +110,7 @@ export function ShopCard(props: { item: ShopItem }) {
             <span class="shop-try-label"> Probar</span>
           </button>
         </Show>
-        <ShopAction item={props.item} />
+        <ShopAction item={shown()} />
       </div>
     </div>
   );

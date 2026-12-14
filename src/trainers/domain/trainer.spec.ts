@@ -97,6 +97,28 @@ test('a free Ball is owned by everyone and can be equipped without buying it', (
   assert.equal(ana.ball, 'oc');
 });
 
+test('buying a Ball unlocks its recolors, which cannot be bought on their own', () => {
+  const ana = withTokens(2_000_000_000);
+  assert.throws(() => ana.equip('ball', 'gb-hisui'), /cómpralo/);
+  assert.throws(() => ana.buy('ball:gb-hisui'), /viene con su Ball original/);
+  ana.buy('ball:gb');
+  ana.equip('ball', 'gb-hisui');
+  assert.equal(ana.ball, 'gb-hisui');
+  assert.deepEqual(ana.owned, ['ball:gb']);
+  assert.throws(() => ana.buy('ball:gb-safari'), /Ya lo tienes/);
+});
+
+test('the recolors of a free Ball and of the Poké Ball are owned by everyone', () => {
+  const ana = fresh();
+  for (const key of ['mt-matcha', 'pb-bonguri-azul', 'pb-bonguri-verde']) assert.ok(ana.owns(`ball:${key}`), key);
+});
+
+test('a recolor worn when its Ball leaves the shop is taken off with it', () => {
+  const caro = Trainer.restore({ id: 'c2', name: 'Caro', tokenHash: 'h', roster: [], team: [], wins: 0, losses: 0, totalTokens: 1_000_000_000, createdAt: 0, shopSpent: 100_000_000, owned: ['ball:gb'], equipped: { ball: 'gb-hisui' } });
+  caro.refundRetired({ 'ball:gb': 100_000_000 });
+  assert.equal(caro.ball, 'pb');
+});
+
 test('each device logged in with the password gets its own session, up to a limit', () => {
   const ana = fresh();
   ana.openSession('phone', 1);

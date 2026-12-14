@@ -1,6 +1,7 @@
 import { createBallBursts } from './ball-burst.js?v=dev';
 import { TYPES } from '../shared/types.js?v=dev';
 import { ballFx } from './ball-fx.js?v=dev';
+import { ballRecolor } from '../shared/ball-recolors.js?v=dev';
 import { causeAnim, chargeAnim, conditionAnim, createAnimPlayer, shownSprite, statusAnim, terrainAnim, weatherAnim } from '../shared/battle-anims.js?v=dev';
 
 const PALETTE = {
@@ -761,13 +762,14 @@ export function createFx(arena, field = arena) {
     return node({ width: `${size.w}px`, height: `${size.h}px`, marginLeft: `${-size.w / 2}px`, marginTop: `${-size.h * 0.625}px`, background: `url("/anims/ui/${file}") 0 0 / 100% 100% no-repeat`, imageRendering: 'pixelated' });
   }
 
-  function openParticles(p, k) {
+  function openParticles(p, k, kind) {
+    const sheet = ballRecolor(kind) ? `${kind}_particles.png` : 'pb_particles.png';
     const jobs = [];
     for (let i = 0; i < 12; i++) {
       const ang = (Math.PI * 2 * i) / 12;
       const dist = k * rnd(18, 28);
       const frame = Math.floor(rnd(0, 10));
-      const el = node({ width: `${8 * k}px`, height: `${8 * k}px`, marginLeft: `${-4 * k}px`, marginTop: `${-4 * k}px`, background: `url("/anims/ui/pb_particles.png") ${-frame * 8 * k}px 0 / ${80 * k}px ${8 * k}px no-repeat`, imageRendering: 'pixelated' });
+      const el = node({ width: `${8 * k}px`, height: `${8 * k}px`, marginLeft: `${-4 * k}px`, marginTop: `${-4 * k}px`, background: `url("/anims/ui/${sheet}") ${-frame * 8 * k}px 0 / ${80 * k}px ${8 * k}px no-repeat`, imageRendering: 'pixelated' });
       const to = { x: p.x + Math.cos(ang) * dist, y: p.y + Math.sin(ang) * dist };
       jobs.push(play(el, [{ transform: at(p), opacity: 1 }, { transform: at(to), opacity: 1, offset: 0.7 }, { transform: at(to), opacity: 0 }], { duration: 420, easing: 'ease-out' }));
     }
@@ -782,7 +784,7 @@ export function createFx(arena, field = arena) {
   }
 
   async function throwBall(spot, mine, onOpen, ballKey = 'pb') {
-    const kind = /^[a-z]{2}$/.test(ballKey) ? ballKey : 'pb';
+    const kind = /^[a-z]{2}(-[a-z]+)*$/.test(ballKey) ? ballKey : 'pb';
     const k = fieldScale();
     const a = arena.getBoundingClientRect();
     const anchor = spot.getBoundingClientRect();
@@ -817,7 +819,7 @@ export function createFx(arena, field = arena) {
     ], { duration: 250, easing: 'cubic-bezier(0.12, 0, 0.39, 0)' });
     await Promise.all([
       play(open, [{ transform: at(land), opacity: 1 }, { transform: at(land), opacity: 0 }], { duration: 200 }),
-      theme ? bursts.play(ground, k * near, theme, reveals ? img : null) : openParticles(ground, k * near),
+      theme ? bursts.play(ground, k * near, theme, reveals ? img : null) : openParticles(ground, k * near, kind),
       theme?.tier >= SHAKE_TIER || theme?.shake ? shakeField(k) : null,
       grow?.finished.catch(() => {}),
     ]);

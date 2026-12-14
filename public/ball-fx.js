@@ -1,3 +1,5 @@
+import { ballRecolor, hexToRgb, rgbToHsl } from '../shared/ball-recolors.js?v=dev';
+
 const TIERS = { free: 1, common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 export const SYNTH_PREFIX = 'synth:';
 const SFX = (name) => (name.startsWith(SYNTH_PREFIX) ? name : `prsfx-${name}.wav`);
@@ -123,21 +125,37 @@ export const SIGNATURE_LABELS = {
   glyphcrown: 'una corona de glifos que gira sobre su cabeza',
 };
 
+const themeOf = (key) => THEMES[ballRecolor(key)?.base ?? key];
+
+const GRAYISH = 0.2;
+
+function themeHue(theme) {
+  const [main, accent] = [theme.colors[1], theme.accent[1]].map((hex) => rgbToHsl(hexToRgb(hex)));
+  return main[1] > GRAYISH ? main[0] : accent[0];
+}
+
+export function ballTone(key) {
+  const recolor = ballRecolor(key);
+  if (!recolor) return null;
+  const theme = THEMES[recolor.base];
+  return { tone: recolor.tone, hue: theme ? themeHue(theme) : null };
+}
+
 export function ballFx(key) {
-  const theme = THEMES[key];
-  return theme ? { ...theme, tier: TIERS[theme.rarity] } : null;
+  const theme = themeOf(key);
+  return theme ? { ...theme, tier: TIERS[theme.rarity], tone: ballTone(key) } : null;
 }
 
 export const BALL_FX_KEYS = Object.keys(THEMES);
 
 export function ballSounds(key) {
-  return (THEMES[key]?.sounds ?? []).map(([name, at, gain, rate = 1]) => ({ sound: SFX(name), at, gain, rate }));
+  return (themeOf(key)?.sounds ?? []).map(([name, at, gain, rate = 1]) => ({ sound: SFX(name), at, gain, rate }));
 }
 
-export const ballFxBare = (key) => !!THEMES[key]?.bare;
+export const ballFxBare = (key) => !!themeOf(key)?.bare;
 
 export function ballFxNote(key) {
-  const names = (THEMES[key]?.signature ?? []).map((name) => SIGNATURE_LABELS[name]);
+  const names = (themeOf(key)?.signature ?? []).map((name) => SIGNATURE_LABELS[name]);
   if (!names.length) return '';
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0];
   return `${list[0].toUpperCase()}${list.slice(1)}.`;

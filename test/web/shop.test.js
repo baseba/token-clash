@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32 } from 'node:zlib';
 import { BALL_GROUPS, BALL_VARIANTS, CUSTOM_BALLS, SHOP_ITEMS } from '../../shared/shop.js';
-import { customBallColors, recolorPalette, tintColor, variantColors } from '../../scripts/sync-battle-anims.js';
+import { customBallColors, recolorColors, recolorPalette, tintColor, variantColors } from '../../scripts/sync-battle-anims.js';
+import { BALL_RECOLORS, recolorsOf, toneRgb } from '../../shared/ball-recolors.js';
+
+const ORIGINAL_BALLS = SHOP_ITEMS.filter((item) => item.kind === 'ball' && !item.recolorOf);
 
 const chunk = (type, data) => {
   const head = Buffer.alloc(4);
@@ -54,7 +57,7 @@ test('the shop sells at least twice as many balls, windows and frames as at firs
 
 test('every Ball on sale has an opening effect themed on it, as rich as its rarity', async () => {
   const { ballFx, BALL_FX_KEYS } = await import('../../public/ball-fx.js');
-  const balls = SHOP_ITEMS.filter((item) => item.kind === 'ball');
+  const balls = ORIGINAL_BALLS;
   assert.deepEqual([...BALL_FX_KEYS].sort(), balls.map((ball) => ball.key).sort());
   for (const ball of balls) assert.equal(ballFx(ball.key).rarity, ball.rarity, ball.key);
   assert.ok(ballFx('md').tier > ballFx('gb').tier);
@@ -65,7 +68,7 @@ test('every Ball has its own signature effect, and rarer Balls stack more of the
   const { ballFx, ballFxNote, SIGNATURE_LABELS } = await import('../../public/ball-fx.js');
   const { SIGNATURE_KINDS } = await import('../../public/ball-burst.js');
   assert.deepEqual(Object.keys(SIGNATURE_LABELS).sort(), [...SIGNATURE_KINDS].sort());
-  const balls = SHOP_ITEMS.filter((item) => item.kind === 'ball');
+  const balls = ORIGINAL_BALLS;
   for (const ball of balls) {
     const { signature } = ballFx(ball.key);
     assert.ok(signature.length, ball.key);
@@ -88,7 +91,7 @@ test('every Ball on sale sounds like its theme, with sounds PokeRogue has upstre
   const { readFileSync } = await import('node:fs');
   const { ballSounds } = await import('../../public/ball-fx.js');
   const { moveSounds } = JSON.parse(readFileSync(new URL('../../public/upstream/pokerogue.json', import.meta.url), 'utf8'));
-  for (const ball of SHOP_ITEMS.filter((item) => item.kind === 'ball')) {
+  for (const ball of ORIGINAL_BALLS) {
     const sounds = ballSounds(ball.key);
     assert.ok(sounds.length, ball.key);
     for (const { sound } of sounds) if (!sound.startsWith('synth:')) assert.equal(typeof moveSounds[sound], 'string', `${ball.key}: ${sound}`);
@@ -97,9 +100,10 @@ test('every Ball on sale sounds like its theme, with sounds PokeRogue has upstre
   assert.deepEqual(ballSounds('pb'), []);
 });
 
-test('the AI throws a random Ball: the free one or a common, never rarer', async () => {
+test('the AI throws a random Ball, in any of its colors: the free one or a common, never rarer', async () => {
   const { aiBallFor, AI_BALLS, DEFAULT_BALL } = await import('../../shared/shop.js');
   assert.ok(AI_BALLS.includes(DEFAULT_BALL));
+  assert.ok(AI_BALLS.includes('pb-bonguri-azul') && AI_BALLS.includes('gb-hisui') && AI_BALLS.includes('mt-matcha'));
   const rarity = Object.fromEntries(SHOP_ITEMS.filter((item) => item.kind === 'ball').map((item) => [item.key, item.rarity]));
   for (const ball of AI_BALLS.filter((key) => key !== DEFAULT_BALL)) assert.ok(['free', 'common'].includes(rarity[ball]), ball);
   for (const [key, tier] of Object.entries(rarity)) if (['free', 'common'].includes(tier)) assert.ok(AI_BALLS.includes(key), `${key} is in the AI rotation`);
@@ -116,4 +120,36 @@ test('a recolor costs much less than anything else of its rarity', async () => {
     assert.equal(recolor.price, RECOLOR_PRICES[recolor.rarity], recolor.id);
     assert.ok(recolor.price <= RARITIES[recolor.rarity].price / 4, recolor.id);
   }
+});
+
+test('every Ball, the Poké Ball included, comes with at least two recolors of its own rarity, each with a unique key', () => {
+  for (const ball of [{ key: 'pb' }, ...ORIGINAL_BALLS]) assert.ok(recolorsOf(ball.key).length >= 2, ball.key);
+  for (const { key, base } of BALL_RECOLORS) {
+    const item = SHOP_ITEMS.find((i) => i.id === `ball:${key}`);
+    assert.equal(item.recolorOf, base);
+    assert.equal(item.rarity, base === 'pb' ? 'free' : ORIGINAL_BALLS.find((b) => b.key === base).rarity, key);
+  }
+  assert.equal(new Set(BALL_RECOLORS.map((r) => r.key)).size, BALL_RECOLORS.length);
+});
+
+test('a recolor tone leaves grays, black and white alone and keeps the hue distance between the colors of the Ball', () => {
+  const zafiro = { hue: 228 };
+  assert.deepEqual(toneRgb([0x94, 0x94, 0x94], zafiro, 0), [0x94, 0x94, 0x94]);
+  assert.deepEqual(toneRgb([255, 255, 255], zafiro, 0), [255, 255, 255]);
+  assert.deepEqual(toneRgb([255, 0, 0], { hue: 120 }, 0), [0, 255, 0]);
+  assert.deepEqual(toneRgb([0, 0, 255], { hue: 120 }, 0), [255, 0, 0]);
+  assert.deepEqual(toneRgb([0, 0, 255], { hue: 120, uniform: true }, 0), [0, 255, 0]);
+  assert.deepEqual(toneRgb([255, 0, 0], { sat: 0 }, 0), [128, 128, 128]);
+});
+
+test('a recolor Ball opens with the effect of its original, toned like its sprite', async () => {
+  const { ballFx, ballSounds, ballTone } = await import('../../public/ball-fx.js');
+  for (const { key, base } of BALL_RECOLORS.filter((r) => r.base !== 'pb')) {
+    assert.deepEqual(ballFx(key).signature, ballFx(base).signature, key);
+    assert.deepEqual(ballSounds(key), ballSounds(base), key);
+    assert.deepEqual(ballFx(key).tone, ballTone(key), key);
+  }
+  assert.equal(ballFx('pb-bonguri-azul'), null, 'the Poké Ball recolors keep the PokeRogue sparkles, recolored');
+  const palette = [[0, 0, 0], [0x94, 0x94, 0x94], [0xd5, 0x29, 0x29], [255, 255, 255]];
+  assert.deepEqual(recolorColors(ballTone('pb-bonguri-azul'), palette).map(([index]) => index), [2]);
 });

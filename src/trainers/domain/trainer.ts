@@ -5,7 +5,7 @@ import { uniqueSpecies, uniqueVariants, type Ivs, type RosterEntry } from '../..
 import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { conflict, forbidden, invalid, notFound } from '../../shared/domain/errors.js';
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';
-import { DEFAULT_BALL, isFreeItem, shopItem, shopItemOf, type ShopItem } from '../../catalog/domain/shop.js';
+import { DEFAULT_BALL, isFreeItem, paidItemId, shopItem, shopItemOf, type ShopItem } from '../../catalog/domain/shop.js';
 import { carryTeam, type ParsedSave } from './save-file.js';
 import { recycledTokens, recycleReward, type Duplicate, type RecycledRecord } from './recycling.js';
 
@@ -195,7 +195,7 @@ export class Trainer implements TrainerState {
   }
 
   refundRetired(prices: Readonly<Record<string, number>>): number {
-    for (const kind of EQUIP_KINDS) if (this.equipped?.[kind] && `${kind}:${this.equipped[kind]}` in prices) this.equip(kind, null);
+    for (const kind of EQUIP_KINDS) if (this.equipped?.[kind] && paidItemId(`${kind}:${this.equipped[kind]}`) in prices) this.equip(kind, null);
     const kept = this.owned?.filter((id) => !(id in prices));
     const retired = this.owned?.filter((id) => id in prices) ?? [];
     if (!retired.length) return 0;
@@ -257,7 +257,8 @@ export class Trainer implements TrainerState {
   }
 
   owns(itemId: string): boolean {
-    return isFreeItem(itemId) || (this.owned?.includes(itemId) ?? false);
+    const paid = paidItemId(itemId);
+    return isFreeItem(paid) || (this.owned?.includes(paid) ?? false);
   }
 
   get ball(): string {
@@ -268,6 +269,7 @@ export class Trainer implements TrainerState {
     const item = shopItem(itemId);
     if (!item) throw notFound('Ese artículo no existe.');
     if (this.owns(itemId)) throw conflict('Ya lo tienes.');
+    if (item.recolorOf) throw conflict('Este recolor viene con su Ball original: compra esa.');
     if (this.balance < item.price) throw conflict('No te alcanzan los tokens.');
     this.owned = [...(this.owned ?? []), itemId];
     this.shopSpent = (this.shopSpent ?? 0) + item.price;
