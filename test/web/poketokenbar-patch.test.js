@@ -2,10 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { UPSTREAM } from '../../shared/upstream.js';
+import { FEMALE_SUFFIX } from '../../shared/creature.js';
 
 const patch = readFileSync(new URL('../../public/poketokenbar/gen6-9.patch', import.meta.url), 'utf8');
 const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', import.meta.url), 'utf8');
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
+const sprites = JSON.parse(readFileSync(new URL('../../public/upstream/sprites.json', import.meta.url), 'utf8'));
 const githubSignIn = readFileSync(new URL('../../web/auth/github.ts', import.meta.url), 'utf8');
 
 const webConstant = (name) => new RegExp(`export const ${name} = '([^']+)'`).exec(githubSignIn)?.[1];
@@ -13,19 +15,24 @@ const GITHUB_CALLBACK_SCHEME = webConstant('POKETOKENBAR_SCHEME');
 const GITHUB_STATE_PREFIX = webConstant('POKETOKENBAR_STATE_PREFIX');
 const SESSION_AUTHORIZATION = 'Bearer';
 
+const patchedTableBody = (name) => new RegExp(`static let ${name}: [^=\\n]+ = \\[\\n((?:\\+ {8}.+\\n)+)\\+ {4}\\]`).exec(patch)?.[1] ?? '';
+
+const patchedTable = (name) => [...patchedTableBody(name).matchAll(/^\+ {8}(.+)$/gm)].map((match) => match[1]).join(' ');
+
 const STRIP = /^\+ {8}(\d+): \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)(?:, shinyScale: \((\d+), (\d+)\))?(?:, showdown: \[([^\]]+)\])?\),$/gm;
-const strips = new Map([...patch.matchAll(STRIP)].map((match) => [Number(match[1]), {
+const parseStrips = (text) => new Map([...text.matchAll(STRIP)].map((match) => [Number(match[1]), {
   files: JSON.parse(match[2]),
   delays: [Math.round(Number(match[3]) * 1000), Math.round(Number(match[4]) * 1000)],
   showdown: match[7] ? JSON.parse(`[${match[7].replaceAll('nil', 'null')}]`) : undefined,
 }]));
+const femaleStripsBody = patchedTableBody('femaleStrips');
+const strips = parseStrips(patch.replace(femaleStripsBody, ''));
+const femaleStrips = parseStrips(femaleStripsBody);
+
+const femaleIDs = (manifest) => Object.keys(manifest).filter((slug) => slug.endsWith(FEMALE_SUFFIX)).map((slug) => Number(slug.slice(0, -FEMALE_SUFFIX.length)));
+const byNumber = (a, b) => a - b;
 
 const catalog = () => import('../../dist/src/catalog/domain/creatures.js');
-
-const patchedTable = (name) => {
-  const body = new RegExp(`static let ${name}: \\[Int: [^\\]]+\\] = \\[\\n((?:\\+ {8}.+\\n)+)\\+ {4}\\]`).exec(patch)?.[1] ?? '';
-  return [...body.matchAll(/^\+ {8}(.+)$/gm)].map((match) => match[1]).join(' ');
-};
 
 test('PokeTokenBar animates every species from #650 to #1025 and every regional form without a PokéAPI GIF with the strips and delays Token Clash uses', async () => {
   const { SPECIES_IDS, speciesData, spriteOf } = await catalog();
@@ -37,6 +44,26 @@ test('PokeTokenBar animates every species from #650 to #1025 and every regional 
     assert.deepEqual(strip.files, entry.files, `#${id}`);
     assert.deepEqual(strip.delays, entry.delays, `#${id}`);
     assert.deepEqual(strip.showdown, entry.showdown, `#${id}`);
+  }
+});
+
+test('PokeTokenBar animates a female #650+ with the same Essentials strip and delays Token Clash uses', () => {
+  assert.ok(femaleStripsBody, 'the patch has a femaleStrips table');
+  assert.deepEqual([...femaleStrips.keys()].sort(byNumber), femaleIDs(essentials).sort(byNumber));
+  for (const [id, strip] of femaleStrips) {
+    const entry = essentials[`${id}${FEMALE_SUFFIX}`];
+    assert.deepEqual(strip.files, entry.files, `#${id} female`);
+    assert.deepEqual(strip.delays, entry.delays, `#${id} female`);
+    assert.deepEqual(strip.showdown, entry.showdown, `#${id} female`);
+  }
+});
+
+test('PokeTokenBar plays the female PokéAPI GIF of the same species Token Clash does, from the female folder', () => {
+  const gifs = sprites['sprites/pokemon/versions/generation-v/black-white/animated/'];
+  const patched = patchedTableBody('pokeAPIGIFSpeciesIDs').match(/\d+/g)?.map(Number) ?? [];
+  assert.deepEqual(patched.sort(byNumber), femaleIDs(gifs).sort(byNumber));
+  for (const id of patched) {
+    assert.deepEqual(gifs[`${id}${FEMALE_SUFFIX}`], [`female/${id}.gif`, `shiny/female/${id}.gif`, `back/female/${id}.gif`, `back/shiny/female/${id}.gif`], `#${id}`);
   }
 });
 
