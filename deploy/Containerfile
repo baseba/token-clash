@@ -25,7 +25,8 @@ COPY public/upstream/essentials.json ./public/upstream/essentials.json
 RUN node scripts/sync-animated-sprites.js
 RUN node scripts/sync-trainers.js
 COPY scripts/sync-battle-anims.js ./scripts/
-COPY shared/music.js shared/battle-anims.js shared/radio.js shared/shop.js ./shared/
+COPY shared/music.js shared/battle-anims.js shared/radio.js shared/shop.js shared/ball-recolors.js ./shared/
+COPY public/ball-fx.js ./public/ball-fx.js
 COPY public/upstream/pokerogue.json ./public/upstream/pokerogue.json
 COPY src/catalog/data/movedex.json ./src/catalog/data/movedex.json
 RUN node scripts/sync-battle-anims.js
