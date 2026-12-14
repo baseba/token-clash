@@ -12,10 +12,10 @@ const ARENA_WIDTH = 320;
 const BETWEEN_THROWS_MS = 450;
 const SIDES = ['foe', 'me'] as const;
 
-export function BallPreview(props: { item: ShopItem }) {
+export function BallPreview(props: { item: ShopItem; picked?: string }) {
   const profile = useProfileShop();
   const versions = () => ballVersions(profile.context(), props.item);
-  const [picked, setPicked] = createSignal(shownBall(profile.context(), props.item).key);
+  const [picked, setPicked] = createSignal(props.picked ?? shownBall(profile.context(), props.item).key);
   const version = () => versions().find((item) => item.key === picked()) ?? props.item;
   const ball = () => version().key ?? 'pb';
   const scene = createMemo(() => backgrounds.sceneFor(`shop-${props.item.key}`));

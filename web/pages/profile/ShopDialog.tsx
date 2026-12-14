@@ -68,7 +68,7 @@ function ModalBody(props: { modal: ShopModal }) {
     case 'buy':
       return <BuyConfirm item={modal.item} />;
     case 'ball':
-      return <BallPreview item={modal.item} />;
+      return <BallPreview item={modal.item} picked={modal.picked} />;
     case 'family':
       return <TrainerFamilyDialog base={modal.base} focus={modal.focus} />;
     case 'rename':
