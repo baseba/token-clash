@@ -14,6 +14,12 @@ export interface PokedexEntry {
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
   forms: RegionalForm[];
+  cosmeticForms: CosmeticForm[];
+}
+
+export interface CosmeticForm {
+  label: string;
+  sprite: string;
 }
 
 export interface RegionalForm {
@@ -29,6 +35,27 @@ export interface Pokedex {
   registered: number;
   shinies: number;
   entries: PokedexEntry[];
+}
+
+export interface Variety {
+  key: string;
+  name: string;
+  caption: string;
+  types: string[];
+  sprite: string;
+}
+
+export function varietiesOf(entry: PokedexEntry): Variety[] {
+  const [regularLook, ...looks] = entry.cosmeticForms;
+  const regular = { key: String(entry.id), name: entry.name, caption: regularLook?.label ?? entry.name, types: entry.types, sprite: String(entry.id) };
+  const regional = entry.forms.map((form) => ({ key: String(form.id), name: form.name, caption: form.name, types: form.types, sprite: form.sprite }));
+  const cosmetic = looks.map((look) => ({ key: look.sprite, name: entry.name, caption: look.label, types: entry.types, sprite: look.sprite }));
+  return [regular, ...regional, ...cosmetic];
+}
+
+export function varietiesTip(entry: PokedexEntry): string {
+  const others = varietiesOf(entry).slice(1).map((variety) => variety.caption);
+  return `${entry.forms.length ? 'Formas regionales' : 'Variantes'}: ${others.join(', ')}`;
 }
 
 export const ALL_GENERATIONS = -1;

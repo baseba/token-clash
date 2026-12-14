@@ -22,6 +22,7 @@ const species = (id: number, name: string, extra: Partial<PokedexEntry> = {}): P
   levels: [12],
   family: [],
   forms: [],
+  cosmeticForms: [],
   ...extra,
 });
 
@@ -64,9 +65,16 @@ const ALOLAN_IVYSAUR = { id: 10002, name: 'Ivysaur de Alola', types: ['ice', 'fa
 
 const WITH_FORMS: Pokedex = { ...POKEDEX, entries: POKEDEX.entries.map((entry) => (entry.id === 2 ? { ...entry, forms: [ALOLAN_IVYSAUR] } : entry)) };
 
-const SPRITES = { 'sprites/pokemon/': { ...Object.fromEntries([1, 2, 3, 4].map((id) => [id, [`${id}.png`, `shiny/${id}.png`]])), 'ivysaur-alola': ['10002.png', 'shiny/10002.png'], '2-female': ['female/2.png', 'shiny/female/2.png'] } };
+const SEASONS = [
+  { label: 'Forma Primavera', sprite: '4' },
+  { label: 'Forma Verano', sprite: 'charmander-summer' },
+];
 
-const spriteOf = (img: Element | null | undefined) => img?.getAttribute('src')?.match(/sprites\/pokemon\/((?:shiny\/)?(?:female\/)?\d+)\.png$/)?.[1] ?? null;
+const WITH_VARIANTS: Pokedex = { ...POKEDEX, entries: POKEDEX.entries.map((entry) => (entry.id === 4 ? { ...entry, cosmeticForms: SEASONS } : entry)) };
+
+const SPRITES = { 'sprites/pokemon/': { ...Object.fromEntries([1, 2, 3, 4].map((id) => [id, [`${id}.png`, `shiny/${id}.png`]])), 'ivysaur-alola': ['10002.png', 'shiny/10002.png'], 'charmander-summer': ['4-summer.png', 'shiny/4-summer.png'], '2-female': ['female/2.png', 'shiny/female/2.png'] } };
+
+const spriteOf = (img: Element | null | undefined) => img?.getAttribute('src')?.match(/sprites\/pokemon\/((?:shiny\/)?(?:female\/)?\d+(?:-[a-z]+)?)\.png$/)?.[1] ?? null;
 
 beforeAll(async () => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -480,7 +488,7 @@ test('the detail lets you pick a regional form, which swaps the name, the types 
   await settle();
   const card = detail()!;
   const picker = card.querySelector('.dex-forms')!;
-  expect([picker.getAttribute('role'), picker.getAttribute('aria-label')]).toEqual(['group', 'Formas regionales']);
+  expect([picker.getAttribute('role'), picker.getAttribute('aria-label')]).toEqual(['group', 'Formas y variantes']);
   const options = () => [...card.querySelectorAll<HTMLButtonElement>('.dex-forms > button.dex-form')];
   expect(options().map((option) => [option.textContent, option.getAttribute('aria-pressed')])).toEqual([
     ['Ivysaur', 'true'],
@@ -500,4 +508,25 @@ test('the detail lets you pick a regional form, which swaps the name, the types 
   fireEvent.click(options()[0]);
   await settle();
   expect([card.querySelector('.dex-detail-top h2')?.textContent, spriteOf(card.querySelector('.dex-stage > img.dex-big'))]).toEqual(['Ivysaur', 'shiny/2']);
+});
+
+test('a species with variants of the same form is marked on its tile, and its detail picks between them keeping name and types', async () => {
+  pokedexServer(WITH_VARIANTS);
+  signedIn();
+  const { tile, detail, tabs } = await mountPokedex();
+  fireEvent.click(tabs()[1]);
+  await settle();
+  const badge = tile('Charmander').querySelector('.dex-forms-badge');
+  expect([badge?.textContent, badge?.getAttribute('data-tip')]).toEqual(['+1', 'Variantes: Forma Verano']);
+  fireEvent.click(tile('Charmander'));
+  await settle();
+  const card = detail()!;
+  const options = () => [...card.querySelectorAll<HTMLButtonElement>('.dex-forms > button.dex-form')];
+  expect(options().map((option) => [option.textContent, option.getAttribute('aria-pressed'), spriteOf(option.querySelector('img.dex-fam-pic'))])).toEqual([
+    ['Forma Primavera', 'true', '4'],
+    ['Forma Verano', 'false', '4-summer'],
+  ]);
+  fireEvent.click(options()[1]);
+  await settle();
+  expect([card.querySelector('.dex-detail-top h2')?.textContent, [...card.querySelectorAll('.dex-detail-top .els .el')].map((chip) => chip.textContent), spriteOf(card.querySelector('.dex-stage > img.dex-big'))]).toEqual(['Charmander', ['Fuego'], '4-summer']);
 });

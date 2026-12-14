@@ -4,7 +4,7 @@ import { TypeChips } from '../../mon/TypeChips.tsx';
 import { creature } from '../../served.ts';
 import { spritesReady } from '../../state/sprites.ts';
 import { plural } from '../../lib/format.ts';
-import { DEX_STATS, dexNumber, genderText, type PokedexEntry, type RegionalForm } from './pokedex.ts';
+import { DEX_STATS, dexNumber, genderText, type PokedexEntry, type Variety, varietiesOf } from './pokedex.ts';
 import { DexPic, ShinySwitch, type ShinyView } from './ShinySwitch.tsx';
 
 const STAT_BAR_MAX = 200;
@@ -57,14 +57,14 @@ function EvolutionLine(props: { entry: PokedexEntry; byId: Map<number, PokedexEn
   );
 }
 
-function FormPicker(props: { varieties: RegionalForm[]; selected: RegionalForm; shiny: boolean; onSelect: (variety: RegionalForm) => void }) {
+function FormPicker(props: { varieties: Variety[]; selected: Variety; shiny: boolean; onSelect: (variety: Variety) => void }) {
   return (
-    <div class="dex-forms" role="group" aria-label="Formas regionales">
+    <div class="dex-forms" role="group" aria-label="Formas y variantes">
       <For each={props.varieties}>
         {(variety) => (
-          <button type="button" class="dex-form" aria-pressed={variety.id === props.selected.id ? 'true' : 'false'} onClick={() => props.onSelect(variety)}>
+          <button type="button" class="dex-form" aria-pressed={variety.key === props.selected.key ? 'true' : 'false'} onClick={() => props.onSelect(variety)}>
             <DexPic sprite={variety.sprite} shiny={props.shiny} class="dex-fam-pic" />
-            <small>{variety.name}</small>
+            <small>{variety.caption}</small>
           </button>
         )}
       </For>
@@ -74,10 +74,9 @@ function FormPicker(props: { varieties: RegionalForm[]; selected: RegionalForm; 
 
 export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, PokedexEntry>; shiny: ShinyView; onOpen: (id: number) => void; onClose: () => void }) {
   const total = () => props.entry.stats.reduce((sum, stat) => sum + stat, 0);
-  const regular = (): RegionalForm => ({ id: props.entry.id, name: props.entry.name, types: props.entry.types, sprite: String(props.entry.id) });
-  const varieties = () => [regular(), ...props.entry.forms];
-  const [selectedId, setSelectedId] = createSignal<number | null>(null);
-  const selected = () => varieties().find((variety) => variety.id === selectedId()) ?? regular();
+  const varieties = () => varietiesOf(props.entry);
+  const [selectedKey, setSelectedKey] = createSignal<string | null>(null);
+  const selected = () => varieties().find((variety) => variety.key === selectedKey()) ?? varieties()[0];
   const [female, setFemale] = createSignal(false);
   const femaleDrawn = () => spritesReady() && creature.hasFemaleSprite(selected().sprite);
   const gender = (): Gender | null => (female() && femaleDrawn() ? 'female' : null);
@@ -97,8 +96,8 @@ export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, Pokede
       <div class={`dex-stage${props.shiny.shows(props.entry) ? ' is-shiny' : ''}`}>
         <DexPic sprite={selected().sprite} shiny={props.shiny.shows(props.entry)} gender={gender()} class="dex-big" />
       </div>
-      <Show when={props.entry.forms.length}>
-        <FormPicker varieties={varieties()} selected={selected()} shiny={props.shiny.shows(props.entry)} onSelect={(variety) => setSelectedId(variety.id)} />
+      <Show when={varieties().length > 1}>
+        <FormPicker varieties={varieties()} selected={selected()} shiny={props.shiny.shows(props.entry)} onSelect={(variety) => setSelectedKey(variety.key)} />
       </Show>
       <div class="row center">
         <ShinySwitch entry={props.entry} shiny={props.shiny} />

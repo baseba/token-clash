@@ -6,7 +6,7 @@ import { plural } from '../../lib/format.ts';
 import { types } from '../../served.ts';
 import { storage } from '../../state/storage.ts';
 import { DexDetail } from './DexDetail.tsx';
-import { ALL_GENERATIONS, dexNumber, GEN_LABELS, generationIds, generationRange, matchesFilter, OWNERSHIP, startingGeneration, type Ownership, type Pokedex as PokedexData, type PokedexEntry } from './pokedex.ts';
+import { ALL_GENERATIONS, dexNumber, GEN_LABELS, generationIds, generationRange, matchesFilter, OWNERSHIP, startingGeneration, varietiesOf, varietiesTip, type Ownership, type Pokedex as PokedexData, type PokedexEntry } from './pokedex.ts';
 import { createShinyView, DexPic, ShinySwitch, type ShinyView } from './ShinySwitch.tsx';
 
 const GENERATION_KEY = 'tc_dex_gen';
@@ -37,9 +37,9 @@ function Tile(props: { id: number; entry: PokedexEntry | undefined; shiny: Shiny
               <Glyph name="sparkle" />
             </span>
           </Show>
-          <Show when={entry().forms.length}>
-            <span class="dex-forms-badge" data-tip={`Formas regionales: ${entry().forms.map((form) => form.name).join(', ')}`}>
-              {`+${entry().forms.length}`}
+          <Show when={varietiesOf(entry()).length > 1}>
+            <span class="dex-forms-badge" data-tip={varietiesTip(entry())}>
+              {`+${varietiesOf(entry()).length - 1}`}
             </span>
           </Show>
           <div class="dex-pic">

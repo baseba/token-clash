@@ -1660,6 +1660,226 @@
     "files": ["Front/MINIOR_13.png","Front shiny/MINIOR_13.png","Back/MINIOR_13.png","Back shiny/MINIOR_13.png"],
     "delays": [90,90]
   },
+  "vivillon-meadow": {
+    "files": ["Front/VIVILLON_8.png","Front shiny/VIVILLON_8.png","Back/VIVILLON_8.png","Back shiny/VIVILLON_8.png"],
+    "delays": [90,90]
+  },
+  "vivillon-icy-snow": {
+    "files": ["Front/VIVILLON_5.png","Front shiny/VIVILLON_5.png","Back/VIVILLON_5.png","Back shiny/VIVILLON_5.png"],
+    "delays": [90,90]
+  },
+  "vivillon-polar": {
+    "files": ["Front/VIVILLON_12.png","Front shiny/VIVILLON_12.png","Back/VIVILLON_12.png","Back shiny/VIVILLON_12.png"],
+    "delays": [90,90]
+  },
+  "vivillon-tundra": {
+    "files": ["Front/VIVILLON_17.png","Front shiny/VIVILLON_17.png","Back/VIVILLON_17.png","Back shiny/VIVILLON_17.png"],
+    "delays": [90,90]
+  },
+  "vivillon-continental": {
+    "files": ["Front/VIVILLON_1.png","Front shiny/VIVILLON_1.png","Back/VIVILLON_1.png","Back shiny/VIVILLON_1.png"],
+    "delays": [90,90]
+  },
+  "vivillon-garden": {
+    "files": ["Front/VIVILLON_3.png","Front shiny/VIVILLON_3.png","Back/VIVILLON_3.png","Back shiny/VIVILLON_3.png"],
+    "delays": [90,90]
+  },
+  "vivillon-elegant": {
+    "files": ["Front/VIVILLON_2.png","Front shiny/VIVILLON_2.png","Back/VIVILLON_2.png","Back shiny/VIVILLON_2.png"],
+    "delays": [90,90]
+  },
+  "vivillon-modern": {
+    "files": ["Front/VIVILLON_9.png","Front shiny/VIVILLON_9.png","Back/VIVILLON_9.png","Back shiny/VIVILLON_9.png"],
+    "delays": [90,90]
+  },
+  "vivillon-marine": {
+    "files": ["Front/VIVILLON_7.png","Front shiny/VIVILLON_7.png","Back/VIVILLON_7.png","Back shiny/VIVILLON_7.png"],
+    "delays": [90,90]
+  },
+  "vivillon-high-plains": {
+    "files": ["Front/VIVILLON_4.png","Front shiny/VIVILLON_4.png","Back/VIVILLON_4.png","Back shiny/VIVILLON_4.png"],
+    "delays": [90,90]
+  },
+  "vivillon-sandstorm": {
+    "files": ["Front/VIVILLON_14.png","Front shiny/VIVILLON_14.png","Back/VIVILLON_14.png","Back shiny/VIVILLON_14.png"],
+    "delays": [90,90]
+  },
+  "vivillon-river": {
+    "files": ["Front/VIVILLON_13.png","Front shiny/VIVILLON_13.png","Back/VIVILLON_13.png","Back shiny/VIVILLON_13.png"],
+    "delays": [90,90]
+  },
+  "vivillon-monsoon": {
+    "files": ["Front/VIVILLON_10.png","Front shiny/VIVILLON_10.png","Back/VIVILLON_10.png","Back shiny/VIVILLON_10.png"],
+    "delays": [90,90]
+  },
+  "vivillon-savanna": {
+    "files": ["Front/VIVILLON_15.png","Front shiny/VIVILLON_15.png","Back/VIVILLON_15.png","Back shiny/VIVILLON_15.png"],
+    "delays": [90,90]
+  },
+  "vivillon-sun": {
+    "files": ["Front/VIVILLON_16.png","Front shiny/VIVILLON_16.png","Back/VIVILLON_16.png","Back shiny/VIVILLON_16.png"],
+    "delays": [90,90]
+  },
+  "vivillon-ocean": {
+    "files": ["Front/VIVILLON_11.png","Front shiny/VIVILLON_11.png","Back/VIVILLON_11.png","Back shiny/VIVILLON_11.png"],
+    "delays": [90,90]
+  },
+  "vivillon-jungle": {
+    "files": ["Front/VIVILLON_6.png","Front shiny/VIVILLON_6.png","Back/VIVILLON_6.png","Back shiny/VIVILLON_6.png"],
+    "delays": [90,90]
+  },
+  "vivillon-fancy": {
+    "files": ["Front/VIVILLON_18.png","Front shiny/VIVILLON_18.png","Back/VIVILLON_18.png","Back shiny/VIVILLON_18.png"],
+    "delays": [90,90]
+  },
+  "vivillon-poke-ball": {
+    "files": ["Front/VIVILLON_19.png","Front shiny/VIVILLON_19.png","Back/VIVILLON_19.png","Back shiny/VIVILLON_19.png"],
+    "delays": [90,90]
+  },
+  "flabebe-yellow": {
+    "files": ["Front/FLABEBE_1.png","Front shiny/FLABEBE_1.png","Back/FLABEBE_1.png","Back shiny/FLABEBE_1.png"],
+    "delays": [90,90]
+  },
+  "flabebe-orange": {
+    "files": ["Front/FLABEBE_2.png","Front shiny/FLABEBE_2.png","Back/FLABEBE_2.png","Back shiny/FLABEBE_2.png"],
+    "delays": [90,90]
+  },
+  "flabebe-blue": {
+    "files": ["Front/FLABEBE_3.png","Front shiny/FLABEBE_3.png","Back/FLABEBE_3.png","Back shiny/FLABEBE_3.png"],
+    "delays": [90,90]
+  },
+  "flabebe-white": {
+    "files": ["Front/FLABEBE_4.png","Front shiny/FLABEBE_4.png","Back/FLABEBE_4.png","Back shiny/FLABEBE_4.png"],
+    "delays": [90,90]
+  },
+  "floette-yellow": {
+    "files": ["Front/FLOETTE_1.png","Front shiny/FLOETTE_1.png","Back/FLOETTE_1.png","Back shiny/FLOETTE_1.png"],
+    "delays": [90,90]
+  },
+  "floette-orange": {
+    "files": ["Front/FLOETTE_2.png","Front shiny/FLOETTE_2.png","Back/FLOETTE_2.png","Back shiny/FLOETTE_2.png"],
+    "delays": [90,90]
+  },
+  "floette-blue": {
+    "files": ["Front/FLOETTE_3.png","Front shiny/FLOETTE_3.png","Back/FLOETTE_3.png","Back shiny/FLOETTE_3.png"],
+    "delays": [90,90]
+  },
+  "floette-white": {
+    "files": ["Front/FLOETTE_4.png","Front shiny/FLOETTE_4.png","Back/FLOETTE_4.png","Back shiny/FLOETTE_4.png"],
+    "delays": [90,90]
+  },
+  "florges-yellow": {
+    "files": ["Front/FLORGES_1.png","Front shiny/FLORGES_1.png","Back/FLORGES_1.png","Back shiny/FLORGES_1.png"],
+    "delays": [90,90]
+  },
+  "florges-orange": {
+    "files": ["Front/FLORGES_2.png","Front shiny/FLORGES_2.png","Back/FLORGES_2.png","Back shiny/FLORGES_2.png"],
+    "delays": [90,90]
+  },
+  "florges-blue": {
+    "files": ["Front/FLORGES_3.png","Front shiny/FLORGES_3.png","Back/FLORGES_3.png","Back shiny/FLORGES_3.png"],
+    "delays": [90,90]
+  },
+  "florges-white": {
+    "files": ["Front/FLORGES_4.png","Front shiny/FLORGES_4.png","Back/FLORGES_4.png","Back shiny/FLORGES_4.png"],
+    "delays": [90,90]
+  },
+  "furfrou-heart": {
+    "files": ["Front/FURFROU_1.png","Front shiny/FURFROU_1.png","Back/FURFROU_1.png","Back shiny/FURFROU_1.png"],
+    "delays": [90,90]
+  },
+  "furfrou-star": {
+    "files": ["Front/FURFROU_2.png","Front shiny/FURFROU_2.png","Back/FURFROU_2.png","Back shiny/FURFROU_2.png"],
+    "delays": [90,90]
+  },
+  "furfrou-diamond": {
+    "files": ["Front/FURFROU_3.png","Front shiny/FURFROU_3.png","Back/FURFROU_3.png","Back shiny/FURFROU_3.png"],
+    "delays": [90,90]
+  },
+  "furfrou-debutante": {
+    "files": ["Front/FURFROU_4.png","Front shiny/FURFROU_4.png","Back/FURFROU_4.png","Back shiny/FURFROU_4.png"],
+    "delays": [90,90]
+  },
+  "furfrou-matron": {
+    "files": ["Front/FURFROU_5.png","Front shiny/FURFROU_5.png","Back/FURFROU_5.png","Back shiny/FURFROU_5.png"],
+    "delays": [90,90]
+  },
+  "furfrou-dandy": {
+    "files": ["Front/FURFROU_6.png","Front shiny/FURFROU_6.png","Back/FURFROU_6.png","Back shiny/FURFROU_6.png"],
+    "delays": [90,90]
+  },
+  "furfrou-la-reine": {
+    "files": ["Front/FURFROU_7.png","Front shiny/FURFROU_7.png","Back/FURFROU_7.png","Back shiny/FURFROU_7.png"],
+    "delays": [90,90]
+  },
+  "furfrou-kabuki": {
+    "files": ["Front/FURFROU_8.png","Front shiny/FURFROU_8.png","Back/FURFROU_8.png","Back shiny/FURFROU_8.png"],
+    "delays": [90,90]
+  },
+  "furfrou-pharaoh": {
+    "files": ["Front/FURFROU_9.png","Front shiny/FURFROU_9.png","Back/FURFROU_9.png","Back shiny/FURFROU_9.png"],
+    "delays": [90,90]
+  },
+  "magearna-original": {
+    "files": ["Front/MAGEARNA_1.png","Front shiny/MAGEARNA_1.png","Back/MAGEARNA_1.png","Back shiny/MAGEARNA_1.png"],
+    "delays": [90,90]
+  },
+  "alcremie-ruby-cream-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_7.png","Front shiny/ALCREMIE_7.png","Back/ALCREMIE_7.png","Back shiny/ALCREMIE_7.png"],
+    "delays": [90,90]
+  },
+  "alcremie-matcha-cream-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_14.png","Front shiny/ALCREMIE_14.png","Back/ALCREMIE_14.png","Back shiny/ALCREMIE_14.png"],
+    "delays": [90,90]
+  },
+  "alcremie-mint-cream-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_21.png","Front shiny/ALCREMIE_21.png","Back/ALCREMIE_21.png","Back shiny/ALCREMIE_21.png"],
+    "delays": [90,90]
+  },
+  "alcremie-lemon-cream-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_28.png","Front shiny/ALCREMIE_28.png","Back/ALCREMIE_28.png","Back shiny/ALCREMIE_28.png"],
+    "delays": [90,90]
+  },
+  "alcremie-salted-cream-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_35.png","Front shiny/ALCREMIE_35.png","Back/ALCREMIE_35.png","Back shiny/ALCREMIE_35.png"],
+    "delays": [90,90]
+  },
+  "alcremie-ruby-swirl-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_42.png","Front shiny/ALCREMIE_42.png","Back/ALCREMIE_42.png","Back shiny/ALCREMIE_42.png"],
+    "delays": [90,90]
+  },
+  "alcremie-caramel-swirl-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_49.png","Front shiny/ALCREMIE_49.png","Back/ALCREMIE_49.png","Back shiny/ALCREMIE_49.png"],
+    "delays": [90,90]
+  },
+  "alcremie-rainbow-swirl-strawberry-sweet": {
+    "files": ["Front/ALCREMIE_56.png","Front shiny/ALCREMIE_56.png","Back/ALCREMIE_56.png","Back shiny/ALCREMIE_56.png"],
+    "delays": [90,90]
+  },
+  "zarude-dada": {
+    "files": ["Front/ZARUDE_1.png","Front shiny/ZARUDE_1.png","Back/ZARUDE_1.png","Back shiny/ZARUDE_1.png"],
+    "delays": [90,90]
+  },
+  "maushold-family-of-three": {
+    "files": ["Front/MAUSHOLD_1.png","Front shiny/MAUSHOLD_1.png","Back/MAUSHOLD_1.png","Back shiny/MAUSHOLD_1.png"],
+    "delays": [90,90]
+  },
+  "squawkabilly-blue-plumage": {
+    "files": ["Front/SQUAWKABILLY_1.png","Front shiny/SQUAWKABILLY_1.png","Back/SQUAWKABILLY_1.png","Back shiny/SQUAWKABILLY_1.png"],
+    "delays": [90,90]
+  },
+  "tatsugiri-droopy": {
+    "files": ["Front/TATSUGIRI_1.png","Front shiny/TATSUGIRI_1.png","Back/TATSUGIRI_1.png","Back shiny/TATSUGIRI_1.png"],
+    "delays": [90,90]
+  },
+  "tatsugiri-stretchy": {
+    "files": ["Front/TATSUGIRI_2.png","Front shiny/TATSUGIRI_2.png","Back/TATSUGIRI_2.png","Back shiny/TATSUGIRI_2.png"],
+    "delays": [90,90]
+  },
+  "dudunsparce-three-segment": {
+    "files": ["Front/DUDUNSPARCE_1.png","Front shiny/DUDUNSPARCE_1.png","Back/DUDUNSPARCE_1.png","Back shiny/DUDUNSPARCE_1.png"],
+    "delays": [90,90]
+  },
   "668-female": {
     "files": ["Front/PYROAR_female.png","Front shiny/PYROAR_female.png","Back/PYROAR_female.png","Back shiny/PYROAR_female.png"],
     "delays": [90,90]

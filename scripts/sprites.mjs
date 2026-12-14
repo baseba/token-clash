@@ -12,6 +12,7 @@ const GIF_DIR = 'sprites/pokemon/versions/generation-v/black-white/animated/';
 const LAST_BW_SPECIES = 649;
 const API_SPRITE = /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/[^/]+\/(.+)$/;
 const DATA = new URL('../src/catalog/data/pokeapi.json', import.meta.url);
+const COSMETIC_FORMS = new URL('../src/catalog/data/cosmetic-forms.json', import.meta.url);
 const MANIFEST = new URL('../public/upstream/sprites.json', import.meta.url);
 const ESSENTIALS_MANIFEST = new URL('../public/upstream/essentials.json', import.meta.url);
 
@@ -66,8 +67,9 @@ const substituteTarget = { slug: 'substitute', candidates: async () => ({ gif: f
 
 export async function syncSprites({ log = (msg) => process.stderr.write(`${msg}\n`) } = {}) {
   const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const cosmeticSlugs = Object.values(JSON.parse(readFileSync(COSMETIC_FORMS, 'utf8'))).flatMap((species) => Object.keys(species.forms));
   const speciesIds = Object.entries(data.species).flatMap(([id, species]) => (species.sprite ? [] : [id]));
-  const targets = [...Object.entries(data.species).map(([id, species]) => (species.sprite ? formTarget(species.sprite) : speciesTarget(id))), ...Object.values(data.forms ?? {}).map((form) => formTarget(form.sprite)), ...speciesIds.map(femaleTarget), substituteTarget];
+  const targets = [...Object.entries(data.species).map(([id, species]) => (species.sprite ? formTarget(species.sprite) : speciesTarget(id))), ...Object.values(data.forms ?? {}).map((form) => formTarget(form.sprite)), ...cosmeticSlugs.map(formTarget), ...speciesIds.map(femaleTarget), substituteTarget];
   log(`Sprites: resolviendo ${targets.length} Pokémon y formas en PokeAPI/sprites@${UPSTREAM.sprites.commit.slice(0, 7)}.`);
   const firstOf = (paths) => firstExisting(UPSTREAM.sprites, paths);
   const resolved = new Map();

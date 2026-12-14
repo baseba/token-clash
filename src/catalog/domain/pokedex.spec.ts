@@ -71,6 +71,19 @@ test('a species owned only in its regular form brings no regional forms', () => 
   assert.deepEqual(dex.entries.map((entry) => [entry.id, entry.forms]), [[25, []], [26, []], [52, []], [172, []]]);
 });
 
+test('a Sawsbuck brings its four seasons as variants of the same form, its default first, and Deerling brings its own', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: 586, level: 40 }]);
+  assert.deepEqual(dex.entries.map((entry) => [entry.id, entry.cosmeticForms.map((form) => [form.label, form.sprite])]), [
+    [585, [['Forma Primavera', '585'], ['Forma Verano', 'deerling-summer'], ['Forma Otoño', 'deerling-autumn'], ['Forma Invierno', 'deerling-winter']]],
+    [586, [['Forma Primavera', '586'], ['Forma Verano', 'sawsbuck-summer'], ['Forma Otoño', 'sawsbuck-autumn'], ['Forma Invierno', 'sawsbuck-winter']]],
+  ]);
+});
+
+test('a species that looks the same in every Pokémon has no variants', () => {
+  const dex = pokedexOf(<any[]>[{ finalID: 6, level: 40 }]);
+  assert.deepEqual(dex.entries.map((entry) => entry.cosmeticForms), [[], [], []]);
+});
+
 test('a species without a hidden ability lists only its regular abilities', () => {
   const metapod = pokedexOf(<any[]>[{ finalID: 11, level: 10 }]).entries.find((entry) => entry.id === 11);
   assert.deepEqual(metapod.abilities, [{ name: abilityInfo('shed-skin').name, hidden: false }]);

@@ -10,6 +10,7 @@ import { decodePng } from '../../scripts/sync-trainers.js';
 const pokeapi = JSON.parse(readFileSync(new URL('../../src/catalog/data/pokeapi.json', import.meta.url), 'utf8'));
 const spritesManifest = JSON.parse(readFileSync(new URL('../../public/upstream/sprites.json', import.meta.url), 'utf8'));
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
+const cosmeticForms = JSON.parse(readFileSync(new URL('../../src/catalog/data/cosmetic-forms.json', import.meta.url), 'utf8'));
 
 test('an Essentials species file is found by its National Dex number, the order of the PBS species', () => {
   const ids = speciesIdsByDex(['#----\n[BULBASAUR]\nName = A\n[IVYSAUR]\n', '[NIDORANfE]\nName = B\n']);
@@ -29,6 +30,13 @@ test('a female sprite is the species file marked female, or the form Essentials 
 
 test('every form the catalog shows has its Essentials file', () => {
   for (const { sprite } of Object.values(pokeapi.forms)) assert.match(FORM_FILES[sprite] ?? '', /^[A-Z]+_\d+$/, sprite);
+});
+
+test('every variant of a species from #650 on has its Essentials file, numbered as Essentials numbers its forms', () => {
+  const late = Object.entries(cosmeticForms).filter(([id]) => Number(id) >= 650).flatMap(([, species]) => Object.keys(species.forms));
+  for (const slug of late) assert.match(FORM_FILES[slug] ?? '', /^[A-Z]+_\d+$/, slug);
+  assert.equal(FORM_FILES['vivillon-meadow'], 'VIVILLON_8', 'Vivillon patterns go in alphabetical order, Archipelago first');
+  assert.equal(FORM_FILES['alcremie-ruby-cream-strawberry-sweet'], 'ALCREMIE_7', 'each Alcremie cream takes seven forms, one per sweet');
 });
 
 test('each species animates at its own speed, back first, and a form without one takes its species speed', () => {

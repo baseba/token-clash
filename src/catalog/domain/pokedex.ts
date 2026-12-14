@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import { dexNumber, lineage, family, speciesData, spriteOf } from './creatures.js';
+import { readCatalog } from './data-file.js';
 import { abilityInfo } from './abilities.js';
 import type { RosterEntry } from './roster-entry.js';
 
@@ -32,6 +34,12 @@ export interface PokedexEntry {
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
   forms: RegionalForm[];
+  cosmeticForms: CosmeticForm[];
+}
+
+export interface CosmeticForm {
+  label: string;
+  sprite: string;
 }
 
 export interface RegionalForm {
@@ -47,6 +55,14 @@ export interface Pokedex {
   registered: number;
   shinies: number;
   entries: PokedexEntry[];
+}
+
+const COSMETIC_FORMS = z.record(z.string(), z.strictObject({ regular: z.string(), forms: z.record(z.string(), z.string()) })).parse(readCatalog('cosmetic-forms.json'));
+
+function cosmeticFormsOf(id: number): CosmeticForm[] {
+  const cosmetic = COSMETIC_FORMS[id];
+  if (!cosmetic) return [];
+  return [{ label: cosmetic.regular, sprite: String(id) }, ...Object.entries(cosmetic.forms).map(([sprite, label]) => ({ label, sprite }))];
 }
 
 const abilityName = (key: string) => abilityInfo(key)?.name ?? key;
@@ -90,6 +106,7 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
           shiny: false,
           levels: [],
           forms: [],
+          cosmeticForms: cosmeticFormsOf(id),
         };
         rows.set(id, row);
       }
