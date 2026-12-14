@@ -1,4 +1,4 @@
-import { toneRgb } from '../shared/ball-recolors.js?v=dev';
+import { hexToRgb, rgbToHex, toneRgb } from '../shared/ball-recolors.js?v=dev';
 
 const SPRITE = 64;
 const DPR_CAP = 1.5;
@@ -882,7 +882,7 @@ export function motionFrame(motion, time) {
   return current;
 }
 
-function createReveal(img, host, tint) {
+function createReveal(img, host) {
   const width = img.naturalWidth;
   const height = img.naturalHeight;
   const holder = img.parentElement;
@@ -937,7 +937,6 @@ function createReveal(img, host, tint) {
       skinCtx.clearRect(0, 0, width, height);
       skinCtx.drawImage(frame, 0, 0);
       dress(skinCtx, { frame, width, height, box, time });
-      tint?.(skinCtx, width, height);
       const whiteCtx = white.getContext('2d');
       whiteCtx.globalCompositeOperation = 'source-over';
       whiteCtx.clearRect(0, 0, width, height);
@@ -963,18 +962,25 @@ function createReveal(img, host, tint) {
   };
 }
 
-function dressInCode(ctx, { frame, width, height }) {
-  ctx.globalCompositeOperation = 'color';
-  ctx.fillStyle = '#2fd65a';
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = '#5cff7a';
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(frame, 0, 0);
-  ctx.globalCompositeOperation = 'source-atop';
-  ctx.fillStyle = 'rgba(2, 24, 8, 0.5)';
-  for (let y = 1; y < height; y += 2) ctx.fillRect(0, y, width, 1);
+const toneHex = (hex, tone) => (tone ? rgbToHex(toneRgb(hexToRgb(hex), tone.tone, tone.hue)) : hex);
+
+function codeDress(tone) {
+  const [hue, light, scanline] = ['#2fd65a', '#5cff7a', '#021808'].map((hex) => toneHex(hex, tone));
+  return (ctx, { frame, width, height }) => {
+    ctx.globalCompositeOperation = 'color';
+    ctx.fillStyle = hue;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(frame, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = scanline;
+    for (let y = 1; y < height; y += 2) ctx.fillRect(0, y, width, 1);
+    ctx.globalAlpha = 1;
+  };
 }
 
 const SIGNATURES = {
@@ -3073,8 +3079,9 @@ const SIGNATURES = {
     }
   },
 
-  pixelbuild({ k: scale, body, layer, glow, reveal }) {
+  pixelbuild({ k: scale, body, theme, layer, glow, reveal }) {
     if (!reveal) return;
+    const dressInCode = codeDress(theme.tone);
     const fall = 420;
     const meltTime = 460;
     const { box, size, scale: pixel } = reveal;
@@ -3567,7 +3574,7 @@ export function createBallBursts(host) {
     play(p, k, theme, creature = null) {
       fit();
       const tint = createTint(theme.tone);
-      const reveal = theme.reveal && creature ? createReveal(creature, host, tint) : null;
+      const reveal = theme.reveal && creature ? createReveal(creature, host) : null;
       const { items, blend, focus, palette } = planBurst(p, k, theme, reveal);
       live.push({ items, blend, focus, palette, tint, pixel: pixelSize(k), lo: document.createElement('canvas'), light: document.createElement('canvas'), start: performance.now(), end: Math.max(...items.map((item) => item.delay + item.dur)) });
       if (!running) {
