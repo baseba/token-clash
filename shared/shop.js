@@ -1,3 +1,4 @@
+import { BALL_RECOLORS } from './ball-recolors.js?v=dev';
 import { SHOP_TRAINERS, VARIANT_REQUIRES } from './trainer-sprites.js?v=dev';
 
 export const RARITIES = {
@@ -78,7 +79,7 @@ export const BALL_VARIANTS = [
 
 const item = (kind, key, name, rarity, desc) => ({ id: `${kind}:${key}`, kind, key, name, rarity, price: RARITIES[rarity].price, desc });
 
-export const SHOP_ITEMS = [
+const ORIGINAL_BALLS = [
   item('ball', 'gb', 'Super Ball', 'common', 'Tus Pokémon salen de una Super Ball. Tu rival también la ve.'),
   item('ball', 'ub', 'Ultra Ball', 'rare', 'Tus Pokémon salen de una Ultra Ball. Tu rival también la ve.'),
   item('ball', 'lb', 'Lujo Ball', 'rare', 'Tus Pokémon salen de una Lujo Ball. Tu rival también la ve.'),
@@ -86,6 +87,18 @@ export const SHOP_ITEMS = [
   item('ball', 'mb', 'Master Ball', 'legendary', 'Tus Pokémon salen de una Master Ball. Tu rival también la ve.'),
   ...CUSTOM_BALLS.map((ball) => item('ball', ball.key, ball.name, ball.rarity, 'Una Ball de diseño propio de Token Clash. Tu rival también la ve.')),
   ...BALL_VARIANTS.map((ball) => item('ball', ball.key, ball.name, ball.rarity, 'Una Ball con temática propia de Token Clash. Tu rival también la ve.')),
+];
+
+const POKE_BALL = { name: 'Poké Ball', rarity: 'free' };
+
+const recolorItem = ({ key, base, name }) => {
+  const original = base === DEFAULT_BALL ? POKE_BALL : ORIGINAL_BALLS.find((ball) => ball.key === base);
+  return { ...item('ball', key, `${original.name} · ${name}`, original.rarity, 'Un recolor que viene con la Ball original, con su efecto del mismo color. Tu rival también la ve.'), recolorOf: base, edition: name };
+};
+
+export const SHOP_ITEMS = [
+  ...ORIGINAL_BALLS,
+  ...BALL_RECOLORS.map(recolorItem),
   item('window', '5', 'Ventana Grafito', 'common', 'El cuadro de texto y los botones de movimientos de tus peleas, en grafito con doble línea interior.'),
   item('window', '3', 'Ventana Plata', 'rare', 'El cuadro de texto y los botones de movimientos de tus peleas, en plata con reflejo de metal cepillado.'),
   item('window', '2', 'Ventana Turquesa', 'rare', 'El cuadro de texto y los botones de movimientos de tus peleas, en turquesa con olas suaves al pie.'),
@@ -135,4 +148,8 @@ export const aiBallFor = (roll) => AI_BALLS[Math.min(AI_BALLS.length - 1, Math.f
 
 export const shopItem = (id) => SHOP_ITEMS.find((i) => i.id === id) ?? null;
 export const isFreeItem = (id) => shopItem(id)?.price === 0;
+export const paidItemId = (id) => {
+  const base = shopItem(id)?.recolorOf;
+  return base && base !== DEFAULT_BALL ? `ball:${base}` : id;
+};
 export const shopItemOf = (kind, key) => shopItem(`${kind}:${key}`);

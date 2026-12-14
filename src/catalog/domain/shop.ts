@@ -10,6 +10,8 @@ export interface ShopItem {
   price: number;
   desc: string;
   requires?: string;
+  recolorOf?: string;
+  edition?: string;
 }
 
 export const SHOP_ITEMS = shop.SHOP_ITEMS as readonly ShopItem[];
@@ -20,3 +22,4 @@ export const aiBallFor = shop.aiBallFor as (roll: number) => string;
 export const shopItem = shop.shopItem as (id: string) => ShopItem | null;
 export const shopItemOf = shop.shopItemOf as (kind: ShopKind, key: string) => ShopItem | null;
 export const isFreeItem = shop.isFreeItem as (id: string) => boolean;
+export const paidItemId = shop.paidItemId as (id: string) => string;

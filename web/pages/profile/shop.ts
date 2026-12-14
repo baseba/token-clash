@@ -21,6 +21,8 @@ export interface SoldItem extends ShopItemFields {
   free?: false;
   requiresName?: string;
   available?: boolean;
+  recolorOf?: string;
+  edition?: string;
 }
 
 interface FreeItem extends ShopItemFields {
@@ -204,6 +206,14 @@ export function trainerItem(context: ShopContext, key: string): ShopItem {
 
 export const familyMembers = (context: ShopContext, family: string): ShopItem[] => familyKeys(family).map((key) => trainerItem(context, key));
 
+const isRecolor = (item: ShopItem): boolean => !item.free && Boolean(item.recolorOf);
+
+export const ballVersions = (context: ShopContext, ball: ShopItem): ShopItem[] => [ball, ...context.shop.items.filter((item) => item.recolorOf === ball.key)];
+
+export const editionName = (item: ShopItem): string => (!item.free && item.edition) || 'Original';
+
+export const shownBall = (context: ShopContext, ball: ShopItem): ShopItem => ballVersions(context, ball).find((item) => isEquipped(context, item)) ?? ball;
+
 export const isEquipped = (context: ShopContext, item: ShopItem): boolean => (item.kind === 'trainer' ? context.avatar === item.key : (context.shop.equipped[item.kind] ?? null) === item.key);
 
 export function versionState(context: ShopContext, item: ShopItem): VersionState {
@@ -226,7 +236,7 @@ function rankOf(context: ShopContext, entry: ShopEntry): number {
 const byRarityThenName = (context: ShopContext) => (a: ShopEntry, b: ShopEntry) => rankOf(context, a) - rankOf(context, b) || entryLabel(a).localeCompare(entryLabel(b), 'es', { numeric: true, sensitivity: 'base' });
 
 function entriesFor(context: ShopContext, filters: ShopFilters): ShopEntry[] {
-  if (filters.kind !== 'trainer') return [...FREE_ITEMS, ...context.shop.items].filter((item) => item.kind === filters.kind).sort(byRarityThenName(context));
+  if (filters.kind !== 'trainer') return [...FREE_ITEMS, ...context.shop.items].filter((item) => item.kind === filters.kind && !isRecolor(item)).sort(byRarityThenName(context));
   return TRAINER_SPRITES.filter((key) => !trainerVariant(key))
     .filter((base) => !(base in MALE_OF))
     .filter((base) => (!filters.group || familyKeys(base).some((key) => context.progress.get(key)?.group === filters.group)) && (!filters.gender || familyBases(base).some((member) => trainerLabel(member).includes(filters.gender))))

@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 import { MUSIC_TRACKS, SOUNDS } from '../shared/music.js';
+import { ballTone } from '../public/ball-fx.js';
+import { BALL_RECOLORS, hexToRgb, hslToRgb, luma, rgbToHex, rgbToHsl, toneRgb } from '../shared/ball-recolors.js';
 import { BALL_GROUPS, BALL_VARIANTS, CUSTOM_BALLS } from '../shared/shop.js';
 import { UPSTREAM } from '../shared/upstream.js';
 import { fetchUpstream, firstExisting, manifestJSON, mapLimit } from './upstream-files.js';
@@ -42,14 +44,12 @@ const BALL_PALETTE_SLOTS = {
   open: { top: [5, 5, 6, 6], bottom: [7, 4] },
 };
 
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-
 export function recolorPalette(png, colors) {
   const out = Buffer.from(png);
   for (let at = 8; at < out.length; ) {
     const length = out.readUInt32BE(at);
     if (out.toString('latin1', at + 4, at + 8) === 'PLTE') {
-      for (const [index, hex] of colors) rgb(hex).forEach((value, c) => (out[at + 8 + index * 3 + c] = value));
+      for (const [index, hex] of colors) hexToRgb(hex).forEach((value, c) => (out[at + 8 + index * 3 + c] = value));
       out.writeUInt32BE(crc32(out.subarray(at + 4, at + 8 + length)), at + 8 + length);
     }
     at += 12 + length;
@@ -73,32 +73,22 @@ export function paletteOf(png) {
   return [];
 }
 
-function toHsl([r, g, b]) {
-  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const h = max === rn ? (gn - bn) / d + (gn < bn ? 6 : 0) : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
-  return [h * 60, s, l];
-}
-
-function toHex([h, s, l]) {
-  const k = (n) => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-  return `#${[0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, '0')).join('')}`;
-}
-
 export function tintColor(color, { hue, sat = 1, light = 1 }) {
-  const [h, s, l] = toHsl(color);
-  return toHex([hue ?? h, Math.min(1, s * sat), Math.min(1, l * light)]);
+  const [h, s, l] = rgbToHsl(color);
+  return rgbToHex(hslToRgb([hue ?? h, Math.min(1, s * sat), Math.min(1, l * light)]));
 }
 
 export function variantColors(variant, frame, palette) {
   return Object.entries(variant.tint).flatMap(([group, tint]) => (BALL_GROUPS[variant.base][group]?.[frame] ?? []).map((index, i) => [index, tint.colors ? tint.colors[frame][i] : tintColor(palette[index], tint)]));
+}
+
+const EDGE_SHADES = 2;
+
+export function recolorColors(tone, palette) {
+  const tinted = palette.map((rgb) => toneRgb(rgb, tone.tone, tone.hue) !== rgb);
+  const lumas = palette.filter((_, index) => tinted[index]).map(luma).sort((a, b) => a - b);
+  const edge = lumas[Math.min(EDGE_SHADES, lumas.length) - 1];
+  return palette.flatMap((rgb, index) => (tinted[index] ? [[index, rgbToHex(toneRgb(rgb, tone.tone, tone.hue, luma(rgb) <= edge))]] : []));
 }
 
 export function generateBalls() {
@@ -115,6 +105,15 @@ export function generateBalls() {
   };
   for (const ball of CUSTOM_BALLS) recolor(ball.key, 'pb', (frame) => customBallColors(ball, frame));
   for (const variant of BALL_VARIANTS) recolor(variant.key, variant.base, (frame, png) => variantColors(variant, frame, paletteOf(png)));
+  for (const { key, base } of BALL_RECOLORS) recolor(key, base, (frame, png) => recolorColors(ballTone(key), paletteOf(png)));
+  for (const { key } of BALL_RECOLORS.filter(({ base }) => base === 'pb')) {
+    try {
+      const particles = readFileSync(new URL('pb_particles.png', UI));
+      writeFileSync(new URL(`${key}_particles.png`, UI), recolorPalette(particles, recolorColors(ballTone(key), paletteOf(particles))));
+    } catch (err) {
+      failed.push(`${key}_particles.png (${err.message})`);
+    }
+  }
   return failed;
 }
 
@@ -261,7 +260,7 @@ export async function syncBattleAnims({ writeManifest = false, log = (msg) => pr
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes('--balls')) {
   const failed = generateBalls();
-  console.log(failed.length ? `No pude generar: ${failed.join(', ')}` : `Poké Balls generadas: ${CUSTOM_BALLS.length + BALL_VARIANTS.length}.`);
+  console.log(failed.length ? `No pude generar: ${failed.join(', ')}` : `Poké Balls generadas: ${CUSTOM_BALLS.length + BALL_VARIANTS.length + BALL_RECOLORS.length}.`);
   if (failed.length) process.exitCode = 1;
 } else if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   syncBattleAnims({ writeManifest: process.argv.includes('--manifest') }).catch((err) => {

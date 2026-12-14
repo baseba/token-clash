@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { Sprite } from '../../mon/Sprite.tsx';
 import { backgrounds, ballFx, fx } from '../../served.ts';
@@ -6,7 +6,7 @@ import { music } from '../../state/audio.ts';
 import { wait } from '../../lib/motion.ts';
 import { useProfileShop } from './profile.ts';
 import { ballIcon, ShopAction } from './ShopCards.tsx';
-import { ballPreviewNote, itemLabel, rarityLabel, type ShopItem } from './shop.ts';
+import { ballPreviewNote, ballVersions, editionName, isEquipped, itemLabel, rarityLabel, shownBall, type ShopItem } from './shop.ts';
 
 const ARENA_WIDTH = 320;
 const BETWEEN_THROWS_MS = 450;
@@ -14,7 +14,10 @@ const SIDES = ['foe', 'me'] as const;
 
 export function BallPreview(props: { item: ShopItem }) {
   const profile = useProfileShop();
-  const ball = () => props.item.key ?? 'pb';
+  const versions = () => ballVersions(profile.context(), props.item);
+  const [picked, setPicked] = createSignal(shownBall(profile.context(), props.item).key);
+  const version = () => versions().find((item) => item.key === picked()) ?? props.item;
+  const ball = () => version().key ?? 'pb';
   const scene = createMemo(() => backgrounds.sceneFor(`shop-${props.item.key}`));
   const [running, setRunning] = createSignal(false);
   let arena!: HTMLDivElement;
@@ -81,7 +84,7 @@ export function BallPreview(props: { item: ShopItem }) {
           <img src={ballIcon(ball())} alt="" draggable="false" />
         </span>
         <div>
-          <h2>{itemLabel(props.item)}</h2>
+          <h2>{itemLabel(version())}</h2>
           <span class={`chip rarity-chip${props.item.rarity ? ` rarity-${props.item.rarity}` : ''}`}>{props.item.rarity ? rarityLabel(props.item.rarity) : 'Gratis'}</span>
         </div>
       </header>
@@ -100,6 +103,18 @@ export function BallPreview(props: { item: ShopItem }) {
           </div>
         </div>
       </div>
+      <Show when={versions().length > 1}>
+        <div class="ball-versions" role="group" aria-label="Colores">
+          <For each={versions()}>
+            {(item) => (
+              <button type="button" class={`ball-version${isEquipped(profile.context(), item) ? ' is-equipped' : ''}`} aria-pressed={item.key === ball() ? 'true' : 'false'} onClick={() => setPicked(item.key)}>
+                <img src={ballIcon(item.key ?? 'pb')} alt="" draggable="false" />
+                <small>{editionName(item)}</small>
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
       <p class="ball-preview-note">
         <Glyph name="sparkle" />
         {` ${ballPreviewNote(props.item)}`}
@@ -108,7 +123,7 @@ export function BallPreview(props: { item: ShopItem }) {
         <button class="btn" type="button" disabled={running()} onClick={() => replay()}>
           <Glyph name="repeat" /> Repetir
         </button>
-        <ShopAction item={props.item} />
+        <ShopAction item={version().owned ? version() : props.item} />
       </div>
     </div>
   );

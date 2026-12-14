@@ -1,3 +1,5 @@
+import { toneRgb } from '../shared/ball-recolors.js?v=dev';
+
 const SPRITE = 64;
 const DPR_CAP = 1.5;
 const OPEN_MS = 520;
@@ -141,6 +143,26 @@ function lightSprite(key, width, height, paint) {
   if (lightSprites.size > 64) lightSprites.delete(lightSprites.keys().next().value);
   lightSprites.set(id, canvas);
   return canvas;
+}
+
+function createTint(tone) {
+  if (!tone) return null;
+  const toned = new Map();
+  return (ctx, width, height) => {
+    const image = ctx.getImageData(0, 0, width, height);
+    const data = image.data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (!data[i + 3]) continue;
+      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+      let rgb = toned.get(key);
+      if (!rgb) {
+        rgb = toneRgb([data[i], data[i + 1], data[i + 2]], tone.tone, tone.hue);
+        toned.set(key, rgb);
+      }
+      [data[i], data[i + 1], data[i + 2]] = rgb;
+    }
+    ctx.putImageData(image, 0, 0);
+  };
 }
 
 function radial(g, x, y, r, stops) {
@@ -860,7 +882,7 @@ export function motionFrame(motion, time) {
   return current;
 }
 
-function createReveal(img, host) {
+function createReveal(img, host, tint) {
   const width = img.naturalWidth;
   const height = img.naturalHeight;
   const holder = img.parentElement;
@@ -915,6 +937,7 @@ function createReveal(img, host) {
       skinCtx.clearRect(0, 0, width, height);
       skinCtx.drawImage(frame, 0, 0);
       dress(skinCtx, { frame, width, height, box, time });
+      tint?.(skinCtx, width, height);
       const whiteCtx = white.getContext('2d');
       whiteCtx.globalCompositeOperation = 'source-over';
       whiteCtx.clearRect(0, 0, width, height);
@@ -3474,7 +3497,7 @@ export function createBallBursts(host) {
       burst.light.width = pw;
       burst.light.height = ph;
     }
-    burst.lightCtx ??= burst.light.getContext('2d');
+    burst.lightCtx ??= burst.light.getContext('2d', { willReadFrequently: Boolean(burst.tint) });
     const lc = burst.lightCtx;
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.globalAlpha = 1;
@@ -3483,6 +3506,7 @@ export function createBallBursts(host) {
     lc.setTransform(LIGHT_SCALE, 0, 0, LIGHT_SCALE, 0, 0);
     for (const item of lights) drawItem(lc, burst, item, time, width, height);
     clearFocus(lc, burst, time);
+    burst.tint?.(lc, pw, ph);
     g.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = LIGHT_STRENGTH;
@@ -3498,7 +3522,7 @@ export function createBallBursts(host) {
       burst.lo.width = cw;
       burst.lo.height = ch;
     }
-    burst.loCtx ??= burst.lo.getContext('2d');
+    burst.loCtx ??= burst.lo.getContext('2d', { willReadFrequently: Boolean(burst.tint) });
     const lo = burst.loCtx;
     lo.setTransform(1, 0, 0, 1, 0, 0);
     lo.globalAlpha = 1;
@@ -3511,6 +3535,7 @@ export function createBallBursts(host) {
     lo.globalCompositeOperation = 'source-over';
     lo.globalAlpha = 1;
     for (const item of burst.items) if (item.above) drawItem(lo, burst, item, time, width, height);
+    burst.tint?.(lo, cw, ch);
     paintLights(burst, time, width, height);
     g.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     g.globalCompositeOperation = 'source-over';
@@ -3541,9 +3566,10 @@ export function createBallBursts(host) {
   return {
     play(p, k, theme, creature = null) {
       fit();
-      const reveal = theme.reveal && creature ? createReveal(creature, host) : null;
+      const tint = createTint(theme.tone);
+      const reveal = theme.reveal && creature ? createReveal(creature, host, tint) : null;
       const { items, blend, focus, palette } = planBurst(p, k, theme, reveal);
-      live.push({ items, blend, focus, palette, pixel: pixelSize(k), lo: document.createElement('canvas'), light: document.createElement('canvas'), start: performance.now(), end: Math.max(...items.map((item) => item.delay + item.dur)) });
+      live.push({ items, blend, focus, palette, tint, pixel: pixelSize(k), lo: document.createElement('canvas'), light: document.createElement('canvas'), start: performance.now(), end: Math.max(...items.map((item) => item.delay + item.dur)) });
       if (!running) {
         running = true;
         requestAnimationFrame(tick);
