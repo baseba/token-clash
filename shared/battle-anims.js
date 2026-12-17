@@ -38,8 +38,14 @@ export const causeAnim = (cause) => CAUSE_ANIMS[cause] ?? null;
 export const conditionAnim = (kind) => CONDITION_ANIMS[kind] ?? null;
 export const weatherAnim = (weather) => WEATHER_ANIMS[weather] ?? null;
 export const terrainAnim = (terrain) => TERRAIN_ANIMS[terrain] ?? null;
-export const chargeAnim = (key) => (key ? `${key}-charging` : null);
-export const COMMON_PRELOAD = [...new Set([...Object.values(CAUSE_ANIMS), ...Object.values(CONDITION_ANIMS), ...Object.values(WEATHER_ANIMS), ...Object.values(TERRAIN_ANIMS)])];
+const CHARGING_MOVES = new Set([
+  'beak-blast', 'bounce', 'dig', 'dive', 'doom-desire', 'electro-shot', 'fly', 'freeze-shock', 'future-sight', 'geomancy',
+  'ice-burn', 'meteor-beam', 'phantom-force', 'razor-wind', 'shadow-force', 'skull-bash', 'sky-attack', 'sky-drop',
+  'solar-beam', 'solar-blade',
+]);
+export const chargeAnim = (key) => (CHARGING_MOVES.has(key) ? `${key}-charging` : null);
+export const CHARGE_ANIMS = [...CHARGING_MOVES].map(chargeAnim);
+export const COMMON_ANIMS = [...new Set([...Object.values(CAUSE_ANIMS), ...Object.values(CONDITION_ANIMS), ...Object.values(WEATHER_ANIMS), ...Object.values(TERRAIN_ANIMS)])];
 
 export const shownSprite = (spot) => spot.querySelector(spot.classList.contains('has-sub') ? '.sub-doll img' : '.creature img');
 
