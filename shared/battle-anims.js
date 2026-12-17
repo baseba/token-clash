@@ -184,7 +184,7 @@ export function createAnimPlayer(field) {
             const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
             tintPixels(pixels.data, hex);
             g.putImageData(pixels, 0, 0);
-            resolve(canvas.toDataURL('image/png'));
+            canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null));
           } catch {
             resolve(null);
           }
