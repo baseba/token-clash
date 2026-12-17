@@ -22,6 +22,7 @@ export function BallPreview(props: { item: ShopItem; picked?: string }) {
   const [running, setRunning] = createSignal(false);
   let arena!: HTMLDivElement;
   let field!: HTMLDivElement;
+  let effects: ReturnType<typeof fx.createFx> | undefined;
   const spots: Record<(typeof SIDES)[number], HTMLDivElement | undefined> = { foe: undefined, me: undefined };
   let replay: () => void = () => undefined;
   createEffect(
@@ -33,8 +34,8 @@ export function BallPreview(props: { item: ShopItem; picked?: string }) {
       const scale = () => arena.style.setProperty('--s', String(arena.clientWidth / ARENA_WIDTH));
       const fit = new ResizeObserver(scale);
       fit.observe(arena);
-      const effects = fx.createFx(arena, field);
-      effects.warmBalls([key]);
+      const stage = (effects ??= fx.createFx(arena, field));
+      stage.warmBalls([key]);
       music.preloadCues(ballFx.ballSounds(key));
       const run = async () => {
         if (throwing || closed) return;
@@ -45,7 +46,7 @@ export function BallPreview(props: { item: ShopItem; picked?: string }) {
           if (closed || !spot) break;
           spot.classList.add('incoming');
           music.sfx('throw');
-          await effects.sendOut(
+          await stage.sendOut(
             spot,
             side === 'me',
             () => {

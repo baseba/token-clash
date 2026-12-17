@@ -1,4 +1,4 @@
-import { UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
+import { forget, missingJSON, UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
 
 const FRAME_MS = 50;
 const FIELD = { width: 320, height: 180 };
@@ -38,8 +38,14 @@ export const causeAnim = (cause) => CAUSE_ANIMS[cause] ?? null;
 export const conditionAnim = (kind) => CONDITION_ANIMS[kind] ?? null;
 export const weatherAnim = (weather) => WEATHER_ANIMS[weather] ?? null;
 export const terrainAnim = (terrain) => TERRAIN_ANIMS[terrain] ?? null;
-export const chargeAnim = (key) => (key ? `${key}-charging` : null);
-export const COMMON_PRELOAD = [...new Set([...Object.values(CAUSE_ANIMS), ...Object.values(CONDITION_ANIMS), ...Object.values(WEATHER_ANIMS), ...Object.values(TERRAIN_ANIMS)])];
+const CHARGING_MOVES = new Set([
+  'beak-blast', 'bounce', 'dig', 'dive', 'doom-desire', 'electro-shot', 'fly', 'freeze-shock', 'future-sight', 'geomancy',
+  'ice-burn', 'meteor-beam', 'phantom-force', 'razor-wind', 'shadow-force', 'skull-bash', 'sky-attack', 'sky-drop',
+  'solar-beam', 'solar-blade',
+]);
+export const chargeAnim = (key) => (CHARGING_MOVES.has(key) ? `${key}-charging` : null);
+export const CHARGE_ANIMS = [...CHARGING_MOVES].map(chargeAnim);
+export const COMMON_ANIMS = [...new Set([...Object.values(CAUSE_ANIMS), ...Object.values(CONDITION_ANIMS), ...Object.values(WEATHER_ANIMS), ...Object.values(TERRAIN_ANIMS)])];
 
 export const shownSprite = (spot) => spot.querySelector(spot.classList.contains('has-sub') ? '.sub-doll img' : '.creature img');
 
@@ -178,7 +184,7 @@ export function createAnimPlayer(field) {
             const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
             tintPixels(pixels.data, hex);
             g.putImageData(pixels, 0, 0);
-            resolve(canvas.toDataURL('image/png'));
+            canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null));
           } catch {
             resolve(null);
           }
@@ -194,13 +200,14 @@ export function createAnimPlayer(field) {
     if (!graphic) return Promise.resolve(null);
     if (!images.has(graphic)) {
       images.set(graphic, upstreamManifest('pokerogue').then(async (manifest) => {
-        const path = manifest.graphics?.[graphic];
+        if (!manifest.graphics) return forget(images, graphic);
+        const path = manifest.graphics[graphic];
         if (typeof path !== 'string') return null;
         for (const url of upstreamURLs(UPSTREAM.pokerogue, path)) {
           const img = await imageFrom(url);
           if (img) return img;
         }
-        return null;
+        return forget(images, graphic);
       }));
     }
     return images.get(graphic);
@@ -209,15 +216,15 @@ export function createAnimPlayer(field) {
   function load(key) {
     if (!key) return Promise.resolve(null);
     if (!anims.has(key)) {
-      const anim = fetch(`/anims/${key}.json`)
-        .then((res) => (res.ok ? res.json() : null))
+      const anim = fetch(`/anims/${key}.json?v=dev`)
+        .then((res) => missingJSON(res, null))
         .then(async (data) => {
           if (!data) return null;
           const graphics = data.flatMap((side) => [side.graphic, ...side.bg.map((event) => event[2])]);
           await Promise.all(graphics.map(loadImage));
           return data;
         })
-        .catch(() => null);
+        .catch(() => forget(anims, key));
       anims.set(key, anim);
     }
     return anims.get(key);
@@ -330,6 +337,7 @@ export function createAnimPlayer(field) {
       const el = document.createElement('img');
       el.className = 'anim-sprite anim-copy';
       el.alt = '';
+      el.crossOrigin = 'anonymous';
       el.src = img.currentSrc || img.src;
       Object.assign(el.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
       field.append(el);

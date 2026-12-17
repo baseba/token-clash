@@ -1,5 +1,5 @@
 import { creature, types } from '../../../../served.ts';
-import type { PrepFighter, PrepSide, PreviewState } from '../battle.ts';
+import type { BattleState, PrepFighter, PrepSide, PreviewState } from '../battle.ts';
 import { trainerShort } from '../../names.ts';
 
 export const ROLL_START_MS = 700;
@@ -64,8 +64,23 @@ export function shownOrder(side: PrepSide): { order: number[] | null; drafting: 
   return { order: side.picks ?? side.locked ?? side.draft ?? null, drafting: !side.picks && !side.locked && Boolean(side.draft) };
 }
 
-export function preloadFor(you: number | null, parties: (readonly { sprite: string }[] | undefined)[]): void {
-  parties.forEach((party, side) => creature.preloadSprites([...(party ?? []), { sprite: 'substitute' }], { back: side === you }));
+export interface ShownParty {
+  party: readonly { sprite: string }[];
+  back: boolean;
+}
+
+export const nearSide = (you: number | null): number => you ?? 0;
+
+export const battleParties = (state: Pick<BattleState, 'sides'>, you: number | null): ShownParty[] =>
+  state.sides.map((side, index) => ({ party: side.team.filter((fighter) => !fighter.hidden), back: index === nearSide(you) }));
+
+export function prepParties(preview: Pick<PreviewState, 'sides'>, you: number | null): ShownParty[] {
+  const near = teamOf(preview, nearSide(you));
+  return preview.sides.map((side, seat) => ({ party: side.party, back: teamOf(preview, seat) === near }));
+}
+
+export function preloadFor(parties: readonly ShownParty[]): void {
+  for (const { party, back } of parties) creature.preloadSprites([...party, { sprite: 'substitute' }], { back });
 }
 
 export function togglePick(picks: readonly number[], index: number, needed: number): number[] | 'full' {

@@ -7,7 +7,7 @@ import type { Arena } from './arena.ts';
 import type { Aim, BattleAction, BattleFrame, BattleSide, Challenge, Half, Position, SlotChoice } from '../../battle.ts';
 import { fieldedOf, fighterAt, slotIndex, spotKey, spotsFor, toBoard, type At, type BoardEvent, type BoardEventOf, type BoardFrame, type BoardState, type Spot, type SpotKey } from './board.ts';
 import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions } from './combat-events.ts';
-import { preloadFor } from '../../prep/prep.ts';
+import { battleParties, nearSide, preloadFor } from '../../prep/prep.ts';
 import { resultView, type ResultView } from './result.ts';
 import { fighterOwner, ownerOf, sideTitle, sideTitles, sideTrainers } from '../duo.ts';
 
@@ -123,7 +123,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   function createPlayback({ arena, lines }: Stage, first: BoardFrame) {
     let frame = first;
     let view = structuredClone(first.state);
-    const mine = first.you ?? 0;
+    const mine = nearSide(first.you);
     const shownHp: Partial<Record<SpotKey, number>> = {};
 
     const half = (side: number): Half => (side === mine ? 'me' : 'foe');
@@ -337,14 +337,19 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       }
     }
 
+    function preloadShown(state: BoardState, events: readonly BoardEvent[] = []) {
+      const fighters = state.sides.flatMap((side) => side.team.filter(Boolean));
+      const usedKeys = events.flatMap((event) => (event.type === 'move' || event.type === 'charging' ? [event.key] : []));
+      const moveKeys = [...fighters.flatMap((fighter) => (fighter.moves ?? []).map((move) => move.key)), ...usedKeys].filter((key): key is string => Boolean(key));
+      const animKeys = [...moveKeys, ...moveKeys.map(battleAnims.chargeAnim), ...battleAnims.COMMON_ANIMS];
+      preloadBattle({ sprites: fighters.map((fighter) => fighter.sprite), moves: animKeys });
+      arena.fx.preload(animKeys);
+    }
+
     async function begin(): Promise<boolean> {
       setMineShown(mine);
       io.onLeftSide?.(mine);
-      const fighters = view.sides.flatMap((side) => side.team.filter(Boolean));
-      const moveKeys = fighters.flatMap((fighter) => (fighter.moves ?? []).map((move) => move.key)).filter((key): key is string => Boolean(key));
-      const animKeys = [...moveKeys, ...moveKeys.map(battleAnims.chargeAnim), ...battleAnims.COMMON_PRELOAD];
-      preloadBattle({ sprites: fighters.map((fighter) => fighter.sprite), moves: animKeys });
-      arena.fx.preload(animKeys);
+      preloadShown(view);
       const balls = [...new Set([...view.sides.map((side) => side.ball ?? 'pb'), ...(frame.duo?.seats ?? []).flatMap((seat) => seat.ball ?? [])])];
       arena.fx.warmBalls(balls);
       music.preloadCues(balls.flatMap(ballFx.ballSounds));
@@ -389,6 +394,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     async function next(message: BoardFrame): Promise<boolean> {
       const previous = frame;
       frame = message;
+      preloadShown(message.state, message.events);
       setBoard((current) => ({ frame: message, snapshot: current?.snapshot ?? structuredClone(view) }));
       if (message.events?.length) return playTurn(message, message.events);
       if (turn.kind === 'choosing' && askedAnew(previous, message)) setTurn(CHOOSING);
@@ -566,7 +572,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       attach({ arena, lines });
     },
     push(wire: BattleFrame) {
-      if (wire.state) preloadFor(wire.you, wire.state.sides.map((side) => side.team.filter((fighter) => !fighter.hidden)));
+      if (wire.state) preloadFor(battleParties(wire.state, wire.you));
       const message = toBoard(wire);
       backlog += 1;
       queue = queue

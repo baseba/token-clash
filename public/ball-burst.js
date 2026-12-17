@@ -845,30 +845,43 @@ function opacityOf(ctx, width, height) {
 const REVEAL_BLOCK = 2;
 const SLOWEST_FRAME_MS = 20;
 
-async function framesOf(img) {
+async function decodeFrames(url) {
   if (typeof ImageDecoder === 'undefined') return null;
-  try {
-    const response = await fetch(img.currentSrc || img.src);
-    const type = response.headers.get('content-type')?.split(';')[0].trim() ?? '';
-    if (!(await ImageDecoder.isTypeSupported(type))) return null;
-    const decoder = new ImageDecoder({ data: await response.arrayBuffer(), type });
-    await decoder.completed;
-    const count = decoder.tracks.selectedTrack?.frameCount ?? 0;
-    const frames = [];
-    let length = 0;
-    for (let index = 0; index < count; index++) {
-      const { image } = await decoder.decode({ frameIndex: index });
-      const ms = (image.duration ?? 0) / 1000;
-      frames.push({ image, start: length });
-      length += ms < SLOWEST_FRAME_MS ? 100 : ms;
-    }
-    decoder.close();
-    if (frames.length > 1) return { frames, length };
-    frames.forEach(({ image }) => image.close());
-    return null;
-  } catch {
-    return null;
+  const response = await fetch(url);
+  const type = response.headers.get('content-type')?.split(';')[0].trim() ?? '';
+  if (!(await ImageDecoder.isTypeSupported(type))) return null;
+  const decoder = new ImageDecoder({ data: await response.arrayBuffer(), type });
+  await decoder.completed;
+  const count = decoder.tracks.selectedTrack?.frameCount ?? 0;
+  const frames = [];
+  let length = 0;
+  for (let index = 0; index < count; index++) {
+    const { image } = await decoder.decode({ frameIndex: index });
+    const ms = (image.duration ?? 0) / 1000;
+    frames.push({ image: await createImageBitmap(image), start: length });
+    image.close();
+    length += ms < SLOWEST_FRAME_MS ? 100 : ms;
   }
+  decoder.close();
+  if (frames.length > 1) return { frames, length };
+  frames.forEach(({ image }) => image.close());
+  return null;
+}
+
+const decodedFrames = new Map();
+
+function framesOf(img) {
+  const url = img.currentSrc || img.src;
+  if (!decodedFrames.has(url)) {
+    decodedFrames.set(
+      url,
+      decodeFrames(url).catch(() => {
+        decodedFrames.delete(url);
+        return null;
+      }),
+    );
+  }
+  return decodedFrames.get(url);
 }
 
 export function motionFrame(motion, time) {
@@ -911,8 +924,7 @@ function createReveal(img, host) {
   let done = false;
   let motion = null;
   framesOf(img).then((decoded) => {
-    if (done) decoded?.frames.forEach(({ image }) => image.close());
-    else motion = decoded;
+    if (!done) motion = decoded;
   });
   const draw = (target, source, region) => {
     target.save();
@@ -955,7 +967,6 @@ function createReveal(img, host) {
     finish() {
       if (done) return;
       done = true;
-      motion?.frames.forEach(({ image }) => image.close());
       view.remove();
       img.style.opacity = opacity;
     },

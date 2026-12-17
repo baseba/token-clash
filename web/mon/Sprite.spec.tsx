@@ -69,7 +69,8 @@ test('the back and shiny variants and an eager sprite pick their image and prior
   expect(imageOf(view).hasAttribute('loading')).toBe(false);
 });
 
-test('an image jsDelivr fails to serve falls back to the same file on GitHub raw, once', () => {
+test('an image jsDelivr fails to serve falls back to the same file on GitHub raw, once, through the listener the page installs', () => {
+  upstream.fallBackToRaw(document);
   const view = render(() => <Sprite mon={PIKACHU} />);
   const img = imageOf(view);
   const pinned = img.src;

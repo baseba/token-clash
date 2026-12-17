@@ -2,7 +2,7 @@ import { createSignal, flush } from 'solid-js';
 import { music } from '../../../../state/audio.ts';
 import { toast } from '../../../../state/toast.ts';
 import { randomFace, type Challenge, type PrepFighter, type PrepSide, type PreviewFrame } from '../battle.ts';
-import { DIE_SPIN_MS, PREP_TICK_MS, preloadFor, REROLL_BANNER_MS, REROLL_MS, REROLL_SPIN_MS, ROLL_START_MS, ROLL_STEP_MS, ROLL_TAIL_MS, rolledRooms, rolledSides, togglePick, URGENT_MS } from './prep.ts';
+import { DIE_SPIN_MS, PREP_TICK_MS, preloadFor, prepParties, REROLL_BANNER_MS, REROLL_MS, REROLL_SPIN_MS, ROLL_START_MS, ROLL_STEP_MS, ROLL_TAIL_MS, rolledRooms, rolledSides, togglePick, URGENT_MS } from './prep.ts';
 
 export interface PrepSend {
   pick: (picks: number[]) => void;
@@ -120,7 +120,7 @@ export function createPrep(challenge: Pick<Challenge, 'id'>, first: PreviewFrame
   }
 
   function take(shown: PreviewFrame) {
-    preloadFor(shown.you, shown.preview.sides.map((side) => side.party));
+    preloadFor(prepParties(shown.preview, shown.you));
     if (shown.preview.revealed && !revealSeen) {
       revealSeen = true;
       total = Math.max(1, (shown.deadline ?? Date.now()) - Date.now());

@@ -49,6 +49,7 @@ export function preloadSprites(list, opts) {
     const url = spriteURL(mon, opts);
     if (!url || preloaded.has(url)) continue;
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.src = url;
     preloaded.set(url, img);
@@ -58,5 +59,5 @@ export function preloadSprites(list, opts) {
 export const creatureClass = (mon) => ['creature', mon.shiny ? 'is-shiny' : '', mon.rarity === 'legendary' ? 'legendary' : '', isAnimated(mon) ? 'animated' : mon.floats ? 'floats' : ''].filter(Boolean).join(' ');
 
 export function creatureHTML(mon, { back = false, eager = false } = {}) {
-  return `<div class="${creatureClass(mon)}"><img src="${spriteURL(mon, { back })}" alt="" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></div>`;
+  return `<div class="${creatureClass(mon)}"><img src="${spriteURL(mon, { back })}" alt="" crossorigin="anonymous" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></div>`;
 }

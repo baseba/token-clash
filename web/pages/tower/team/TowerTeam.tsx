@@ -8,10 +8,9 @@ import { itemURL } from './tower-rewards.ts';
 import type { DialogSpec, Tower } from '../tower-store.ts';
 import { monEditor } from './MonEditor.tsx';
 import { ExpBar } from './TowerMonCard.tsx';
-import { fallBackToRaw } from '../../../mon/sprites.ts';
 
 export function ItemImg(props: { name: string }) {
-  return <img class="tw-item" src={itemURL(props.name)} alt="" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
+  return <img class="tw-item" src={itemURL(props.name)} alt="" draggable="false" />;
 }
 
 export function TeamRows(props: { tower: Tower; run: TowerRun; growth?: readonly Growth[] | null }) {

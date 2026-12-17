@@ -1,6 +1,6 @@
 import { causeAnim, chargeAnim, conditionAnim, statusAnim, terrainAnim, weatherAnim } from './battle-anims.js?v=dev';
 import { radioTrack, RADIO_TRACKS } from './radio.js?v=dev';
-import { fetchFirst, UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
+import { fetchFirst, forget, missingJSON, UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -14,7 +14,7 @@ function pulseWave(ctx, duty) {
 
 const TYPE_PITCH = { normal: 1, fire: 1.1, water: 0.9, electric: 1.35, grass: 1, ice: 1.45, fighting: 0.8, poison: 0.85, ground: 0.6, flying: 1.2, psychic: 1.15, bug: 1.25, rock: 0.7, ghost: 0.75, dragon: 0.8, dark: 0.7, steel: 1.2, fairy: 1.4 };
 
-const MOVE_SFX_MANIFEST = '/sfx/moves/moves.json';
+const MOVE_SFX_MANIFEST = '/sfx/moves/moves.json?v=dev';
 
 export function cryURLs(manifest, sprite) {
   const path = manifest?.[String(sprite)];
@@ -272,7 +272,15 @@ export function createPlayer({ storage } = {}) {
 
   function loadManifest(url) {
     if (!manifests.has(url)) {
-      manifests.set(url, fetch(url).then((res) => (res.ok ? res.json() : {})).catch(() => ({})));
+      manifests.set(
+        url,
+        fetch(url)
+          .then((res) => missingJSON(res, {}))
+          .catch(() => {
+            forget(manifests, url);
+            return {};
+          }),
+      );
     }
     return manifests.get(url);
   }
@@ -281,7 +289,7 @@ export function createPlayer({ storage } = {}) {
     const [key] = urls;
     if (!buffers.has(key)) {
       const buffer = fetchFirst(urls)
-        .then((res) => (res ? res.arrayBuffer() : null))
+        .then((res) => (res ? res.arrayBuffer() : forget(buffers, key)))
         .then((data) => (data ? ctx.decodeAudioData(data) : null))
         .catch(() => null);
       buffers.set(key, buffer);
@@ -454,7 +462,7 @@ export function createPlayer({ storage } = {}) {
   }
 
   async function stream(id, track, gain, place) {
-    const [buffer, loops] = await Promise.all([pokerogueBuffer('music', track), loadManifest('/music/loops.json')]);
+    const [buffer, loops] = await Promise.all([pokerogueBuffer('music', track), loadManifest('/music/loops.json?v=dev')]);
     if (current?.id !== id || trackGain !== gain || !buffer) return;
     const loopStart = Math.min(loops?.[track] ?? 0, buffer.duration);
     const placement = place(buffer.duration, loopStart);

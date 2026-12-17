@@ -91,6 +91,8 @@ test('battle events pick the PokeRogue animation that matches them', () => {
   assert.equal(weatherAnim('harshsun'), 'common-harsh-sun');
   assert.equal(terrainAnim('psychic'), 'common-psychic-terrain');
   assert.equal(chargeAnim('solar-beam'), 'solar-beam-charging');
+  assert.equal(chargeAnim('thunderbolt'), null);
+  assert.equal(chargeAnim(undefined), null);
 });
 
 test('sound effects use the PokeRogue samples and animation cues', () => {
