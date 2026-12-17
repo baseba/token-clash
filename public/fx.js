@@ -115,6 +115,21 @@ export function moveShape(ev) {
 
 const TYPE_SHIFTING_MOVES = new Set(['hidden-power', 'revelation-dance', 'weather-ball', 'terrain-pulse']);
 
+const BALL_KEY = /^[a-z]{2}(-[a-z]+)*$/;
+const ballKind = (key) => (BALL_KEY.test(key) ? key : 'pb');
+const uiImage = (file) => `/anims/ui/${file}?v=dev`;
+const particlesOf = (kind) => (ballRecolor(kind) ? `${kind}_particles.png` : 'pb_particles.png');
+const ballPictures = (kind) => [`${kind}.png`, `${kind}_open.png`, ...(ballFx(kind) ? [] : [particlesOf(kind)])].map(uiImage);
+
+const preloadedPictures = new Map();
+function preloadPicture(url) {
+  if (preloadedPictures.has(url)) return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  preloadedPictures.set(url, img);
+}
+
 export function createFx(arena, field = arena) {
   const layer = document.createElement('div');
   layer.className = 'fx-layer';
@@ -759,17 +774,17 @@ export function createFx(arena, field = arena) {
   }
 
   function uiSprite(file, size) {
-    return node({ width: `${size.w}px`, height: `${size.h}px`, marginLeft: `${-size.w / 2}px`, marginTop: `${-size.h * 0.625}px`, background: `url("/anims/ui/${file}") 0 0 / 100% 100% no-repeat`, imageRendering: 'pixelated' });
+    return node({ width: `${size.w}px`, height: `${size.h}px`, marginLeft: `${-size.w / 2}px`, marginTop: `${-size.h * 0.625}px`, background: `url("${uiImage(file)}") 0 0 / 100% 100% no-repeat`, imageRendering: 'pixelated' });
   }
 
   function openParticles(p, k, kind) {
-    const sheet = ballRecolor(kind) ? `${kind}_particles.png` : 'pb_particles.png';
+    const sheet = uiImage(particlesOf(kind));
     const jobs = [];
     for (let i = 0; i < 12; i++) {
       const ang = (Math.PI * 2 * i) / 12;
       const dist = k * rnd(18, 28);
       const frame = Math.floor(rnd(0, 10));
-      const el = node({ width: `${8 * k}px`, height: `${8 * k}px`, marginLeft: `${-4 * k}px`, marginTop: `${-4 * k}px`, background: `url("/anims/ui/${sheet}") ${-frame * 8 * k}px 0 / ${80 * k}px ${8 * k}px no-repeat`, imageRendering: 'pixelated' });
+      const el = node({ width: `${8 * k}px`, height: `${8 * k}px`, marginLeft: `${-4 * k}px`, marginTop: `${-4 * k}px`, background: `url("${sheet}") ${-frame * 8 * k}px 0 / ${80 * k}px ${8 * k}px no-repeat`, imageRendering: 'pixelated' });
       const to = { x: p.x + Math.cos(ang) * dist, y: p.y + Math.sin(ang) * dist };
       jobs.push(play(el, [{ transform: at(p), opacity: 1 }, { transform: at(to), opacity: 1, offset: 0.7 }, { transform: at(to), opacity: 0 }], { duration: 420, easing: 'ease-out' }));
     }
@@ -784,7 +799,7 @@ export function createFx(arena, field = arena) {
   }
 
   async function throwBall(spot, mine, onOpen, ballKey = 'pb') {
-    const kind = /^[a-z]{2}(-[a-z]+)*$/.test(ballKey) ? ballKey : 'pb';
+    const kind = ballKind(ballKey);
     const k = fieldScale();
     const a = arena.getBoundingClientRect();
     const anchor = spot.getBoundingClientRect();
@@ -796,7 +811,7 @@ export function createFx(arena, field = arena) {
     const peakY = land.y + offset.peak * k;
     const track = node({ transform: `translateX(${start.x}px)` });
     const ball = document.createElement('div');
-    Object.assign(ball.style, { position: 'absolute', left: `${-6 * k}px`, top: `${-10 * k}px`, width: `${12 * k}px`, height: `${16 * k}px`, transformOrigin: '50% 62.5%', background: `url("/anims/ui/${kind}.png?v=dev") 0 0 / 100% 100% no-repeat`, imageRendering: 'pixelated' });
+    Object.assign(ball.style, { position: 'absolute', left: `${-6 * k}px`, top: `${-10 * k}px`, width: `${12 * k}px`, height: `${16 * k}px`, transformOrigin: '50% 62.5%', background: `url("${uiImage(`${kind}.png`)}") 0 0 / 100% 100% no-repeat`, imageRendering: 'pixelated' });
     track.append(ball);
     const riseShare = 150 / 650;
     await Promise.all([
@@ -809,7 +824,7 @@ export function createFx(arena, field = arena) {
     ]).catch(() => {});
     track.remove();
     onOpen();
-    const open = uiSprite(`${kind}_open.png?v=dev`, { w: 12 * k, h: 16 * k });
+    const open = uiSprite(`${kind}_open.png`, { w: 12 * k, h: 16 * k });
     const img = spot.querySelector('.creature img');
     const theme = ballFx(kind);
     const reveals = theme?.reveal && img?.complete && img.naturalWidth > 0;
@@ -899,7 +914,7 @@ export function createFx(arena, field = arena) {
           resolve(canvas.toDataURL());
         };
         sheet.onerror = () => resolve(null);
-        sheet.src = '/anims/ui/battle_stats.png';
+        sheet.src = uiImage('battle_stats.png');
       }));
     }
     return statTiles.get(key);
@@ -938,7 +953,9 @@ export function createFx(arena, field = arena) {
       return statChange(up, spot);
     },
     warmBalls(keys) {
-      const themes = [...new Set(keys)].map(ballFx).filter(Boolean);
+      const kinds = [...new Set(keys.map(ballKind))];
+      kinds.flatMap(ballPictures).forEach(preloadPicture);
+      const themes = kinds.map(ballFx).filter(Boolean);
       if (themes.length) bursts.warm(themes);
     },
     async sendOut(spot, mine, onOpen = () => {}, ball = 'pb') {
