@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onSettled } from 'solid-js';
 import { creature } from '../served.ts';
-import { fallBackToRaw, measureSprite, spriteSize, type SpriteSize } from './sprites.ts';
+import { measureSprite, spriteSize, type SpriteSize } from './sprites.ts';
 import type { SpriteView } from '../api/mon.ts';
 import { spritesReady } from '../state/sprites.ts';
 
@@ -39,7 +39,6 @@ export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean
           if (!fits() || event.currentTarget.closest('.spot')) return;
           setMeasured({ src: src(), size: measureSprite(event.currentTarget) });
         }}
-        onError={(event) => fallBackToRaw(event.currentTarget)}
       />
     </div>
   );

@@ -1,6 +1,5 @@
 import { createSignal } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
-import { fallBackToRaw } from '../../mon/sprites.ts';
 import { creature } from '../../served.ts';
 import { spritesReady } from '../../state/sprites.ts';
 import { storage } from '../../state/storage.ts';
@@ -40,7 +39,7 @@ export function createShinyView(): ShinyView {
 }
 
 export function DexPic(props: { sprite: string; shiny: boolean; gender?: Gender | null; class: string }) {
-  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: props.sprite, shiny: props.shiny, gender: props.gender }) : ''} alt="" crossorigin="anonymous" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
+  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: props.sprite, shiny: props.shiny, gender: props.gender }) : ''} alt="" crossorigin="anonymous" loading="lazy" draggable="false" />;
 }
 
 const stop = (event: Event) => event.stopPropagation();
