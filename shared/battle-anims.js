@@ -216,7 +216,7 @@ export function createAnimPlayer(field) {
   function load(key) {
     if (!key) return Promise.resolve(null);
     if (!anims.has(key)) {
-      const anim = fetch(`/anims/${key}.json`)
+      const anim = fetch(`/anims/${key}.json?v=dev`)
         .then((res) => missingJSON(res, null))
         .then(async (data) => {
           if (!data) return null;

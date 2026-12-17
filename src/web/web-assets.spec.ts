@@ -30,6 +30,14 @@ test('overworld sprites and the Tower tiles are cached for good with the current
   assert.equal(cacheFor('tiles/tower.png', false), 'public, max-age=86400');
 });
 
+test('the battle animations and the sound manifests are cached for good only with the current version, and the Ball pictures keep revalidating', () => {
+  assert.equal(cacheFor('anims/thunderbolt.json', true), IMMUTABLE);
+  assert.equal(cacheFor('sfx/moves/moves.json', true), IMMUTABLE);
+  assert.equal(cacheFor('music/loops.json', true), IMMUTABLE);
+  assert.equal(cacheFor('anims/thunderbolt.json', false), 'no-cache');
+  assert.equal(cacheFor('anims/ui/pb.png', true), 'no-cache');
+});
+
 test('code always revalidates and the upstream manifests are cached for good', () => {
   assert.equal(cacheFor('fx.js', true), 'no-cache');
   assert.equal(cacheFor('upstream/sprites.json', false), IMMUTABLE);
