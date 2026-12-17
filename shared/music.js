@@ -1,6 +1,6 @@
 import { causeAnim, chargeAnim, conditionAnim, statusAnim, terrainAnim, weatherAnim } from './battle-anims.js?v=dev';
 import { radioTrack, RADIO_TRACKS } from './radio.js?v=dev';
-import { fetchFirst, UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
+import { fetchFirst, forget, missingJSON, UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -272,7 +272,15 @@ export function createPlayer({ storage } = {}) {
 
   function loadManifest(url) {
     if (!manifests.has(url)) {
-      manifests.set(url, fetch(url).then((res) => (res.ok ? res.json() : {})).catch(() => ({})));
+      manifests.set(
+        url,
+        fetch(url)
+          .then((res) => missingJSON(res, {}))
+          .catch(() => {
+            forget(manifests, url);
+            return {};
+          }),
+      );
     }
     return manifests.get(url);
   }
@@ -281,7 +289,7 @@ export function createPlayer({ storage } = {}) {
     const [key] = urls;
     if (!buffers.has(key)) {
       const buffer = fetchFirst(urls)
-        .then((res) => (res ? res.arrayBuffer() : null))
+        .then((res) => (res ? res.arrayBuffer() : forget(buffers, key)))
         .then((data) => (data ? ctx.decodeAudioData(data) : null))
         .catch(() => null);
       buffers.set(key, buffer);

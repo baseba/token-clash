@@ -45,6 +45,17 @@ export async function fetchFirst(urls, fetchURL = fetch) {
   return null;
 }
 
+export function forget(cache, key) {
+  cache.delete(key);
+  return null;
+}
+
+export function missingJSON(response, missing) {
+  if (response.ok) return response.json();
+  if (response.status === 404) return missing;
+  throw new Error(`${response.status} ${response.url}`);
+}
+
 const manifests = new Map();
 
 export function upstreamManifest(name) {

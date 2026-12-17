@@ -1,4 +1,4 @@
-import { UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
+import { forget, missingJSON, UPSTREAM, upstreamManifest, upstreamURLs } from './upstream.js?v=dev';
 
 const FRAME_MS = 50;
 const FIELD = { width: 320, height: 180 };
@@ -200,13 +200,14 @@ export function createAnimPlayer(field) {
     if (!graphic) return Promise.resolve(null);
     if (!images.has(graphic)) {
       images.set(graphic, upstreamManifest('pokerogue').then(async (manifest) => {
-        const path = manifest.graphics?.[graphic];
+        if (!manifest.graphics) return forget(images, graphic);
+        const path = manifest.graphics[graphic];
         if (typeof path !== 'string') return null;
         for (const url of upstreamURLs(UPSTREAM.pokerogue, path)) {
           const img = await imageFrom(url);
           if (img) return img;
         }
-        return null;
+        return forget(images, graphic);
       }));
     }
     return images.get(graphic);
@@ -216,14 +217,14 @@ export function createAnimPlayer(field) {
     if (!key) return Promise.resolve(null);
     if (!anims.has(key)) {
       const anim = fetch(`/anims/${key}.json`)
-        .then((res) => (res.ok ? res.json() : null))
+        .then((res) => missingJSON(res, null))
         .then(async (data) => {
           if (!data) return null;
           const graphics = data.flatMap((side) => [side.graphic, ...side.bg.map((event) => event[2])]);
           await Promise.all(graphics.map(loadImage));
           return data;
         })
-        .catch(() => null);
+        .catch(() => forget(anims, key));
       anims.set(key, anim);
     }
     return anims.get(key);

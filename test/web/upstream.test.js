@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolveVariants } from '../../scripts/upstream-files.js';
-import { ASSET_ORIGINS, fallBackToRaw, fetchFirst, rawFallback, UPSTREAM, upstreamManifest, upstreamURLs } from '../../shared/upstream.js';
+import { ASSET_ORIGINS, fallBackToRaw, fetchFirst, forget, missingJSON, rawFallback, UPSTREAM, upstreamManifest, upstreamURLs } from '../../shared/upstream.js';
 
 const pokerogue = { repo: 'pagefaultgames/pokerogue-assets', commit: 'b7ce1013491141864da412fa733d5ac585b5d453' };
 
@@ -148,4 +148,13 @@ test('every music track, sound effect and shredder sound has its file in pokerog
   const shredder = [...readFileSync(new URL('../../web/pages/recycling/recycling.ts', import.meta.url), 'utf8').matchAll(/\{ sound: '([^']+)'/g)].map((match) => match[1]);
   assert.equal(shredder.length, 5);
   for (const sound of shredder) assert.match(pokerogue.moveSounds[sound] ?? '', /^audio\/battle_anims\/.+\.wav$/, sound);
+});
+
+test('a missing file is an answer worth keeping, while any other failed status throws so the cache forgets it and asks again', async () => {
+  assert.deepEqual(await missingJSON(new Response('{"frames":[]}'), null), { frames: [] });
+  assert.equal(await missingJSON(new Response('', { status: 404 }), null), null);
+  assert.throws(() => missingJSON(new Response('', { status: 502 }), null), /502/);
+  const cache = new Map([['tackle', 'pending']]);
+  assert.equal(forget(cache, 'tackle'), null);
+  assert.equal(cache.has('tackle'), false);
 });
