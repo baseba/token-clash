@@ -7,7 +7,7 @@ import type { Arena } from './arena.ts';
 import type { Aim, BattleAction, BattleFrame, BattleSide, Challenge, Half, Position, SlotChoice } from '../../battle.ts';
 import { fieldedOf, fighterAt, slotIndex, spotKey, spotsFor, toBoard, type At, type BoardEvent, type BoardEventOf, type BoardFrame, type BoardState, type Spot, type SpotKey } from './board.ts';
 import { glyphNode, playEvent, type CombatScene, type Played, type TellOptions } from './combat-events.ts';
-import { preloadFor } from '../../prep/prep.ts';
+import { battleParties, nearSide, preloadFor } from '../../prep/prep.ts';
 import { resultView, type ResultView } from './result.ts';
 import { fighterOwner, ownerOf, sideTitle, sideTitles, sideTrainers } from '../duo.ts';
 
@@ -123,7 +123,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
   function createPlayback({ arena, lines }: Stage, first: BoardFrame) {
     let frame = first;
     let view = structuredClone(first.state);
-    const mine = first.you ?? 0;
+    const mine = nearSide(first.you);
     const shownHp: Partial<Record<SpotKey, number>> = {};
 
     const half = (side: number): Half => (side === mine ? 'me' : 'foe');
@@ -566,7 +566,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       attach({ arena, lines });
     },
     push(wire: BattleFrame) {
-      if (wire.state) preloadFor(wire.you, wire.state.sides.map((side) => side.team.filter((fighter) => !fighter.hidden)));
+      if (wire.state) preloadFor(battleParties(wire.state, wire.you));
       const message = toBoard(wire);
       backlog += 1;
       queue = queue
