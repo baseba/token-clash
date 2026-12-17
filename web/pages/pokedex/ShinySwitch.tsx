@@ -40,7 +40,7 @@ export function createShinyView(): ShinyView {
 }
 
 export function DexPic(props: { sprite: string; shiny: boolean; gender?: Gender | null; class: string }) {
-  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: props.sprite, shiny: props.shiny, gender: props.gender }) : ''} alt="" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
+  return <img class={props.class} src={spritesReady() ? creature.spriteURL({ sprite: props.sprite, shiny: props.shiny, gender: props.gender }) : ''} alt="" crossorigin="anonymous" loading="lazy" draggable="false" onError={(event) => fallBackToRaw(event.currentTarget)} />;
 }
 
 const stop = (event: Event) => event.stopPropagation();

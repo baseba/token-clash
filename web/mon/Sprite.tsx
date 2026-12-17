@@ -31,6 +31,7 @@ export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean
         style={nativeBox()}
         src={src()}
         alt=""
+        crossorigin="anonymous"
         draggable="false"
         fetchpriority={props.eager ? 'high' : undefined}
         loading={props.eager ? undefined : 'lazy'}

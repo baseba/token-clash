@@ -337,6 +337,7 @@ export function createAnimPlayer(field) {
       const el = document.createElement('img');
       el.className = 'anim-sprite anim-copy';
       el.alt = '';
+      el.crossOrigin = 'anonymous';
       el.src = img.currentSrc || img.src;
       Object.assign(el.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
       field.append(el);
