@@ -337,14 +337,19 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
       }
     }
 
-    async function begin(): Promise<boolean> {
-      setMineShown(mine);
-      io.onLeftSide?.(mine);
-      const fighters = view.sides.flatMap((side) => side.team.filter(Boolean));
-      const moveKeys = fighters.flatMap((fighter) => (fighter.moves ?? []).map((move) => move.key)).filter((key): key is string => Boolean(key));
+    function preloadShown(state: BoardState, events: readonly BoardEvent[] = []) {
+      const fighters = state.sides.flatMap((side) => side.team.filter(Boolean));
+      const usedKeys = events.flatMap((event) => (event.type === 'move' || event.type === 'charging' ? [event.key] : []));
+      const moveKeys = [...fighters.flatMap((fighter) => (fighter.moves ?? []).map((move) => move.key)), ...usedKeys].filter((key): key is string => Boolean(key));
       const animKeys = [...moveKeys, ...moveKeys.map(battleAnims.chargeAnim), ...battleAnims.COMMON_ANIMS];
       preloadBattle({ sprites: fighters.map((fighter) => fighter.sprite), moves: animKeys });
       arena.fx.preload(animKeys);
+    }
+
+    async function begin(): Promise<boolean> {
+      setMineShown(mine);
+      io.onLeftSide?.(mine);
+      preloadShown(view);
       const balls = [...new Set([...view.sides.map((side) => side.ball ?? 'pb'), ...(frame.duo?.seats ?? []).flatMap((seat) => seat.ball ?? [])])];
       arena.fx.warmBalls(balls);
       music.preloadCues(balls.flatMap(ballFx.ballSounds));
@@ -389,6 +394,7 @@ export function createCombat(challenge: Challenge, io: CombatIO, windowSkin: str
     async function next(message: BoardFrame): Promise<boolean> {
       const previous = frame;
       frame = message;
+      preloadShown(message.state, message.events);
       setBoard((current) => ({ frame: message, snapshot: current?.snapshot ?? structuredClone(view) }));
       if (message.events?.length) return playTurn(message, message.events);
       if (turn.kind === 'choosing' && askedAnew(previous, message)) setTurn(CHOOSING);
