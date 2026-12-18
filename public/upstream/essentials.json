@@ -1504,16 +1504,136 @@
     "files": ["Front/PECHARUNT.png","Front shiny/PECHARUNT.png","Back/PECHARUNT.png","Back shiny/PECHARUNT.png"],
     "delays": [90,90]
   },
+  "rattata-alola": {
+    "files": ["Front/RATTATA_1.png","Front shiny/RATTATA_1.png","Back/RATTATA_1.png","Back shiny/RATTATA_1.png"],
+    "delays": [90,90]
+  },
+  "raticate-alola": {
+    "files": ["Front/RATICATE_1.png","Front shiny/RATICATE_1.png","Back/RATICATE_1.png","Back shiny/RATICATE_1.png"],
+    "delays": [90,90]
+  },
+  "raichu-alola": {
+    "files": ["Front/RAICHU_1.png","Front shiny/RAICHU_1.png","Back/RAICHU_1.png","Back shiny/RAICHU_1.png"],
+    "delays": [90,90]
+  },
+  "sandshrew-alola": {
+    "files": ["Front/SANDSHREW_1.png","Front shiny/SANDSHREW_1.png","Back/SANDSHREW_1.png","Back shiny/SANDSHREW_1.png"],
+    "delays": [90,90]
+  },
+  "sandslash-alola": {
+    "files": ["Front/SANDSLASH_1.png","Front shiny/SANDSLASH_1.png","Back/SANDSLASH_1.png","Back shiny/SANDSLASH_1.png"],
+    "delays": [90,90]
+  },
+  "vulpix-alola": {
+    "files": ["Front/VULPIX_1.png","Front shiny/VULPIX_1.png","Back/VULPIX_1.png","Back shiny/VULPIX_1.png"],
+    "delays": [90,90]
+  },
+  "ninetales-alola": {
+    "files": ["Front/NINETALES_1.png","Front shiny/NINETALES_1.png","Back/NINETALES_1.png","Back shiny/NINETALES_1.png"],
+    "delays": [90,90]
+  },
+  "diglett-alola": {
+    "files": ["Front/DIGLETT_1.png","Front shiny/DIGLETT_1.png","Back/DIGLETT_1.png","Back shiny/DIGLETT_1.png"],
+    "delays": [90,90]
+  },
+  "dugtrio-alola": {
+    "files": ["Front/DUGTRIO_1.png","Front shiny/DUGTRIO_1.png","Back/DUGTRIO_1.png","Back shiny/DUGTRIO_1.png"],
+    "delays": [90,90]
+  },
+  "meowth-alola": {
+    "files": ["Front/MEOWTH_1.png","Front shiny/MEOWTH_1.png","Back/MEOWTH_1.png","Back shiny/MEOWTH_1.png"],
+    "delays": [90,90]
+  },
+  "persian-alola": {
+    "files": ["Front/PERSIAN_1.png","Front shiny/PERSIAN_1.png","Back/PERSIAN_1.png","Back shiny/PERSIAN_1.png"],
+    "delays": [90,90]
+  },
+  "geodude-alola": {
+    "files": ["Front/GEODUDE_1.png","Front shiny/GEODUDE_1.png","Back/GEODUDE_1.png","Back shiny/GEODUDE_1.png"],
+    "delays": [90,90]
+  },
+  "graveler-alola": {
+    "files": ["Front/GRAVELER_1.png","Front shiny/GRAVELER_1.png","Back/GRAVELER_1.png","Back shiny/GRAVELER_1.png"],
+    "delays": [90,90]
+  },
+  "golem-alola": {
+    "files": ["Front/GOLEM_1.png","Front shiny/GOLEM_1.png","Back/GOLEM_1.png","Back shiny/GOLEM_1.png"],
+    "delays": [90,90]
+  },
+  "grimer-alola": {
+    "files": ["Front/GRIMER_1.png","Front shiny/GRIMER_1.png","Back/GRIMER_1.png","Back shiny/GRIMER_1.png"],
+    "delays": [90,90]
+  },
+  "muk-alola": {
+    "files": ["Front/MUK_1.png","Front shiny/MUK_1.png","Back/MUK_1.png","Back shiny/MUK_1.png"],
+    "delays": [90,90]
+  },
+  "exeggutor-alola": {
+    "files": ["Front/EXEGGUTOR_1.png","Front shiny/EXEGGUTOR_1.png","Back/EXEGGUTOR_1.png","Back shiny/EXEGGUTOR_1.png"],
+    "delays": [90,90]
+  },
+  "marowak-alola": {
+    "files": ["Front/MAROWAK_1.png","Front shiny/MAROWAK_1.png","Back/MAROWAK_1.png","Back shiny/MAROWAK_1.png"],
+    "delays": [90,90]
+  },
+  "meowth-galar": {
+    "files": ["Front/MEOWTH_2.png","Front shiny/MEOWTH_2.png","Back/MEOWTH_2.png","Back shiny/MEOWTH_2.png"],
+    "delays": [90,90]
+  },
+  "ponyta-galar": {
+    "files": ["Front/PONYTA_1.png","Front shiny/PONYTA_1.png","Back/PONYTA_1.png","Back shiny/PONYTA_1.png"],
+    "delays": [90,90]
+  },
   "rapidash-galar": {
     "files": ["Front/RAPIDASH_1.png","Front shiny/RAPIDASH_1.png","Back/RAPIDASH_1.png","Back shiny/RAPIDASH_1.png"],
+    "delays": [90,90]
+  },
+  "slowpoke-galar": {
+    "files": ["Front/SLOWPOKE_1.png","Front shiny/SLOWPOKE_1.png","Back/SLOWPOKE_1.png","Back shiny/SLOWPOKE_1.png"],
+    "delays": [90,90]
+  },
+  "slowbro-galar": {
+    "files": ["Front/SLOWBRO_1.png","Front shiny/SLOWBRO_1.png","Back/SLOWBRO_1.png","Back shiny/SLOWBRO_1.png"],
+    "delays": [90,90]
+  },
+  "farfetchd-galar": {
+    "files": ["Front/FARFETCHD_1.png","Front shiny/FARFETCHD_1.png","Back/FARFETCHD_1.png","Back shiny/FARFETCHD_1.png"],
+    "delays": [90,90]
+  },
+  "weezing-galar": {
+    "files": ["Front/WEEZING_1.png","Front shiny/WEEZING_1.png","Back/WEEZING_1.png","Back shiny/WEEZING_1.png"],
     "delays": [90,90]
   },
   "mr-mime-galar": {
     "files": ["Front/MRMIME_1.png","Front shiny/MRMIME_1.png","Back/MRMIME_1.png","Back shiny/MRMIME_1.png"],
     "delays": [90,90]
   },
+  "articuno-galar": {
+    "files": ["Front/ARTICUNO_1.png","Front shiny/ARTICUNO_1.png","Back/ARTICUNO_1.png","Back shiny/ARTICUNO_1.png"],
+    "delays": [90,90]
+  },
+  "zapdos-galar": {
+    "files": ["Front/ZAPDOS_1.png","Front shiny/ZAPDOS_1.png","Back/ZAPDOS_1.png","Back shiny/ZAPDOS_1.png"],
+    "delays": [90,90]
+  },
   "moltres-galar": {
     "files": ["Front/MOLTRES_1.png","Front shiny/MOLTRES_1.png","Back/MOLTRES_1.png","Back shiny/MOLTRES_1.png"],
+    "delays": [90,90]
+  },
+  "slowking-galar": {
+    "files": ["Front/SLOWKING_1.png","Front shiny/SLOWKING_1.png","Back/SLOWKING_1.png","Back shiny/SLOWKING_1.png"],
+    "delays": [90,135]
+  },
+  "corsola-galar": {
+    "files": ["Front/CORSOLA_1.png","Front shiny/CORSOLA_1.png","Back/CORSOLA_1.png","Back shiny/CORSOLA_1.png"],
+    "delays": [90,90]
+  },
+  "zigzagoon-galar": {
+    "files": ["Front/ZIGZAGOON_1.png","Front shiny/ZIGZAGOON_1.png","Back/ZIGZAGOON_1.png","Back shiny/ZIGZAGOON_1.png"],
+    "delays": [90,90]
+  },
+  "linoone-galar": {
+    "files": ["Front/LINOONE_1.png","Front shiny/LINOONE_1.png","Back/LINOONE_1.png","Back shiny/LINOONE_1.png"],
     "delays": [90,90]
   },
   "darumaka-galar": {
@@ -1540,6 +1660,10 @@
     "files": ["Front/ARCANINE_1.png","Front shiny/ARCANINE_1.png","Back/ARCANINE_1.png","Back shiny/ARCANINE_1.png"],
     "delays": [90,90]
   },
+  "voltorb-hisui": {
+    "files": ["Front/VOLTORB_1.PNG","Front shiny/VOLTORB_1.png","Back/VOLTORB_1.png","Back shiny/VOLTORB_1.png"],
+    "delays": [90,90]
+  },
   "electrode-hisui": {
     "files": ["Front/ELECTRODE_1.PNG","Front shiny/ELECTRODE_1.png","Back/ELECTRODE_1.png","Back shiny/ELECTRODE_1.png"],
     "delays": [90,90]
@@ -1556,8 +1680,20 @@
     "files": ["Front/SNEASEL_1.png","Front shiny/SNEASEL_1.png","Back/SNEASEL_1.png","Back shiny/SNEASEL_1.png"],
     "delays": [90,90]
   },
+  "samurott-hisui": {
+    "files": ["Front/SAMUROTT_1.png","Front shiny/SAMUROTT_1.png","Back/SAMUROTT_1.png","Back shiny/SAMUROTT_1.png"],
+    "delays": [90,90]
+  },
+  "lilligant-hisui": {
+    "files": ["Front/LILLIGANT_1.PNG","Front shiny/LILLIGANT_1.png","Back/LILLIGANT_1.png","Back shiny/LILLIGANT_1.png"],
+    "delays": [90,90]
+  },
   "zorua-hisui": {
     "files": ["Front/ZORUA_1.png","Front shiny/ZORUA_1.png","Back/ZORUA_1.png","Back shiny/ZORUA_1.png"],
+    "delays": [90,90]
+  },
+  "zoroark-hisui": {
+    "files": ["Front/ZOROARK_1.PNG","Front shiny/ZOROARK_1.png","Back/ZOROARK_1.png","Back shiny/ZOROARK_1.png"],
     "delays": [90,90]
   },
   "braviary-hisui": {
@@ -1580,6 +1716,10 @@
     "files": ["Front/DECIDUEYE_1.PNG","Front shiny/DECIDUEYE_1.png","Back/DECIDUEYE_1.png","Back shiny/DECIDUEYE_1.png"],
     "delays": [90,90]
   },
+  "basculin-white-striped": {
+    "files": ["Front/BASCULIN_2.PNG","Front shiny/BASCULIN_2.png","Back/BASCULIN_2.png","Back shiny/BASCULIN_2.png"],
+    "delays": [90,135]
+  },
   "tauros-paldea-combat-breed": {
     "files": ["Front/TAUROS_1.png","Front shiny/TAUROS_1.png","Back/TAUROS_1.png","Back shiny/TAUROS_1.png"],
     "delays": [90,90]
@@ -1590,6 +1730,10 @@
   },
   "tauros-paldea-aqua-breed": {
     "files": ["Front/TAUROS_3.png","Front shiny/TAUROS_3.png","Back/TAUROS_3.png","Back shiny/TAUROS_3.png"],
+    "delays": [90,90]
+  },
+  "wooper-paldea": {
+    "files": ["Front/WOOPER_1.png","Front shiny/WOOPER_1.png","Back/WOOPER_1.png","Back shiny/WOOPER_1.png"],
     "delays": [90,90]
   },
   "aegislash-blade": {

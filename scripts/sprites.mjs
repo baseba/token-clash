@@ -3,13 +3,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { UPSTREAM } from '../shared/upstream.js';
 import { FEMALE_SUFFIX } from '../shared/creature.js';
-import { essentialsManifest, withShowdownStills } from './essentials-sprites.mjs';
+import { essentialsManifest, FORM_FILES, withShowdownStills } from './essentials-sprites.mjs';
 import { fetchRetry, firstExisting, manifestJSON, mapLimit, resolveVariants } from './upstream-files.js';
 
 const API = 'https://pokeapi.co/api/v2';
 const PNG_DIR = 'sprites/pokemon/';
 const GIF_DIR = 'sprites/pokemon/versions/generation-v/black-white/animated/';
 const LAST_BW_SPECIES = 649;
+const LAST_BW_GENERATION = 5;
 const API_SPRITE = /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/[^/]+\/(.+)$/;
 const DATA = new URL('../src/catalog/data/pokeapi.json', import.meta.url);
 const COSMETIC_FORMS = new URL('../src/catalog/data/cosmetic-forms.json', import.meta.url);
@@ -30,6 +31,17 @@ async function getJson(url) {
 
 const apiPath = (url) => (url ? [API_SPRITE.exec(url)?.[1]].filter(Boolean) : []);
 
+const generations = new Map();
+
+function generationOf(versionGroupURL) {
+  if (!generations.has(versionGroupURL)) generations.set(versionGroupURL, getJson(versionGroupURL).then((group) => Number(group?.generation?.url.match(/\/(\d+)\/?$/)?.[1])));
+  return generations.get(versionGroupURL);
+}
+
+async function animatedByEssentials(name, form) {
+  return Boolean(FORM_FILES[name]) && (await generationOf(form.version_group.url)) > LAST_BW_GENERATION;
+}
+
 function speciesTarget(id) {
   return { slug: id, candidates: async () => ({ gif: Number(id) <= LAST_BW_SPECIES ? fromStem(GIF_DIR, 'gif', id) : null, png: fromStem(PNG_DIR, 'png', id) }) };
 }
@@ -44,7 +56,7 @@ function formTarget(name) {
       const pokemon = await getJson(form.pokemon.url);
       const speciesId = Number(pokemon?.species?.url.match(/\/(\d+)\/?$/)?.[1]);
       const png = { front: apiPath(sprites.front_default), frontShiny: apiPath(sprites.front_shiny), back: apiPath(sprites.back_default), backShiny: apiPath(sprites.back_shiny) };
-      if (!(speciesId <= LAST_BW_SPECIES)) return { gif: null, png };
+      if (!(speciesId <= LAST_BW_SPECIES) || (await animatedByEssentials(name, form))) return { gif: null, png };
       const blackWhite = sprites.versions?.['generation-v']?.['black-white']?.animated || {};
       const byName = fromStem(GIF_DIR, 'gif', `${speciesId}-${form.form_name}`);
       const gif = {

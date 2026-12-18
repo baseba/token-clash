@@ -445,7 +445,8 @@ Los datos y recursos de terceros son de sus autores, con sus licencias; aquí so
 
 - Datos y sprites: [PokeAPI](https://pokeapi.co/) (especies, stats, tipos, habilidades y movimientos que aprende
   cada una, en `src/catalog/data/`); gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
-- Sprites animados de 6ª a 9ª generación: el pack del [Animated Pokemon System](https://eeveeexpo.com/resources/1544/)
+- Sprites animados de 6ª a 9ª generación y de las formas regionales posteriores a Negro/Blanco (Alola, Galar, Hisui,
+  Paldea): el pack del [Animated Pokemon System](https://eeveeexpo.com/resources/1544/)
   de Lucidious89 (basado en el Generation 8 Pack de Golisopod User y en EBDX de Luka S.J.), que tomamos de la copia de
   [rh-hideout-chinese/pokemon-engine](https://github.com/rh-hideout-chinese/pokemon-engine) fijada a un commit. Los
   sprites son de los colaboradores de los Smogon X/Y, Sun/Moon, Sword/Shield y Scarlet/Violet Sprite Projects, de los
