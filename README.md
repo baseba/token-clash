@@ -57,8 +57,8 @@ evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) queda
 commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
 `public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release
 `poketokenbar-v<versión>` si no existe. `swift test` solo avisa, sin frenar el build, porque hoy fallan algunos tests de Swift con el parche. El job `test` lo espera, así que el deploy, que espera a `test`, nunca sirve un
-`version.json` sin su release. `install.sh` solo baja ese release, revisa su `sha256`, graba `TokenClashOrigin`, firma
-la app y la instala: el jugador no necesita las herramientas de Apple. La página Ayuda (`/ayuda#poketokenbar`) muestra
+`version.json` sin su release. `install.sh` solo baja ese release, revisa su `sha256` y su firma, y
+la instala: el jugador no necesita las herramientas de Apple. La página Ayuda (`/ayuda#poketokenbar`) muestra
 el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que redirige ahí.
 `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas especies con los mismos archivos y tiempos
 que `public/upstream/essentials.json`, y que críe las mismas formas regionales, en las mismas líneas, que
@@ -92,8 +92,14 @@ La app parchada nunca guarda la contraseña: al iniciar sesión con nombre y con
 `~/Library/Application Support/TokenClash/poketokenbar-sign-in.json`, legible solo por el jugador, y no en el llavero:
 macOS le da a cada compilación de una app sin equipo de Apple su propia partición del llavero (`cdhash`), así que el
 llavero volvía a pedir la contraseña del Mac después de cada actualización, con cualquier firma. Una contraseña que guardó una
-versión anterior (en el llavero o en el archivo) se cambia por una sesión en la próxima subida y se borra. El instalador igual firma la app con
-el certificado «PokeTokenBar Local», que crea una vez en el llavero de sesión y que solo `codesign` puede usar.
+versión anterior en el archivo se cambia por una sesión en la próxima subida y se borra. La app no lee ni escribe el
+llavero para Token Clash: los agentes de seguridad de las empresas (Wazuh y otros) marcan como robo de credenciales
+que un programa lea secretos del llavero. Con el save automático por Terminal activo, toma la sesión que ese script
+guardó en `~/Library/Application Support/TokenClash/sesion`.
+
+El instalador tampoco hace nada que esos agentes lean como manipulación: no quita la cuarentena, no crea certificados,
+no vuelve a firmar ni modifica la app. La instala tal como la firmó el CI y guarda la dirección de Token Clash en sus
+preferencias (`defaults write io.github.chattymin.poketokenbar TokenClashOrigin`).
 
 ### Chequeo de estructura (`npm run deslop`)
 

@@ -41,28 +41,7 @@ APP="$WORK/unzipped/$APP_NAME.app"
 [[ "$(plutil -extract CFBundleIdentifier raw -o - "$APP/Contents/Info.plist" 2>/dev/null)" == "$APP_ID" &&
   "$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Contents/Info.plist" 2>/dev/null)" == "$VERSION" ]] ||
   fail "La app que bajé no es PokeTokenBar $VERSION; no instalo nada."
-xattr -cr "$APP"
-plutil -replace TokenClashOrigin -string "$ORIGIN" "$APP/Contents/Info.plist"
-
-say "Firmando la app en tu Mac"
-SIGNING_NAME="PokeTokenBar Local"
-SIGNING_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
-signing_identity() {
-  security find-identity -p codesigning "$SIGNING_KEYCHAIN" 2>/dev/null | awk -v name="\"$SIGNING_NAME\"" 'index($0, name) { print $2; exit }' || true
-}
-create_signing_identity() {
-  printf '[req]\ndistinguished_name = dn\nx509_extensions = v3\nprompt = no\n[dn]\nCN = %s\n[v3]\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = critical, codeSigning\nbasicConstraints = critical, CA:false\n' "$SIGNING_NAME" > "$WORK/signing.cnf"
-  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK/signing.key" -out "$WORK/signing.crt" -days 3650 -config "$WORK/signing.cnf" 2>/dev/null &&
-    /usr/bin/openssl pkcs12 -export -inkey "$WORK/signing.key" -in "$WORK/signing.crt" -name "$SIGNING_NAME" -out "$WORK/signing.p12" -passout pass:token-clash 2>/dev/null &&
-    security import "$WORK/signing.p12" -k "$SIGNING_KEYCHAIN" -P token-clash -T /usr/bin/codesign >/dev/null 2>&1
-}
-SIGNING_ID="$(signing_identity)"
-if [[ -z "$SIGNING_ID" ]] && create_signing_identity; then
-  SIGNING_ID="$(signing_identity)"
-fi
-if [[ -z "$SIGNING_ID" ]] || ! codesign --force --sign "$SIGNING_ID" "$APP" >/dev/null 2>&1; then
-  codesign --force --sign - "$APP" >/dev/null 2>&1 || fail "No pude firmar la app; no instalo nada."
-fi
+codesign --verify --deep --strict "$APP" >/dev/null 2>&1 || fail "La firma de la app que bajé no es válida; no instalo nada."
 
 launched_by_the_app() {
   local pid=$$
@@ -91,5 +70,6 @@ cp -R "$APP" "/Applications/.$APP_NAME.app.new"
 rm -rf "/Applications/$APP_NAME.app"
 mv "/Applications/.$APP_NAME.app.new" "/Applications/$APP_NAME.app"
 
+defaults write "$APP_ID" TokenClashOrigin -string "$ORIGIN"
 [[ "$FROM_THE_APP" == 1 ]] || open "/Applications/$APP_NAME.app"
 say "Listo: PokeTokenBar $VERSION, con las regiones de Kalos a Paldea. Tu Pokédex sigue donde estaba. Cuando Token Clash publique un parche nuevo, la app te avisa."

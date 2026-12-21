@@ -279,6 +279,9 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
         Después, en PokeTokenBar → Ajustes → Token Clash, inicia sesión con tu nombre de entrenador y tu contraseña, o con GitHub si lo vinculaste en tu perfil: tu save se sube solo cada vez que cambia. Si partes de cero, tu primer huevo eclosiona a los 5 M de tokens; cuando tengas tus primeros Pokémon, crea tu cuenta aquí.
       </p>
       <p>Cuando Token Clash publica una versión nueva, la app te avisa y se actualiza con un clic.</p>
+      <p class="muted small">
+        Qué hace en tu Mac, por si te lo pregunta seguridad: baja la app de los releases de github.com/baseba/token-clash, revisa su huella y su firma, la copia en Aplicaciones y guarda la dirección de Token Clash en sus preferencias. No pide tu contraseña del Mac, no toca el Llavero, no crea certificados ni le quita la cuarentena a nada. Tu sesión de Token Clash queda en un archivo que solo tú puedes leer.
+      </p>
       <p class="muted small">{`Tu Pokédex, tus objetos y tus ajustes se quedan donde están, y si ya tenías el save automático por Terminal, la app encuentra tu sesión y la usa sola. Los graduados que ahora tienen una evolución nueva (${GEN9_GRADUATES}) pasan a su forma final al abrir el save, con el mismo perfil y la misma rareza. Las ramas nuevas, como Kleavor o Sylveon, salen criándolas con esta versión: Token Clash usa la forma que trae tu save.`}</p>
     </>
   ),

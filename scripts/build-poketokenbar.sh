@@ -28,7 +28,7 @@ for arch in arm64 x86_64; do
   swift build --package-path "$SOURCE" -c release --arch "$arch"
   SLICES+=("$(swift build --package-path "$SOURCE" -c release --arch "$arch" --show-bin-path)/$APP_NAME")
 done
-BINARY="$WORK/$APP_NAME"
+BINARY="$WORK/$APP_NAME-universal"
 lipo -create "${SLICES[@]}" -output "$BINARY"
 lipo "$BINARY" -verify_arch arm64 x86_64
 

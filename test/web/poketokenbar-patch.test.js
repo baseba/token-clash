@@ -134,18 +134,19 @@ test('the deploy waits for the release: the test job the deploy checks needs the
   assert.match(ci, /test "\$\{\{ needs\.poketokenbar\.result \}\}" = "success"/);
 });
 
-test('the installer checks the download before touching it, and signs every install with the same certificate before it reaches /Applications', () => {
+test('the installer checks the download and installs the app exactly as the CI signed it', () => {
   const verify = installer.indexOf('shasum -a 256 "$WORK/$ZIP"');
   const unzip = installer.indexOf('ditto -x -k');
-  const origin = installer.indexOf('plutil -replace TokenClashOrigin');
-  const sign = installer.indexOf('codesign --force --sign "$SIGNING_ID" "$APP"');
+  const signature = installer.indexOf('codesign --verify --deep --strict "$APP"');
   const install = installer.indexOf('cp -R "$APP"');
+  const origin = installer.indexOf('defaults write "$APP_ID" TokenClashOrigin -string "$ORIGIN"');
   const reopen = installer.indexOf('open "/Applications/$APP_NAME.app"');
-  assert.ok(verify > 0 && verify < unzip && unzip < origin && origin < sign && sign < install && install < reopen);
+  assert.ok(verify > 0 && verify < unzip && unzip < signature && signature < install && install < origin && origin < reopen);
   assert.match(installer, /CFBundleShortVersionString raw -o - "\$APP\/Contents\/Info\.plist" 2>\/dev\/null\)" == "\$VERSION"/, 'the app it downloaded is the version Token Clash offers');
-  assert.match(installer, /^SIGNING_NAME="PokeTokenBar Local"$/m, 'the certificate earlier installers created');
-  assert.match(installer, /security import "\$WORK\/signing\.p12" -k "\$SIGNING_KEYCHAIN" -P token-clash -T \/usr\/bin\/codesign/, 'only codesign may use the key');
-  assert.doesNotMatch(installer, /add-trusted-cert/, 'an untrusted certificate signs just as well, without asking for the password');
+  assert.match(builder, /^codesign --force --sign - "\$APP"$/m);
+  for (const alarm of [/xattr/, /codesign --force/, /plutil -(replace|insert)/, /\bsecurity\b/, /openssl/]) {
+    assert.doesNotMatch(installer, alarm, 'what a security agent reads as tampering: no quarantine stripping, no own certificate, no re-signing');
+  }
   assert.doesNotMatch(installer, /\$[A-Z_]+[«»]/, 'a variable right before «» breaks under set -u');
 });
 
@@ -211,8 +212,8 @@ test('every patch ships with its own version, which the installer bakes into the
   assert.equal(release.patch, createHash('sha256').update(patch).digest('hex'), 'a changed patch needs a new version in version.json');
   assert.match(builder, /<key>CFBundleShortVersionString<\/key><string>\$VERSION<\/string>/);
   assert.match(builder, /plutil -extract version raw -o - "\$ROOT\/public\/poketokenbar\/version\.json"/);
-  assert.match(installer, /plutil -replace TokenClashOrigin -string "\$ORIGIN" "\$APP\/Contents\/Info\.plist"/);
-  assert.match(patch, /forInfoDictionaryKey: "TokenClashOrigin"/);
+  assert.match(patch, /tokenClashOriginKey = "TokenClashOrigin"/);
+  assert.match(patch, /UserDefaults\.standard\.string\(forKey: tokenClashOriginKey\)/);
   assert.match(patch, /poketokenbar\/version\.json/);
 });
 
@@ -236,13 +237,16 @@ test('the patched app signs in with GitHub through the web callback and uploads 
   ]) assert.ok(patch.includes(shipped), shipped);
 });
 
-test('the patched app picks up the sign-in of the Terminal sync, reading what its script stores', () => {
-  const terminalService = /security add-generic-password -U -s ([\w-]+) -a "\$USUARIO" -w/.exec(readFileSync(new URL('../../web/pages/help/HackerGuide.tsx', import.meta.url), 'utf8'))?.[1];
-  assert.equal(terminalService, 'token-clash');
-  assert.match(patch, new RegExp(`terminalKeychainService = "${terminalService}"`));
+test('the patched app picks up the session of the Terminal sync from its files, never from the Keychain', () => {
   assert.match(patch, /appendingPathComponent\("usuario"\)/);
+  assert.match(patch, /terminalSessionFile = "sesion"/);
   assert.match(patch, /appendingPathComponent\("TokenClash"\)/);
   assert.match(patch, /terminalSyncAgentName = "com\.token-clash\.sync\.plist"/);
+  const tokenClashSync = /^diff --git a\/Sources\/PokeTokenBar\/Core\/TokenClashSync\.swift[\s\S]*?(?=^diff --git )/gm;
+  const lastVersion = [...patch.matchAll(tokenClashSync)].at(-1)?.[0] ?? '';
+  assert.ok(lastVersion);
+  assert.match(lastVersion, /^-import Security$/m, 'the last change to the sync drops the Keychain');
+  assert.doesNotMatch(lastVersion, /^\+.*SecItem/m);
 });
 
 test('the update button of the patched app runs this same installer from the saved address', () => {

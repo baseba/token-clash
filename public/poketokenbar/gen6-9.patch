@@ -1,7 +1,7 @@
-From 89b39e52fa3a01cb0009921e98641c651c7545d9 Mon Sep 17 00:00:00 2001
+From c820548945a9a603e09b8e686bfab4b58ea65517 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 01/17] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 01/18] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -194,10 +194,10 @@ index 4f2c89a..ac106df 100644
          // 0.018 이라 재측정을 견디면서도 "부스트가 마진을 깎는다"는 성질은 그대로 잡는다.
          let boostedUncommon = weight[.uncommon]! * 0.70
 
-From 66b1e9d631005790275494c99bc402a978673c5e Mon Sep 17 00:00:00 2001
+From 7e0858f3383a54943d63e55c2795a893e80622dd Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 02/17] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 02/18] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -886,10 +886,10 @@ index 0000000..c625f0f
 +    }
 +}
 
-From 5019d0e0ee07dfb0941edbd0659be046345ab712 Mon Sep 17 00:00:00 2001
+From 5ecd9fe93e433fd13dea3d2b76bb679b4ea8d33f Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 03/17] feat(save): graduates that stopped short of their final
+Subject: [PATCH 03/18] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1031,10 +1031,10 @@ index 0000000..2cbeaa4
 +    }
 +}
 
-From 1ad984847e376a6cfb5184fe1aff5fa45aaf86a4 Mon Sep 17 00:00:00 2001
+From 04a9cf0a0e812813c85646a2f7587b20085f19a2 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 04/17] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 04/18] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one.
@@ -1198,10 +1198,10 @@ index c4e7855..37ddf96 100644
                         "v1234567890.0.0", "v٢.٥.٥"]
          for bad in badTags {
 
-From 50db750368dd76c18f0d710a87ba9ee987b8d87a Mon Sep 17 00:00:00 2001
+From d849b3f72c3d8e9eeed80d5f668c42648451bcb4 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 05/17] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 05/18] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1658,10 +1658,10 @@ index 0000000..f00e29b
 +    func add() { lock.withLock { count += 1 } }
 +}
 
-From 3d5008d939e0833dbfd4b18abadbcfc265376c64 Mon Sep 17 00:00:00 2001
+From 4ed76e3410f760457eb2fd58f190257eb28931f5 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 06/17] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 06/18] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1909,10 +1909,10 @@ index f00e29b..91162bd 100644
  
  private final class CallCount: @unchecked Sendable {
 
-From 86d7956d2234043be3d7fca20fef15cc2ecfc055 Mon Sep 17 00:00:00 2001
+From a8e40ffe52692e2e88aaa69d71f6ba9c60512158 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 07/17] feat(update): the update button installs the new patch
+Subject: [PATCH 07/18] feat(update): the update button installs the new patch
  by itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2108,10 +2108,10 @@ index 0000000..f0de3cd
 +    func set(_ value: Int32) { lock.withLock { status = value } }
 +}
 
-From ae42d9bef089ddf7745b4f1ed5435aa8adc7ee74 Mon Sep 17 00:00:00 2001
+From dd7a50e789f76f8c3bf0a497d8bf3fa5c24ea92b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 12:00:00 +0000
-Subject: [PATCH 08/17] feat(sync): sign in to Token Clash with GitHub
+Subject: [PATCH 08/18] feat(sync): sign in to Token Clash with GitHub
 
 When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token. One sign-in runs at a time: while GitHub's page is open, Return in the password field and the Terminal pickup start nothing. The app comes to the front before opening the page, which attaches to a visible window of the app.
 
@@ -3121,10 +3121,10 @@ index 91162bd..4fe42ee 100644
 +    func add(_ request: URLRequest) { lock.withLock { requests.append(request) } }
  }
 
-From a5d71f4b81be95ddbf304f0795127b1ddffa962b Mon Sep 17 00:00:00 2001
+From e3abd4d25e37dce474b823f239407a2770700987 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 12:00:00 +0000
-Subject: [PATCH 09/17] fix(update): quit and reopen the new build once the
+Subject: [PATCH 09/18] fix(update): quit and reopen the new build once the
  installer is done
 
 build-app.sh stops the running app with pkill, but macOS pkill skips its own ancestors, and the installer runs as a child of this app, so the old build kept running with the spinner on, and the installer's open only brought it forward. When the installer exits cleanly, the app now starts a small shell that waits for this process to end and opens /Applications/PokeTokenBar.app, then quits normally, so the login agent does not relaunch it and no crash is recorded.
@@ -3268,10 +3268,10 @@ index f0de3cd..5c2a86d 100644
          XCTAssertTrue(TokenClashInstaller.logFile().path.hasSuffix("Library/Logs/TokenClash/update.log"))
      }
 
-From 76e807a6a56a49165c3d4c256c8c8a768ab2e49a Mon Sep 17 00:00:00 2001
+From b69ce65051d9edb1ed3471fa4db4305ee60fe061 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 12:00:00 +0000
-Subject: [PATCH 10/17] feat(forms): hatch the regional forms Token Clash
+Subject: [PATCH 10/18] feat(forms): hatch the regional forms Token Clash
  raises
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4036,10 +4036,10 @@ index 8429926..f0de630 100644
          var seen = Set<PokemonForm>()
          for seed in UInt64(1)...24 {
 
-From d74f4da060901d5d9e57db22551e81496bd5bd05 Mon Sep 17 00:00:00 2001
+From 1e5855674edd433af72f3643ac4a6268a9ac4e7f Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 11/17] fix(details): learn moves from the game Token Clash
+Subject: [PATCH 11/18] fix(details): learn moves from the game Token Clash
  uses when Black 2/White 2 has none
 
 Moves were kept only from Black 2/White 2, which knows nothing past #649, so every species from Kalos on and every regional form showed an empty move list and learned nothing. The learnset now comes from the first version group with level-up moves, in Token Clash's order (Black 2/White 2, Scarlet/Violet, Sword/Shield, Ultra Sun/Ultra Moon, ...). Details are cached under new file names, so the empty lists cached before are fetched again.
@@ -4144,10 +4144,10 @@ index 5ef85ed..ba079e6 100644
  
  /// 이식 세이브는 다른 기기에서 온 파일이고 `PokemonProfile` 은 합성 디코더라 파일이 말하는 값을 그대로
 
-From 0e36162e63bfde76478eabe15364bffe05ca1bec Mon Sep 17 00:00:00 2001
+From 3a5c54face8e8819a4e7e2c24af0b36977722407 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 12/17] test: check the pruning of evolutions past the served
+Subject: [PATCH 12/18] test: check the pruning of evolutions past the served
  range with #1026
 
 Three tests pruned Annihilape (#979) and Farigiraf (#982) as species without an animated sprite, which stopped being true when the dex opened to #1025. They now use #1026, past the range.
@@ -4232,10 +4232,10 @@ index e4d3b10..e215308 100644
  }
  
 
-From 8695b2c66e229966950f91407eeb8efb21c74cf5 Mon Sep 17 00:00:00 2001
+From 46573368b3660494776bef47c8d29325aaf67960 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 12:00:00 +0000
-Subject: [PATCH 13/17] feat(sprites): show a female with her own sprite, like
+Subject: [PATCH 13/18] feat(sprites): show a female with her own sprite, like
  Token Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4825,10 +4825,10 @@ index 0000000..3b14cfe
 +    }
 +}
 
-From 73d057d9277361f048019eda87beb5afcb778bb9 Mon Sep 17 00:00:00 2001
+From 7d34562e61317436d19b5c81827e7d1b214f78b2 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 18:00:00 +0000
-Subject: [PATCH 14/17] feat(sprites): show the cosmetic forms, like Token
+Subject: [PATCH 14/18] feat(sprites): show the cosmetic forms, like Token
  Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -5489,10 +5489,10 @@ index b180cd5..a0c8bcb 100644
          XCTAssertEqual(s.currentNature, nature)
          XCTAssertEqual(s.state.active?.profile?.seed, profileSeed)
 
-From a98f0220ea6e600ec3c7673b79fafb172b31f489 Mon Sep 17 00:00:00 2001
+From 99593910bfe23cdd52952a4cba3198c1bc6464d0 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 19:33:23 -0300
-Subject: [PATCH 15/17] feat(sprites): animate the regional forms from after
+Subject: [PATCH 15/18] feat(sprites): animate the regional forms from after
  Black/White with Essentials, like Token Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -5573,10 +5573,10 @@ index bcdde2f..0320e8f 100644
  
      static let femaleStrips: [Int: Strip] = [
 
-From 6750b91da94470bd3e15fa0aa309bce90712631d Mon Sep 17 00:00:00 2001
+From 7a6c6bb31c787a60353faacf1e6f5a8aa49bb412 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 10:00:44 -0300
-Subject: [PATCH 16/17] fix(sync): keep the Token Clash sign-in in a file
+Subject: [PATCH 16/18] fix(sync): keep the Token Clash sign-in in a file
  instead of the Keychain
 
 macOS gives an app without an Apple team its own Keychain partition per build (cdhash), so every update asked for the login password to read the sign-in again, however the app was signed. The password or session now lives in ~/Library/Application Support/TokenClash/poketokenbar-sign-in.json, readable only by the user (0600). A sign-in saved by an earlier build moves there the first time it is read, which asks once more, and leaves the Keychain. If it cannot be read, the app signs out instead of asking every minute. The Terminal sync's password stays in the Keychain, where its script keeps it.
@@ -5759,10 +5759,10 @@ index 4fe42ee..b550b23 100644
      func testAnEmptyNameOrPasswordNeverReachesTheServer() async {
          let sent = SentRequests()
 
-From 6b76fd2a4edc9542078560a80ad29f28b2921a8a Mon Sep 17 00:00:00 2001
+From 3c0646137d690b490bb869bb1a0d1157f626cdd3 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 10:50:51 -0300
-Subject: [PATCH 17/17] fix(sync): trade the password for a session and never
+Subject: [PATCH 17/18] fix(sync): trade the password for a session and never
  keep it
 
 Signing in with the trainer name and password now asks /api/login for a session and keeps only its token, the same as a GitHub sign-in: the upload goes with Bearer, signing out closes the session on the server, and the password never touches the disk. The Terminal sync pickup reads its password from the Keychain only to open that session. A password an earlier build saved is traded for a session on the next upload and deleted; if the server no longer takes it, the app signs out.
@@ -5991,3 +5991,203 @@ index b550b23..d3d4e2b 100644
          case "/api/sync": sync
          case "/api/logout": (Data(), 204)
          default: nil
+
+From dc254b67b283a81fcb8f58371c8227e4aa7a45af Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@localhost>
+Date: Mon, 21 Dec 2026 15:27:37 -0300
+Subject: [PATCH 18/18] fix(sync): never touch the Keychain, take the Terminal
+ sync's session from its file, read Token Clash's address from the preferences
+
+---
+ .../PokeTokenBar/Core/TokenClashStrings.swift |  2 +-
+ .../PokeTokenBar/Core/TokenClashSync.swift    | 45 +++++++------------
+ Sources/PokeTokenBar/Core/UpdateChecker.swift |  4 +-
+ .../TokenClashSyncTests.swift                 | 27 +++++++++--
+ 4 files changed, 43 insertions(+), 35 deletions(-)
+
+diff --git a/Sources/PokeTokenBar/Core/TokenClashStrings.swift b/Sources/PokeTokenBar/Core/TokenClashStrings.swift
+index 28503f6..132e0aa 100644
+--- a/Sources/PokeTokenBar/Core/TokenClashStrings.swift
++++ b/Sources/PokeTokenBar/Core/TokenClashStrings.swift
+@@ -31,7 +31,7 @@ extension L {
+         case .badCredentials: return t("이름이나 비밀번호가 틀렸어요. 계정에 비밀번호가 없다면 Token Clash 프로필에서 추가하세요.", "Wrong name or password. If your account has no password, add one in your Token Clash profile.", "名前かパスワードが違います。パスワードがない場合は Token Clash のプロフィールで追加してください。", "Nombre o contraseña incorrectos. Si tu cuenta no tiene contraseña, agrégala en tu perfil de Token Clash.", "Nom ou mot de passe incorrect. Si ton compte n'a pas de mot de passe, ajoutes-en un dans ton profil Token Clash.", "Nome ou senha incorretos. Se sua conta não tem senha, adicione uma no seu perfil do Token Clash.", "Name oder Passwort falsch. Hat dein Konto kein Passwort, füge eins in deinem Token-Clash-Profil hinzu.", "Неверное имя или пароль. Если у аккаунта нет пароля, добавьте его в профиле Token Clash.")
+         case .rateLimited: return t("업로드가 너무 많아요. 몇 분 뒤에 다시 시도할게요.", "Too many uploads. It will try again in a few minutes.", "アップロードが多すぎます。数分後に再試行します。", "Demasiadas subidas. Vuelve a intentarlo en unos minutos.", "Trop d'envois. Nouvel essai dans quelques minutes.", "Envios demais. Tenta de novo em alguns minutos.", "Zu viele Uploads. In ein paar Minuten erneut.", "Слишком много загрузок. Повтор через несколько минут.")
+         case .offline: return t("Token Clash에 연결할 수 없어요. 다음에 다시 시도할게요.", "Can't reach Token Clash. It will try again later.", "Token Clash に接続できません。あとで再試行します。", "No pude llegar a Token Clash. Vuelvo a intentarlo más tarde.", "Impossible de joindre Token Clash. Nouvel essai plus tard.", "Não consegui acessar o Token Clash. Tento de novo depois.", "Token Clash nicht erreichbar. Später erneut.", "Не удаётся связаться с Token Clash. Повтор позже.")
+-        case .terminalPasswordUnreadable: return t("키체인에서 터미널 자동 세이브 비밀번호를 읽지 못했어요. 직접 로그인하세요.", "Couldn't read the Terminal sync password from the Keychain. Sign in by hand.", "キーチェーンからターミナル同期のパスワードを読めませんでした。手動でログインしてください。", "No pude leer del Llavero la contraseña del save por Terminal. Inicia sesión a mano.", "Impossible de lire dans le trousseau le mot de passe de la synchro Terminal. Connecte-toi à la main.", "Não consegui ler no Chaveiro a senha do save pelo Terminal. Entre manualmente.", "Das Passwort der Terminal-Synchronisierung ließ sich nicht aus dem Schlüsselbund lesen. Melde dich von Hand an.", "Не удалось прочитать пароль синхронизации из Терминала в Связке ключей. Войдите вручную.")
++        case .terminalSessionMissing: return t("터미널 자동 세이브의 세션을 찾지 못했어요. 직접 로그인하세요.", "Couldn't find the Terminal sync session. Sign in by hand.", "ターミナル同期のセッションが見つかりませんでした。手動でログインしてください。", "No encontré la sesión del save por Terminal. Inicia sesión a mano.", "Session de la synchro Terminal introuvable. Connecte-toi à la main.", "Não encontrei a sessão do save pelo Terminal. Entre manualmente.", "Die Sitzung der Terminal-Synchronisierung wurde nicht gefunden. Melde dich von Hand an.", "Не удалось найти сеанс синхронизации из Терминала. Войдите вручную.")
+         case .githubCancelled: return t("GitHub 로그인을 취소했어요.", "GitHub sign-in cancelled.", "GitHub ログインをキャンセルしました。", "Cancelaste el inicio de sesión con GitHub.", "Connexion GitHub annulée.", "Você cancelou a entrada com GitHub.", "GitHub-Anmeldung abgebrochen.", "Вход через GitHub отменён.")
+         case .githubFailed: return t("GitHub에서 로그인을 확인하지 못했어요. 다시 시도하세요.", "GitHub didn't confirm the sign-in. Try again.", "GitHub でログインを確認できませんでした。もう一度お試しください。", "GitHub no confirmó el inicio de sesión. Vuelve a intentarlo.", "GitHub n'a pas confirmé la connexion. Réessaie.", "O GitHub não confirmou a entrada. Tente de novo.", "GitHub hat die Anmeldung nicht bestätigt. Versuch es noch einmal.", "GitHub не подтвердил вход. Попробуйте ещё раз.")
+         case .githubNotLinked: return t("이 GitHub는 어느 트레이너와도 연결되어 있지 않아요. Token Clash 프로필에서 연결하거나 이름과 비밀번호로 로그인하세요.", "That GitHub isn't linked to any trainer. Link it in your Token Clash profile, or sign in with your name and password.", "この GitHub はどのトレーナーにも連携されていません。Token Clash のプロフィールで連携するか、名前とパスワードでログインしてください。", "Ese GitHub no está vinculado a ningún entrenador. Vincúlalo desde tu perfil de Token Clash, o inicia sesión con tu nombre y contraseña.", "Ce GitHub n'est lié à aucun dresseur. Lie-le depuis ton profil Token Clash, ou connecte-toi avec ton nom et ton mot de passe.", "Esse GitHub não está vinculado a nenhum treinador. Vincule no seu perfil do Token Clash, ou entre com seu nome e senha.", "Dieses GitHub ist mit keinem Trainer verknüpft. Verknüpfe es in deinem Token-Clash-Profil oder melde dich mit Name und Passwort an.", "Этот GitHub не привязан ни к одному тренеру. Привяжите его в профиле Token Clash или войдите по имени и паролю.")
+diff --git a/Sources/PokeTokenBar/Core/TokenClashSync.swift b/Sources/PokeTokenBar/Core/TokenClashSync.swift
+index 57568d6..651a68f 100644
+--- a/Sources/PokeTokenBar/Core/TokenClashSync.swift
++++ b/Sources/PokeTokenBar/Core/TokenClashSync.swift
+@@ -3,7 +3,6 @@ import AuthenticationServices
+ import CryptoKit
+ import Foundation
+ import Observation
+-import Security
+ 
+ @MainActor
+ @Observable
+@@ -12,7 +11,7 @@ final class TokenClashSync {
+         case badCredentials
+         case rateLimited
+         case offline
+-        case terminalPasswordUnreadable
++        case terminalSessionMissing
+         case githubCancelled
+         case githubFailed
+         case githubNotLinked
+@@ -105,7 +104,7 @@ final class TokenClashSync {
+     nonisolated static let signInKindKey = "tokenClashSignInKind"
+     nonisolated static let minimumUploadInterval: TimeInterval = 300
+     nonisolated static let checkInterval: TimeInterval = 60
+-    nonisolated static let terminalKeychainService = "token-clash"
++    nonisolated static let terminalSessionFile = "sesion"
+     nonisolated static let terminalCheckedKey = "tokenClashTerminalSignInChecked"
+     nonisolated static let terminalSyncAgentName = "com.token-clash.sync.plist"
+     nonisolated static let githubCallbackScheme = "tokenclash-poketokenbar"
+@@ -159,11 +158,14 @@ final class TokenClashSync {
+     func useTerminalSignIn() async -> Bool {
+         guard !isBusy, let name = terminalTrainerName else { return false }
+         defaults.set(name, forKey: Self.terminalCheckedKey)
+-        guard let password = secrets.read(name, Self.terminalKeychainService) else {
+-            status = .failed(.terminalPasswordUnreadable)
++        guard let token = Self.terminalSessionToken(in: terminalSyncFolder) else {
++            status = .failed(.terminalSessionMissing)
+             return false
+         }
+-        return await signIn(name: name, password: password)
++        let session = Credential.session(name: name, token: token)
++        guard await upload(with: session) else { return false }
++        remember(session)
++        return true
+     }
+ 
+     func start() {
+@@ -454,6 +456,12 @@ final class TokenClashSync {
+         return name.isEmpty ? nil : name
+     }
+ 
++    nonisolated static func terminalSessionToken(in folder: URL) -> String? {
++        guard let text = try? String(contentsOf: folder.appendingPathComponent(terminalSessionFile), encoding: .utf8) else { return nil }
++        let token = text.trimmingCharacters(in: .whitespacesAndNewlines)
++        return token.isEmpty ? nil : token
++    }
++
+     nonisolated static func defaultTerminalSyncFolder() -> URL {
+         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TokenClash")
+     }
+@@ -482,13 +490,7 @@ final class TokenClashSync {
+     }
+ 
+     nonisolated static func secret(for name: String, service: String, in file: URL) -> String? {
+-        if let secret = savedSecrets(in: file)[service]?[name] { return secret }
+-        guard let secret = keychainSecret(for: name, service: service) else { return nil }
+-        if service != terminalKeychainService {
+-            storeSecret(secret, for: name, service: service, in: file)
+-            deleteKeychainSecret(for: name, service: service)
+-        }
+-        return secret
++        savedSecrets(in: file)[service]?[name]
+     }
+ 
+     nonisolated static func deleteSecret(for name: String, service: String, in file: URL) {
+@@ -515,23 +517,6 @@ final class TokenClashSync {
+         guard FileManager.default.createFile(atPath: draft.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
+         if rename(draft.path, file.path) != 0 { try? FileManager.default.removeItem(at: draft) }
+     }
+-
+-    private nonisolated static func keychainQuery(_ name: String, service: String) -> [CFString: Any] {
+-        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: name]
+-    }
+-
+-    private nonisolated static func keychainSecret(for name: String, service: String) -> String? {
+-        var query = keychainQuery(name, service: service)
+-        query[kSecReturnData] = true
+-        query[kSecMatchLimit] = kSecMatchLimitOne
+-        var result: CFTypeRef?
+-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+-        return String(data: data, encoding: .utf8)
+-    }
+-
+-    private nonisolated static func deleteKeychainSecret(for name: String, service: String) {
+-        SecItemDelete(keychainQuery(name, service: service) as CFDictionary)
+-    }
+ }
+ 
+ @MainActor
+diff --git a/Sources/PokeTokenBar/Core/UpdateChecker.swift b/Sources/PokeTokenBar/Core/UpdateChecker.swift
+index 371ff69..060a3e9 100644
+--- a/Sources/PokeTokenBar/Core/UpdateChecker.swift
++++ b/Sources/PokeTokenBar/Core/UpdateChecker.swift
+@@ -80,8 +80,10 @@ final class UpdateChecker {
+         return url.scheme == origin.scheme && url.host == origin.host && url.port == origin.port
+     }
+ 
++    nonisolated static let tokenClashOriginKey = "TokenClashOrigin"
++
+     nonisolated static let tokenClashOrigin: URL? =
+-        (Bundle.main.object(forInfoDictionaryKey: "TokenClashOrigin") as? String).flatMap(tokenClashOrigin(from:))
++        UserDefaults.standard.string(forKey: tokenClashOriginKey).flatMap(tokenClashOrigin(from:))
+ 
+     nonisolated static func tokenClashOrigin(from value: String) -> URL? {
+         guard let url = URL(string: value), let host = url.host, !host.isEmpty, url.path.isEmpty || url.path == "/",
+diff --git a/Tests/PokeTokenBarTests/TokenClashSyncTests.swift b/Tests/PokeTokenBarTests/TokenClashSyncTests.swift
+index d3d4e2b..5c419c3 100644
+--- a/Tests/PokeTokenBarTests/TokenClashSyncTests.swift
++++ b/Tests/PokeTokenBarTests/TokenClashSyncTests.swift
+@@ -312,8 +312,8 @@ final class TokenClashSyncTests: XCTestCase {
+     func testNoOtherSignInStartsWhileGitHubsPageIsOpen() async throws {
+         let folder = try temporaryFolder()
+         try Data("Beto".utf8).write(to: folder.appendingPathComponent("usuario"))
++        try Data("terminal-token".utf8).write(to: folder.appendingPathComponent(TokenClashSync.terminalSessionFile))
+         let keychain = MemoryKeychain()
+-        keychain.put("terminal-pass", "Beto", TokenClashSync.terminalKeychainService)
+         let defaults = UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!
+         let sent = SentRequests()
+         let rivals = RivalSignIns()
+@@ -437,7 +437,7 @@ final class TokenClashSyncTests: XCTestCase {
+     }
+ 
+     @MainActor
+-    func testATerminalSignInWithoutItsKeychainPasswordSaysSoAndIsNotRetried() async throws {
++    func testATerminalSignInWithoutItsSessionSaysSoAndIsNotRetried() async throws {
+         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+@@ -454,11 +454,32 @@ final class TokenClashSyncTests: XCTestCase {
+         XCTAssertFalse(sync.terminalSyncIsOn)
+         let adopted = await sync.useTerminalSignIn()
+         XCTAssertFalse(adopted)
+-        XCTAssertEqual(sync.status, .failed(.terminalPasswordUnreadable))
++        XCTAssertEqual(sync.status, .failed(.terminalSessionMissing))
+         XCTAssertEqual(sent.all.count, 0)
+         XCTAssertEqual(defaults.string(forKey: TokenClashSync.terminalCheckedKey), name)
+     }
+ 
++    @MainActor
++    func testATerminalSignInUploadsWithTheSessionItsScriptKeptWithoutAskingForThePassword() async throws {
++        let folder = try temporaryFolder()
++        try Data("Beto".utf8).write(to: folder.appendingPathComponent("usuario"))
++        try Data("terminal-token\n".utf8).write(to: folder.appendingPathComponent(TokenClashSync.terminalSessionFile))
++        let keychain = MemoryKeychain()
++        let defaults = UserDefaults(suiteName: "TokenClashSyncTests.\(UUID().uuidString)")!
++        let sent = SentRequests()
++        let sync = TokenClashSync(origin: origin, saveFile: try saveFile(in: folder), terminalSyncFolder: folder,
++                                  launchAgentsFolder: folder, defaults: defaults, secrets: keychain.secrets) { request in
++            sent.add(request)
++            return Self.answer(to: request, login: Self.rejected, sync: Self.uploaded)
++        }
++        let adopted = await sync.useTerminalSignIn()
++        XCTAssertTrue(adopted)
++        XCTAssertEqual(sent.all.map { $0.url?.path }, ["/api/sync"])
++        XCTAssertEqual(sent.all.last?.value(forHTTPHeaderField: "Authorization"), "Bearer terminal-token")
++        XCTAssertEqual(sync.account, .init(name: "Beto", kind: .session))
++        XCTAssertEqual(keychain.secret("Beto", TokenClashSync.sessionKeychainService), "terminal-token")
++    }
++
+     private func temporaryFolder() throws -> URL {
+         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
