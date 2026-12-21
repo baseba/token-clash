@@ -188,8 +188,8 @@ test('renaming with a password asks first, then shows the command that keeps the
   await settle();
   expect(sent.at(-1)).toEqual({ path: '/api/me', method: 'PUT', body: { name: 'Gary' } });
   expect(text(confirm.querySelector('.rename-confirm h2'))).toBe('Ahora eres Gary');
-  expect(confirm.querySelector('.hk-code code')?.textContent).toBe(syncRenameCommand('Ash', 'Gary'));
-  expect(syncRenameCommand("O'Hara", 'Gary')).toContain(`-a 'O'\\''Hara'`);
+  expect(confirm.querySelector('.hk-code code')?.textContent).toBe(syncRenameCommand('Gary'));
+  expect(syncRenameCommand("O'Hara")).toBe(`printf '%s' 'O'\\''Hara' > ~/Library/Application\\ Support/TokenClash/usuario`);
   fireEvent.click(button(confirm, 'Listo'));
   expect(confirm.open).toBe(false);
   expect(text(main.querySelector('.profile-head h1'))).toBe('Gary');

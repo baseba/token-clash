@@ -8,17 +8,16 @@ import { toast } from '../../state/toast.ts';
 import { AccountCard } from '../../auth/AccountCard.tsx';
 import { useProfileShop } from './profile.ts';
 
-async function rename(name: string): Promise<string | null> {
-  const oldName = me()?.name ?? '';
+async function rename(name: string): Promise<boolean> {
   try {
     const renamed = (await api<{ me: Me }>('/api/me', { method: 'PUT', body: { name } })).me;
     setMe({ ...me(), ...renamed });
   } catch (failure) {
     toast((failure as Error).message);
-    return null;
+    return false;
   }
   toast('Nombre guardado');
-  return oldName;
+  return true;
 }
 
 function NameForm() {
@@ -65,9 +64,8 @@ export function RenameConfirm(props: { name: string }) {
   const [busy, setBusy] = createSignal(false);
   const confirm = async () => {
     setBusy(true);
-    const oldName = await rename(props.name);
-    if (oldName === null) setBusy(false);
-    else profile.open({ kind: 'renamed', oldName });
+    if (await rename(props.name)) profile.open({ kind: 'renamed' });
+    else setBusy(false);
   };
   return (
     <div class="confirm-body rename-confirm">
@@ -88,14 +86,14 @@ export function RenameConfirm(props: { name: string }) {
   );
 }
 
-export function Renamed(props: { oldName: string }) {
+export function Renamed() {
   const profile = useProfileShop();
   const name = () => me()?.name ?? '';
   return (
     <div class="confirm-body rename-confirm">
       <h2>{`Ahora eres ${name()}`}</h2>
-      <p>Si activaste el save automático, corre esto en la Terminal de tu Mac. Te pide tu contraseña.</p>
-      <CommandBlock text={syncRenameCommand(props.oldName, name())} />
+      <p>Si activaste el save automático, corre esto en la Terminal de tu Mac. Tu sesión sigue valiendo: solo cambia el usuario guardado.</p>
+      <CommandBlock text={syncRenameCommand(name())} />
       <div class="row confirm-actions">
         <button class="btn primary" type="button" autofocus onClick={() => profile.close()}>
           Listo

@@ -237,7 +237,12 @@ test('the patched app signs in with GitHub through the web callback and uploads 
   ]) assert.ok(patch.includes(shipped), shipped);
 });
 
-test('the patched app picks up the session of the Terminal sync from its files, never from the Keychain', () => {
+test('the patched app picks up the session the Terminal sync keeps in its files, and neither of them reads the Keychain', () => {
+  const guide = readFileSync(new URL('../../web/pages/help/HackerGuide.tsx', import.meta.url), 'utf8');
+  assert.match(guide, /\| plutil -extract token raw -o - - > \$\{SYNC_DIR\}\/sesion\)/);
+  assert.match(guide, /const SYNC_DIR = '~\/Library\/Application\\\\ Support\/TokenClash';/);
+  assert.doesNotMatch(guide, /security (find|add)-generic-password/, 'the Terminal sync never reads or stores the password in the Keychain');
+  assert.match(guide, /security delete-generic-password -s token-clash -a "\$USUARIO"/, 'it removes the password an older setup left there');
   assert.match(patch, /appendingPathComponent\("usuario"\)/);
   assert.match(patch, /terminalSessionFile = "sesion"/);
   assert.match(patch, /appendingPathComponent\("TokenClash"\)/);
