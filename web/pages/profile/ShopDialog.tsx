@@ -74,7 +74,7 @@ function ModalBody(props: { modal: ShopModal }) {
     case 'rename':
       return <RenameConfirm name={modal.name} />;
     case 'renamed':
-      return <Renamed oldName={modal.oldName} />;
+      return <Renamed />;
   }
 }
 

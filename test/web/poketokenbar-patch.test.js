@@ -224,7 +224,11 @@ test('the patched app signs in with GitHub through the web callback and uploads 
 });
 
 test('the patched app picks up the sign-in of the Terminal sync, reading what its script stores', () => {
-  const terminalService = /security add-generic-password -U -s ([\w-]+) -a "\$USUARIO" -w/.exec(readFileSync(new URL('../../web/pages/help/HackerGuide.tsx', import.meta.url), 'utf8'))?.[1];
+  const guide = readFileSync(new URL('../../web/pages/help/HackerGuide.tsx', import.meta.url), 'utf8');
+  assert.match(guide, /\| plutil -extract token raw -o - - > \$\{SYNC_DIR\}\/sesion\)/);
+  assert.match(guide, /const SYNC_DIR = '~\/Library\/Application\\\\ Support\/TokenClash';/);
+  assert.doesNotMatch(guide, /security (find|add)-generic-password/, 'the Terminal sync never reads or stores the password in the Keychain');
+  const terminalService = /security delete-generic-password -s ([\w-]+) -a "\$USUARIO"/.exec(guide)?.[1];
   assert.equal(terminalService, 'token-clash');
   assert.match(patch, new RegExp(`terminalKeychainService = "${terminalService}"`));
   assert.match(patch, /appendingPathComponent\("usuario"\)/);

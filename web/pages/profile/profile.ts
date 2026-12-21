@@ -6,7 +6,7 @@ export type ShopModal =
   | { kind: 'ball'; item: ShopItem; picked?: string }
   | { kind: 'family'; base: string; focus: string }
   | { kind: 'rename'; name: string }
-  | { kind: 'renamed'; oldName: string };
+  | { kind: 'renamed' };
 
 export interface ProfileShop {
   context: Accessor<ShopContext>;
