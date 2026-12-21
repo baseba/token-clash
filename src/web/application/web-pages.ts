@@ -7,7 +7,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../preview-card.js';
 import { PreviewImages } from '../preview-images.js';
 import { WebAssets, type Asset } from '../web-assets.js';
 
-const APP_PAGES = new Set(['/', '/equipo', '/coleccion', '/pokedex', '/stats', '/perfil', '/tienda', '/reciclaje', '/torre', '/auth/github/callback']);
+const APP_PAGES = new Set(['/', '/equipo', '/coleccion', '/pokedex', '/stats', '/perfil', '/tienda', '/reciclaje', '/torre', '/ayuda', '/auth/github/callback']);
 const SHARE_LINK = /^\/([bt]|entrenador|cola)\/[A-Za-z0-9_-]{4,20}$/;
 const PREVIEWED_LINK = /^\/([bt])\/([A-Za-z0-9_-]{4,20})$/;
 const PREVIEW_IMAGE_FILE = /^([A-Za-z0-9_-]{4,20})\.png$/;

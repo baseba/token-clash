@@ -249,8 +249,8 @@ el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuent
 cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
 los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), `/cola/:id` (la espera de la solocola,
-con el botón para jugar contra la IA desde el primer segundo, y la sala 2 vs 2 con sus cuatro asientos, las IAs y la invitación), en `web/pages/queue/`, y `/torre` (el laboratorio, los resultados de cada piso, los
-caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`). Lo que comparten varias rutas vive en
+con el botón para jugar contra la IA desde el primer segundo, y la sala 2 vs 2 con sus cuatro asientos, las IAs y la invitación), en `web/pages/queue/`, `/torre` (el laboratorio, los resultados de cada piso, los
+caminos, los premios, los reclutas y la próxima pelea), en `web/pages/tower/` (el equipo y sus premios, en `team/`), y `/ayuda` (las preguntas frecuentes: instalar PokeTokenBar, subir el save, el modo hacker por Terminal, la cuenta y el celular), en `web/pages/help/`. Lo que comparten varias rutas vive en
 la raíz de `web/`, una carpeta por tema: `api/` (el cliente HTTP y las vistas que devuelve el servidor), `state/`
 (señales, almacenamiento, toasts, sonido y manifests de sprites), `theme/` (el tema de colores y el modo retro), `lib/` (textos, esperas y los tamaños, modos y niveles de la pelea), `ui/` (íconos, pantalla de carga,
 buscador, globo de diálogo y portapapeles), `auth/` (la sesión, entrar, la cuenta y subir la partida), `trainer/` (avatar, nombre de skin y

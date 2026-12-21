@@ -1,6 +1,7 @@
 import { useLocation } from '@solidjs/router';
 import { Glyph } from '../ui/Glyph.tsx';
 import { served } from '../served.ts';
+import { HELP_PATH } from '../lib/help.ts';
 import { SoundBar } from './SoundBar.tsx';
 import { WhoBar } from './WhoBar.tsx';
 
@@ -11,6 +12,7 @@ const TABS = [
   { path: '/perfil', nav: 'profile', label: 'Perfil', glyph: 'cap' },
   { path: '/stats', nav: 'stats', label: 'Stats', glyph: 'chart' },
   { path: '/reciclaje', nav: 'recycling', label: 'Reciclaje', glyph: 'recycle' },
+  { path: HELP_PATH, nav: 'help', label: 'Ayuda', glyph: 'question' },
 ];
 
 export function Header() {

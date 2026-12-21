@@ -44,18 +44,11 @@ test('signed out, / is the landing: the hero with its three demo Pokémon, the a
   expect(document.body.classList.contains('signed-out')).toBe(false);
 });
 
-test('the landing opens the fresh start steps with the install command for this server', async () => {
+test('the landing links to the help to start from scratch with PokeTokenBar', async () => {
   answering({});
   const { main } = await mountHome();
-  const toggle = main.querySelector<HTMLButtonElement>('.hero button.btn.ghost')!;
-  const card = main.querySelector<HTMLElement>('.fresh-start')!;
-  expect([toggle.textContent, toggle.getAttribute('aria-expanded'), card.hidden]).toEqual([' ¿Aún no tienes PokeTokenBar? Parte de cero', 'false', true]);
-  fireEvent.click(toggle);
-  await settle();
-  expect([toggle.getAttribute('aria-expanded'), card.hidden]).toEqual(['true', false]);
-  expect(card.querySelector('h2')?.textContent).toBe('Parte de cero con PokeTokenBar');
-  expect(card.querySelector('code.install-command')?.textContent).toBe(`curl -fsSL ${location.origin}/poketokenbar/install.sh | bash -s ${location.origin}`);
-  expect(card.querySelector('ol.steps[start="3"]')?.children.length).toBe(3);
+  const link = main.querySelector<HTMLAnchorElement>('.hero a.btn.ghost')!;
+  expect([link.textContent, link.getAttribute('href'), link.hasAttribute('data-link')]).toEqual([' ¿Aún no tienes PokeTokenBar? Parte de cero', '/ayuda#poketokenbar', true]);
 });
 
 test('logging in on the landing turns it into the home page on the spot, without the signed-out mark', async () => {

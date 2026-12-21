@@ -1,40 +1,19 @@
-import { createSignal, Show } from 'solid-js';
-import { me } from './session.ts';
-import { toast } from '../state/toast.ts';
-import { Glyph } from '../ui/Glyph.tsx';
-import { HackerGuide } from './HackerGuide.tsx';
+import { Show } from 'solid-js';
 import { ImportCard } from './ImportCard.tsx';
 import { isPhone, PhoneSaveNote } from './PhoneSaveNote.tsx';
-
-const NEEDS_PASSWORD = 'Primero agrega una contraseña en tu perfil';
+import { HELP_LINKS } from '../lib/help.ts';
 
 export function UpdateSavePanel(props: { onDone?: () => void }) {
-  const [mode, setMode] = createSignal<'file' | 'hacker'>('file');
   return (
     <Show when={!isPhone()} fallback={<PhoneSaveNote />}>
       <div class="update-save">
-        <div class="segmented update-save-tabs" role="group" aria-label="Cómo actualizar tu save">
-          <button type="button" class="seg-item" aria-pressed={mode() === 'file' ? 'true' : 'false'} onClick={() => setMode('file')}>
-            <Glyph name="box" /> Subir archivo
-          </button>
-          <Show
-            when={me()?.hasPassword}
-            fallback={
-              <button type="button" class="seg-item hacker-tab is-locked" aria-pressed="false" aria-disabled="true" data-tip={NEEDS_PASSWORD} data-tip-note="El save automático entra con tu nombre de entrenador y tu contraseña." onClick={() => toast(NEEDS_PASSWORD)}>
-                <Glyph name="lock" /> Modo hacker
-              </button>
-            }
-          >
-            <button type="button" class="seg-item hacker-tab" aria-pressed={mode() === 'hacker' ? 'true' : 'false'} onClick={() => setMode('hacker')}>
-              {'>_ Modo hacker'}
-            </button>
-          </Show>
-        </div>
-        <div>
-          <Show when={mode() === 'file'} fallback={<HackerGuide />}>
-            <ImportCard onDone={props.onDone} />
-          </Show>
-        </div>
+        <ImportCard onDone={props.onDone} />
+        <p class="muted small">
+          {'¿Prefieres que se suba solo? '}
+          <a href={HELP_LINKS.save} data-link="">
+            Mira las otras formas de subir tu save
+          </a>
+        </p>
       </div>
     </Show>
   );

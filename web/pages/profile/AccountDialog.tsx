@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { api } from '../../api/client.ts';
 import { Glyph } from '../../ui/Glyph.tsx';
-import { CommandBlock, syncRenameCommand } from '../../auth/HackerGuide.tsx';
+import { CommandBlock, syncRenameCommand } from '../help/HackerGuide.tsx';
 import { canSignInElsewhere, me, setMe, type Me } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import { AccountCard } from '../../auth/AccountCard.tsx';
