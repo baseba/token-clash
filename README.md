@@ -52,11 +52,14 @@ El PokeTokenBar oficial cría solo hasta la #649. `gen6-9.patch` lo abre hasta l
 sprites animados de las mismas tiras de Essentials que usa el juego, y los graduados con la cadena cortada que pasan a
 su forma final nueva. También cría las formas regionales del juego (Meowth de Alola o de Galar, Tauros de Paldea…)
 como formas de su especie, con sus propios tipos y stats: el huevo las sortea como cualquier otra forma, y las
-evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. `install.sh`
-clona el tag oficial, revisa su commit, aplica el parche y compila la app en el Mac del jugador; la página Ayuda
-(`/ayuda#poketokenbar`) muestra el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que
-redirige ahí. No corre el `build-app.sh` oficial: arma el `.app` él mismo, guarda la salida del compilador en un log y solo
-muestra sus propios mensajes, en español.
+evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. El job
+`poketokenbar` de `.github/workflows/ci.yml` corre `scripts/build-poketokenbar.sh`, que clona el tag oficial, revisa su
+commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
+`public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release
+`poketokenbar-v<versión>` si no existe. El job `test` lo espera, así que el deploy, que espera a `test`, nunca sirve un
+`version.json` sin su release. `install.sh` solo baja ese release, revisa su `sha256`, graba `TokenClashOrigin`, firma
+la app y la instala: el jugador no necesita las herramientas de Apple. La página Ayuda (`/ayuda#poketokenbar`) muestra
+el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que redirige ahí.
 `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas especies con los mismos archivos y tiempos
 que `public/upstream/essentials.json`, y que críe las mismas formas regionales, en las mismas líneas, que
 `src/catalog/data/pokeapi.json`.
@@ -75,7 +78,7 @@ git rebase --onto <tag nuevo> v2.5.7 && swift test
 git format-patch --stdout --no-signature <tag nuevo>..HEAD > ../token-clash/public/poketokenbar/gen6-9.patch
 ```
 
-y cambia `TAG` y `COMMIT` en `install.sh`.
+y cambia `TAG` y `COMMIT` en `scripts/build-poketokenbar.sh`.
 
 Cada cambio al parche lleva una versión nueva en `version.json`: la versión oficial más un número de build
 (`2.5.7.1`, `2.5.7.2`…) y el `sha256` del parche, que el test exige. El instalador la graba en la app junto a la

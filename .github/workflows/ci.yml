@@ -74,14 +74,57 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - run: node scripts/test.mjs --only=integration
 
+  poketokenbar:
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Decide whether to build PokeTokenBar
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          version=$(plutil -extract version raw -o - public/poketokenbar/version.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            changed=$(git diff --name-only "$BASE" HEAD -- public/poketokenbar scripts/build-poketokenbar.sh .github/workflows/ci.yml)
+            [[ -z "$changed" ]] || echo "build=--test" >> "$GITHUB_OUTPUT"
+          elif ! gh release view "poketokenbar-v$version" >/dev/null 2>&1; then
+            echo "build=--publish" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build PokeTokenBar
+        if: steps.plan.outputs.build != ''
+        run: scripts/build-poketokenbar.sh "$RUNNER_TEMP/poketokenbar" ${{ steps.plan.outputs.build == '--test' && '--test' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.build != ''
+        with:
+          name: PokeTokenBar-${{ steps.plan.outputs.version }}
+          path: ${{ runner.temp }}/poketokenbar/
+          retention-days: 7
+      - name: Publish the release the installer downloads
+        if: steps.plan.outputs.build == '--publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          gh release create "poketokenbar-v$VERSION" "$RUNNER_TEMP"/poketokenbar/PokeTokenBar-"$VERSION".zip* \
+            --target "$GITHUB_SHA" --title "PokeTokenBar $VERSION" \
+            --notes "PokeTokenBar con el parche de Token Clash, compilado por el CI. Se instala con el comando de /ayuda#poketokenbar."
+
   test:
-    needs: [checks, web, unit, integration]
+    needs: [checks, web, unit, integration, poketokenbar]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require checks, web, unit and integration to pass
+      - name: Require checks, web, unit, integration and poketokenbar to pass
         run: |
+          test "${{ needs.poketokenbar.result }}" = "success"
           test "${{ needs.checks.result }}" = "success"
           test "${{ needs.web.result }}" = "success"
           test "${{ needs.unit.result }}" = "success"

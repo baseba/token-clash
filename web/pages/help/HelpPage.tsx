@@ -5,7 +5,7 @@ import { HELP_LINKS, HELP_SECTIONS } from '../../lib/help.ts';
 import { SearchField } from '../../ui/SearchField.tsx';
 import { searchable } from '../stats/stats.ts';
 import { HackerGuide } from './HackerGuide.tsx';
-import { PokeTokenBarInstallRow, XcodeToolsStep } from './PokeTokenBarInstall.tsx';
+import { PokeTokenBarInstallRow } from './PokeTokenBarInstall.tsx';
 
 const TITLE = 'Ayuda · Token Clash';
 const GEN9_GRADUATES = 'Primeape, Girafarig, Dunsparce, Ursaring, Stantler y Bisharp';
@@ -269,11 +269,10 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
     <>
       <p>El PokeTokenBar oficial solo cría hasta Teselia (#649). El de Token Clash cría las nueve generaciones, de Kanto a Paldea, animadas como aquí, y sube tu save solo. Sirve para partir de cero o para pasarte desde el oficial: tu save sigue siendo el mismo.</p>
       <ol class="steps">
-        <XcodeToolsStep />
         <li>
           Si instalaste PokeTokenBar con Homebrew, corre <code>brew uninstall --cask poke-token-bar</code>. Tu Pokédex no se borra, y así <code>brew upgrade</code> no te devuelve la oficial.
         </li>
-        <li>Pega esto en la Terminal. Baja PokeTokenBar, le aplica el parche de Token Clash, lo compila y lo deja en Aplicaciones en unos minutos:</li>
+        <li>Pega esto en la Terminal. Baja la app que Token Clash ya dejó armada, revisa que llegue intacta y la deja en Aplicaciones en segundos. Solo necesitas macOS 14 Sonoma o más nuevo, sin Xcode ni nada más:</li>
       </ol>
       <PokeTokenBarInstallRow />
       <p>

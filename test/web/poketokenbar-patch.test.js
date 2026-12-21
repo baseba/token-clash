@@ -6,6 +6,8 @@ import { FEMALE_SUFFIX } from '../../shared/creature.js';
 
 const patch = readFileSync(new URL('../../public/poketokenbar/gen6-9.patch', import.meta.url), 'utf8');
 const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', import.meta.url), 'utf8');
+const builder = readFileSync(new URL('../../scripts/build-poketokenbar.sh', import.meta.url), 'utf8');
+const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const essentials = JSON.parse(readFileSync(new URL('../../public/upstream/essentials.json', import.meta.url), 'utf8'));
 const sprites = JSON.parse(readFileSync(new URL('../../public/upstream/sprites.json', import.meta.url), 'utf8'));
 const githubSignIn = readFileSync(new URL('../../web/auth/github.ts', import.meta.url), 'utf8');
@@ -108,29 +110,39 @@ test('PokeTokenBar downloads the Essentials strips from the commit Token Clash p
   assert.match(patch, new RegExp(`static let commit = "${UPSTREAM.essentials.commit}"`));
 });
 
-test('the installer builds the official tag the patch was made on, checked by commit', () => {
-  const commit = /^COMMIT="([0-9a-f]{40})"$/m.exec(installer)?.[1];
-  const tag = /^TAG="(v[\d.]+)"$/m.exec(installer)?.[1];
+test('the CI builds the app from the official tag the patch was made on, checked by commit', () => {
+  const commit = /^COMMIT="([0-9a-f]{40})"$/m.exec(builder)?.[1];
+  const tag = /^TAG="(v[\d.]+)"$/m.exec(builder)?.[1];
   assert.ok(commit && tag);
   assert.match(patch, /^Subject: \[PATCH 0*1\/\d+\]/m);
-  assert.match(installer, /rev-parse HEAD\)" == "\$COMMIT"/);
-  assert.match(installer, /\/poketokenbar\/gen6-9\.patch/);
+  assert.match(builder, /rev-parse HEAD\)" == "\$COMMIT"/);
+  assert.match(builder, /am --quiet "\$ROOT\/public\/poketokenbar\/gen6-9\.patch"/);
+  assert.match(builder, /lipo "\$BINARY" -verify_arch arm64 x86_64/, 'one app for Apple Silicon and Intel');
 });
 
-test('the installer builds with an SDK whose SwiftUI macros the Command Line Tools can expand', () => {
-  const probe = installer.indexOf('@State private var');
-  const sdkroot = installer.indexOf('export SDKROOT="$SDK_PICK"');
-  const build = installer.indexOf('if ! build >"$WORK/build.log"');
-  assert.ok(probe > 0 && probe < sdkroot && sdkroot < build);
-  assert.match(installer, /xcrun swiftc -sdk "\$sdk"/);
+test('the installer needs no Apple developer tools: it downloads the app the CI built instead of compiling it', () => {
+  for (const tool of [/\bxcrun\b/, /\bswift\b/, /xcode-select/, /\bgit\b/, /\bstrip\b/, /\blipo\b/]) assert.doesNotMatch(installer, tool);
+  assert.match(installer, /^RELEASES="https:\/\/github\.com\/baseba\/token-clash\/releases\/download"$/m);
+  assert.match(installer, /"\$RELEASES\/poketokenbar-v\$VERSION\/\$ZIP"/);
+  assert.match(installer, /^ZIP="\$APP_NAME-\$VERSION\.zip"$/m);
+  assert.match(builder, /^ZIP="\$OUT\/\$APP_NAME-\$VERSION\.zip"$/m, 'the asset the installer asks for');
+  assert.match(ci, /gh release create "poketokenbar-v\$VERSION" "\$RUNNER_TEMP"\/poketokenbar\/PokeTokenBar-"\$VERSION"\.zip\*/, 'the release the installer asks for');
 });
 
-test('the installer signs every build with the same certificate before it reaches /Applications', () => {
-  const build = installer.indexOf('if ! build >"$WORK/build.log"');
+test('the deploy waits for the release: the test job the deploy checks needs the job that publishes it', () => {
+  assert.match(ci, /^ {4}needs: \[[^\]]*\bpoketokenbar\b[^\]]*\]$/m);
+  assert.match(ci, /test "\$\{\{ needs\.poketokenbar\.result \}\}" = "success"/);
+});
+
+test('the installer checks the download before touching it, and signs every install with the same certificate before it reaches /Applications', () => {
+  const verify = installer.indexOf('shasum -a 256 "$WORK/$ZIP"');
+  const unzip = installer.indexOf('ditto -x -k');
+  const origin = installer.indexOf('plutil -replace TokenClashOrigin');
   const sign = installer.indexOf('codesign --force --sign "$SIGNING_ID" "$APP"');
   const install = installer.indexOf('cp -R "$APP"');
   const reopen = installer.indexOf('open "/Applications/$APP_NAME.app"');
-  assert.ok(build > 0 && build < sign && sign < install && install < reopen, 'it signs the app before installing and opening it');
+  assert.ok(verify > 0 && verify < unzip && unzip < origin && origin < sign && sign < install && install < reopen);
+  assert.match(installer, /CFBundleShortVersionString raw -o - "\$APP\/Contents\/Info\.plist" 2>\/dev\/null\)" == "\$VERSION"/, 'the app it downloaded is the version Token Clash offers');
   assert.match(installer, /^SIGNING_NAME="PokeTokenBar Local"$/m, 'the certificate earlier installers created');
   assert.match(installer, /security import "\$WORK\/signing\.p12" -k "\$SIGNING_KEYCHAIN" -P token-clash -T \/usr\/bin\/codesign/, 'only codesign may use the key');
   assert.doesNotMatch(installer, /add-trusted-cert/, 'an untrusted certificate signs just as well, without asking for the password');
@@ -188,17 +200,18 @@ test('PokeTokenBar takes each learnset from the same game Token Clash does', () 
 test('the patched PokeTokenBar keeps writing the file the automatic save sync watches', () => {
   const changed = patch.split('\n').filter((line) => /^[+-](?![+-])/.test(line));
   for (const line of changed) assert.doesNotMatch(line, /companion-state\.json|AppStatePaths|PTB_STATE_DIR|Application Support|CFBundleIdentifier/, line);
-  assert.doesNotMatch(installer, /companion-state\.json|com\.token-clash|Application Support|TokenClash\//);
+  for (const script of [installer, builder]) assert.doesNotMatch(script, /companion-state\.json|com\.token-clash|Application Support|TokenClash\//);
 });
 
 test('every patch ships with its own version, which the installer bakes into the app for its update check', async () => {
   const { createHash } = await import('node:crypto');
   const release = JSON.parse(readFileSync(new URL('../../public/poketokenbar/version.json', import.meta.url), 'utf8'));
-  const tag = /^TAG="v([\d.]+)"$/m.exec(installer)[1];
+  const tag = /^TAG="v([\d.]+)"$/m.exec(builder)[1];
   assert.match(release.version, new RegExp(`^${tag.replaceAll('.', '\\.')}\\.\\d+$`), 'the official version plus a build number');
   assert.equal(release.patch, createHash('sha256').update(patch).digest('hex'), 'a changed patch needs a new version in version.json');
-  assert.match(installer, /<key>CFBundleShortVersionString<\/key><string>\$VERSION<\/string>/);
-  assert.match(installer, /<key>TokenClashOrigin<\/key><string>\$ORIGIN<\/string>/);
+  assert.match(builder, /<key>CFBundleShortVersionString<\/key><string>\$VERSION<\/string>/);
+  assert.match(builder, /plutil -extract version raw -o - "\$ROOT\/public\/poketokenbar\/version\.json"/);
+  assert.match(installer, /plutil -replace TokenClashOrigin -string "\$ORIGIN" "\$APP\/Contents\/Info\.plist"/);
   assert.match(patch, /forInfoDictionaryKey: "TokenClashOrigin"/);
   assert.match(patch, /poketokenbar\/version\.json/);
 });
@@ -245,14 +258,11 @@ test('the patched app quits by itself after updating, since the installer leaves
   assert.match(patch, /NSApp\.terminate\(nil\)\n\+    }/);
 });
 
-test('the installer shows only its own messages: it builds the app itself and keeps the compiler output in a log', () => {
-  assert.doesNotMatch(installer, /build-app\.sh/);
+test('the installer shows only its own messages, never the official build script', () => {
+  for (const script of [installer, builder]) assert.doesNotMatch(script, /build-app\.sh/);
   assert.doesNotMatch(patch, /^diff --git a\/scripts\/build-app\.sh/m, 'the official build script stays untouched, since nothing runs it');
-  assert.doesNotMatch(installer, /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/, 'no Korean');
-  for (const command of ['git -c advice.detachedHead=false clone', 'git -C "$WORK/PokeTokenBar" -c user.name="Token Clash"', 'if ! build ']) {
-    const line = installer.split('\n').find((text) => text.includes(command));
-    assert.match(line ?? '', />"\$WORK\/\w+\.log" 2>&1/, command);
-  }
+  assert.doesNotMatch(installer, /[ᄀ-ᇿ㄰-㆏가-힯]/, 'no Korean');
+  assert.match(installer, /^download\(\) \{ \/usr\/bin\/curl -fsSL [^}]+ 2>>"\$WORK\/download\.log"; \}$/m, 'curl errors go to a log');
 });
 
 test('the patched app keeps its Token Clash sign-in in a file only the player can read, not in the Keychain that asks again after every build', () => {
@@ -267,9 +277,10 @@ test('the patched app trades the password for a session at the same login endpoi
   assert.match(patch, /guard let session = await openSession\(name: trainerName, password: password\),\n\+ +await upload\(with: session\) else \{ return false \}\n\+ +remember\(session\)/);
 });
 
-test('the installer downloads the patch only over HTTPS, redirects included, unless it is a local server', () => {
-  for (const file of ['version.json', 'gen6-9.patch']) {
-    assert.match(installer, new RegExp(`curl -fsSL --proto "\\$PROTOCOL" --proto-redir "\\$PROTOCOL" "\\$ORIGIN/poketokenbar/${file.replace('.', '\\.')}"`), file);
-  }
+test('the installer downloads only over HTTPS, redirects included, except the version from a local server', () => {
+  assert.match(installer, /--proto "\$1" --proto-redir "\$1"/);
+  assert.match(installer, /download "\$PROTOCOL" "\$ORIGIN\/poketokenbar\/version\.json"/);
+  assert.match(installer, /download "=https" "\$RELEASES\//);
+  assert.doesNotMatch(installer, /download "\$PROTOCOL" "\$RELEASES/);
   assert.match(installer, /^PROTOCOL="=https"\n\[\[ "\$ORIGIN" == https:\/\/\* \]\] \|\| PROTOCOL="=http"$/m);
 });
