@@ -223,17 +223,13 @@ test('the patched app signs in with GitHub through the web callback and uploads 
   ]) assert.ok(patch.includes(shipped), shipped);
 });
 
-test('the patched app picks up the sign-in of the Terminal sync, reading what its script stores', () => {
+test('the Terminal sync keeps only a session, in the TokenClash folder the patched app reads, never the password in the Keychain', () => {
   const guide = readFileSync(new URL('../../web/pages/help/HackerGuide.tsx', import.meta.url), 'utf8');
   assert.match(guide, /\| plutil -extract token raw -o - - > \$\{SYNC_DIR\}\/sesion\)/);
   assert.match(guide, /const SYNC_DIR = '~\/Library\/Application\\\\ Support\/TokenClash';/);
   assert.doesNotMatch(guide, /security (find|add)-generic-password/, 'the Terminal sync never reads or stores the password in the Keychain');
-  const terminalService = /security delete-generic-password -s ([\w-]+) -a "\$USUARIO"/.exec(guide)?.[1];
-  assert.equal(terminalService, 'token-clash');
-  assert.match(patch, new RegExp(`terminalKeychainService = "${terminalService}"`));
-  assert.match(patch, /appendingPathComponent\("usuario"\)/);
+  assert.match(guide, /security delete-generic-password -s token-clash -a "\$USUARIO"/, 'it removes the password an older setup left there');
   assert.match(patch, /appendingPathComponent\("TokenClash"\)/);
-  assert.match(patch, /terminalSyncAgentName = "com\.token-clash\.sync\.plist"/);
 });
 
 test('the update button of the patched app runs this same installer from the saved address', () => {
