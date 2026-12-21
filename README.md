@@ -53,8 +53,10 @@ sprites animados de las mismas tiras de Essentials que usa el juego, y los gradu
 su forma final nueva. También cría las formas regionales del juego (Meowth de Alola o de Galar, Tauros de Paldea…)
 como formas de su especie, con sus propios tipos y stats: el huevo las sortea como cualquier otra forma, y las
 evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. `install.sh`
-clona el tag oficial, revisa su commit, aplica el parche y compila la app en el Mac del jugador; Colección muestra el
-comando.
+clona el tag oficial, revisa su commit, aplica el parche y compila la app en el Mac del jugador; la página Ayuda
+(`/ayuda#poketokenbar`) muestra el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que
+redirige ahí. No corre el `build-app.sh` oficial: arma el `.app` él mismo, guarda la salida del compilador en un log y solo
+muestra sus propios mensajes, en español.
 `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas especies con los mismos archivos y tiempos
 que `public/upstream/essentials.json`, y que críe las mismas formas regionales, en las mismas líneas, que
 `src/catalog/data/pokeapi.json`.
@@ -79,13 +81,16 @@ Cada cambio al parche lleva una versión nueva en `version.json`: la versión of
 (`2.5.7.1`, `2.5.7.2`…) y el `sha256` del parche, que el test exige. El instalador la graba en la app junto a la
 dirección de Token Clash, y la app parchada solo ofrece actualizarse cuando `version.json` trae una más nueva: el
 botón «Actualizar» corre este mismo instalador en segundo plano (log en `~/Library/Logs/TokenClash/update.log`),
-nunca instala la versión oficial. Al terminar, la app se cierra sola y abre la nueva: el `pkill` de `build-app.sh` no
-la alcanza, porque en macOS `pkill` se salta a los procesos de los que desciende, y el instalador es hijo de la app.
+nunca instala la versión oficial. El instalador no cierra la app que lo lanzó: al terminar, la app se cierra sola y
+abre la nueva.
 
-El instalador firma la app con el certificado «PokeTokenBar Local», que crea una vez en el llavero de sesión del
-jugador y que solo `codesign` puede usar. Con la firma ad-hoc de `build-app.sh`, cada compilación era otra app para el
-llavero, que volvía a pedir permiso para leer la contraseña de Token Clash después de cada actualización. El
-certificado no se marca como confiable: firma igual y así no pide la contraseña del Mac.
+La app parchada nunca guarda la contraseña: al iniciar sesión con nombre y contraseña la cambia por una sesión en
+`/api/login`, igual que con GitHub, y sube con `Bearer`. Guarda solo el token de esa sesión, en
+`~/Library/Application Support/TokenClash/poketokenbar-sign-in.json`, legible solo por el jugador, y no en el llavero:
+macOS le da a cada compilación de una app sin equipo de Apple su propia partición del llavero (`cdhash`), así que el
+llavero volvía a pedir la contraseña del Mac después de cada actualización, con cualquier firma. Una contraseña que guardó una
+versión anterior (en el llavero o en el archivo) se cambia por una sesión en la próxima subida y se borra. El instalador igual firma la app con
+el certificado «PokeTokenBar Local», que crea una vez en el llavero de sesión y que solo `codesign` puede usar.
 
 ### Chequeo de estructura (`npm run deslop`)
 
