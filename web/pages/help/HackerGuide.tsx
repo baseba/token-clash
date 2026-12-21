@@ -7,11 +7,33 @@ const SYNC_DIR = '~/Library/Application\\ Support/TokenClash';
 
 const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`;
 
-export function syncRenameCommand(oldName: string, newName: string): string {
-  return `security delete-generic-password -s token-clash -a ${shellQuote(oldName)} >/dev/null 2>&1
-USUARIO=${shellQuote(newName)}
+export function syncRenameCommand(newName: string): string {
+  return `printf '%s' ${shellQuote(newName)} > ${SYNC_DIR}/usuario`;
+}
+
+const curlSecurity = (httpsOnly: boolean): string => (httpsOnly ? " --proto '=https' --tlsv1.2" : '');
+
+function signInCommand(server: string, httpsOnly: boolean): string {
+  return `USUARIO='<usuario>'
+mkdir -p ${SYNC_DIR}
 printf '%s' "$USUARIO" > ${SYNC_DIR}/usuario
-security add-generic-password -U -s token-clash -a "$USUARIO" -w`;
+security delete-generic-password -s token-clash -a "$USUARIO" >/dev/null 2>&1 || true
+printf 'Contraseña de Token Clash: '; read -rs CLAVE; echo
+escape() { printf '%s' "$1" | sed 's/[\\\\"]/\\\\&/g'; }
+RESPUESTA=$(printf '{"name":"%s","password":"%s"}' "$(escape "$USUARIO")" "$(escape "$CLAVE")" \\
+  | curl --silent${curlSecurity(httpsOnly)} --max-time 30 --header 'Content-Type: application/json' \\
+      --data-binary @- --write-out '\\n%{http_code}' ${server}/api/login)
+unset CLAVE
+unset -f escape
+ESTADO=\${RESPUESTA##*$'\\n'}
+case "$ESTADO" in
+  200) (umask 077; printf '%s' "\${RESPUESTA%$'\\n'*}" | plutil -extract token raw -o - - > ${SYNC_DIR}/sesion) \\
+    && chmod 600 ${SYNC_DIR}/sesion && echo 'Listo: sesión guardada.' ;;
+  401) echo 'Usuario o contraseña incorrectos. Vuelve a copiar este bloque.' ;;
+  000) echo 'No se pudo conectar con Token Clash. Revisa tu conexión y vuelve a copiar este bloque.' ;;
+  *) echo "Token Clash respondió HTTP $ESTADO. Prueba de nuevo en unos minutos." ;;
+esac
+unset RESPUESTA ESTADO`;
 }
 
 function syncScript(server: string, httpsOnly: boolean): string {
@@ -22,15 +44,14 @@ SAVE="$HOME/Library/Application Support/PokeTokenBar/companion-state.json"
 LOG="$HOME/Library/Logs/TokenClash/sync.log"
 mkdir -p "$(dirname "$LOG")"
 log() { printf '%s %s\\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG"; }
-NAME=$(cat "$DIR/usuario")
-PASSWORD=$(security find-generic-password -s token-clash -a "$NAME" -w 2>/dev/null) || { log "Falta tu contraseña en el Llavero"; exit 1; }
-escape() { printf '%s' "$1" | sed 's/[\\\\"]/\\\\&/g'; }
-STATUS=$(printf 'user = "%s:%s"\\n' "$(escape "$NAME")" "$(escape "$PASSWORD")" \\
-  | curl --config - --silent${httpsOnly ? " --proto '=https' --tlsv1.2" : ''} --max-time 60 \\
+TOKEN=$(cat "$DIR/sesion" 2>/dev/null) || { log "Falta tu sesión: vuelve a copiar el primer bloque del modo hacker"; exit 1; }
+STATUS=$(printf 'header = "Authorization: Bearer %s"\\n' "$TOKEN" \\
+  | curl --config - --silent${curlSecurity(httpsOnly)} --max-time 60 \\
       --output /dev/null --write-out '%{http_code}' \\
       --header 'Content-Type: application/json' --data-binary @"$SAVE" ${server}/api/sync)
-unset PASSWORD
-log "HTTP $STATUS"`;
+unset TOKEN
+log "HTTP $STATUS"
+if [ "$STATUS" = 401 ]; then log "Tu sesión ya no vale: vuelve a copiar el primer bloque del modo hacker"; fi`;
 }
 
 function syncPlist(): string {
@@ -119,23 +140,21 @@ export function HackerGuide() {
 
         <Heading>Seguridad</Heading>
         <ul>
-          <li>La contraseña queda en el Llavero de macOS, nunca en archivos ni en el historial.</li>
-          <li>Esta conexión solo puede actualizar tu save: no inicia sesión ni cambia nada más.</li>
-          <li>Para cortarla, cambia tu contraseña en el perfil.</li>
+          <li>Tu contraseña se usa una sola vez, para abrir una sesión. No queda en archivos ni en el historial, y nada lee el Llavero de macOS.</li>
+          <li>Solo se guarda el token de esa sesión, en un archivo que solo tú puedes leer. Vale como tu sesión del navegador: no lo compartas.</li>
+          <li>Para cortarla, desinstala el save automático: el comando cierra esa sesión en el servidor.</li>
         </ul>
 
         <Heading>Instalación</Heading>
         <p class="hk-muted">
           Copia cada bloque en la Terminal. En el primero cambia <code>{'<usuario>'}</code> por tu nombre de entrenador.
         </p>
+        <p class="hk-muted">Si ya lo habías configurado, vuelve a copiar los bloques 1 y 2: así deja de usar el Llavero y borra la contraseña que guardaba ahí.</p>
         <ol class="hk-steps">
           <Step
-            title="Guarda tu usuario y contraseña"
-            note="La Terminal te pide la contraseña dos veces; no se ve al escribirla."
-            command={`USUARIO='<usuario>'
-mkdir -p ${SYNC_DIR}
-printf '%s' "$USUARIO" > ${SYNC_DIR}/usuario
-security add-generic-password -U -s token-clash -a "$USUARIO" -w`}
+            title="Abre tu sesión"
+            note="La Terminal te pide la contraseña una vez; no se ve al escribirla."
+            command={signInCommand(server, httpsOnly)}
           />
           <Step
             title="Crea el script"
@@ -155,7 +174,7 @@ launchctl bootstrap gui/$(id -u) ${plistPath}`}
             title="Pruébalo"
             note={
               <span>
-                Debe decir <code>HTTP 200</code>. Si dice 401, revisa el usuario o la contraseña.
+                Debe decir <code>HTTP 200</code>. Si dice 401, vuelve a copiar el primer bloque.
               </span>
             }
             command={`bash ${SYNC_DIR}/sync.sh; tail -n 1 ~/Library/Logs/TokenClash/sync.log`}
@@ -166,8 +185,9 @@ launchctl bootstrap gui/$(id -u) ${plistPath}`}
           <summary>Desinstalar</summary>
           <CommandBlock
             text={`launchctl bootout gui/$(id -u)/${SYNC_LABEL}
-security delete-generic-password -s token-clash -a "$(cat ${SYNC_DIR}/usuario)"
-rm -rf ${plistPath} ${SYNC_DIR} ~/Library/Logs/TokenClash`}
+printf 'header = "Authorization: Bearer %s"\\n' "$(cat ${SYNC_DIR}/sesion)" \\
+  | curl --config - --silent${curlSecurity(httpsOnly)} --max-time 30 --output /dev/null --request POST ${server}/api/logout
+rm -f ${plistPath} ${SYNC_DIR}/sesion ${SYNC_DIR}/usuario ${SYNC_DIR}/sync.sh ~/Library/Logs/TokenClash/sync.log`}
           />
         </details>
       </div>

@@ -90,10 +90,11 @@ test('the Terminal topic shows the guide for this server, links back to the Poke
   const guide = main.querySelector('#modo-hacker section.hacker')!;
   expect(guide.getAttribute('aria-label')).toBe('Modo hacker: subir el save automáticamente');
   expect([...guide.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual(['## Qué se envía', '## Seguridad', '## Instalación']);
-  expect([...guide.querySelectorAll('.hk-steps > li > b')].map((title) => title.textContent)).toEqual(['Guarda tu usuario y contraseña', 'Crea el script', 'Actívalo', 'Pruébalo']);
+  expect([...guide.querySelectorAll('.hk-steps > li > b')].map((title) => title.textContent)).toEqual(['Abre tu sesión', 'Crea el script', 'Actívalo', 'Pruébalo']);
   const script = guide.querySelectorAll('.hk-code code')[1].textContent!;
   expect(script).toContain(`--data-binary @"$SAVE" ${location.origin}/api/sync)`);
   expect(script).not.toContain("--proto '=https'");
+  expect(guide.querySelectorAll('.hk-code code')[0].textContent).toContain(`--data-binary @- --write-out '\\n%{http_code}' ${location.origin}/api/login)`);
   expect(guide.querySelector('a[data-link]')?.getAttribute('href')).toBe('/ayuda#poketokenbar');
   expect(guide.querySelector('details.hk-details > summary')?.textContent).toBe('Desinstalar');
   fireEvent.click(guide.querySelector<HTMLButtonElement>('.hk-code button.hk-copy')!);

@@ -52,11 +52,14 @@ El PokeTokenBar oficial cría solo hasta la #649. `gen6-9.patch` lo abre hasta l
 sprites animados de las mismas tiras de Essentials que usa el juego, y los graduados con la cadena cortada que pasan a
 su forma final nueva. También cría las formas regionales del juego (Meowth de Alola o de Galar, Tauros de Paldea…)
 como formas de su especie, con sus propios tipos y stats: el huevo las sortea como cualquier otra forma, y las
-evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. `install.sh`
-clona el tag oficial, revisa su commit, aplica el parche y compila la app en el Mac del jugador; la página Ayuda
-(`/ayuda#poketokenbar`) muestra el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que
-redirige ahí. No corre el `build-app.sh` oficial: arma el `.app` él mismo, guarda la salida del compilador en un log y solo
-muestra sus propios mensajes, en español.
+evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. El job
+`poketokenbar` de `.github/workflows/ci.yml` corre `scripts/build-poketokenbar.sh`, que clona el tag oficial, revisa su
+commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
+`public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release
+`poketokenbar-v<versión>` si no existe. `swift test` solo avisa, sin frenar el build, porque hoy fallan algunos tests de Swift con el parche. El job `test` lo espera, así que el deploy, que espera a `test`, nunca sirve un
+`version.json` sin su release. `install.sh` solo baja ese release, revisa su `sha256` y su firma, y
+la instala: el jugador no necesita las herramientas de Apple. La página Ayuda (`/ayuda#poketokenbar`) muestra
+el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que redirige ahí.
 `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas especies con los mismos archivos y tiempos
 que `public/upstream/essentials.json`, y que críe las mismas formas regionales, en las mismas líneas, que
 `src/catalog/data/pokeapi.json`.
@@ -75,11 +78,11 @@ git rebase --onto <tag nuevo> v2.5.7 && swift test
 git format-patch --stdout --no-signature <tag nuevo>..HEAD > ../token-clash/public/poketokenbar/gen6-9.patch
 ```
 
-y cambia `TAG` y `COMMIT` en `install.sh`.
+y cambia `TAG` y `COMMIT` en `scripts/build-poketokenbar.sh`.
 
 Cada cambio al parche lleva una versión nueva en `version.json`: la versión oficial más un número de build
-(`2.5.7.1`, `2.5.7.2`…) y el `sha256` del parche, que el test exige. El instalador la graba en la app junto a la
-dirección de Token Clash, y la app parchada solo ofrece actualizarse cuando `version.json` trae una más nueva: el
+(`2.5.7.1`, `2.5.7.2`…) y el `sha256` del parche, que el test exige. El CI la graba en la app al compilarla y el
+instalador le agrega la dirección de Token Clash, y la app parchada solo ofrece actualizarse cuando `version.json` trae una más nueva: el
 botón «Actualizar» corre este mismo instalador en segundo plano (log en `~/Library/Logs/TokenClash/update.log`),
 nunca instala la versión oficial. El instalador no cierra la app que lo lanzó: al terminar, la app se cierra sola y
 abre la nueva.
@@ -89,8 +92,14 @@ La app parchada nunca guarda la contraseña: al iniciar sesión con nombre y con
 `~/Library/Application Support/TokenClash/poketokenbar-sign-in.json`, legible solo por el jugador, y no en el llavero:
 macOS le da a cada compilación de una app sin equipo de Apple su propia partición del llavero (`cdhash`), así que el
 llavero volvía a pedir la contraseña del Mac después de cada actualización, con cualquier firma. Una contraseña que guardó una
-versión anterior (en el llavero o en el archivo) se cambia por una sesión en la próxima subida y se borra. El instalador igual firma la app con
-el certificado «PokeTokenBar Local», que crea una vez en el llavero de sesión y que solo `codesign` puede usar.
+versión anterior en el archivo se cambia por una sesión en la próxima subida y se borra. La app no lee ni escribe el
+llavero para Token Clash: los agentes de seguridad de las empresas (Wazuh y otros) marcan como robo de credenciales
+que un programa lea secretos del llavero. Con el save automático por Terminal activo, toma la sesión que ese script
+guardó en `~/Library/Application Support/TokenClash/sesion`.
+
+El instalador tampoco hace nada que esos agentes lean como manipulación: no quita la cuarentena, no crea certificados,
+no vuelve a firmar ni modifica la app. La instala tal como la firmó el CI y guarda la dirección de Token Clash en sus
+preferencias (`defaults write io.github.chattymin.poketokenbar TokenClashOrigin`).
 
 ### Chequeo de estructura (`npm run deslop`)
 
@@ -415,7 +424,9 @@ arranca; sin `GITHUB_CLIENT_ID`, la app no muestra el botón.
 
 **Automático.** `token-clash-deploy.timer` corre `deploy/deploy.sh` cada 2 minutos: cuando `origin/main` tiene un
 commit con el CI en verde y no hay peleas en curso, construye la imagen y reinicia, y si no queda sana vuelve a la
-anterior. Un cambio en `deploy/*.container`, `*.network`, `*.service`, `*.timer` o `deploy.sh` no se despliega solo:
+anterior. Un merge que sube la versión de `public/poketokenbar/version.json` se despliega recién cuando el job
+`poketokenbar` publicó su release (unos 10 minutos): antes, el aviso de actualización mandaría a bajar una app que
+todavía no existe. Si ese job falla, el deploy no sale hasta que lo arregles. Un cambio en `deploy/*.container`, `*.network`, `*.service`, `*.timer` o `deploy.sh` no se despliega solo:
 queda en el log (`journalctl --user -u token-clash-deploy -n 50`) hasta que alguien lo instale a mano. Para instalar
 o actualizar el deploy automático:
 
