@@ -136,6 +136,20 @@ test('logging out forgets the session on this device and goes home', async () =>
   expect(elsewhere()).toBe('/');
 });
 
+test('logging out forgets the session on this device even when the server does not answer, and says so', async () => {
+  profileServer({ routes: { 'POST /api/logout': () => Promise.reject(new Error('Sin conexión')) } });
+  signInAs(ashWithShop());
+  const { main, elsewhere } = await mountPages('/perfil');
+  fireEvent.click(button((await openAccount(main)).querySelector('.account-card')!, 'Cerrar sesión'));
+  await settle();
+  await settle();
+  expect(token()).toBeNull();
+  expect(me()).toBeNull();
+  expect(localStorage.getItem('tc_token')).toBeNull();
+  expect(toastState().message).toBe('Cerraste sesión en este dispositivo. El servidor no respondió, así que la sesión podría seguir abierta allá.');
+  expect(elsewhere()).toBe('/');
+});
+
 test('renaming without a password saves at once and updates the head and the field', async () => {
   const sent = profileServer({ me: ashWithShop({ hasPassword: false }), routes: { 'PUT /api/me': () => ({ me: { name: 'Gary' } }) } });
   signInAs(ashWithShop({ hasPassword: false }));

@@ -42,8 +42,6 @@ export interface Me {
   shop?: ShopSummary;
 }
 
-const KEY_FRAGMENT = '#key=';
-const VALID_KEY = /^[A-Za-z0-9_-]{20,100}$/;
 
 const [me, setMe] = createLive<Me | null>(null);
 const [checked, setChecked] = createLive(false);
@@ -74,11 +72,4 @@ export async function loadMe(): Promise<void> {
   } finally {
     setChecked(true);
   }
-}
-
-export function takeKeyFromFragment(): void {
-  if (!location.hash.startsWith(KEY_FRAGMENT)) return;
-  const key = location.hash.slice(KEY_FRAGMENT.length);
-  if (VALID_KEY.test(key)) rememberSession(key);
-  history.replaceState(null, '', location.pathname + location.search);
 }
