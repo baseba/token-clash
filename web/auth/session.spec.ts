@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createMemo, createRoot, flush } from 'solid-js';
-import { canSignInElsewhere, forgetSession, loadMe, me, rememberSession, setMe, takeKeyFromFragment, token } from './session.ts';
+import { canSignInElsewhere, forgetSession, loadMe, me, rememberSession, setMe, token } from './session.ts';
 
 const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
 const ASH = { id: 'u1', name: 'Ash', avatar: 'youngster_m', frame: null, wins: 3, losses: 1, hasPassword: false, rosterSize: 6, shinies: 0, totalTokens: 0, team: [], aiLevels: [], roster: [] };
@@ -16,21 +16,6 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
 });
 afterEach(() => vi.unstubAllGlobals());
-
-test('a #key= link signs in with that key and leaves the address without it', () => {
-  window.history.replaceState(null, '', `/coleccion?p=1#key=${KEY}`);
-  takeKeyFromFragment();
-  expect(token()).toBe(KEY);
-  expect(localStorage.getItem('tc_token')).toBe(KEY);
-  expect(window.location.pathname + window.location.search + window.location.hash).toBe('/coleccion?p=1');
-});
-
-test('a malformed #key= is dropped from the address without signing in', () => {
-  window.history.replaceState(null, '', '/#key=short');
-  takeKeyFromFragment();
-  expect(token()).toBeNull();
-  expect(window.location.hash).toBe('');
-});
 
 test('loadMe asks /api/me with the session token and keeps who answered', async () => {
   const fetch = answering(200, { me: ASH });

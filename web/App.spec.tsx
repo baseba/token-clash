@@ -85,15 +85,43 @@ for (const url of ['/no-existe', '/no-existe?foo=1#bar', '/entrenador/ab', '/t/x
 test('/equipo redirects to /coleccion keeping the query and the hash, replacing the history entry, and the Solid collection renders there', async () => {
   collectionServer({ me: collector() });
   signIn(collector());
-  Element.prototype.scrollIntoView = vi.fn();
   const before = window.history.length;
-  const app = await mountAt('/equipo?p=25#poketokenbar');
+  const app = await mountAt('/equipo?p=25#equipo');
   await settle();
-  expect(currentURL()).toBe('/coleccion?p=25#poketokenbar');
+  expect(currentURL()).toBe('/coleccion?p=25#equipo');
   expect(window.history.length).toBe(before);
   expect(mainOf(app.view).querySelector(':scope > .coll-page-head h1')?.textContent).toBe('Colección');
-  expect(mainOf(app.view).querySelector('#poketokenbar')?.hasAttribute('hidden')).toBe(false);
   expect(mainOf(app.view).querySelector('.mon-sheet.is-open .panel-side h2')?.textContent).toContain('Pikachu');
+});
+
+test('the /coleccion#poketokenbar that the PokeTokenBar update opens lands on its help topic, scrolled into view', async () => {
+  collectionServer({ me: collector() });
+  signIn(collector());
+  const scrolledInto: Element[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolledInto.push(this);
+  };
+  const app = await mountAt('/coleccion#poketokenbar');
+  await settle();
+  expect(currentURL()).toBe('/ayuda#poketokenbar');
+  const topic = mainOf(app.view).querySelector('section.help-topic#poketokenbar')!;
+  expect(topic.querySelector('h2')?.textContent).toBe('¿Cómo instalo PokeTokenBar de Token Clash?');
+  expect(scrolledInto.at(-1)).toBe(topic);
+});
+
+test('a data-link to a help topic scrolls to that topic instead of the top', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  const scrolledInto: Element[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolledInto.push(this);
+  };
+  const app = await mountAt('/ayuda');
+  scrollTo.mockClear();
+  fireEvent.click(mainOf(app.view).querySelector<HTMLAnchorElement>('.help-index a[href="/ayuda#modo-hacker"]')!);
+  await settle();
+  expect(currentURL()).toBe('/ayuda#modo-hacker');
+  expect(scrolledInto.at(-1)?.id).toBe('modo-hacker');
+  expect(scrollTo).not.toHaveBeenCalled();
 });
 
 test('/tienda redirects to /perfil keeping the query, and the Solid profile renders there', async () => {

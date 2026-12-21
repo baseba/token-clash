@@ -74,7 +74,10 @@ export function Shell(props: { children?: JSX.Element }) {
     () => urlOf(location),
     () => {
       tooltips.hide();
-      if (links.takePendingScroll()) window.scrollTo(0, 0);
+      const followed = links.takePendingScroll();
+      const anchor = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+      if (anchor) anchor.scrollIntoView();
+      else if (followed) window.scrollTo(0, 0);
     },
   );
   return (

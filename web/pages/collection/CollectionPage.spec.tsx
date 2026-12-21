@@ -233,37 +233,27 @@ test('a Pokémon outside the team shows no pager in the sheet bar', async () => 
   expect(bar.querySelector('.sheet-lead')).toBeNull();
 });
 
-test('the tool buttons toggle the PokeTokenBar card and the save panel, and #poketokenbar opens the card on arrival', async () => {
+test('the PokeTokenBar tool links to its help, and the save button toggles the save panel', async () => {
   collectionServer({ me: collector() });
   signInAs(collector());
-  const { main } = await mountCollection('/coleccion#poketokenbar');
-  const gen9 = main.querySelector<HTMLElement>('#poketokenbar')!;
-  const [gen9Button, saveButton] = [...main.querySelectorAll<HTMLButtonElement>('.coll-page-head .tool-btn')];
-  expect(gen9.hidden).toBe(false);
-  expect(gen9Button.getAttribute('aria-expanded')).toBe('true');
-  expect(gen9.querySelector('h2')?.textContent).toBe('PokeTokenBar hasta la 9.ª generación');
-  expect(gen9.querySelector('.install-command')?.textContent).toBe(`curl -fsSL ${location.origin}/poketokenbar/install.sh | bash -s ${location.origin}`);
-  await click(gen9Button);
-  expect(gen9.hidden).toBe(true);
-  expect(gen9Button.getAttribute('aria-expanded')).toBe('false');
-  const reimport = main.querySelector<HTMLElement>('.reimport:not(#poketokenbar)')!;
+  const { main } = await mountCollection('/coleccion');
+  const gen9 = main.querySelector<HTMLAnchorElement>('.coll-page-head a.tool-btn')!;
+  expect([gen9.getAttribute('href'), gen9.hasAttribute('data-link'), gen9.textContent]).toEqual(['/ayuda#poketokenbar', true, 'PokeTokenBar 6.ª a 9.ªCría Kalos a Paldea']);
+  const saveButton = main.querySelector<HTMLButtonElement>('.coll-page-head button.tool-btn')!;
+  const reimport = main.querySelector<HTMLElement>('.reimport')!;
   expect(reimport.hidden).toBe(true);
   await click(saveButton);
   expect(reimport.hidden).toBe(false);
   expect(saveButton.getAttribute('aria-expanded')).toBe('true');
-  expect(reimport.querySelector('.update-save .seg-item')?.textContent).toContain('Subir archivo');
+  expect(reimport.querySelector('.update-save a[data-link]')?.getAttribute('href')).toBe('/ayuda#save');
 });
 
-test('the Instalarlo link of the hacker guide opens the PokeTokenBar card from inside the page', async () => {
+test('the #poketokenbar link the PokeTokenBar update opens goes on to its help', async () => {
   collectionServer({ me: collector() });
   signInAs(collector());
-  const { main, navigate } = await mountCollection('/coleccion');
-  const scrolledTo = vi.fn();
-  Element.prototype.scrollIntoView = scrolledTo;
-  expect(main.querySelector<HTMLElement>('#poketokenbar')!.hidden).toBe(true);
-  navigate('/coleccion#poketokenbar', { scroll: false });
-  await settle();
-  expect(main.querySelector<HTMLElement>('#poketokenbar')!.hidden).toBe(false);
+  const { main } = await mountCollection('/coleccion#poketokenbar');
+  expect(currentURL()).toBe('/ayuda#poketokenbar');
+  expect(main.querySelector('.elsewhere')?.textContent).toBe('/ayuda');
 });
 
 test('a trainer without a password gets a nudge to add one', async () => {

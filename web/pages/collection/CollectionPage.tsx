@@ -2,7 +2,6 @@ import { createMemo, createSignal, flush, onSettled, Show, untrack } from 'solid
 import type { JSX } from '@solidjs/web';
 import { useBeforeLeave, useLocation, useNavigate } from '@solidjs/router';
 import { api } from '../../api/client.ts';
-import { POKETOKENBAR_ANCHOR } from '../../auth/HackerGuide.tsx';
 import { UpdateSavePanel } from '../../auth/UpdateSavePanel.tsx';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { LoadingScreen, loadingTextFor } from '../../ui/LoadingScreen.tsx';
@@ -16,15 +15,15 @@ import { addToParty, COLLECTION_PATH, moveSlot, partyOf, swapNote, UNSAVED_MSG }
 import { playClass } from '../../lib/play-class.ts';
 import { MonEditorPanel, type EditorHandle } from './MonEditor.tsx';
 import { PartyBoard } from './PartyBoard.tsx';
-import { PokeTokenBarGen9Card } from './PokeTokenBarGen9Card.tsx';
+import { HELP_LINKS, HELP_SECTIONS } from '../../lib/help.ts';
 
 const TITLE = 'Colección · Token Clash';
 const LOADING_TEXT = loadingTextFor(COLLECTION_PATH);
-const POKETOKENBAR_HASH = `#${POKETOKENBAR_ANCHOR}`;
+const POKETOKENBAR_HASH = `#${HELP_SECTIONS.pokeTokenBar}`;
 
-function ToolButton(props: { icon: string; label: string; note: string; expanded: boolean; onClick: () => void }) {
+function ToolText(props: { icon: string; label: string; note: string }) {
   return (
-    <button type="button" class="tool-btn" aria-expanded={props.expanded ? 'true' : 'false'} onClick={() => props.onClick()}>
+    <>
       <span class="tool-icon" aria-hidden="true">
         <Glyph name={props.icon} />
       </span>
@@ -32,35 +31,49 @@ function ToolButton(props: { icon: string; label: string; note: string; expanded
         <b>{props.label}</b>
         <small>{props.note}</small>
       </span>
-    </button>
+    </>
   );
 }
 
-function PageHead(props: { user: Me; gen9: boolean; reimport: boolean; onGen9: () => void; onReimport: () => void }) {
+function PageHead(props: { user: Me; onImported: () => void }) {
+  const [reimportOpen, setReimportOpen] = createSignal(false);
+  const imported = () => {
+    setReimportOpen(false);
+    props.onImported();
+  };
   return (
-    <div class="coll-page-head">
-      <div>
-        <h1>Colección</h1>
-        <div class="row">
-          <span class="chip">
-            <Glyph name="ball" />
-            {` ${props.user.rosterSize} Pokémon`}
-          </span>
-          <span class="chip">
-            <Glyph name="sparkle" />
-            {` ${props.user.shinies} shiny`}
-          </span>
-          <span class="chip" tabindex="0" data-tip="Tokens totales según PokeTokenBar">
-            <Glyph name="coin" />
-            {` ${compact(props.user.totalTokens)} tokens`}
-          </span>
+    <>
+      <div class="coll-page-head">
+        <div>
+          <h1>Colección</h1>
+          <div class="row">
+            <span class="chip">
+              <Glyph name="ball" />
+              {` ${props.user.rosterSize} Pokémon`}
+            </span>
+            <span class="chip">
+              <Glyph name="sparkle" />
+              {` ${props.user.shinies} shiny`}
+            </span>
+            <span class="chip" tabindex="0" data-tip="Tokens totales según PokeTokenBar">
+              <Glyph name="coin" />
+              {` ${compact(props.user.totalTokens)} tokens`}
+            </span>
+          </div>
+        </div>
+        <div class="tools">
+          <a class="tool-btn" href={HELP_LINKS.pokeTokenBar} data-link="">
+            <ToolText icon="sparkle" label="PokeTokenBar 6.ª a 9.ª" note="Cría Kalos a Paldea" />
+          </a>
+          <button type="button" class="tool-btn" aria-expanded={reimportOpen() ? 'true' : 'false'} onClick={() => setReimportOpen(!reimportOpen())}>
+            <ToolText icon="download" label="Actualizar save" note="Sube uno más nuevo" />
+          </button>
         </div>
       </div>
-      <div class="tools">
-        <ToolButton icon="sparkle" label="PokeTokenBar 6.ª a 9.ª" note="Cría Kalos a Paldea" expanded={props.gen9} onClick={props.onGen9} />
-        <ToolButton icon="download" label="Actualizar save" note="Sube uno más nuevo" expanded={props.reimport} onClick={props.onReimport} />
+      <div class="reimport" hidden={!reimportOpen()}>
+        <UpdateSavePanel onDone={imported} />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -97,8 +110,6 @@ interface Opened {
   uid: string;
 }
 
-type Tool = 'gen9' | 'reimport';
-
 function Collection(props: { user: Me }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -113,16 +124,6 @@ function Collection(props: { user: Me }) {
   });
   const sheetOpen = () => Boolean(pick());
   const [pop, setPop] = createSignal<string | null>(null);
-  const [openTools, setOpenTools] = createSignal<ReadonlySet<Tool>>((previous) => {
-    const open = previous ?? new Set<Tool>();
-    return location.hash === POKETOKENBAR_HASH && !open.has('gen9') ? new Set<Tool>([...open, 'gen9']) : open;
-  });
-  const toggleTool = (tool: Tool) =>
-    setOpenTools((open) => {
-      const next = new Set(open);
-      if (!next.delete(tool)) next.add(tool);
-      return next;
-    });
   const selected = () => opened()?.uid ?? null;
   const party = createMemo(() => partyOf(props.user.roster, props.user.team));
   const idleEditor: EditorHandle = { dirty: () => false, discard: () => undefined };
@@ -198,7 +199,6 @@ function Collection(props: { user: Me }) {
   }
 
   function reloadAfterImport() {
-    setOpenTools((open) => new Set([...open].filter((tool) => tool !== 'reimport')));
     const current = selected();
     const uid = current && props.user.roster.some((mon) => mon.uid === current) ? current : props.user.team[0] || props.user.roster[0]?.uid || null;
     setOpened(uid ? { uid } : null);
@@ -224,13 +224,7 @@ function Collection(props: { user: Me }) {
 
   return (
     <>
-      <PageHead user={props.user} gen9={openTools().has('gen9')} reimport={openTools().has('reimport')} onGen9={() => toggleTool('gen9')} onReimport={() => toggleTool('reimport')} />
-      <div class="reimport" hidden={!openTools().has('reimport')}>
-        <UpdateSavePanel onDone={reloadAfterImport} />
-      </div>
-      <div class="reimport" id={POKETOKENBAR_ANCHOR} hidden={!openTools().has('gen9')}>
-        <PokeTokenBarGen9Card />
-      </div>
+      <PageHead user={props.user} onImported={reloadAfterImport} />
       <PartyBoard party={party()} actions={{ selected, pop, select, move, remove: toggle }} ref={(el) => (partyRow = el)} />
       <div class={`mon-sheet${sheetOpen() ? ' is-open' : ''}`}>
         <SheetBar user={props.user} selected={selected()} onBack={closeSheet} onSelect={select} onLead={(from) => void move(from, 0)} />
@@ -273,7 +267,14 @@ function GoHome() {
   return null;
 }
 
+function GoToPokeTokenBarHelp() {
+  useNavigate()(HELP_LINKS.pokeTokenBar, { replace: true });
+  return null;
+}
+
 export function CollectionPage(): JSX.Element {
+  const location = useLocation();
+  if (untrack(() => location.hash) === POKETOKENBAR_HASH) return <GoToPokeTokenBarHelp />;
   document.title = TITLE;
   void loadMe();
   return (

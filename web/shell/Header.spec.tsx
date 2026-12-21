@@ -31,7 +31,7 @@ async function mountHeaderAt(url: string) {
 beforeEach(() => forgetSession());
 afterEach(cleanup);
 
-test('the header shows the six tabs with their icon, label and tooltip, as links the shell follows', async () => {
+test('the header shows the seven tabs with their icon, label and tooltip, as links the shell follows', async () => {
   const { view } = await mountHeaderAt('/');
   const tabs = [...view.container.querySelectorAll<HTMLAnchorElement>('.nav a')];
   expect(tabs.map((tab) => [tab.getAttribute('href'), tab.dataset.nav, tab.getAttribute('aria-label'), tab.dataset.tip, tab.hasAttribute('data-link')])).toEqual([
@@ -41,8 +41,9 @@ test('the header shows the six tabs with their icon, label and tooltip, as links
     ['/perfil', 'profile', 'Perfil', 'Perfil', true],
     ['/stats', 'stats', 'Stats', 'Stats', true],
     ['/reciclaje', 'recycling', 'Reciclaje', 'Reciclaje', true],
+    ['/ayuda', 'help', 'Ayuda', 'Ayuda', true],
   ]);
-  expect(tabs.map((tab) => tab.querySelector('svg.glyph')?.getAttribute('class'))).toEqual(['glyph g-home', 'glyph g-ball', 'glyph g-dex', 'glyph g-cap', 'glyph g-chart', 'glyph g-recycle']);
+  expect(tabs.map((tab) => tab.querySelector('svg.glyph')?.getAttribute('class'))).toEqual(['glyph g-home', 'glyph g-ball', 'glyph g-dex', 'glyph g-cap', 'glyph g-chart', 'glyph g-recycle', 'glyph g-question']);
   expect(view.container.querySelector('a.logo[data-link]')?.getAttribute('href')).toBe('/');
 });
 

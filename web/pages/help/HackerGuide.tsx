@@ -1,9 +1,9 @@
 import type { JSX } from '@solidjs/web';
-import { copy } from '../ui/clipboard.ts';
+import { copy } from '../../ui/clipboard.ts';
+import { HELP_LINKS } from '../../lib/help.ts';
 
 const SYNC_LABEL = 'com.token-clash.sync';
 const SYNC_DIR = '~/Library/Application\\ Support/TokenClash';
-export const POKETOKENBAR_ANCHOR = 'poketokenbar';
 
 const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`;
 
@@ -107,7 +107,7 @@ export function HackerGuide() {
         <p>Tu Mac sube el save de PokeTokenBar cada vez que cambia (como mucho cada 5 minutos). Solo necesitas la Terminal y tu nombre de entrenador y contraseña de Token Clash.</p>
         <p>
           Con el PokeTokenBar de Token Clash no hace falta: inicia sesión en Ajustes → Token Clash y la app lo sube sola. Si ya tienes este save automático, la app encuentra tu sesión y la usa sin que escribas nada.{' '}
-          <a href={`/coleccion#${POKETOKENBAR_ANCHOR}`} data-link="">
+          <a href={HELP_LINKS.pokeTokenBar} data-link="">
             Instalarlo →
           </a>
         </p>

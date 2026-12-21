@@ -26,6 +26,12 @@ export async function rememberSave(text) {
   } catch {}
 }
 
+export async function forgetSave() {
+  try {
+    await run('readwrite', (s) => s.delete('save'));
+  } catch {}
+}
+
 export async function storedSave() {
   try {
     return (await run('readonly', (s) => s.get('save'))) ?? null;

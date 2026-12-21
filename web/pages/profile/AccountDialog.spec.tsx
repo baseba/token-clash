@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
-import { syncRenameCommand } from '../../auth/HackerGuide.tsx';
+import { syncRenameCommand } from '../help/HackerGuide.tsx';
 import { forgetSession, me, token } from '../../auth/session.ts';
 import { toastState } from '../../state/toast.ts';
 import { settle } from '../home/home.setup.tsx';
@@ -133,6 +133,20 @@ test('logging out forgets the session on this device and goes home', async () =>
   expect(token()).toBeNull();
   expect(me()).toBeNull();
   expect(toastState().message).toBe('Cerraste sesión en este dispositivo');
+  expect(elsewhere()).toBe('/');
+});
+
+test('logging out forgets the session on this device even when the server does not answer, and says so', async () => {
+  profileServer({ routes: { 'POST /api/logout': () => Promise.reject(new Error('Sin conexión')) } });
+  signInAs(ashWithShop());
+  const { main, elsewhere } = await mountPages('/perfil');
+  fireEvent.click(button((await openAccount(main)).querySelector('.account-card')!, 'Cerrar sesión'));
+  await settle();
+  await settle();
+  expect(token()).toBeNull();
+  expect(me()).toBeNull();
+  expect(localStorage.getItem('tc_token')).toBeNull();
+  expect(toastState().message).toBe('Cerraste sesión en este dispositivo. El servidor no respondió, así que la sesión podría seguir abierta allá.');
   expect(elsewhere()).toBe('/');
 });
 

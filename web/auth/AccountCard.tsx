@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onSettled, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { api } from '../api/client.ts';
 import { Glyph } from '../ui/Glyph.tsx';
@@ -7,6 +7,7 @@ import { TextField } from './TextField.tsx';
 import { githubAvailable, goToGithub } from './github.ts';
 import { canSignInElsewhere, forgetSession, me, setMe, type Me } from './session.ts';
 import { toast } from '../state/toast.ts';
+import { savestore } from '../served.ts';
 
 function PasswordForm(props: { withCurrent: boolean; onSaved: () => void }) {
   const [problem, setProblem] = createSignal<string | null>(null);
@@ -127,8 +128,6 @@ export function AccountCard(props: { name: string }) {
   const navigate = useNavigate();
   const [open, setOpen] = createSignal(false);
   const [leaving, setLeaving] = createSignal(false);
-  let alive = true;
-  onCleanup(() => (alive = false));
   const toggle = (label: string) => (
     <button class={`btn sm${reachable() ? '' : ' primary'}`} type="button" aria-expanded={open() ? 'true' : 'false'} onClick={() => setOpen(!open())}>
       {open() ? 'Cancelar' : label}
@@ -136,14 +135,13 @@ export function AccountCard(props: { name: string }) {
   );
   const logOut = async () => {
     setLeaving(true);
-    try {
-      await api('/api/logout', { method: 'POST' });
-    } catch (failure) {
-      if (alive) setLeaving(false);
-      return toast((failure as Error).message);
-    }
+    const closedOnServer = await api('/api/logout', { method: 'POST' }).then(
+      () => true,
+      () => false,
+    );
+    await savestore.forgetSave();
     forgetSession();
-    toast('Cerraste sesión en este dispositivo');
+    toast(closedOnServer ? 'Cerraste sesión en este dispositivo' : 'Cerraste sesión en este dispositivo. El servidor no respondió, así que la sesión podría seguir abierta allá.');
     navigate('/');
   };
   const logOutButton = () => (

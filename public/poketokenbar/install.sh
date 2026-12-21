@@ -56,13 +56,9 @@ mkdir -p "$WORK/probe/Sources/Probe"
 printf '// swift-tools-version: 6.0\nimport PackageDescription\nlet package = Package(name: "Probe", platforms: [.macOS(.v14)], targets: [.executableTarget(name: "Probe")])\n' > "$WORK/probe/Package.swift"
 printf 'import Foundation\nimport Observation\n@Observable final class Probe { var date = Date() }\nprint(Probe().date)\n' > "$WORK/probe/Sources/Probe/main.swift"
 say "Revisando las herramientas de Apple"
-if ! probe_toolchain; then
-  if stale_file_overlay && probe_toolchain; then
-    say "Tus herramientas de Apple traen archivos viejos de una instalación anterior; compilo esquivándolos, sin tocar nada de tu Mac"
-  else
-    grep -m 3 'error:' "$WORK/probe.log" >&2 || true
-    fail "Tus herramientas de compilación de Apple no compilan ni un programa de prueba. $UPDATE"
-  fi
+if ! probe_toolchain && ! { stale_file_overlay && probe_toolchain; }; then
+  grep -m 3 'error:' "$WORK/probe.log" >&2 || true
+  fail "Tus herramientas de compilación de Apple no compilan ni un programa de prueba. $UPDATE"
 fi
 printf 'import SwiftUI\nstruct Probe: View { @State private var n = 0; var body: some View { Button("\\(n)") { n += 1 } } }\n' > "$WORK/probe/ui.swift"
 PROBE_TARGET="$(uname -m)-apple-macos14"
@@ -76,23 +72,87 @@ if ! xcrun swiftc -target "$PROBE_TARGET" -typecheck $SWIFTC_FLAGS "$WORK/probe/
   done < <(printf '%s\n' "$DEV"/SDKs/MacOSX[0-9]*.*.sdk | sort -rV)
   [[ -n "$SDK_PICK" ]] || fail "Tu SDK de macOS usa macros de SwiftUI que las Command Line Tools no traen, y no encontré otro SDK que compile. Instala Xcode desde la App Store y vuelve a intentarlo."
   export SDKROOT="$SDK_PICK"
-  say "Compilando con $(basename "$SDK_PICK") (el SDK por defecto no trae los macros de SwiftUI)"
-fi
+  fi
 
-say "Bajando PokeTokenBar $TAG"
-git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TAG" "$REPO" "$WORK/PokeTokenBar"
-[[ "$(git -C "$WORK/PokeTokenBar" rev-parse HEAD)" == "$COMMIT" ]] || fail "El tag $TAG no apunta al commit esperado; no instalo nada."
+say "Bajando PokeTokenBar"
+git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TAG" "$REPO" "$WORK/PokeTokenBar" >"$WORK/clone.log" 2>&1 || { tail -3 "$WORK/clone.log" >&2; fail "No pude bajar PokeTokenBar. Revisa tu conexión y vuelve a intentarlo."; }
+[[ "$(git -C "$WORK/PokeTokenBar" rev-parse HEAD)" == "$COMMIT" ]] || fail "La versión de PokeTokenBar que bajé no es la esperada; no instalo nada."
 
-say "Aplicando el parche de Token Clash (6.ª a 9.ª generación)"
-curl -fsSL "$ORIGIN/poketokenbar/version.json" -o "$WORK/version.json"
-curl -fsSL "$ORIGIN/poketokenbar/gen6-9.patch" -o "$WORK/gen6-9.patch"
+say "Aplicando el parche de Token Clash"
+PROTOCOL="=https"
+[[ "$ORIGIN" == https://* ]] || PROTOCOL="=http"
+curl -fsSL --proto "$PROTOCOL" --proto-redir "$PROTOCOL" "$ORIGIN/poketokenbar/version.json" -o "$WORK/version.json"
+curl -fsSL --proto "$PROTOCOL" --proto-redir "$PROTOCOL" "$ORIGIN/poketokenbar/gen6-9.patch" -o "$WORK/gen6-9.patch"
 VERSION="$(plutil -extract version raw -o - "$WORK/version.json")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "La versión del parche ($VERSION) no tiene la forma esperada; no instalo nada."
 [[ "$(shasum -a 256 "$WORK/gen6-9.patch" | cut -d' ' -f1)" == "$(plutil -extract patch raw -o - "$WORK/version.json")" ]] || fail "El parche que bajé no es el de la versión $VERSION; vuelve a intentarlo."
-git -C "$WORK/PokeTokenBar" -c user.name="Token Clash" -c user.email="token-clash@localhost" am --quiet "$WORK/gen6-9.patch"
+git -C "$WORK/PokeTokenBar" -c user.name="Token Clash" -c user.email="token-clash@localhost" am --quiet "$WORK/gen6-9.patch" >"$WORK/patch.log" 2>&1 || { tail -3 "$WORK/patch.log" >&2; fail "No pude aplicar el parche de Token Clash; no instalo nada."; }
 
-say "Compilando e instalando en /Applications (unos minutos)"
-(cd "$WORK/PokeTokenBar" && PTB_NATIVE_ARCH_ONLY=1 PTB_SWIFT_BUILD_FLAGS="$SWIFT_FLAGS" TOKEN_CLASH_ORIGIN="$ORIGIN" TOKEN_CLASH_VERSION="$VERSION" ./scripts/build-app.sh)
+say "Compilando (tarda unos minutos)"
+APP_NAME="PokeTokenBar"
+APP_ID="io.github.chattymin.poketokenbar"
+LOGIN_AGENT="$APP_ID.login"
+ARCH="$(uname -m)"
+read -r -a BUILD_FLAGS <<< "$SWIFT_FLAGS"
+build() { xcrun swift build --package-path "$WORK/PokeTokenBar" -c release --arch "$ARCH" ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} "$@"; }
+if ! build >"$WORK/build.log" 2>&1; then
+  grep -m 10 'error:' "$WORK/build.log" >&2 || tail -10 "$WORK/build.log" >&2
+  fail "PokeTokenBar no compiló. $UPDATE"
+fi
+BINARY="$(build --show-bin-path 2>/dev/null)/$APP_NAME"
+
+APP="$WORK/$APP_NAME.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Library/LaunchAgents"
+cp "$BINARY" "$APP/Contents/MacOS/$APP_NAME"
+strip -rSTx "$APP/Contents/MacOS/$APP_NAME" 2>/dev/null || strip -rSx "$APP/Contents/MacOS/$APP_NAME"
+cp "$WORK/PokeTokenBar/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>$APP_ID</string>
+    <key>CFBundleName</key><string>$APP_NAME</string>
+    <key>CFBundleExecutable</key><string>$APP_NAME</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$VERSION</string>
+    <key>TokenClashOrigin</key><string>$ORIGIN</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key><string>$APP_ID.agent</string>
+            <key>CFBundleURLSchemes</key><array><string>poketokenbar</string></array>
+        </dict>
+    </array>
+</dict>
+</plist>
+PLIST
+cat > "$APP/Contents/Library/LaunchAgents/$LOGIN_AGENT.plist" <<AGENT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>$LOGIN_AGENT</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Applications/$APP_NAME.app/Contents/MacOS/$APP_NAME</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key><false/>
+    </dict>
+    <key>ThrottleInterval</key><integer>10</integer>
+    <key>LimitLoadToSessionType</key><string>Aqua</string>
+    <key>ProcessType</key><string>Interactive</string>
+</dict>
+</plist>
+AGENT
 
 SIGNING_NAME="PokeTokenBar Local"
 SIGNING_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
@@ -103,18 +163,42 @@ create_signing_identity() {
   printf '[req]\ndistinguished_name = dn\nx509_extensions = v3\nprompt = no\n[dn]\nCN = %s\n[v3]\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = critical, codeSigning\nbasicConstraints = critical, CA:false\n' "$SIGNING_NAME" > "$WORK/signing.cnf"
   /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK/signing.key" -out "$WORK/signing.crt" -days 3650 -config "$WORK/signing.cnf" 2>/dev/null &&
     /usr/bin/openssl pkcs12 -export -inkey "$WORK/signing.key" -in "$WORK/signing.crt" -name "$SIGNING_NAME" -out "$WORK/signing.p12" -passout pass:token-clash 2>/dev/null &&
-    security import "$WORK/signing.p12" -k "$SIGNING_KEYCHAIN" -P token-clash -T /usr/bin/codesign >/dev/null
+    security import "$WORK/signing.p12" -k "$SIGNING_KEYCHAIN" -P token-clash -T /usr/bin/codesign >/dev/null 2>&1
 }
 SIGNING_ID="$(signing_identity)"
 if [[ -z "$SIGNING_ID" ]] && create_signing_identity; then
-  say "Creé el certificado «${SIGNING_NAME}» en tu llavero, solo para firmar PokeTokenBar"
   SIGNING_ID="$(signing_identity)"
 fi
-if [[ -n "$SIGNING_ID" ]] && codesign --force --sign "$SIGNING_ID" "/Applications/PokeTokenBar.app" 2>"$WORK/signing.log"; then
-  say "Firmé la app con «${SIGNING_NAME}»: los permisos que le des en el llavero se mantienen en las próximas actualizaciones"
-else
-  printf '\n! No pude firmar la app con un certificado estable, así que el llavero te volverá a pedir permiso después de cada actualización.\n' >&2
+if [[ -z "$SIGNING_ID" ]] || ! codesign --force --sign "$SIGNING_ID" "$APP" >/dev/null 2>&1; then
+  codesign --force --sign - "$APP" >/dev/null 2>&1 || fail "No pude firmar la app; no instalo nada."
 fi
 
-open "/Applications/PokeTokenBar.app"
-say "Listo: PokeTokenBar $VERSION. Tu Pokédex sigue donde estaba, ahora con Kalos, Alola, Galar y Paldea. Cuando Token Clash publique un parche nuevo, la app te avisa."
+launched_by_the_app() {
+  local pid=$$
+  while [[ -n "$pid" && "$pid" -gt 1 ]]; do
+    [[ "$(ps -o comm= -p "$pid")" == "/Applications/$APP_NAME.app/Contents/MacOS/$APP_NAME" ]] && return 0
+    pid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
+  done
+  return 1
+}
+quit_the_app() {
+  pgrep -x "$APP_NAME" >/dev/null || return 0
+  osascript -e "tell application id \"$APP_ID\" to quit" >/dev/null 2>&1 || true
+  for _ in $(seq 50); do
+    pgrep -x "$APP_NAME" >/dev/null || return 0
+    sleep 0.2
+  done
+  pkill -x "$APP_NAME" || true
+}
+
+say "Instalando en /Applications"
+FROM_THE_APP=0
+launched_by_the_app && FROM_THE_APP=1
+[[ "$FROM_THE_APP" == 1 ]] || quit_the_app
+rm -rf "/Applications/.$APP_NAME.app.new"
+cp -R "$APP" "/Applications/.$APP_NAME.app.new"
+rm -rf "/Applications/$APP_NAME.app"
+mv "/Applications/.$APP_NAME.app.new" "/Applications/$APP_NAME.app"
+
+[[ "$FROM_THE_APP" == 1 ]] || open "/Applications/$APP_NAME.app"
+say "Listo: PokeTokenBar $VERSION, con las regiones de Kalos a Paldea. Tu Pokédex sigue donde estaba. Cuando Token Clash publique un parche nuevo, la app te avisa."

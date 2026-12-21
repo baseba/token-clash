@@ -108,6 +108,8 @@ test('import → challenge → accept → live battle → leaderboard', async ()
   assert.equal(home.status, 200);
   assert.equal(home.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.match(await home.text(), /<title>Token Clash<\/title>/);
+  const help = await fetch(`${base}/ayuda`);
+  assert.deepEqual([help.status, help.headers.get('content-type')], [200, 'text/html; charset=utf-8'], 'the help page opens from its own link');
 
   const page = await fetch(`${base}/b/abcdef`);
   assert.equal(page.status, 200);
