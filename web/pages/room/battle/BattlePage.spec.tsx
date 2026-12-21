@@ -204,9 +204,11 @@ test('the room bar sits before main, tags the player, toggles the menu with the 
   await settle();
   expect(document.body.classList.contains('menu-open')).toBe(false);
   fireEvent.click(bar.querySelector('.watch-btn')!);
-  expect(page.room().sent.at(-1)).toEqual({ type: 'watch' });
+  expect(page.room().sent.at(-1)).toEqual({ type: 'watch', open: true });
   await page.receive({ type: 'watch', open: true });
-  expect(bar.querySelector('.watch-on')?.textContent).toBe(' Espectadores habilitados');
+  expect(bar.querySelector('.watch-btn.watch-on')?.textContent).toBe(' Espectadores habilitados');
+  fireEvent.click(bar.querySelector('.watch-btn')!);
+  expect(page.room().sent.at(-1)).toEqual({ type: 'watch', open: false });
   fireEvent.click(menu);
   await settle();
   page.navigate('/');

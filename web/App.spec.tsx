@@ -105,7 +105,7 @@ test('the /coleccion#poketokenbar that the PokeTokenBar update opens lands on it
   await settle();
   expect(currentURL()).toBe('/ayuda#poketokenbar');
   const topic = mainOf(app.view).querySelector('section.help-topic#poketokenbar')!;
-  expect(topic.querySelector('h2')?.textContent).toBe('¿Cómo instalo PokeTokenBar de Token Clash?');
+  expect(topic.querySelector('h3')?.textContent).toBe('¿Cómo instalo PokeTokenBar de Token Clash?');
   expect(scrolledInto.at(-1)).toBe(topic);
 });
 

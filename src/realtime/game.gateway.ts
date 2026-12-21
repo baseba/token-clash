@@ -257,9 +257,9 @@ export class GameGateway implements OnGatewayInit<WebSocketServer>, OnGatewayCon
   }
 
   @SubscribeMessage('watch')
-  onWatch(@ConnectedSocket() socket: WebSocket): void {
+  onWatch(@ConnectedSocket() socket: WebSocket, @MessageBody() msg: ClientMessageOf<'watch'>): void {
     const connection = this.conn(socket);
-    if (connection && (connection.roomId || connection.tourId)) this.lobby.allowWatchers(connection);
+    if (connection && (connection.roomId || connection.tourId)) this.lobby.setWatchers(connection, msg.open);
   }
 
   @SubscribeMessage('chat')

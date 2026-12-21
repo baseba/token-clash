@@ -77,7 +77,7 @@ function TournamentRoom(props: { id: string; initial: Tournament }) {
   const alerts = createTournamentAlerts(initial);
   let feed: TournamentFeed | null = null;
   const chat = createChatStore((message) => feed?.send(message) ?? false);
-  const watch = createWatchState(() => feed?.send({ type: 'watch' }));
+  const watch = createWatchState((open) => feed?.send({ type: 'watch', open }) ?? false);
   const shownAt = Date.now();
   let lastCurrent = arrived ? null : (initial.current?.challengeId ?? null);
   let followTimer: ReturnType<typeof setTimeout> | undefined;

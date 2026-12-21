@@ -21,7 +21,7 @@ interface RoomSeats {
 
 export type RoomBarState = ReturnType<typeof createRoomBar>;
 
-export function createRoomBar(requestWatchers: () => void) {
+export function createRoomBar(requestWatchers: (open: boolean) => boolean) {
   const [seats, setSeats] = createSignal<RoomSeats | null>(null);
   const [status, setStatus] = createSignal<CombatStatus | null>(null);
   const watch = createWatchState(requestWatchers);
