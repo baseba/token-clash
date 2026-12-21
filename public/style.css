@@ -2134,9 +2134,16 @@ body.signed-out .hero { margin-top: 0; }
 
 .update-save { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .help { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 860px; }
-.help-index ul { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.help-head { display: grid; gap: .75rem; }
+.help-head h1 { margin: 0; }
+.help-head .search-field { width: 100%; }
+.help-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: .9rem 1.5rem; }
+.help-index h2 { margin: 0; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.help-index ul { margin: .4rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.help-group { display: grid; gap: .75rem; }
+.help-group > h2 { margin: .75rem 0 0; }
 .help-topic { scroll-margin-top: 1rem; }
-.help-topic h2 { margin-top: 0; }
+.help-topic h3 { margin-top: 0; }
 .help-topic .hacker { margin-top: .75rem; box-shadow: none; }
 .hacker { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); line-height: 1.55; }
 .hk-bar { display: flex; align-items: center; gap: .75rem; padding: .55rem .9rem; background: var(--bg-2); border-bottom: 1px solid var(--line); color: var(--muted); font: .8rem ui-monospace, SFMono-Regular, Menlo, monospace; }
