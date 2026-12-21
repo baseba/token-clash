@@ -81,8 +81,8 @@ git format-patch --stdout --no-signature <tag nuevo>..HEAD > ../token-clash/publ
 y cambia `TAG` y `COMMIT` en `scripts/build-poketokenbar.sh`.
 
 Cada cambio al parche lleva una versión nueva en `version.json`: la versión oficial más un número de build
-(`2.5.7.1`, `2.5.7.2`…) y el `sha256` del parche, que el test exige. El instalador la graba en la app junto a la
-dirección de Token Clash, y la app parchada solo ofrece actualizarse cuando `version.json` trae una más nueva: el
+(`2.5.7.1`, `2.5.7.2`…) y el `sha256` del parche, que el test exige. El CI la graba en la app al compilarla y el
+instalador le agrega la dirección de Token Clash, y la app parchada solo ofrece actualizarse cuando `version.json` trae una más nueva: el
 botón «Actualizar» corre este mismo instalador en segundo plano (log en `~/Library/Logs/TokenClash/update.log`),
 nunca instala la versión oficial. El instalador no cierra la app que lo lanzó: al terminar, la app se cierra sola y
 abre la nueva.
@@ -418,7 +418,9 @@ arranca; sin `GITHUB_CLIENT_ID`, la app no muestra el botón.
 
 **Automático.** `token-clash-deploy.timer` corre `deploy/deploy.sh` cada 2 minutos: cuando `origin/main` tiene un
 commit con el CI en verde y no hay peleas en curso, construye la imagen y reinicia, y si no queda sana vuelve a la
-anterior. Un cambio en `deploy/*.container`, `*.network`, `*.service`, `*.timer` o `deploy.sh` no se despliega solo:
+anterior. Un merge que sube la versión de `public/poketokenbar/version.json` se despliega recién cuando el job
+`poketokenbar` publicó su release (unos 10 minutos): antes, el aviso de actualización mandaría a bajar una app que
+todavía no existe. Si ese job falla, el deploy no sale hasta que lo arregles. Un cambio en `deploy/*.container`, `*.network`, `*.service`, `*.timer` o `deploy.sh` no se despliega solo:
 queda en el log (`journalctl --user -u token-clash-deploy -n 50`) hasta que alguien lo instale a mano. Para instalar
 o actualizar el deploy automático:
 
