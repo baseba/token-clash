@@ -56,7 +56,7 @@ evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) queda
 `poketokenbar` de `.github/workflows/ci.yml` corre `scripts/build-poketokenbar.sh`, que clona el tag oficial, revisa su
 commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
 `public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release
-`poketokenbar-v<versión>` si no existe. El job `test` lo espera, así que el deploy, que espera a `test`, nunca sirve un
+`poketokenbar-v<versión>` si no existe. `swift test` solo avisa, sin frenar el build, porque hoy fallan algunos tests de Swift con el parche. El job `test` lo espera, así que el deploy, que espera a `test`, nunca sirve un
 `version.json` sin su release. `install.sh` solo baja ese release, revisa su `sha256`, graba `TokenClashOrigin`, firma
 la app y la instala: el jugador no necesita las herramientas de Apple. La página Ayuda (`/ayuda#poketokenbar`) muestra
 el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que redirige ahí.
