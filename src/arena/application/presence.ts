@@ -86,8 +86,9 @@ export class Presence {
     return this.openToWatch.has(key);
   }
 
-  allowWatchers(key: string): void {
-    this.openToWatch.add(key);
+  setWatchers(key: string, open: boolean): void {
+    if (open) this.openToWatch.add(key);
+    else this.openToWatch.delete(key);
   }
 
   room(challenge: Challenge): Room {
@@ -108,7 +109,9 @@ export class Presence {
   }
 
   dropIfEmpty(room: Room): void {
-    if (this.rooms.get(room.challenge.id) === room && room.sockets.size === 0) this.rooms.delete(room.challenge.id);
+    if (this.rooms.get(room.challenge.id) !== room || room.sockets.size > 0) return;
+    this.rooms.delete(room.challenge.id);
+    if (!room.challenge.tournamentId && room.challenge.status !== 'open') this.openToWatch.delete(watchKey(room.challenge));
   }
 
   roomAudience(challengeId: string): ClientConnection[] {

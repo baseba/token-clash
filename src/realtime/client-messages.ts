@@ -28,7 +28,7 @@ export const ClientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pick'), picks }),
   z.object({ type: z.literal('act'), action: BattleAction.nullable().catch(null), actions: z.array(BattleAction.nullable().catch(null)).max(2).optional().catch(undefined) }),
   z.object({ type: z.literal('surrender') }),
-  z.object({ type: z.literal('watch') }),
+  z.object({ type: z.literal('watch'), open: z.boolean().catch(true) }),
   z.object({ type: z.literal('chat'), text: z.string().catch('') }),
   z.object({ type: z.literal('radio'), station: z.string().nullable().catch(null) }),
 ]);

@@ -62,15 +62,15 @@ export class LobbyService implements OnModuleDestroy {
     return room.challenge.tournamentId ? this.tournaments.findById(room.challenge.tournamentId) : undefined;
   }
 
-  allowWatchers(ws: ClientConnection): void {
+  setWatchers(ws: ClientConnection, open: boolean): void {
     const room = this.presence.roomOf(ws);
     const tournament = room ? this.tournamentOf(room) : ws.tourId ? this.tournaments.findById(ws.tourId) : undefined;
     const audience = tournament
       ? tournament.seatOf(ws.trainerId) !== -1 && { key: tournamentWatchKey(tournament.id), sockets: this.presence.tournamentAudience(tournament.id) }
       : room?.challenge.isPlayer(ws.trainerId) && { key: watchKey(room.challenge), sockets: [...room.sockets] };
-    if (!audience) return;
-    this.presence.allowWatchers(audience.key);
-    for (const socket of audience.sockets) if (socket.open) socket.send({ type: 'watch', open: true });
+    if (!audience) return this.sendWatchState(ws);
+    this.presence.setWatchers(audience.key, open);
+    for (const socket of audience.sockets) if (socket.open) socket.send({ type: 'watch', open });
     this.notify();
   }
 

@@ -1,22 +1,26 @@
-import { createSignal, Show } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { Glyph } from '../../ui/Glyph.tsx';
+import { toast } from '../../state/toast.ts';
+
+const OFFLINE = 'Sin conexión con la sala: vuelve a intentarlo en un momento.';
 
 export interface WatchState {
   open: () => boolean;
   asked: () => boolean;
-  ask: () => void;
+  toggle: () => void;
   set: (open: boolean) => void;
 }
 
-export function createWatchState(request: () => void): WatchState {
+export function createWatchState(request: (open: boolean) => boolean): WatchState {
   const [open, setOpen] = createSignal(false);
   const [asked, setAsked] = createSignal(false);
   return {
     open,
     asked,
-    ask() {
-      setAsked(true);
-      request();
+    toggle() {
+      const sent = request(!open());
+      setAsked(sent);
+      if (!sent) toast(OFFLINE);
     },
     set(next) {
       setOpen(next);
@@ -26,29 +30,21 @@ export function createWatchState(request: () => void): WatchState {
 }
 
 export function WatchControl(props: { watch: WatchState }) {
+  const label = () => (props.watch.open() ? 'Espectadores habilitados' : 'Habilitar espectadores');
   return (
     <span class="watch-control">
-      <Show
-        when={props.watch.open()}
-        fallback={
-          <button
-            type="button"
-            class="btn sm ghost watch-btn"
-            disabled={props.watch.asked()}
-            data-tip="Deja que tu pelea aparezca en Juegos en vivo para que otros entren a mirar"
-            aria-label="Habilitar espectadores"
-            onClick={() => props.watch.ask()}
-          >
-            <Glyph name="eye" />
-            <span class="watch-label"> Habilitar espectadores</span>
-          </button>
-        }
+      <button
+        type="button"
+        class={`btn sm ghost watch-btn${props.watch.open() ? ' watch-on' : ''}`}
+        aria-pressed={props.watch.open() ? 'true' : 'false'}
+        disabled={props.watch.asked()}
+        data-tip={props.watch.open() ? 'Tu pelea aparece en Juegos en vivo. Tócalo para sacarla.' : 'Deja que tu pelea aparezca en Juegos en vivo para que otros entren a mirar'}
+        aria-label={label()}
+        onClick={() => props.watch.toggle()}
       >
-        <span class="chip watch-on" data-tip="Tu pelea aparece en Juegos en vivo" aria-label="Espectadores habilitados">
-          <Glyph name="eye" />
-          <span class="watch-label"> Espectadores habilitados</span>
-        </span>
-      </Show>
+        <Glyph name="eye" />
+        <span class="watch-label">{` ${label()}`}</span>
+      </button>
     </span>
   );
 }

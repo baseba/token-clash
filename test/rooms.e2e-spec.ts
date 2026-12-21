@@ -271,7 +271,7 @@ test('a 1v1 goes waiting → ready check → countdown → preview → battle fo
   await Promise.all([hostClient, guestClient, viewer, fan].map((client) => client.close()));
 });
 
-test('the lobby lists a battle live once a player opens it to watchers, and drops it when it ends', async () => {
+test('the lobby lists a battle live while a player keeps it open to watchers, and drops it when they close it or it ends', async () => {
   const { host, guest, id } = await acceptedRoom('Abre', 'Asoma');
   const readyAndPick = (frame: any, client: Client) => {
     if (frame.type === 'lobby' && frame.you != null && !frame.players[frame.you].ready) client.send({ type: 'set-ready', ready: true });
@@ -287,6 +287,21 @@ test('the lobby lists a battle live once a player opens it to watchers, and drop
   hostClient.send({ type: 'watch' });
   const live = listed(await lobby.next((f) => f.type === 'rooms' && listed(f)));
   assert.deepEqual([live.mode, live.tournament, live.sides.map((side: any) => side.name)], ['team', null, ['Abre', 'Asoma']]);
+  assert.deepEqual(await guestClient.next((f) => f.type === 'watch' && f.open), { type: 'watch', open: true }, 'the rival hears it too');
+
+  guestClient.send({ type: 'watch', open: false });
+  await lobby.next((f) => f.type === 'rooms' && !listed(f));
+  assert.deepEqual(await hostClient.next((f) => f.type === 'watch' && !f.open), { type: 'watch', open: false }, 'either player closes it, and both hear it');
+
+  const fan = await trainer('Curiosa');
+  const fanClient = await Client.room(id, fan.token);
+  await fanClient.next((f) => f.type === 'watch');
+  fanClient.send({ type: 'watch', open: true });
+  assert.deepEqual(await fanClient.next((f) => f.type === 'watch'), { type: 'watch', open: false }, 'a watcher cannot open it, and is told how it stands');
+  await fanClient.close();
+
+  hostClient.send({ type: 'watch', open: true });
+  await lobby.next((f) => f.type === 'rooms' && listed(f));
   guestClient.send({ type: 'surrender' });
   await hostClient.next((f) => f.state?.status === 'finished');
   await lobby.next((f) => f.type === 'rooms' && !listed(f));

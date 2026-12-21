@@ -79,7 +79,7 @@ test('the battles open to watch are the active ones whose players allowed watche
   inBattle(rooms.newer, 2);
   inBattle(rooms.closed, 3);
   inBattle(rooms.finished, 4).battle.status = 'finished';
-  for (const id of ['older', 'newer', 'finished', 'waiting']) presence.allowWatchers(watchKey(rooms[id].challenge));
+  for (const id of ['older', 'newer', 'finished', 'waiting']) presence.setWatchers(watchKey(rooms[id].challenge), true);
   assert.deepEqual(presence.battlesOpenToWatch().map((room) => room.challenge.id), ['newer', 'older']);
 });
 
@@ -87,10 +87,32 @@ test('a tournament battle is open to watch once its tournament is, not by its ow
   const presence = new Presence();
   const match = presence.room(tournamentMatch('m1', 't1'));
   inBattle(match, 5);
-  presence.allowWatchers(`c:${match.challenge.id}`);
+  presence.setWatchers(`c:${match.challenge.id}`, true);
   assert.deepEqual(presence.battlesOpenToWatch(), []);
-  presence.allowWatchers(tournamentWatchKey('t1'));
+  presence.setWatchers(tournamentWatchKey('t1'), true);
   assert.deepEqual(presence.battlesOpenToWatch().map((room) => room.challenge.id), ['m1']);
+});
+
+test('a battle opened to watchers can be closed again, and leaves the live list', () => {
+  const presence = new Presence();
+  const room = presence.room(challenge('c1'));
+  inBattle(room, 1);
+  presence.setWatchers(watchKey(room.challenge), true);
+  assert.equal(presence.watchable('c:c1'), true);
+  presence.setWatchers(watchKey(room.challenge), false);
+  assert.equal(presence.watchable('c:c1'), false);
+  assert.deepEqual(presence.battlesOpenToWatch(), []);
+});
+
+test('a room left empty keeps its watchers choice while it still waits for a rival, forgets it once it played, and a tournament keeps it for its next match', () => {
+  const presence = new Presence();
+  const team = buildAiTeam({ difficulty: 'easy', random: rng('queue') }).slice(0, 2);
+  const waiting = presence.room(challenge('c1'));
+  const played = presence.room(Challenge.queued({ id: 'q1', home: { id: 'ana', name: 'Ana', team }, away: { id: 'beto', name: 'Beto', team }, lineup: { format: 'doubles' }, at: 1 }));
+  const match = presence.room(tournamentMatch('m1', 't1'));
+  for (const room of [waiting, played, match]) presence.setWatchers(watchKey(room.challenge), true);
+  for (const room of [waiting, played, match]) presence.dropIfEmpty(room);
+  assert.deepEqual([presence.watchable('c:c1'), presence.watchable('c:q1'), presence.watchable(tournamentWatchKey('t1'))], [true, false, true]);
 });
 
 test('a player counts as absent only in tournament and queue matches, where the clock runs short for them', () => {

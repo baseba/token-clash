@@ -59,7 +59,7 @@ function BattleRoom(props: { challenge: Challenge; reload: () => unknown }) {
   let combat: Combat | null = null;
   let prep: Prep | null = null;
   const send = (message: object): boolean => socket?.send(message) ?? false;
-  const bar = createRoomBar(() => send({ type: 'watch' }));
+  const bar = createRoomBar((open) => send({ type: 'watch', open }));
   const alerts = createRoomAlerts(challenge);
   const chat = createChatStore(send);
   const windowSkin = untrack(() => me()?.shop?.equipped?.window);

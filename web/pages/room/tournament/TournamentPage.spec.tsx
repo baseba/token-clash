@@ -199,21 +199,37 @@ test('signed out, the lobby offers the import card and the chat asks for a save;
   expect(page.socket().sent).toEqual([{ type: 'tour', id: TOUR_ID, token: KEY }]);
 });
 
-test('asking for spectators sends the request once and waits for the server to turn the chip on', async () => {
+test('the spectators switch asks the server once, follows what it answers, and turns off the same way', async () => {
   signIn();
   const page = await mountTournament(lobby());
   page.socket().open();
-  const ask = page.main.querySelector<HTMLButtonElement>('.watch-btn')!;
-  fireEvent.click(ask);
+  const button = () => page.main.querySelector<HTMLButtonElement>('.watch-control button.watch-btn')!;
+  expect([button().getAttribute('aria-pressed'), button().textContent]).toEqual(['false', ' Habilitar espectadores']);
+  fireEvent.click(button());
   flush();
-  expect(ask.disabled).toBe(true);
-  expect(page.socket().sent.at(-1)).toEqual({ type: 'watch' });
+  expect(button().disabled).toBe(true);
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'watch', open: true });
   await page.frame(lobby({ seats: [seat('Ash', { avatar: 'red', ready: true })] }));
-  expect(page.main.querySelector<HTMLButtonElement>('.watch-btn')?.disabled).toBe(true);
+  expect(button().disabled).toBe(true);
   page.socket().receive({ type: 'watch', open: true });
   await settle();
-  const chip = page.main.querySelector('.watch-control .chip.watch-on')!;
-  expect([chip.getAttribute('aria-label'), chip.textContent]).toEqual(['Espectadores habilitados', ' Espectadores habilitados']);
+  expect([button().disabled, button().getAttribute('aria-pressed'), button().getAttribute('aria-label'), button().classList.contains('watch-on')]).toEqual([false, 'true', 'Espectadores habilitados', true]);
+  fireEvent.click(button());
+  flush();
+  expect(page.socket().sent.at(-1)).toEqual({ type: 'watch', open: false });
+  page.socket().receive({ type: 'watch', open: false });
+  await settle();
+  expect([button().disabled, button().getAttribute('aria-pressed')]).toEqual([false, 'false']);
+});
+
+test('the spectators switch stays usable and says so when the page has no connection', async () => {
+  signIn();
+  const page = await mountTournament(lobby());
+  const button = page.main.querySelector<HTMLButtonElement>('.watch-control button.watch-btn')!;
+  fireEvent.click(button);
+  flush();
+  expect(button.disabled).toBe(false);
+  expect(toastState().message).toBe('Sin conexión con la sala: vuelve a intentarlo en un momento.');
 });
 
 test('a seated player is told once when the tournament fills and once when only they are missing', async () => {
