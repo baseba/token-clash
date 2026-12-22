@@ -61,6 +61,7 @@ export function monDetail(entry: RosterEntry) {
   const origins = moveOrigins(entry);
   return {
     ...buildFighter(entry),
+    dex: dexNumber(entry.finalID),
     nickname: entry.nickname || null,
     movepool: movepool(entry).map((m) => ({
       ...origins.get(m.key),
