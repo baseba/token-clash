@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abilityFor, abilityOptions, ALL_MOVE_IDS, dexNumber, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { abilityFor, abilityOptions, ALL_MOVE_IDS, cosmeticLooks, dexNumber, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 import { knownAbility } from './abilities.js';
 import { TYPES } from './type-chart.js';
 import { DEX_LIMIT } from './pokedex.js';
@@ -258,4 +258,26 @@ test('the special IVs count on their own, and a save without them copies the phy
   const lowSpecial = statsFor(bases, { hp: 31, atk: 31, def: 31, satk: 0, sdef: 0, spd: 31 }, 50);
   assert.ok(lowSpecial.satk < lowSpecial.atk);
   assert.ok(lowSpecial.sdef < lowSpecial.def);
+});
+
+test('a cosmetic form keeps the types of its species unless it brings its own', () => {
+  const typesOf = (dex: number, label: string) => cosmeticLooks(dex).find((look) => look.label.includes(label))?.types;
+  assert.deepEqual(typesOf(586, 'Verano'), ['normal', 'grass']);
+  assert.deepEqual(typesOf(493, 'Fuego'), ['fire']);
+});
+
+test('a cosmetic form is named after its species once', () => {
+  assert.equal(speciesData(speciesInForm(25, 'rock-star'))?.name, 'Pikachu Roquera');
+  assert.equal(speciesData(speciesInForm(586, 'summer'))?.name, 'Sawsbuck Forma Verano');
+});
+
+test('a cosmetic form evolves from the same form of the species before it, or from the form that becomes it', () => {
+  assert.equal(speciesData(speciesInForm(586, 'summer'))?.evolvesFrom, speciesInForm(585, 'summer'));
+  assert.equal(speciesData(speciesInForm(1013, 'masterpiece'))?.evolvesFrom, speciesInForm(1012, 'artisan'));
+  assert.equal(speciesInForm(1013, 'artisan'), speciesInForm(1013, 'masterpiece'));
+});
+
+test('a cosmetic form floats only when its species does', () => {
+  assert.equal(floats(speciesInForm(493, 'flying')), floats(493));
+  assert.equal(floats(493), false);
 });

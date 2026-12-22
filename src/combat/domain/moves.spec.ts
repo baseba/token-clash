@@ -13,3 +13,10 @@ test('the signature move of a species with a form per type takes the type of the
   assert.equal(formMoveType('judgment', 25), null, 'only Arceus');
   assert.equal(moveFor('judgment', { speciesId: speciesInForm(493, 'fire'), nature: null, types: ['fire'] }).type, 'fire');
 });
+
+test('each Drive gives Techno Blast its type, and touches no other move or Pokémon', () => {
+  const typeWith = (drive: string) => formMoveType('techno-blast', speciesInForm(649, drive));
+  assert.deepEqual(['douse', 'shock', 'burn', 'chill'].map(typeWith), ['water', 'electric', 'fire', 'ice']);
+  assert.equal(formMoveType('tackle', speciesInForm(649, 'douse')), null);
+  assert.equal(formMoveType('techno-blast', 999_999), null);
+});

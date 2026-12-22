@@ -175,11 +175,9 @@ const AIRBORNE_IDS = new Set(AIRBORNE.airborne);
 
 function cosmeticSpecies(species: Record<string, RawSpecies>): Record<string, RawSpecies> {
   const looks = Object.entries(COSMETIC_FORMS).flatMap(([dex, { forms }]) => Object.entries(forms).map(([sprite, look]) => ({ ...look, sprite, dex: Number(dex) })));
-  const idByForm = new Map(looks.map(({ dex, form, id }) => [`${dex}:${form}`, id]));
   return Object.fromEntries(looks.map(({ id, form, label, types, sprite, dex }) => {
     const regular = species[dex];
-    const formBefore = Object.entries(EVOLVED_FORMS[dex] ?? {}).find(([, evolved]) => evolved === form)?.[0] ?? form;
-    const evolvesFrom = idByForm.get(`${regular.evolvesFrom}:${formBefore}`) ?? regular.evolvesFrom;
+    const evolvesFrom = looks.find((before) => before.dex === regular.evolvesFrom && (EVOLVED_FORMS[dex]?.[before.form] ?? before.form) === form)?.id ?? regular.evolvesFrom;
     const name = label.startsWith(regular.name) ? label : `${regular.name} ${label}`;
     return [id, { ...regular, name, types: types ?? regular.types, dex, form, sprite, ...(evolvesFrom ? { evolvesFrom } : {}) }];
   }));
@@ -221,7 +219,7 @@ export const dexNumber = (id: number): number => POKEAPI[id]?.dex ?? id;
 
 export const spriteOf = (id: number): string => POKEAPI[id]?.sprite ?? String(id);
 
-const SPECIES_BY_FORM = new Map(Object.entries(POKEAPI).flatMap(([id, data]) => (data.dex && data.form ? [[`${data.dex}:${data.form}`, Number(id)] as const] : [])));
+const SPECIES_BY_FORM = new Map(Object.entries(POKEAPI).map(([id, data]) => [`${data.dex}:${data.form}`, Number(id)]));
 
 export const ofRegularLine = (id: number): boolean => lineage(id).every((member) => dexNumber(member) === member);
 

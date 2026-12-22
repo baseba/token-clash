@@ -1,4 +1,4 @@
-import { dexNumber, moveEntry, moveReach, speciesData } from '../../catalog/domain/creatures.js';
+import { dexNumber, moveEntry, moveReach, speciesData, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { FULL_FRIENDSHIP_POWER, IMPOSSIBLE_MOVES, MOVE_RULES } from './rules/move-rules.js';
 import { doublesCut, doublesOnly } from './rules/doubles.js';
 import { hiddenPowerType } from '../../../shared/natures.js';
@@ -47,8 +47,8 @@ const TYPED_BY_FORM: Readonly<Record<string, number>> = { judgment: 493, 'multi-
 const DRIVE_TYPE: Readonly<Record<string, string>> = { douse: 'water', shock: 'electric', burn: 'fire', chill: 'ice' };
 
 export function formMoveType(id: string, speciesId: number): string | null {
-  if (id === 'techno-blast' && dexNumber(speciesId) === 649) return DRIVE_TYPE[speciesData(speciesId)?.form ?? ''] ?? null;
-  return dexNumber(speciesId) === TYPED_BY_FORM[id] ? speciesData(speciesId)?.types.at(-1) ?? null : null;
+  if (id === 'techno-blast') return DRIVE_TYPE[String(speciesData(speciesId)?.form)] ?? null;
+  return dexNumber(speciesId) === TYPED_BY_FORM[id] ? (speciesData(speciesId) as SpeciesData).types.at(-1) ?? null : null;
 }
 
 export function moveFor(id: string, owner: { speciesId: number; nature: string | null; types: string[] }): MoveData {
