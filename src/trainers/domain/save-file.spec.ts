@@ -364,3 +364,7 @@ test('a white-striped Basculin graduates into the Basculegion of its gender, wha
     assert.equal(evolvedGraduate({ ...graduate(basculin), id, gender: 'female' }, [basculin]).finalID, speciesInForm(902, 'female'), id);
   }
 });
+
+test('a regular Mime Jr. graduates into Mr. Mime, never into the Mr. Rime of the Galarian line', () => {
+  for (let index = 0; index < 12; index++) assert.equal(evolvedGraduate({ ...graduate(439), id: `mime-${index}` }, [439]).finalID, 122, `${index}`);
+});

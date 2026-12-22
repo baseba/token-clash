@@ -272,7 +272,8 @@ test('a cosmetic form is named after its species once', () => {
 });
 
 test('a cosmetic form evolves from the same form of the species before it, or from the form that becomes it', () => {
-  assert.equal(speciesData(speciesInForm(586, 'summer'))?.evolvesFrom, speciesInForm(585, 'summer'));
+  for (const season of ['summer', 'autumn', 'winter']) assert.equal(speciesData(speciesInForm(586, season))?.evolvesFrom, speciesInForm(585, season), season);
+  assert.equal(speciesData(speciesInForm(493, 'fire'))?.evolvesFrom, speciesData(493)?.evolvesFrom, 'Arceus evolves from nothing');
   assert.equal(speciesData(speciesInForm(1013, 'masterpiece'))?.evolvesFrom, speciesInForm(1012, 'artisan'));
   assert.equal(speciesInForm(1013, 'artisan'), speciesInForm(1013, 'masterpiece'));
 });

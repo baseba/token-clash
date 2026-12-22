@@ -146,9 +146,9 @@ function withTaughtMoves(speciesId: number, level: number, floor: number, moves:
 }
 
 export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party: readonly PartyStats[] = [], metLines?: readonly number[]): RosterEntry[] {
-  const slots = floor.teamSize - (floor.signature ? 1 : 0);
-  const taken = new Set<number>();
-  if (floor.signature) taken.add(dexNumber(formAtLevel(floor.signature, floor.level)));
+  const signature = floor.signature ? [floor.signature] : [];
+  const slots = floor.teamSize - signature.length;
+  const taken = new Set(signature.map((id) => dexNumber(formAtLevel(id, floor.level))));
   const finals: number[] = [];
   const add = (id: number) => {
     const species = dexNumber(formAtLevel(id, floor.level));
@@ -166,7 +166,7 @@ export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party
   const weights = rankWeights(options.length, lean).map((weight, rank) => (weight / variantsOf(options[rank])) * (met.has(lineOf(options[rank])) ? MET_AGAIN : 1));
   while (finals.length < slots && options.length) add(drawWeighted(options, weights, random));
   finals.sort((a, b) => baseStatTotal(a) - baseStatTotal(b));
-  if (floor.signature) finals.push(floor.signature);
+  finals.push(...signature);
   const evBudget = averageOf(party.map((mon) => totalEvs(mon.evs)), 0) * EV_SHARE[difficulty];
   return finals.map((finalId, index) => {
     const ace = index === finals.length - 1;
