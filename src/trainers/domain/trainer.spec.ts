@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_SESSIONS, nameKey, Trainer, type TrainerState } from './trainer.js';
 import { STARTER_SPRITES, TRAINER_SPRITES } from '../../catalog/domain/trainer-sprites.js';
+import { speciesInForm } from '../../catalog/domain/creatures.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { defaultMoveset } from '../../combat/domain/fighter.js';
 import { shopItem } from '../../catalog/domain/shop.js';
@@ -233,6 +234,7 @@ test('restore keeps every field of the state, the optional ones included', () =>
     sessions: [],
     roster: [],
     team: [],
+    preferred: [],
     wins: 1,
     losses: 2,
     totalTokens: 3,
@@ -492,4 +494,39 @@ test('updating the save keeps no empty choices for a Pokémon that never had one
   const trainer = holding([mon('m1', 25)], ['m1']);
   trainer.importSave({ roster: [mon('m1', 25, { level: 60 })], duplicates: [], totalTokens: 0 }, 1);
   assert.deepEqual(trainer.roster, [mon('m1', 25, { level: 60 })]);
+});
+
+const ARCEUS_FIRE = speciesInForm(493, 'fire');
+const lookalikes = () => [mon('plain', 493), mon('fire', ARCEUS_FIRE), mon('shiny-fire', ARCEUS_FIRE, { shiny: true }), mon('bulba', 1)];
+
+test('the preferred variant of a species is remembered, one per species, and takes its place in the team', () => {
+  const trainer = holding(lookalikes(), ['bulba', 'plain']);
+  assert.equal(trainer.speciesCount, 2);
+  trainer.prefer('fire');
+  assert.deepEqual([trainer.preferred, trainer.team], [['fire'], ['bulba', 'fire']]);
+  trainer.prefer('bulba');
+  trainer.prefer('shiny-fire');
+  assert.deepEqual([trainer.preferred, trainer.team], [['shiny-fire', 'bulba'], ['bulba', 'shiny-fire']]);
+  assert.throws(() => trainer.prefer('gone'), /no está en tu colección/);
+});
+
+test('preferring a variant outside the team leaves the team as it was', () => {
+  const trainer = holding(lookalikes(), ['bulba']);
+  trainer.prefer('fire');
+  assert.deepEqual(trainer.team, ['bulba']);
+});
+
+test('a team never carries two variants of a species', () => {
+  const trainer = holding(lookalikes(), ['bulba']);
+  trainer.chooseTeam(['plain', 'fire', 'bulba']);
+  assert.deepEqual(trainer.team, ['plain', 'bulba']);
+});
+
+test('updating the save keeps the preferred variant, or its replacement of the same look', () => {
+  const trainer = holding(lookalikes(), ['bulba']);
+  trainer.prefer('fire');
+  trainer.importSave({ roster: [mon('plain', 493), mon('new-fire', ARCEUS_FIRE), mon('bulba', 1)], duplicates: [], totalTokens: 0 }, 1);
+  assert.deepEqual(trainer.preferred, ['new-fire']);
+  trainer.importSave({ roster: [mon('plain', 493), mon('bulba', 1)], duplicates: [], totalTokens: 0 }, 2);
+  assert.deepEqual(trainer.preferred, []);
 });

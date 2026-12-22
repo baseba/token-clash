@@ -45,5 +45,3 @@ export function firstBy<T>(list: T[], key: (item: T) => string | number): T[] {
     return true;
   });
 }
-
-export const uniqueSpecies = <T extends Pick<RosterEntry, 'finalID'>>(roster: T[]): T[] => firstBy<T>(roster, (e) => e.finalID);

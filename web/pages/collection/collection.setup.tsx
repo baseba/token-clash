@@ -98,8 +98,9 @@ export function collectionServer({ me, details = {}, routes = {} }: CollectionSe
   return answering({
     'GET /api/me': () => ({ me: current }),
     'PUT /api/me': (body) => {
-      const change = body as { team?: string[]; nickname?: { id: string; name: string } };
+      const change = body as { team?: string[]; preferred?: string; nickname?: { id: string; name: string } };
       if (change.team) current = { ...current, team: change.team };
+      if (change.preferred) current = { ...current, preferred: [change.preferred] };
       if (change.nickname) current = { ...current, roster: current.roster.map((mon) => (mon.uid === change.nickname!.id ? { ...mon, name: change.nickname!.name || mon.speciesName, nickname: change.nickname!.name || null } : mon)) };
       return { me: current };
     },

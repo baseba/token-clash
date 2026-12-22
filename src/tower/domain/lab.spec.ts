@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { speciesData, speciesIdByName, speciesInForm } from '../../catalog/domain/creatures.js';
 import { PROFESSOR } from '../../catalog/domain/tower-cast.js';
 import { rng } from '../../shared/domain/random.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -173,4 +173,9 @@ test('a line fits the type of a leader when any of its forms has it, not only th
     const offers = recruitOffers(flock, [], guide, 20, rng(seed)).map((offer) => speciesData(offer.entry.finalID)?.name);
     assert.ok(offers.includes('Charizard') && offers.includes('Pidgeot'), `${seed}: ${offers}`);
   }
+});
+
+test('the variants of a species count as one line, so having many does not make it more likely', () => {
+  const arceus = [493, speciesInForm(493, 'fire'), speciesInForm(493, 'water')].map((finalID, index) => ({ ...entry('Pikachu', 10 + index), finalID, baseID: 493 }));
+  assert.equal(collectionLines([...arceus, entry('Pikachu', 1)], rng(1)).length, 2);
 });

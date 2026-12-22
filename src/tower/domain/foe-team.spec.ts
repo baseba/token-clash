@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dexNumber, moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { dexNumber, speciesInForm, moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng, type Random } from '../../shared/domain/random.js';
 import { moveData } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -9,7 +9,7 @@ import type { AiLevel } from '../../combat/domain/ai.js';
 import { alwaysDamages } from '../../combat/domain/random-party.js';
 import { boosterOf } from '../../catalog/domain/held-items.js';
 import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
-import { baseStatTotal, evolutionPath } from './growth.js';
+import { baseStatTotal, evolutionPath, lineOf } from './growth.js';
 import { foePicks, foeTeam } from './foe-team.js';
 
 test('a floor team has its size and level, the ace on top, every member at the form of its level', () => {
@@ -222,7 +222,7 @@ test('with the luckiest draw a rival brings the strongest that fit its floor: up
 
 test('a theme with fewer than twelve Pokémon under the cap still draws from its twelve weakest', () => {
   const team = foeTeam({ ...routeFloor, number: 6, level: 10, types: ['dragon'] }, 'hard', always(0));
-  assert.deepEqual(namesOf(team), ['Druddigon', 'Zygarde al 10 % (Agrupamiento)', 'Zygarde al 10 %']);
+  assert.deepEqual(namesOf(team), ['Druddigon', 'Turtonator', 'Zygarde al 10 % (Agrupamiento)']);
   assert.ok(team.some((mon) => baseStatTotal(mon.finalID) > 380), 'one above the cap of level 10');
 });
 
@@ -369,7 +369,7 @@ test('a taught move must beat the weakest attack, not tie it, and only takes a s
 
 test('a rival never brings the same form twice, even from two of its own species', () => {
   const team = foeTeam({ ...routeFloor, number: 6, level: 10, teamSize: 3, species: [idOf('Eevee'), idOf('Eevee')] }, 'hard', always(0.5));
-  assert.deepEqual(namesOf(team), ['Eevee', 'Fuecoco', 'Sprigatito']);
+  assert.deepEqual(namesOf(team), ['Eevee', 'Quaxly', 'Fuecoco']);
 });
 
 test('a rival\'s own Pikachu grows into the Raichu of its line, never the Alolan one', () => {
@@ -424,4 +424,27 @@ test('an easy rival, to whom two Pokémon weigh the same, sends the first on an 
   const member = (name: string): RosterEntry => ({ id: name, finalID: idOf(name), baseID: idOf(name), rarity: 'common', shiny: false, level: 30, ivs: sameIvs(31) });
   const route = { kind: 'trainer', room: 'trainer', signature: null } as const;
   assert.deepEqual(foePicks(route, [member('Pidgey'), member('Rattata')], 'easy', always(0.5), 1, []), [0]);
+});
+
+test('a species with many forms is met as often as one with a single form, and never twice in a team', () => {
+  const electric = { ...routeFloor, number: 20, level: 60, types: ['electric'], species: [] };
+  const met = new Map<number, number>();
+  for (let seed = 0; seed < 400; seed++) {
+    const [mon] = foeTeam({ ...electric, teamSize: 1 }, 'easy', rng(`odds-${seed}`));
+    met.set(dexNumber(mon.finalID), (met.get(dexNumber(mon.finalID)) ?? 0) + 1);
+  }
+  const average = 400 / met.size;
+  const rotom = met.get(479) ?? 0;
+  assert.ok(rotom > average / 4 && rotom < average * 2.5, `Rotom ${rotom}, average ${average}`);
+  for (let seed = 0; seed < 40; seed++) {
+    const team = foeTeam({ ...electric, teamSize: 6 }, 'easy', rng(`team-${seed}`)).map((mon) => dexNumber(mon.finalID));
+    assert.equal(new Set(team).size, team.length, `${seed}`);
+  }
+});
+
+test('meeting one form of a species makes all its forms rarer', () => {
+  const electric = { ...routeFloor, number: 20, level: 60, types: ['electric'], species: [], teamSize: 1 };
+  const rotoms = (metLines: number[]) => Array.from({ length: 600 }, (_, seed) => foeTeam(electric, 'easy', rng(`met-${seed}`), [], metLines)[0]).filter((mon) => dexNumber(mon.finalID) === 479).length;
+  assert.ok(rotoms([479]) < rotoms([]) / 2);
+  assert.equal(lineOf(speciesInForm(479, 'heat')), 479);
 });

@@ -1,12 +1,12 @@
-import { effectiveness, finalForms, moveOrigins, ofRegularLine, speciesData } from '../../catalog/domain/creatures.js';
+import { dexNumber, effectiveness, finalForms, moveOrigins, ofRegularLine, speciesData } from '../../catalog/domain/creatures.js';
 import { shuffled, type Random } from '../../shared/domain/random.js';
 import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import type { AiLevel } from '../../combat/domain/ai.js';
 import { MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import { isLeader, type Floor, type Strength } from './floors.js';
 import { moveData } from '../../combat/domain/moves.js';
-import { alwaysDamages } from '../../combat/domain/random-party.js';
-import { baseStatTotal, evolutionPath, formAtLevel, movesAtLevel } from './growth.js';
+import { alwaysDamages, variantsBySpecies } from '../../combat/domain/random-party.js';
+import { baseStatTotal, evolutionPath, formAtLevel, lineOf, movesAtLevel } from './growth.js';
 import { attackStat, idealNature, MAX_IV, MAX_STAT_EVS, MAX_TOTAL_EVS, STATS } from './rewards.js';
 import { boosterOf } from '../../catalog/domain/held-items.js';
 import { towerSpecies } from './species-pool.js';
@@ -80,8 +80,6 @@ function drawWeighted<T>(options: T[], weights: number[], random: Random): T {
 }
 
 const rankWeights = (length: number, lean: number): number[] => Array.from({ length }, (_, rank) => (1 - rank / length) ** lean);
-const lineOf = (id: number): number => evolutionPath(id)[0];
-
 export interface PartyStats {
   ivs: Ivs;
   evs: Ivs;
@@ -149,13 +147,13 @@ function withTaughtMoves(speciesId: number, level: number, floor: number, moves:
 
 export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party: readonly PartyStats[] = [], metLines?: readonly number[]): RosterEntry[] {
   const slots = floor.teamSize - (floor.signature ? 1 : 0);
-  const forms = new Set<number>();
-  if (floor.signature) forms.add(formAtLevel(floor.signature, floor.level));
+  const taken = new Set<number>();
+  if (floor.signature) taken.add(dexNumber(formAtLevel(floor.signature, floor.level)));
   const finals: number[] = [];
   const add = (id: number) => {
-    const form = formAtLevel(id, floor.level);
-    if (finals.length >= slots || forms.has(form)) return;
-    forms.add(form);
+    const species = dexNumber(formAtLevel(id, floor.level));
+    if (finals.length >= slots || taken.has(species)) return;
+    taken.add(species);
     finals.push(id);
   };
   const themed = floor.species.map((id) => shuffled(finalForms(id).filter((final) => ofRegularLine(final) === ofRegularLine(id)), random)[0]);
@@ -163,7 +161,9 @@ export function foeTeam(floor: Floor, difficulty: AiLevel, random: Random, party
   const options = candidates(floor);
   const lean = LEAN[isLeader(floor) ? 'leader' : floor.strength];
   const met = new Set(metLines);
-  const weights = rankWeights(options.length, lean).map((weight, rank) => weight * (met.has(lineOf(options[rank])) ? MET_AGAIN : 1));
+  const variants = variantsBySpecies(options, (id) => id);
+  const variantsOf = (id: number): number => (variants.get(dexNumber(id)) as number[]).length;
+  const weights = rankWeights(options.length, lean).map((weight, rank) => (weight / variantsOf(options[rank])) * (met.has(lineOf(options[rank])) ? MET_AGAIN : 1));
   while (finals.length < slots && options.length) add(drawWeighted(options, weights, random));
   finals.sort((a, b) => baseStatTotal(a) - baseStatTotal(b));
   if (floor.signature) finals.push(floor.signature);

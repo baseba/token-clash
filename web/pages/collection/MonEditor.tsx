@@ -9,6 +9,7 @@ import { AbilityCards } from './AbilityCards.tsx';
 import { natureLabel, type MonDetail } from './collection.ts';
 import { createMonEditor, type MonEditor } from './editor.ts';
 import { EvTraining } from './EvTraining.tsx';
+import { LookPicker, type LookChoice } from './LookPicker.tsx';
 import { LiveStats } from './LiveStats.tsx';
 import { MovePicker } from './MoveTable.tsx';
 import { NatureField } from './NatureGrid.tsx';
@@ -45,6 +46,7 @@ export interface EditorHandle {
 interface EditorHost {
   panel: () => HTMLElement | undefined;
   party: PartyToggle;
+  looks: LookChoice;
   onEditor: (handle: EditorHandle) => () => void;
 }
 
@@ -68,6 +70,7 @@ function EditorView(props: { detail: MonDetail; host: EditorHost }) {
             {`#${mon().dex} · Nv ${mon().level} · ${natureLabel(editor.nature())}`}
           </p>
           <TypeChips types={mon().types} />
+          <LookPicker uid={mon().uid} looks={props.host.looks} />
           <LiveStats editor={editor} />
         </aside>
         <div class="panel-main">

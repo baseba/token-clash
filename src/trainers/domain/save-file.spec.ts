@@ -2,11 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseSave, firstOfEachSpecies, carryTeam, evolvedGraduate } from './save-file.js';
+import { parseSave, firstOfEachSpecies, carryChosen, evolvedGraduate } from './save-file.js';
 import { speciesData, speciesIdByName, speciesInForm, speciesOfGender } from '../../catalog/domain/creatures.js';
 import { DomainError } from '../../shared/domain/errors.js';
-import { uniqueSpecies } from '../../catalog/domain/roster-entry.js';
-import { uniqueVariants } from '../../catalog/domain/variant.js';
+import { uniqueSpecies, uniqueVariants } from '../../catalog/domain/variant.js';
 import { PROJECT_ROOT } from '../../shared/paths.js';
 
 const text = readFileSync(join(PROJECT_ROOT, 'test', 'fixtures', 'export.json'), 'utf8');
@@ -162,8 +161,8 @@ test('a stored roster keeps only the first of each species', () => {
 test('a team slot held by a dropped repeat goes to the one that stays', () => {
   const before: any[] = [{ id: 'pika-1', finalID: 25, gender: 'male' }, { id: 'bulba', finalID: 1 }, { id: 'pika-2', finalID: 25, gender: 'male' }, { id: 'gone', finalID: 7 }];
   const after = uniqueSpecies(before).filter((e) => e.id !== 'gone');
-  assert.deepEqual(carryTeam(['pika-2', 'bulba', 'gone'], before, after), ['pika-1', 'bulba']);
-  assert.deepEqual(carryTeam(['pika-1', 'pika-2'], before, after), ['pika-1']);
+  assert.deepEqual(carryChosen(['pika-2', 'bulba', 'gone'], before, after), ['pika-1', 'bulba']);
+  assert.deepEqual(carryChosen(['pika-1', 'pika-2'], before, after), ['pika-1']);
 });
 
 test('a shiny and a plain one of the same species both stay in the collection', () => {
@@ -176,7 +175,7 @@ test('a shiny and a plain one of the same species both stay in the collection', 
 
 test('a team never carries the shiny and the plain one of a species together', () => {
   const roster: any[] = [{ id: 'p1', finalID: 25 }, { id: 's1', finalID: 25, shiny: true }, { id: 'b', finalID: 1 }];
-  assert.deepEqual(carryTeam(['s1', 'b', 'p1'], roster, roster), ['s1', 'b']);
+  assert.deepEqual(carryChosen(['s1', 'b', 'p1'], roster, roster), ['s1', 'b']);
 });
 
 test('repeated copies of a species and variant are kept aside as duplicates, not in the roster', () => {
@@ -221,7 +220,7 @@ test('the moves set in the save become the moveset: distinct valid move keys, at
 
 test('a team slot of a Pokémon the old roster never had is dropped', () => {
   const roster: any[] = [{ id: 'bulba', finalID: 1 }];
-  assert.deepEqual(carryTeam(['unknown', 'bulba'], roster, roster), ['bulba']);
+  assert.deepEqual(carryChosen(['unknown', 'bulba'], roster, roster), ['bulba']);
 });
 
 const saveOf = (state: object) => JSON.stringify({ format: 'poketokenbar.save', schema: 2, state });
@@ -354,5 +353,14 @@ test('a plain Pokémon sorts before the shiny one of its species, whichever was 
 
 test('a team slot keeps its own Pokémon even when the roster holds another of the same variant', () => {
   const roster: any[] = [{ id: 'a', finalID: 25 }, { id: 'b', finalID: 25 }];
-  assert.deepEqual(carryTeam(['a'], roster, roster), ['a']);
+  assert.deepEqual(carryChosen(['a'], roster, roster), ['a']);
+});
+
+test('a white-striped Basculin graduates into the Basculegion of its gender, whatever its id', () => {
+  const basculin = speciesInForm(550, 'white-striped');
+  for (let index = 0; index < 12; index++) {
+    const id = `basculin-${index}`;
+    assert.equal(evolvedGraduate({ ...graduate(basculin), id, gender: 'male' }, [basculin]).finalID, 902, id);
+    assert.equal(evolvedGraduate({ ...graduate(basculin), id, gender: 'female' }, [basculin]).finalID, speciesInForm(902, 'female'), id);
+  }
 });

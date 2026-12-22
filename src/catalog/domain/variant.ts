@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { genderFor, spriteOf } from './creatures.js';
+import { dexNumber, genderFor, spriteOf } from './creatures.js';
 import { readCatalog } from './data-file.js';
 import { firstBy, type RosterEntry } from './roster-entry.js';
 
@@ -12,3 +12,5 @@ const looksFemale = (entry: Look): boolean => WITH_FEMALE_SPRITE.has(spriteOf(en
 export const variantKey = (entry: Look): string => `${entry.finalID}:${entry.shiny ? 'shiny' : 'plain'}${looksFemale(entry) ? ':female' : ''}`;
 
 export const uniqueVariants = <T extends Look>(roster: T[]): T[] => firstBy<T>(roster, variantKey);
+
+export const uniqueSpecies = <T extends Pick<RosterEntry, 'finalID'>>(roster: T[]): T[] => firstBy<T>(roster, (entry) => dexNumber(entry.finalID));

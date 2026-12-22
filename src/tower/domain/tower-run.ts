@@ -8,8 +8,8 @@ import { conflict, invalid } from '../../shared/domain/errors.js';
 import { DETOURS, fitToParty, floorAt, isBoss, isLastFloor, levelCap, roomsAt, type Floor, type Rolls } from './floors.js';
 import { foePicks, foeTeam } from './foe-team.js';
 import { BATTLE_SIZE } from '../../combat/domain/battle.js';
-import { evolutionPath, expForLevel, expYield, formAtLevel, levelForExp, levelMovesUpTo, movesAtLevel } from './growth.js';
-import { labOffers, lineOf, natureOf, offerMoves, recruitOffers, type Offer } from './lab.js';
+import { evolutionPath, expForLevel, expYield, formAtLevel, levelForExp, levelMovesUpTo, movesAtLevel, lineOf } from './growth.js';
+import { labOffers, natureOf, offerMoves, recruitOffers, type Offer } from './lab.js';
 import { floorScore, totalPoints, type FloorScore } from './score.js';
 import { cordEvolution, isNature, lockedAbilities, PARTY_REWARDS, restRewards, statRoom, stoneEvolution, train, TWIST_REWARDS, type RestContext, type Reward, type StatKey, type TrainingChange } from './rewards.js';
 
@@ -428,7 +428,7 @@ export class TowerRun implements TowerRunState {
   private recruits(floor: Floor, roster: readonly RosterEntry[], random: Random, at: number | null = null): Offer[] {
     const level = at ?? Math.max(START_LEVEL, Math.round(this.party.reduce((sum, mon) => sum + mon.level, 0) / this.party.length) - 2);
     const guide = floor.foe ? { key: floor.foe.key, title: `${floor.foe.title} ${floor.foe.name}`, line: RECRUIT_LINE, type: floor.type } : { key: 'den', title: 'Madriguera', line: RECRUIT_LINE, type: null };
-    return recruitOffers(roster, this.party.map((mon) => lineOf(mon.entry)), guide, level, random);
+    return recruitOffers(roster, this.party.map((mon) => lineOf(mon.entry.finalID)), guide, level, random);
   }
 
   private member(uid: string): TowerMon {

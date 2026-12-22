@@ -1,7 +1,7 @@
 import { finalForms, NATURE_NAMES, ofRegularLine, speciesData, speciesInForm, speciesOfGender } from '../../catalog/domain/creatures.js';
 import { fnv1a } from '../../shared/domain/random.js';
-import { variantKey } from '../../catalog/domain/variant.js';
-import { uniqueSpecies, type Gender, type Ivs, type Rarity, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { uniqueSpecies, variantKey } from '../../catalog/domain/variant.js';
+import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
 import { invalid } from '../../shared/domain/errors.js';
 
@@ -106,9 +106,10 @@ function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain
 export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry {
   const endOfSavedChain = Array.isArray(chain) && chain[chain.length - 1] === entry.finalID;
   if (entry.level !== GRADUATED_LEVEL || !endOfSavedChain) return entry;
-  const later = finalForms(entry.finalID).filter((id) => id !== entry.finalID && ofRegularLine(id) === ofRegularLine(entry.finalID) && speciesData(id)?.form !== 'female');
+  const evolved = finalForms(entry.finalID).filter((id) => id !== entry.finalID && ofRegularLine(id) === ofRegularLine(entry.finalID));
+  const later = uniqueSpecies(evolved.map((finalID) => ({ finalID })));
   if (!later.length) return entry;
-  const finalID = speciesOfGender(later[fnv1a(entry.id) % later.length], entry.gender);
+  const finalID = speciesOfGender(later[fnv1a(entry.id) % later.length].finalID, entry.gender);
   const species = speciesData(finalID);
   return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
 }
@@ -130,11 +131,11 @@ export function firstOfEachSpecies(candidates: CaughtCandidate[]): RosterEntry[]
     .map((c) => c.entry);
 }
 
-export function carryTeam(team: string[], before: RosterEntry[], after: RosterEntry[]): string[] {
+export function carryChosen(chosen: string[], before: RosterEntry[], after: RosterEntry[]): string[] {
   const kept = new Map(after.map((e) => [e.id, e]));
   const keptByVariant = new Map<string | undefined, RosterEntry>(after.map((e) => [variantKey(e), e]));
   const variantOf = new Map(before.map((e) => [e.id, variantKey(e)]));
-  const carried = team.map((id) => kept.get(id) ?? keptByVariant.get(variantOf.get(id))).filter((e): e is RosterEntry => !!e);
+  const carried = chosen.map((id) => kept.get(id) ?? keptByVariant.get(variantOf.get(id))).filter((e): e is RosterEntry => !!e);
   return uniqueSpecies(carried).map((e) => e.id);
 }
 

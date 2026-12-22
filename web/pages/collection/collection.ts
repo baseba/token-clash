@@ -55,7 +55,7 @@ export interface PartyChange {
 export function addToParty(roster: readonly RosterMon[], ids: readonly string[], uid: string): PartyChange {
   const byId = new Map(roster.map((mon) => [mon.uid, mon]));
   const added = byId.get(uid);
-  const twin = ids.findIndex((id) => byId.get(id)?.speciesId === added?.speciesId);
+  const twin = ids.findIndex((id) => byId.get(id)?.dex === added?.dex);
   if (twin < 0) return { ids: [...ids, uid], swapped: null };
   const next = ids.slice();
   next[twin] = uid;
@@ -66,8 +66,36 @@ const colorName = (mon: RosterMon): string => (mon.shiny ? 'el shiny' : 'el norm
 const genderName = (mon: RosterMon): string => (mon.gender === 'female' ? 'la hembra' : 'el macho');
 
 export function swapNote(from: RosterMon, to: RosterMon): string {
+  if (from.speciesName !== to.speciesName) return `Solo puedes llevar uno de cada especie: cambié a ${from.speciesName} por ${to.speciesName}.`;
   const lookName = from.shiny === to.shiny ? genderName : colorName;
   return `Solo puedes llevar un ${to.speciesName}: cambié ${lookName(from)} por ${lookName(to)}.`;
+}
+
+const GENDER_NAME = { male: 'macho', female: 'hembra' } as const;
+
+export const lookLabel = (mon: RosterMon): string => [mon.speciesName, ...(mon.shiny ? ['shiny'] : []), ...(mon.gender ? [GENDER_NAME[mon.gender]] : [])].join(' ');
+
+export interface SpeciesCard {
+  dex: number;
+  shown: RosterMon;
+  unlocked: RosterMon[];
+}
+
+export function speciesCards(roster: readonly RosterMon[], chosen: { team: readonly string[]; preferred: readonly string[] }): SpeciesCard[] {
+  const byDex = new Map<number, RosterMon[]>();
+  for (const mon of roster) byDex.set(mon.dex, [...(byDex.get(mon.dex) ?? []), mon]);
+  return [...byDex].map(([dex, unlocked]) => ({
+    dex,
+    unlocked,
+    shown: unlocked.find((mon) => chosen.team.includes(mon.uid)) ?? unlocked.find((mon) => chosen.preferred.includes(mon.uid)) ?? unlocked[0],
+  }));
+}
+
+export function filteredCards(cards: readonly SpeciesCard[], matches: (mon: RosterMon) => boolean): SpeciesCard[] {
+  return cards.flatMap((card) => {
+    const shown = matches(card.shown) ? card.shown : card.unlocked.find(matches);
+    return shown ? [{ ...card, shown }] : [];
+  });
 }
 
 export function moveSlot(ids: readonly string[], from: number, to: number): string[] {

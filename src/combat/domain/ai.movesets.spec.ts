@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle } from './battle.js';
-import { dexNumber, PERFECT_IVS, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { speciesInForm, dexNumber, PERFECT_IVS, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import { rng } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, usableMovepool } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { LAST_AI_SPECIES, aiLevelOf, aiPicks, aiPool, aiRerollCandidates, aiRerollIndex, aiTeamPool, canAttack, estimateDamage, isAiLevel, pickMoveset } from './ai.js';
+import { aiLevelOf, aiPicks, aiPool, aiRerollCandidates, aiRerollIndex, aiTeamPool, canAttack, estimateDamage, isAiLevel, pickMoveset } from './ai.js';
 
 const UNKNOWN_SPECIES = 2000;
 const MAGIKARP = 129;
@@ -39,7 +40,7 @@ test('only the AI levels name an AI trainer', () => {
 
 test('the AI pool holds every species from the first to the last of the Pokédex, regional forms included', () => {
   const pool = aiPool();
-  assert.deepEqual([...new Set(pool.map(dexNumber))].sort((a, b) => a - b), Array.from({ length: LAST_AI_SPECIES }, (_, index) => index + 1));
+  assert.deepEqual([...new Set(pool.map(dexNumber))].sort((a, b) => a - b), Array.from({ length: DEX_LIMIT }, (_, index) => index + 1));
   assert.ok(pool.includes(speciesIdByName('Meowth de Alola') as number));
 });
 
@@ -131,25 +132,14 @@ test('a hard AI with a single sure attack takes no status move', () => {
   assert.deepEqual(pickMoveset(rosterEntry(UNKNOWN_SPECIES, ['tackle', 'recover', 'swords-dance', 'hypnosis', 'reflect']), 'hard', steadyDice), ['tackle']);
 });
 
-const rollsOnPool = (pool: number[], picks: number[], fallback = picks.at(-1)) => {
-  let call = 0;
-  return () => ((picks[call++] ?? fallback) + 0.5) / pool.length;
-};
-
-test('the reroll offers three fresh entries of species the party does not have', () => {
-  const pool = aiTeamPool();
-  const own = [rosterEntry(pool[0])];
-  const candidates = aiRerollCandidates(own, rollsOnPool(pool, [0, pool.indexOf(ARIADOS), pool.indexOf(ETERNATUS), pool.indexOf(MEWTWO), 3, 4]));
-  const fresh = (finalID: number, index: number, rarity: string) => ({ id: `ai-${index}-${finalID}`, finalID, baseID: finalID, rarity, shiny: false, level: BATTLE_LEVEL, ivs: PERFECT_IVS, learned: [] });
-  assert.deepEqual(candidates, [fresh(ARIADOS, 6, 'uncommon'), fresh(ETERNATUS, 7, 'legendary'), fresh(MEWTWO, 8, 'legendary')]);
-});
-
-test('the reroll gives up after sixty rolls that only find species the party has', () => {
-  const pool = aiTeamPool();
-  const own = [rosterEntry(pool[0])];
-  const ownedRolls = (count: number) => Array.from({ length: count }, () => 0);
-  assert.deepEqual(aiRerollCandidates(own, rollsOnPool(pool, [...ownedRolls(60), 1, 2, 3])), []);
-  assert.deepEqual(aiRerollCandidates(own, rollsOnPool(pool, [...ownedRolls(59), 1], 0)).map((entry) => entry.finalID), [pool[1]]);
+test('the reroll offers three fresh entries of species the party has in no form', () => {
+  const left: Record<number, string> = { [ARIADOS]: 'uncommon', [MEWTWO]: 'legendary', [ETERNATUS]: 'legendary' };
+  const own = aiTeamPool().filter((id) => !(id in left) && id !== speciesInForm(479, 'heat')).map((id) => rosterEntry(id));
+  const candidates = aiRerollCandidates(own, rng('last-three'));
+  const fresh = (finalID: number, index: number) => ({ id: `ai-${index}-${finalID}`, finalID, baseID: finalID, rarity: left[finalID], shiny: false, level: BATTLE_LEVEL, ivs: PERFECT_IVS, learned: [] });
+  assert.deepEqual(candidates, candidates.map(({ finalID }, index) => fresh(finalID, 6 + index)));
+  assert.deepEqual(new Set(candidates.map((entry) => entry.finalID)), new Set(Object.keys(left).map(Number)));
+  assert.equal(aiRerollCandidates([rosterEntry(CHARIZARD)], rng('any')).length, 3);
 });
 
 test('an easy or mid AI rerolls the member its dice pick, and a harder one the first of its weakest', () => {

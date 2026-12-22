@@ -1,4 +1,5 @@
-import { uniqueSpecies, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { uniqueSpecies } from '../../catalog/domain/variant.js';
 import { conflict, type DomainError, forbidden, gone, invalid } from '../../shared/domain/errors.js';
 
 export type ChallengeStatus = 'open' | 'active' | 'finished' | 'cancelled' | 'abandoned' | 'expired';

@@ -1,4 +1,4 @@
-import { lineage, lineageLearnset, speciesData, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { dexNumber, lineage, lineageLearnset, speciesData, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { MAX_LEVEL } from '../../catalog/domain/tower-cast.js';
 import { MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import { moveData } from '../../combat/domain/moves.js';
@@ -98,3 +98,5 @@ export function movesAtLevel(speciesId: number, level: number, chosen?: readonly
   if (!attack) return moves.length ? moves : ['tackle'];
   return [attack, ...moves].slice(0, MOVES_PER_FIGHTER);
 }
+
+export const lineOf = (speciesId: number): number => dexNumber(evolutionPath(speciesId)[0]);

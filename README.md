@@ -68,8 +68,9 @@ En el catálogo, una forma con otros tipos, stats o habilidades es una especie p
 (`scripts/import-species-forms.mjs`). Las que solo cambian de aspecto, o de tipo como Arceus, están en
 `cosmetic-forms.json`, y `female-sprites.json` lista las especies con sprite de hembra. La colección guarda uno de cada
 variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Solo lo que repite las tres
-cosas cuenta como repetido. Si un Pokémon ya reciclado deja de serlo, al importar el save vuelve a la colección y
-se descuentan sus tokens (`withoutReturned` en `src/trainers/domain/recycling.ts`).
+cosas cuenta como repetido. En pantalla cada especie aparece una vez, con la variante que el jugador prefiere, y los
+sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en `src/combat/domain/random-party.ts`). Si un Pokémon ya reciclado deja de ser repetido, al importar
+el save vuelve a la colección y se descuentan sus tokens (`withoutReturned` en `src/trainers/domain/recycling.ts`).
 
 En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
 autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página

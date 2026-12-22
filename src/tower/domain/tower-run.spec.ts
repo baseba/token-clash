@@ -19,8 +19,8 @@ const entry = (name: string, index: number): RosterEntry => {
 };
 const roster = ['Charizard', 'Blastoise', 'Venusaur', 'Golem', 'Gengar', 'Dragonite', 'Lapras', 'Butterfree', 'Pidgeot', 'Snorlax', 'Onix', 'Alakazam', 'Arcanine', 'Raichu'].map(entry);
 
-function climbing(length: number | null = 25, id = 'r1') {
-  const run = TowerRun.start({ id, trainerId: 't1', difficulty: 'mid', length, roster, at: 0, random: rng(1) });
+function climbing(length: number | null = 25, id = 'r1', seed = 1) {
+  const run = TowerRun.start({ id, trainerId: 't1', difficulty: 'mid', length, roster, at: 0, random: rng(seed) });
   run.draft(run.offers.slice(0, run.starters).map((offer) => offer.id), 1);
   return run;
 }
@@ -902,7 +902,7 @@ test('a Pokémon far below the cap gains many levels in one win, short of the ca
 });
 
 test('a level-up teaches the moves of the new level, into a free slot', () => {
-  const run = climbing();
+  const run = climbing(25, 'r1', 15);
   const squirtle = run.party.find((mon) => mon.speciesId === speciesIdByName('Squirtle')) ?? assert.fail('Squirtle is drafted');
   const munchlax = run.party.find((mon) => mon.speciesId === speciesIdByName('Munchlax')) ?? assert.fail('Munchlax is drafted');
   const fourMoves = [...munchlax.moves];

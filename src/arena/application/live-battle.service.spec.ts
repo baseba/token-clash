@@ -67,7 +67,7 @@ type Kind = 'duo' | 'duoAgainstAi' | 'doubles';
 
 function lineupOf(kind: Kind): Lineup {
   if (kind === 'doubles') return { format: 'doubles' };
-  return { format: 'duo', hostPartner: { id: 'caro', name: 'Caro', team: team('caro') }, guestPartner: kind === 'duo' ? { id: 'dani', name: 'Dani', team: team('dani') } : null };
+  return { format: 'duo', hostPartner: { id: 'caro', name: 'Caro', team: team('caro-a') }, guestPartner: kind === 'duo' ? { id: 'dani', name: 'Dani', team: team('dani') } : null };
 }
 
 function duoWorld({ kind = 'duo', present = ['ana', 'beto', 'caro', 'dani'], seed = `live-${kind}` }: { kind?: Kind; present?: string[]; seed?: string } = {}) {

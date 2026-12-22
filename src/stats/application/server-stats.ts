@@ -1,5 +1,6 @@
 import { entryOfSeat, humanCount, teamCountOf, type TournamentState } from '../../arena/domain/tournament.js';
 import { isHumanDuel, type ChallengeState } from '../../arena/domain/challenge.js';
+import { uniqueSpecies } from '../../catalog/domain/variant.js';
 import { TURN_LIMIT } from '../../combat/domain/battle.js';
 import { isContributor } from '../../trainers/domain/contributors.js';
 import type { Equipped, TrainerState } from '../../trainers/domain/trainer.js';
@@ -53,7 +54,7 @@ export function rankingOf(trainers: TrainerLike[], challenges: readonly Challeng
         losses: trainer.losses,
         games,
         winRate: games ? trainer.wins / games : null,
-        rosterSize: trainer.roster.length,
+        rosterSize: uniqueSpecies(trainer.roster).length,
         shinies: trainer.roster.filter((e) => e.shiny).length,
         totalTokens: trainer.totalTokens ?? 0,
       };
@@ -75,7 +76,7 @@ export function leaderboardOf(trainers: LeaderboardTrainer[], challenges: readon
       elo: ratings.get(trainer.id) ?? null,
       wins: trainer.wins,
       losses: trainer.losses,
-      rosterSize: trainer.roster.length,
+      rosterSize: uniqueSpecies(trainer.roster).length,
       shinies: trainer.shinies,
       totalTokens: trainer.totalTokens,
     }))

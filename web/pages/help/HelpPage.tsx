@@ -171,7 +171,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
           <b>Batalla con tu equipo:</b> peleas con los 6 de tu equipo, con los movimientos que elegiste.
         </li>
         <li>
-          <b>Batalla aleatoria:</b> los dados sortean 6 Pokémon de tu colección, con movimientos y habilidad al azar. En la preparación puedes cambiar uno.
+          <b>Batalla aleatoria:</b> los dados sortean 6 especies de tu colección y, si tienes varias variantes, cuál te toca, con movimientos y habilidad al azar. En la preparación puedes cambiar uno.
         </li>
       </ul>
       <p>Antes de pelear ves los 6 del rival y eliges los tuyos: 3 en individual, 4 en dobles y 3 cada uno en 2 vs 2. El primero que eliges sale a pelear.</p>
@@ -197,6 +197,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
   collection: () => (
     <>
       <p>En Colección eliges tu equipo de 6, sin repetir especie. El primero es el líder y sale primero a pelear.</p>
+      <p>Cada especie aparece una vez. Si desbloqueaste varias variantes (forma, shiny, macho o hembra), tócala y elige cuál usar: cada una guarda sus propios movimientos y ajustes.</p>
       <p>Toca un Pokémon para editar su habilidad, su naturaleza, sus EVs (hasta 252 por estadística y 510 en total) y hasta 4 movimientos.</p>
       <p class="muted small">Cuando actualizas el save, tus cambios a los Pokémon que ya tenías se conservan. La rareza no cambia nada en la pelea.</p>
     </>

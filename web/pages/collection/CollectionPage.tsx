@@ -11,7 +11,7 @@ import { music } from '../../state/audio.ts';
 import { canSignInElsewhere, loadMe, me, setMe, signedOut, type Me, type RosterMon } from '../../auth/session.ts';
 import { toast } from '../../state/toast.ts';
 import { CollectionGrid } from './CollectionGrid.tsx';
-import { addToParty, COLLECTION_PATH, moveSlot, partyOf, swapNote, UNSAVED_MSG } from './collection.ts';
+import { addToParty, COLLECTION_PATH, moveSlot, partyOf, speciesCards, swapNote, UNSAVED_MSG } from './collection.ts';
 import { playClass } from '../../lib/play-class.ts';
 import { MonEditorPanel, type EditorHandle } from './MonEditor.tsx';
 import { PartyBoard } from './PartyBoard.tsx';
@@ -126,6 +126,7 @@ function Collection(props: { user: Me }) {
   const [pop, setPop] = createSignal<string | null>(null);
   const selected = () => opened()?.uid ?? null;
   const party = createMemo(() => partyOf(props.user.roster, props.user.team));
+  const cards = createMemo(() => speciesCards(props.user.roster, { team: props.user.team, preferred: props.user.preferred ?? [] }));
   const idleEditor: EditorHandle = { dirty: () => false, discard: () => undefined };
   let partyRow: HTMLElement | undefined;
   let panel: HTMLElement | undefined;
@@ -183,6 +184,16 @@ function Collection(props: { user: Me }) {
     navigate(`${COLLECTION_PATH}?p=${uid}`, { replace: true, scroll: false });
   }
 
+  async function chooseLook(uid: string) {
+    if (uid === untrack(selected) || !discardConfirmed()) return;
+    try {
+      setMe((await api<{ me: Me }>('/api/me', { method: 'PUT', body: { preferred: uid } })).me);
+      select(uid);
+    } catch (failure) {
+      toast((failure as Error).message);
+    }
+  }
+
   function closeSheet() {
     if (!discardConfirmed()) return;
     navigate(COLLECTION_PATH, { replace: true, scroll: false });
@@ -234,6 +245,7 @@ function Collection(props: { user: Me }) {
               <MonEditorPanel
                 uid={shown.uid}
                 panel={() => panel}
+                looks={{ unlocked: () => cards().find((card) => card.unlocked.some((mon) => mon.uid === shown.uid))?.unlocked ?? [], choose: chooseLook }}
                 party={{ inParty: () => props.user.team.includes(shown.uid), toggle: () => toggle(shown.uid) }}
                 onEditor={(handle) => {
                   editorHandle = handle;
@@ -246,7 +258,7 @@ function Collection(props: { user: Me }) {
           </Show>
         </section>
       </div>
-      <CollectionGrid roster={props.user.roster} team={props.user.team} actions={{ selected, select, toggle, rename }} />
+      <CollectionGrid cards={cards()} team={props.user.team} actions={{ selected, select, toggle, rename }} />
       <Show when={!canSignInElsewhere(props.user)}>
         <section>
           <p class="muted small">
