@@ -2,14 +2,13 @@ import { dexNumber, speciesData, formData, SPECIES_IDS, statsFor, PERFECT_IVS, e
 import { shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
-import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { autoOrder, choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
 import { isRain, isSun, stageMult } from './conditions.js';
 import { activeOf, allyOf, fighterAt, foesOf, freshBoosts, positionOf, sideIndexOf } from './engine/state.js';
 import { reachOf, splitsItsHits, spreadTargets, targetOptions } from './engine/targeting.js';
-import { alwaysDamages, randomize, GUARANTEED_ATTACKS } from './random-party.js';
+import { alwaysDamages, drawSpecies, randomize, GUARANTEED_ATTACKS } from './random-party.js';
 import { PARTY_SIZE } from './team-preview.js';
 
 export const AI_LEVELS = ['easy', 'mid', 'hard', 'veryhard', 'skynet'] as const;
@@ -19,7 +18,6 @@ export const isAiLevel = (value: string): value is AiLevel => AI_LEVELS.some((le
 export const JEV_LEVEL = 'skynet';
 const tactics = (level: AiLevel): Exclude<AiLevel, typeof JEV_LEVEL> => (level === JEV_LEVEL ? 'veryhard' : level);
 export const AI_PREFIX = 'ai:';
-export const LAST_AI_SPECIES = DEX_LIMIT;
 
 export const aiTrainerId = (level: AiLevel): string => `${AI_PREFIX}${level}`;
 export const aiFrame = (level: AiLevel): string => `ai-${level}`;
@@ -37,6 +35,8 @@ const IMMUNE_BY_ABILITY: Record<string, string> = {
 const STATUS_IMMUNE_TYPES: Record<MajorStatus, string[]> = { par: ['electric'], brn: ['fire'], psn: ['poison', 'steel'], tox: ['poison', 'steel'], frz: ['ice'], slp: [] };
 const STATUS_VALUE: Record<string, number> = { slp: 70, par: 55, tox: 52, psn: 35, brn: 48, frz: 40 };
 
+const STRONGEST_AI_TOTAL = 720;
+
 const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.floor(random() * list.length)];
 const bst = (data: { stats: readonly number[] }): number => data.stats.reduce((a, b) => a + b, 0);
 const fullyEvolved = (data: SpeciesData): boolean => data.stage >= data.chainLen - 1;
@@ -48,7 +48,7 @@ function rarityOf(data: SpeciesData): Rarity {
 }
 
 export function aiPool(): number[] {
-  return SPECIES_IDS.filter((id) => dexNumber(id) <= LAST_AI_SPECIES);
+  return SPECIES_IDS.filter((id) => bst(speciesData(id) as SpeciesData) <= STRONGEST_AI_TOTAL);
 }
 
 function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number; satk: number } }): number {
@@ -134,6 +134,8 @@ export function aiTeamPool(): number[] {
   return aiPool().filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && attacksForSure(id));
 }
 
+const drawTeamSpecies = (pool: readonly number[], random: Random): number[] => drawSpecies(pool, (id) => id, random);
+
 const TRAINED_LEVELS = ['hard', 'veryhard', 'skynet'] as const;
 type TrainedLevel = (typeof TRAINED_LEVELS)[number];
 const isTrainedLevel = (level: AiLevel): level is TrainedLevel => TRAINED_LEVELS.some((trained) => trained === level);
@@ -152,12 +154,12 @@ function trainedEntry(id: number, { random, index, difficulty }: { random: Rando
 }
 
 export function buildAiTeam({ difficulty, random = Math.random }: { difficulty: AiLevel; random?: Random }): RosterEntry[] {
-  const ids = shuffled(aiTeamPool(), random).slice(0, PARTY_SIZE);
+  const ids = drawTeamSpecies(aiTeamPool(), random).slice(0, PARTY_SIZE);
   return ids.map((id, index) => (isTrainedLevel(difficulty) ? trainedEntry(id, { random, index, difficulty }) : diceEntry(id, { random, index })));
 }
 
 export function buildAiRandomParty({ random = Math.random }: { random?: Random } = {}): RosterEntry[] {
-  const ids = shuffled(aiTeamPool(), random).slice(0, PARTY_SIZE);
+  const ids = drawTeamSpecies(aiTeamPool(), random).slice(0, PARTY_SIZE);
   return ids.map((id, index) => diceEntry(id, { random, index }));
 }
 
@@ -165,14 +167,9 @@ const REROLL_CHOICES = 3;
 const PICK_NOISE: Record<'hard' | 'veryhard', number> = { hard: 2, veryhard: 0.5 };
 
 export function aiRerollCandidates(own: RosterEntry[], random: Random = Math.random): RosterEntry[] {
-  const taken = new Set(own.map((entry) => entry.finalID));
-  const pool = aiTeamPool();
-  const picked = new Set<number>();
-  for (let tries = 0; picked.size < REROLL_CHOICES && tries < REROLL_CHOICES * 20; tries++) {
-    const id = pool[Math.floor(random() * pool.length)];
-    if (!taken.has(id)) picked.add(id);
-  }
-  return [...picked].map((id, i) => diceBase(id, PARTY_SIZE + i));
+  const taken = new Set(own.map((entry) => dexNumber(entry.finalID)));
+  const free = aiTeamPool().filter((id) => !taken.has(dexNumber(id)));
+  return drawTeamSpecies(free, random).slice(0, REROLL_CHOICES).map((id, i) => diceBase(id, PARTY_SIZE + i));
 }
 
 export function aiRerollIndex({ difficulty: level, own, random = Math.random }: { difficulty: AiLevel; own: RosterEntry[]; random?: Random }): number {

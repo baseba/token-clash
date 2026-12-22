@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { speciesInForm } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { floorAt } from './floors.js';
 import { foeTeam } from './foe-team.js';
@@ -38,4 +39,10 @@ test('a league of veterans pays more for every floor', () => {
   const floor = floorAt(3, 25, 'mid', 's', 'trainer');
   const team = [{ finalID: 6, level: 20 }];
   assert.ok(floorScore(floor, team, 'mid', 'veterans').points > floorScore(floor, team, 'mid').points);
+});
+
+test('a floor remembers the line of each rival, whatever its form', () => {
+  const floor = floorAt(3, 25, 'mid', 's', 'trainer');
+  const team = [6, speciesInForm(479, 'heat')].map((finalID) => ({ finalID, level: 20 }));
+  assert.deepEqual(floorScore(floor, team, 'mid').lines, [4, 479]);
 });

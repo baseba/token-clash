@@ -16,7 +16,7 @@ export function trainerSummary(trainer: Trainer) {
     frame: trainer.equipped?.frame ?? null,
     wins: trainer.wins,
     losses: trainer.losses,
-    rosterSize: trainer.roster.length,
+    rosterSize: trainer.speciesCount,
     shinies: trainer.shinies,
     totalTokens: trainer.totalTokens,
   };
@@ -47,6 +47,7 @@ export function myView(trainer: Trainer, aiLevels: string[]) {
     github: trainer.github?.login ?? null,
     contributor: isContributor(trainer.github),
     team: trainer.team,
+    preferred: trainer.preferred,
     aiLevels,
     shop: shopSummary(trainer),
     roster: trainer.roster
@@ -60,6 +61,7 @@ export function monDetail(entry: RosterEntry) {
   const origins = moveOrigins(entry);
   return {
     ...buildFighter(entry),
+    dex: dexNumber(entry.finalID),
     nickname: entry.nickname || null,
     movepool: movepool(entry).map((m) => ({
       ...origins.get(m.key),

@@ -1,27 +1,211 @@
 {
-  "25": { "regular": "Pikachu", "forms": { "pikachu-original-cap": "Gorra Original", "pikachu-hoenn-cap": "Gorra Hoenn", "pikachu-sinnoh-cap": "Gorra Sinnoh", "pikachu-unova-cap": "Gorra Teselia", "pikachu-kalos-cap": "Gorra Kalos", "pikachu-alola-cap": "Gorra Alola", "pikachu-partner-cap": "Gorra Compañero", "pikachu-world-cap": "Gorra Trotamundos", "pikachu-rock-star": "Pikachu Roquera", "pikachu-belle": "Pikachu Aristócrata", "pikachu-pop-star": "Pikachu Superstar", "pikachu-phd": "Pikachu Erudita", "pikachu-libre": "Pikachu Enmascarada", "pikachu-cosplay": "Pikachu Coqueta" } },
-  "172": { "regular": "Pichu", "forms": { "pichu-spiky-eared": "Pichu Picoreja" } },
-  "201": { "regular": "A", "forms": { "unown-b": "B", "unown-c": "C", "unown-d": "D", "unown-e": "E", "unown-f": "F", "unown-g": "G", "unown-h": "H", "unown-i": "I", "unown-j": "J", "unown-k": "K", "unown-l": "L", "unown-m": "M", "unown-n": "N", "unown-o": "O", "unown-p": "P", "unown-q": "Q", "unown-r": "R", "unown-s": "S", "unown-t": "T", "unown-u": "U", "unown-v": "V", "unown-w": "W", "unown-x": "X", "unown-y": "Y", "unown-z": "Z", "unown-exclamation": "!", "unown-question": "?" } },
-  "412": { "regular": "Tronco Planta", "forms": { "burmy-sandy": "Tronco Arena", "burmy-trash": "Tronco Basura" } },
-  "422": { "regular": "Mar Oeste", "forms": { "shellos-east": "Mar Este" } },
-  "423": { "regular": "Mar Oeste", "forms": { "gastrodon-east": "Mar Este" } },
-  "585": { "regular": "Forma Primavera", "forms": { "deerling-summer": "Forma Verano", "deerling-autumn": "Forma Otoño", "deerling-winter": "Forma Invierno" } },
-  "586": { "regular": "Forma Primavera", "forms": { "sawsbuck-summer": "Forma Verano", "sawsbuck-autumn": "Forma Otoño", "sawsbuck-winter": "Forma Invierno" } },
-  "647": { "regular": "Forma Habitual", "forms": { "keldeo-resolute": "Forma Brío" } },
-  "666": { "regular": "Motivo Isleño", "forms": { "vivillon-meadow": "Motivo Floral", "vivillon-icy-snow": "Motivo Polar", "vivillon-polar": "Motivo Taiga", "vivillon-tundra": "Motivo Tundra", "vivillon-continental": "Motivo Continental", "vivillon-garden": "Motivo Vergel", "vivillon-elegant": "Motivo Oriental", "vivillon-modern": "Motivo Moderno", "vivillon-marine": "Motivo Marino", "vivillon-high-plains": "Motivo Estepa", "vivillon-sandstorm": "Motivo Desierto", "vivillon-river": "Motivo Oasis", "vivillon-monsoon": "Motivo Monzón", "vivillon-savanna": "Motivo Pantano", "vivillon-sun": "Motivo Solar", "vivillon-ocean": "Motivo Océano", "vivillon-jungle": "Motivo Jungla", "vivillon-fancy": "Motivo Fantasía", "vivillon-poke-ball": "Motivo Poké Ball" } },
-  "669": { "regular": "Flor Roja", "forms": { "flabebe-yellow": "Flor Amarilla", "flabebe-orange": "Flor Naranja", "flabebe-blue": "Flor Azul", "flabebe-white": "Flor Blanca" } },
-  "670": { "regular": "Flor Roja", "forms": { "floette-yellow": "Flor Amarilla", "floette-orange": "Flor Naranja", "floette-blue": "Flor Azul", "floette-white": "Flor Blanca" } },
-  "671": { "regular": "Flor Roja", "forms": { "florges-yellow": "Flor Amarilla", "florges-orange": "Flor Naranja", "florges-blue": "Flor Azul", "florges-white": "Flor Blanca" } },
-  "676": { "regular": "Forma Salvaje", "forms": { "furfrou-heart": "Corte Corazón", "furfrou-star": "Corte Estrella", "furfrou-diamond": "Corte Rombo", "furfrou-debutante": "Corte Señorita", "furfrou-matron": "Corte Dama", "furfrou-dandy": "Corte Caballero", "furfrou-la-reine": "Corte Aristocrático", "furfrou-kabuki": "Corte Kabuki", "furfrou-pharaoh": "Corte Faraónico" } },
-  "801": { "regular": "Forma Normal", "forms": { "magearna-original": "Color Vetusto" } },
-  "854": { "regular": "Forma Falsificada", "forms": { "sinistea-antique": "Forma Genuina" } },
-  "855": { "regular": "Forma Falsificada", "forms": { "polteageist-antique": "Forma Genuina" } },
-  "869": { "regular": "Crema de Vainilla", "forms": { "alcremie-ruby-cream-strawberry-sweet": "Crema Rosa", "alcremie-matcha-cream-strawberry-sweet": "Crema de Té", "alcremie-mint-cream-strawberry-sweet": "Crema de Menta", "alcremie-lemon-cream-strawberry-sweet": "Crema de Limón", "alcremie-salted-cream-strawberry-sweet": "Crema Salada", "alcremie-ruby-swirl-strawberry-sweet": "Mezcla Rosa", "alcremie-caramel-swirl-strawberry-sweet": "Mezcla Caramelo", "alcremie-rainbow-swirl-strawberry-sweet": "Tres Sabores" } },
-  "893": { "regular": "Forma Normal", "forms": { "zarude-dada": "Papá" } },
-  "925": { "regular": "Familia de Cuatro", "forms": { "maushold-family-of-three": "Familia de Tres" } },
-  "931": { "regular": "Plumaje Verde", "forms": { "squawkabilly-blue-plumage": "Plumaje Azul" } },
-  "978": { "regular": "Forma Curvada", "forms": { "tatsugiri-droopy": "Forma Lánguida", "tatsugiri-stretchy": "Forma Recta" } },
-  "982": { "regular": "Forma Binodular", "forms": { "dudunsparce-three-segment": "Forma Trinodular" } },
-  "1012": { "regular": "Forma Fraudulenta", "forms": { "poltchageist-artisan": "Forma Opulenta" } },
-  "1013": { "regular": "Forma Mediocre", "forms": { "sinistcha-masterpiece": "Forma Exquisita" } }
+ "25": { "regular": "Pikachu", "forms": {
+   "pikachu-original-cap": {"id": 30196, "form": "original-cap", "label": "Gorra Original"},
+   "pikachu-hoenn-cap": {"id": 30197, "form": "hoenn-cap", "label": "Gorra Hoenn"},
+   "pikachu-sinnoh-cap": {"id": 30198, "form": "sinnoh-cap", "label": "Gorra Sinnoh"},
+   "pikachu-unova-cap": {"id": 30199, "form": "unova-cap", "label": "Gorra Teselia"},
+   "pikachu-kalos-cap": {"id": 30200, "form": "kalos-cap", "label": "Gorra Kalos"},
+   "pikachu-alola-cap": {"id": 30201, "form": "alola-cap", "label": "Gorra Alola"},
+   "pikachu-partner-cap": {"id": 30267, "form": "partner-cap", "label": "Gorra Compañero"},
+   "pikachu-world-cap": {"id": 30319, "form": "world-cap", "label": "Gorra Trotamundos"},
+   "pikachu-rock-star": {"id": 30182, "form": "rock-star", "label": "Pikachu Roquera"},
+   "pikachu-belle": {"id": 30183, "form": "belle", "label": "Pikachu Aristócrata"},
+   "pikachu-pop-star": {"id": 30184, "form": "pop-star", "label": "Pikachu Superstar"},
+   "pikachu-phd": {"id": 30185, "form": "phd", "label": "Pikachu Erudita"},
+   "pikachu-libre": {"id": 30186, "form": "libre", "label": "Pikachu Enmascarada"},
+   "pikachu-cosplay": {"id": 30187, "form": "cosplay", "label": "Pikachu Coqueta"}
+ }},
+ "172": { "regular": "Pichu", "forms": {
+   "pichu-spiky-eared": {"id": 30065, "form": "spiky-eared", "label": "Pichu Picoreja"}
+ }},
+ "201": { "regular": "A", "forms": {
+   "unown-b": {"id": 30001, "form": "b", "label": "B"},
+   "unown-c": {"id": 30002, "form": "c", "label": "C"},
+   "unown-d": {"id": 30003, "form": "d", "label": "D"},
+   "unown-e": {"id": 30004, "form": "e", "label": "E"},
+   "unown-f": {"id": 30005, "form": "f", "label": "F"},
+   "unown-g": {"id": 30006, "form": "g", "label": "G"},
+   "unown-h": {"id": 30007, "form": "h", "label": "H"},
+   "unown-i": {"id": 30008, "form": "i", "label": "I"},
+   "unown-j": {"id": 30009, "form": "j", "label": "J"},
+   "unown-k": {"id": 30010, "form": "k", "label": "K"},
+   "unown-l": {"id": 30011, "form": "l", "label": "L"},
+   "unown-m": {"id": 30012, "form": "m", "label": "M"},
+   "unown-n": {"id": 30013, "form": "n", "label": "N"},
+   "unown-o": {"id": 30014, "form": "o", "label": "O"},
+   "unown-p": {"id": 30015, "form": "p", "label": "P"},
+   "unown-q": {"id": 30016, "form": "q", "label": "Q"},
+   "unown-r": {"id": 30017, "form": "r", "label": "R"},
+   "unown-s": {"id": 30018, "form": "s", "label": "S"},
+   "unown-t": {"id": 30019, "form": "t", "label": "T"},
+   "unown-u": {"id": 30020, "form": "u", "label": "U"},
+   "unown-v": {"id": 30021, "form": "v", "label": "V"},
+   "unown-w": {"id": 30022, "form": "w", "label": "W"},
+   "unown-x": {"id": 30023, "form": "x", "label": "X"},
+   "unown-y": {"id": 30024, "form": "y", "label": "Y"},
+   "unown-z": {"id": 30025, "form": "z", "label": "Z"},
+   "unown-exclamation": {"id": 30026, "form": "exclamation", "label": "!"},
+   "unown-question": {"id": 30027, "form": "question", "label": "?"}
+ }},
+ "412": { "regular": "Tronco Planta", "forms": {
+   "burmy-sandy": {"id": 30034, "form": "sandy", "label": "Tronco Arena"},
+   "burmy-trash": {"id": 30035, "form": "trash", "label": "Tronco Basura"}
+ }},
+ "421": { "regular": "Forma Encapotada", "forms": {
+   "cherrim-sunshine": {"id": 30038, "form": "sunshine", "label": "Forma Soleada"}
+ }},
+ "422": { "regular": "Mar Oeste", "forms": {
+   "shellos-east": {"id": 30039, "form": "east", "label": "Mar Este"}
+ }},
+ "423": { "regular": "Mar Oeste", "forms": {
+   "gastrodon-east": {"id": 30040, "form": "east", "label": "Mar Este"}
+ }},
+ "493": { "regular": "Tipo Normal", "forms": {
+   "arceus-fighting": {"id": 30045, "form": "fighting", "label": "Tipo Lucha", "types": ["fighting"]},
+   "arceus-flying": {"id": 30047, "form": "flying", "label": "Tipo Volador", "types": ["flying"]},
+   "arceus-poison": {"id": 30052, "form": "poison", "label": "Tipo Veneno", "types": ["poison"]},
+   "arceus-ground": {"id": 30050, "form": "ground", "label": "Tipo Tierra", "types": ["ground"]},
+   "arceus-rock": {"id": 30054, "form": "rock", "label": "Tipo Roca", "types": ["rock"]},
+   "arceus-bug": {"id": 30041, "form": "bug", "label": "Tipo Bicho", "types": ["bug"]},
+   "arceus-ghost": {"id": 30048, "form": "ghost", "label": "Tipo Fantasma", "types": ["ghost"]},
+   "arceus-steel": {"id": 30055, "form": "steel", "label": "Tipo Acero", "types": ["steel"]},
+   "arceus-fire": {"id": 30046, "form": "fire", "label": "Tipo Fuego", "types": ["fire"]},
+   "arceus-water": {"id": 30056, "form": "water", "label": "Tipo Agua", "types": ["water"]},
+   "arceus-grass": {"id": 30049, "form": "grass", "label": "Tipo Planta", "types": ["grass"]},
+   "arceus-electric": {"id": 30044, "form": "electric", "label": "Tipo Eléctrico", "types": ["electric"]},
+   "arceus-psychic": {"id": 30053, "form": "psychic", "label": "Tipo Psíquico", "types": ["psychic"]},
+   "arceus-ice": {"id": 30051, "form": "ice", "label": "Tipo Hielo", "types": ["ice"]},
+   "arceus-dragon": {"id": 30043, "form": "dragon", "label": "Tipo Dragón", "types": ["dragon"]},
+   "arceus-dark": {"id": 30042, "form": "dark", "label": "Tipo Siniestro", "types": ["dark"]},
+   "arceus-fairy": {"id": 30085, "form": "fairy", "label": "Tipo Hada", "types": ["fairy"]}
+ }},
+ "585": { "regular": "Forma Primavera", "forms": {
+   "deerling-summer": {"id": 30068, "form": "summer", "label": "Forma Verano"},
+   "deerling-autumn": {"id": 30069, "form": "autumn", "label": "Forma Otoño"},
+   "deerling-winter": {"id": 30070, "form": "winter", "label": "Forma Invierno"}
+ }},
+ "586": { "regular": "Forma Primavera", "forms": {
+   "sawsbuck-summer": {"id": 30071, "form": "summer", "label": "Forma Verano"},
+   "sawsbuck-autumn": {"id": 30072, "form": "autumn", "label": "Forma Otoño"},
+   "sawsbuck-winter": {"id": 30073, "form": "winter", "label": "Forma Invierno"}
+ }},
+ "647": { "regular": "Forma Habitual", "forms": {
+   "keldeo-resolute": {"id": 30084, "form": "resolute", "label": "Forma Brío"}
+ }},
+ "649": { "regular": "Sin ROM", "forms": {
+   "genesect-douse": {"id": 30075, "form": "douse", "label": "HidroROM"},
+   "genesect-shock": {"id": 30076, "form": "shock", "label": "FulgoROM"},
+   "genesect-burn": {"id": 30077, "form": "burn", "label": "PiroROM"},
+   "genesect-chill": {"id": 30078, "form": "chill", "label": "CrioROM"}
+ }},
+ "666": { "regular": "Motivo Isleño", "forms": {
+   "vivillon-meadow": {"id": 20666, "form": "meadow", "label": "Motivo Floral"},
+   "vivillon-icy-snow": {"id": 30086, "form": "icy-snow", "label": "Motivo Polar"},
+   "vivillon-polar": {"id": 30087, "form": "polar", "label": "Motivo Taiga"},
+   "vivillon-tundra": {"id": 30088, "form": "tundra", "label": "Motivo Tundra"},
+   "vivillon-continental": {"id": 30089, "form": "continental", "label": "Motivo Continental"},
+   "vivillon-garden": {"id": 30090, "form": "garden", "label": "Motivo Vergel"},
+   "vivillon-elegant": {"id": 30091, "form": "elegant", "label": "Motivo Oriental"},
+   "vivillon-modern": {"id": 30092, "form": "modern", "label": "Motivo Moderno"},
+   "vivillon-marine": {"id": 30093, "form": "marine", "label": "Motivo Marino"},
+   "vivillon-high-plains": {"id": 30095, "form": "high-plains", "label": "Motivo Estepa"},
+   "vivillon-sandstorm": {"id": 30096, "form": "sandstorm", "label": "Motivo Desierto"},
+   "vivillon-river": {"id": 30097, "form": "river", "label": "Motivo Oasis"},
+   "vivillon-monsoon": {"id": 30098, "form": "monsoon", "label": "Motivo Monzón"},
+   "vivillon-savanna": {"id": 30099, "form": "savanna", "label": "Motivo Pantano"},
+   "vivillon-sun": {"id": 30100, "form": "sun", "label": "Motivo Solar"},
+   "vivillon-ocean": {"id": 30101, "form": "ocean", "label": "Motivo Océano"},
+   "vivillon-jungle": {"id": 30102, "form": "jungle", "label": "Motivo Jungla"},
+   "vivillon-fancy": {"id": 30161, "form": "fancy", "label": "Motivo Fantasía"},
+   "vivillon-poke-ball": {"id": 30162, "form": "poke-ball", "label": "Motivo Poké Ball"}
+ }},
+ "669": { "regular": "Flor Roja", "forms": {
+   "flabebe-yellow": {"id": 30103, "form": "yellow", "label": "Flor Amarilla"},
+   "flabebe-orange": {"id": 30104, "form": "orange", "label": "Flor Naranja"},
+   "flabebe-blue": {"id": 30105, "form": "blue", "label": "Flor Azul"},
+   "flabebe-white": {"id": 30106, "form": "white", "label": "Flor Blanca"}
+ }},
+ "670": { "regular": "Flor Roja", "forms": {
+   "floette-yellow": {"id": 30107, "form": "yellow", "label": "Flor Amarilla"},
+   "floette-orange": {"id": 30108, "form": "orange", "label": "Flor Naranja"},
+   "floette-blue": {"id": 30109, "form": "blue", "label": "Flor Azul"},
+   "floette-white": {"id": 30110, "form": "white", "label": "Flor Blanca"}
+ }},
+ "671": { "regular": "Flor Roja", "forms": {
+   "florges-yellow": {"id": 30111, "form": "yellow", "label": "Flor Amarilla"},
+   "florges-orange": {"id": 30112, "form": "orange", "label": "Flor Naranja"},
+   "florges-blue": {"id": 30113, "form": "blue", "label": "Flor Azul"},
+   "florges-white": {"id": 30114, "form": "white", "label": "Flor Blanca"}
+ }},
+ "676": { "regular": "Forma Salvaje", "forms": {
+   "furfrou-heart": {"id": 30115, "form": "heart", "label": "Corte Corazón"},
+   "furfrou-star": {"id": 30116, "form": "star", "label": "Corte Estrella"},
+   "furfrou-diamond": {"id": 30117, "form": "diamond", "label": "Corte Rombo"},
+   "furfrou-debutante": {"id": 30118, "form": "debutante", "label": "Corte Señorita"},
+   "furfrou-matron": {"id": 30119, "form": "matron", "label": "Corte Dama"},
+   "furfrou-dandy": {"id": 30120, "form": "dandy", "label": "Corte Caballero"},
+   "furfrou-la-reine": {"id": 30121, "form": "la-reine", "label": "Corte Aristocrático"},
+   "furfrou-kabuki": {"id": 30122, "form": "kabuki", "label": "Corte Kabuki"},
+   "furfrou-pharaoh": {"id": 30123, "form": "pharaoh", "label": "Corte Faraónico"}
+ }},
+ "773": { "regular": "Tipo Normal", "forms": {
+   "silvally-fighting": {"id": 30232, "form": "fighting", "label": "Tipo Lucha", "types": ["fighting"]},
+   "silvally-flying": {"id": 30233, "form": "flying", "label": "Tipo Volador", "types": ["flying"]},
+   "silvally-poison": {"id": 30234, "form": "poison", "label": "Tipo Veneno", "types": ["poison"]},
+   "silvally-ground": {"id": 30235, "form": "ground", "label": "Tipo Tierra", "types": ["ground"]},
+   "silvally-rock": {"id": 30236, "form": "rock", "label": "Tipo Roca", "types": ["rock"]},
+   "silvally-bug": {"id": 30237, "form": "bug", "label": "Tipo Bicho", "types": ["bug"]},
+   "silvally-ghost": {"id": 30238, "form": "ghost", "label": "Tipo Fantasma", "types": ["ghost"]},
+   "silvally-steel": {"id": 30239, "form": "steel", "label": "Tipo Acero", "types": ["steel"]},
+   "silvally-fire": {"id": 30240, "form": "fire", "label": "Tipo Fuego", "types": ["fire"]},
+   "silvally-water": {"id": 30241, "form": "water", "label": "Tipo Agua", "types": ["water"]},
+   "silvally-grass": {"id": 30242, "form": "grass", "label": "Tipo Planta", "types": ["grass"]},
+   "silvally-electric": {"id": 30243, "form": "electric", "label": "Tipo Eléctrico", "types": ["electric"]},
+   "silvally-psychic": {"id": 30244, "form": "psychic", "label": "Tipo Psíquico", "types": ["psychic"]},
+   "silvally-ice": {"id": 30245, "form": "ice", "label": "Tipo Hielo", "types": ["ice"]},
+   "silvally-dragon": {"id": 30246, "form": "dragon", "label": "Tipo Dragón", "types": ["dragon"]},
+   "silvally-dark": {"id": 30247, "form": "dark", "label": "Tipo Siniestro", "types": ["dark"]},
+   "silvally-fairy": {"id": 30248, "form": "fairy", "label": "Tipo Hada", "types": ["fairy"]}
+ }},
+ "801": { "regular": "Forma Normal", "forms": {
+   "magearna-original": {"id": 30266, "form": "original", "label": "Color Vetusto"}
+ }},
+ "854": { "regular": "Forma Falsificada", "forms": {
+   "sinistea-antique": {"id": 30344, "form": "antique", "label": "Forma Genuina"}
+ }},
+ "855": { "regular": "Forma Falsificada", "forms": {
+   "polteageist-antique": {"id": 30345, "form": "antique", "label": "Forma Genuina"}
+ }},
+ "869": { "regular": "Crema de Vainilla", "forms": {
+   "alcremie-ruby-cream-strawberry-sweet": {"id": 30346, "form": "ruby-cream-strawberry-sweet", "label": "Crema Rosa"},
+   "alcremie-matcha-cream-strawberry-sweet": {"id": 30347, "form": "matcha-cream-strawberry-sweet", "label": "Crema de Té"},
+   "alcremie-mint-cream-strawberry-sweet": {"id": 30348, "form": "mint-cream-strawberry-sweet", "label": "Crema de Menta"},
+   "alcremie-lemon-cream-strawberry-sweet": {"id": 30349, "form": "lemon-cream-strawberry-sweet", "label": "Crema de Limón"},
+   "alcremie-salted-cream-strawberry-sweet": {"id": 30350, "form": "salted-cream-strawberry-sweet", "label": "Crema Salada"},
+   "alcremie-ruby-swirl-strawberry-sweet": {"id": 30351, "form": "ruby-swirl-strawberry-sweet", "label": "Mezcla Rosa"},
+   "alcremie-caramel-swirl-strawberry-sweet": {"id": 30352, "form": "caramel-swirl-strawberry-sweet", "label": "Mezcla Caramelo"},
+   "alcremie-rainbow-swirl-strawberry-sweet": {"id": 30353, "form": "rainbow-swirl-strawberry-sweet", "label": "Tres Sabores"}
+ }},
+ "893": { "regular": "Forma Normal", "forms": {
+   "zarude-dada": {"id": 30361, "form": "dada", "label": "Papá"}
+ }},
+ "925": { "regular": "Familia de Cuatro", "forms": {
+   "maushold-family-of-three": {"id": 30426, "form": "family-of-three", "label": "Familia de Tres"}
+ }},
+ "931": { "regular": "Plumaje Verde", "forms": {
+   "squawkabilly-blue-plumage": {"id": 30429, "form": "blue-plumage", "label": "Plumaje Azul"}
+ }},
+ "978": { "regular": "Forma Curvada", "forms": {
+   "tatsugiri-droopy": {"id": 30427, "form": "droopy", "label": "Forma Lánguida"},
+   "tatsugiri-stretchy": {"id": 30428, "form": "stretchy", "label": "Forma Recta"}
+ }},
+ "982": { "regular": "Forma Binodular", "forms": {
+   "dudunsparce-three-segment": {"id": 30424, "form": "three-segment", "label": "Forma Trinodular"}
+ }},
+ "1012": { "regular": "Forma Fraudulenta", "forms": {
+   "poltchageist-artisan": {"id": 30447, "form": "artisan", "label": "Forma Opulenta"}
+ }},
+ "1013": { "regular": "Forma Mediocre", "forms": {
+   "sinistcha-masterpiece": {"id": 30448, "form": "masterpiece", "label": "Forma Exquisita"}
+ }}
 }

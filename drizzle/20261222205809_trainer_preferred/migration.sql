@@ -1,0 +1,1 @@
+ALTER TABLE `trainers` ADD `preferred` text DEFAULT '[]' NOT NULL;

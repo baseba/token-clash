@@ -1,7 +1,8 @@
-import { createMemo, createSignal, For } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { MonCard } from '../../roster/MonCard.tsx';
 import { CollectionBar, matchesRoster, NO_ROSTER_FILTER, type RosterFilter } from './RosterFilters.tsx';
 import type { RosterMon } from '../../auth/session.ts';
+import { filteredCards, type SpeciesCard } from './collection.ts';
 
 export interface CollectionActions {
   selected: () => string | null;
@@ -29,29 +30,36 @@ function PartyToggleButton(props: { mon: RosterMon; inParty: boolean; onToggle: 
   );
 }
 
-export function CollectionGrid(props: { roster: readonly RosterMon[]; team: readonly string[]; actions: CollectionActions }) {
+export function CollectionGrid(props: { cards: readonly SpeciesCard[]; team: readonly string[]; actions: CollectionActions }) {
   const [filter, setFilter] = createSignal<RosterFilter>(NO_ROSTER_FILTER);
-  const shown = createMemo(() => props.roster.filter((mon) => matchesRoster(filter(), mon)));
+  const shown = createMemo(() => filteredCards(props.cards, (mon) => matchesRoster(filter(), mon)));
   const inParty = (mon: RosterMon) => props.team.includes(mon.uid);
   return (
     <section class="collection-board">
       <div class="coll-head">
         <h2>Tus Pokémon</h2>
       </div>
-      <CollectionBar onChange={setFilter} shown={shown().length} total={props.roster.length} />
+      <CollectionBar onChange={setFilter} shown={shown().length} total={props.cards.length} />
       <div class="collection">
-        <For each={shown()} keyed={(mon: RosterMon) => mon.uid} fallback={<p class="muted">Ningún Pokémon coincide con el filtro.</p>}>
-          {(mon) => (
+        <For each={shown()} keyed={(card: SpeciesCard) => card.shown.uid} fallback={<p class="muted">Ningún Pokémon coincide con el filtro.</p>}>
+          {(card) => (
             <MonCard
-              mon={mon()}
+              mon={card().shown}
               stats
-              badge={`#${mon().dex}`}
-              class={`coll-card${inParty(mon()) ? ' in-party' : ''}${mon().uid === props.actions.selected() ? ' selected' : ''}`}
-              label={`Editar a ${mon().name}`}
+              badge={`#${card().dex}`}
+              class={`coll-card${inParty(card().shown) ? ' in-party' : ''}${card().unlocked.some((mon) => mon.uid === props.actions.selected()) ? ' selected' : ''}`}
+              label={`Editar a ${card().shown.name}`}
               sfx="none"
-              onClick={() => props.actions.select(mon().uid)}
-              onEdit={() => props.actions.rename(mon())}
-              extra={<PartyToggleButton mon={mon()} inParty={inParty(mon())} onToggle={() => props.actions.toggle(mon().uid)} />}
+              onClick={() => props.actions.select(card().shown.uid)}
+              onEdit={() => props.actions.rename(card().shown)}
+              extra={
+                <>
+                  <Show when={card().unlocked.length > 1}>
+                    <span class="look-count">{`${card().unlocked.length} variantes`}</span>
+                  </Show>
+                  <PartyToggleButton mon={card().shown} inParty={inParty(card().shown)} onToggle={() => props.actions.toggle(card().shown.uid)} />
+                </>
+              }
             />
           )}
         </For>

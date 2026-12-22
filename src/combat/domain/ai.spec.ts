@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle, submit, validActions, needsAction } from './battle.js';
 import { dexNumber, PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
+import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
 import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { AI_LEVELS, AI_PROFILES, LAST_AI_SPECIES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
+import { AI_LEVELS, AI_PROFILES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
 const fullyEvolved = (id) => {
@@ -19,9 +20,9 @@ test('every difficulty builds six distinct Pokémon from generations 1 to 9 with
     for (let seed = 0; seed < 5; seed++) {
       const team = buildAiTeam({ difficulty, random: rng(`${difficulty}:${seed}`) });
       assert.equal(team.length, 6, difficulty);
-      assert.equal(new Set(team.map((e) => e.finalID)).size, 6, difficulty);
+      assert.equal(new Set(team.map((e) => dexNumber(e.finalID))).size, 6, difficulty);
       for (const e of team) {
-        assert.ok(e.finalID >= 1 && dexNumber(e.finalID) <= LAST_AI_SPECIES, `${difficulty}: #${e.finalID}`);
+        assert.ok(e.finalID >= 1 && dexNumber(e.finalID) <= DEX_LIMIT, `${difficulty}: #${e.finalID}`);
         const f = buildFighter(e);
         assert.ok(f.moves.length >= 1 && f.moves.every((m) => m.supported), `${difficulty}: ${f.name}`);
         assert.ok(fullyEvolved(e.finalID), `${difficulty}: ${f.name} no está evolucionado`);
@@ -74,12 +75,12 @@ test('the hard AIs do not always bring the same team', () => {
 test('the random party of the AI comes from fully evolved Pokémon of generations 1 to 9 too', () => {
   const party = buildAiRandomParty({ random: rng(3) });
   assert.equal(party.length, 6);
-  assert.ok(party.every((e) => dexNumber(e.finalID) <= LAST_AI_SPECIES && e.level === 100 && fullyEvolved(e.finalID)));
+  assert.ok(party.every((e) => dexNumber(e.finalID) <= DEX_LIMIT && e.level === 100 && fullyEvolved(e.finalID)));
 });
 
 test('the AI draws from every generation, up to the ninth', () => {
   const pool = aiPool();
-  assert.equal(LAST_AI_SPECIES, 1025);
+  assert.equal(DEX_LIMIT, 1025);
   for (const id of [658, 724, 887, 959]) assert.ok(pool.includes(id), `#${id}`);
 });
 

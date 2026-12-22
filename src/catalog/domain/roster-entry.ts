@@ -36,10 +36,7 @@ export interface RosterEntry {
   heldItem?: string;
 }
 
-const variantKey = (entry: Pick<RosterEntry, 'finalID' | 'shiny'>) => `${entry.finalID}:${entry.shiny ? 'shiny' : 'plain'}`;
-export { variantKey };
-
-function firstBy<T>(list: T[], key: (item: T) => string | number): T[] {
+export function firstBy<T>(list: T[], key: (item: T) => string | number): T[] {
   const seen = new Set<string | number>();
   return list.filter((item) => {
     const itemKey = key(item);
@@ -48,7 +45,3 @@ function firstBy<T>(list: T[], key: (item: T) => string | number): T[] {
     return true;
   });
 }
-
-export const uniqueVariants = <T extends Pick<RosterEntry, 'finalID' | 'shiny'>>(roster: T[]): T[] => firstBy<T>(roster, variantKey);
-
-export const uniqueSpecies = <T extends Pick<RosterEntry, 'finalID'>>(roster: T[]): T[] => firstBy<T>(roster, (e) => e.finalID);

@@ -75,7 +75,7 @@ export class TrainersController {
   @RateLimit({ bucket: 'sync', by: 'ip', max: 20, windowMs: 10 * 60_000, message: 'Demasiadas subidas, espera unos minutos.' })
   sync(@Headers('authorization') authorization: string | undefined, @Body({ schema: SyncSaveDto }) body: SyncSaveDto) {
     const trainer = this.trainers.syncSave(authorization, JSON.stringify(body));
-    return { rosterSize: trainer.roster.length, shinies: trainer.shinies, totalTokens: trainer.totalTokens };
+    return { rosterSize: trainer.speciesCount, shinies: trainer.shinies, totalTokens: trainer.totalTokens };
   }
 
   @Post('logout')

@@ -37,6 +37,7 @@ export interface Me {
   shinies: number;
   totalTokens: number;
   team: string[];
+  preferred?: string[];
   aiLevels: string[];
   roster: RosterMon[];
   shop?: ShopSummary;

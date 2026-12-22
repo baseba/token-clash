@@ -1,5 +1,5 @@
 import type { Weather } from '../../../catalog/domain/creatures.js';
-import { aimedTarget, hiddenPowerType, moveAt, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
+import { aimedTarget, formMoveType, hiddenPowerType, moveAt, type MoveData, STRUGGLE, STRUGGLE_MOVE } from '../moves.js';
 import { MOVE_RULES, type MoveOutcome, type MoveRuleApi } from '../rules/move-rules.js';
 import { isRain, isSun, stageMult } from '../conditions.js';
 import type { AnyMove, BattleFighter, BattleMove, BattleState, MoveAction, MoveEvent, OrderReason, Position, StatusMoveEffect } from '../battle-types.js';
@@ -157,6 +157,7 @@ function adaptMove(battle: BattleState, me: BattleFighter, move: BattleMove): vo
     move.power = 100;
   }
   if (move.id === 'revelation-dance') move.type = me.types[0];
+  move.type = formMoveType(move.id, me.speciesId) ?? move.type;
   if (move.id === 'hidden-power') move.type = hiddenPowerType(me.nature);
   if (move.id === 'photon-geyser' && me.stats.atk * stageMult(me.boosts.atk) > me.stats.satk * stageMult(me.boosts.satk)) move.category = 'physical';
   run(battle, me, 'onModifyMove', move);

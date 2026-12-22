@@ -48,7 +48,7 @@ export class ArenaViews {
       host: { id: challenge.hostId, name: host?.name ?? challenge.hostName, avatar: this.avatarOf(challenge.hostId, challenge), frame: this.frameOf(challenge.hostId) },
       guest: challenge.guestId ? { id: challenge.guestId, name: this.nameOf(challenge.guestId, challenge.guestName), avatar: this.avatarOf(challenge.guestId, challenge), frame: this.frameOf(challenge.guestId) } : null,
       hostTeam: viewerId === challenge.hostId || challenge.status === 'finished' ? hostTeam : [],
-      hostTeamSize: challenge.mode === 'random' ? Math.min(PARTY_SIZE, host?.roster.length ?? 0) : hostTeam.length,
+      hostTeamSize: challenge.mode === 'random' ? Math.min(PARTY_SIZE, host?.speciesCount ?? 0) : hostTeam.length,
       winnerId: challenge.winnerId ?? null,
       turns: challenge.turns ?? null,
       final: challenge.final ?? null,
@@ -131,7 +131,7 @@ export class ArenaViews {
           online: seat.ai ? true : this.presence.inTournament(tournament.id, seat.id),
           wins: trainer?.wins ?? 0,
           losses: trainer?.losses ?? 0,
-          rosterSize: trainer?.roster.length ?? 0,
+          rosterSize: trainer?.speciesCount ?? 0,
         };
       }),
       rounds: (tournament.bracket ?? []).map((round, i) => ({
@@ -221,7 +221,7 @@ export class ArenaViews {
       ai: null,
       wins: trainer?.wins ?? 0,
       losses: trainer?.losses ?? 0,
-      rosterSize: trainer?.roster.length ?? 0,
+      rosterSize: trainer?.speciesCount ?? 0,
       shinies: trainer?.roster.filter((e) => e.shiny).length ?? 0,
     };
   }

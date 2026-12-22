@@ -44,6 +44,12 @@ test('a regional form counts as its own Pokémon for a goal by name, and does no
   assert.deepEqual([persians.species, persians.shinySpecies, persians.shinies], [[53], [53], 1]);
 });
 
+test('a legendary in another form still counts as a legendary of its region, once per species', () => {
+  const deoxys = [entry(386, { rarity: 'legendary' }), entry(speciesIdByName('Deoxys Ataque') as number, { rarity: 'legendary' })];
+  assert.deepEqual([record({ roster: deoxys }).legendaries, record({ roster: deoxys }).hoennLegendaries], [1, 1]);
+  assert.equal(record({ roster: deoxys.slice(1) }).hoennLegendaries, 1);
+});
+
 test('a trainer that needs two of its three named Pokémon says how many', () => {
   const youngCouple = (...ids: number[]) => spriteProgress(record({ roster: ids.map((id) => entry(id)) })).find((sprite) => sprite.key === 'young_couple')!;
   const withLuvdisc = youngCouple(370);

@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseSave } from '../../trainers/domain/save-file.js';
-import { learnedMoves, abilityOptions, abilityFor, usableAbility, NATURE_NAMES } from '../../catalog/domain/creatures.js';
+import { dexNumber, learnedMoves, speciesInForm, abilityOptions, abilityFor, usableAbility, NATURE_NAMES } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { hiddenPowerType, moveData, onlyInDoubles } from './moves.js';
 import { validMoveset, movesetFor, buildFighter, movepool, MOVES_PER_FIGHTER } from './fighter.js';
-import { alwaysDamages, randomEvs, randomParty, randomize, randomAbility, reroll, GUARANTEED_ATTACKS } from './random-party.js';
+import { alwaysDamages, randomEvs, randomParty, randomize, randomAbility, drawEntries, reroll, GUARANTEED_ATTACKS } from './random-party.js';
 import { canReroll, createPreview, pick, previewView } from './team-preview.js';
 import { aiRerollCandidates, aiRerollIndex, buildAiRandomParty, buildAiTeam, AI_LEVELS } from './ai.js';
 import { usableMovepool } from './fighter.js';
@@ -300,4 +300,35 @@ test('EVs add a point to the stat for every 4 invested', () => {
   assert.equal(trained.stats.atk - plain.stats.atk, 63);
   assert.equal(trained.stats.hp - plain.stats.hp, 1);
   assert.equal(trained.stats.spd - plain.stats.spd, 63);
+});
+
+const ARCEUS_TYPES = ['fighting', 'flying', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'fire', 'water', 'grass', 'electric', 'psychic', 'ice', 'dragon', 'dark', 'fairy'];
+const manyArceus = ['normal', ...ARCEUS_TYPES].map((type): any => ({ ...bigRoster[0], id: `arceus-${type}`, finalID: speciesInForm(493, type), baseID: 493 }));
+
+test('a species is as likely as any other however many variants are unlocked, and then each variant is as likely', () => {
+  const others = bigRoster.slice(0, 9);
+  const draws = 6000;
+  const random = rng('fair');
+  const first = Array.from({ length: draws }, () => drawEntries([...manyArceus, ...others], random)[0]);
+  const arceus = first.filter((entry) => dexNumber(entry.finalID) === 493);
+  assert.ok(Math.abs(arceus.length / draws - 1 / 10) < 0.02, `${arceus.length}`);
+  assert.equal(new Set(arceus.map((entry) => entry.id)).size, manyArceus.length);
+});
+
+test('a random party and its reroll never bring two variants of a species', () => {
+  const roster = [...manyArceus, ...bigRoster.slice(0, 6)];
+  for (let seed = 0; seed < 30; seed++) {
+    const preview = randomPreview(randomParty(roster, rng(`variants-${seed}`)));
+    reroll(preview, 0, 0, roster, rng(`reroll-${seed}`));
+    const species = preview.sides[0].entries.map((entry) => dexNumber(entry.finalID));
+    assert.equal(new Set(species).size, PARTY_SIZE);
+  }
+});
+
+test('the AI never brings two forms of a species either', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const own = buildAiRandomParty({ random: rng(`forms-${seed}`) });
+    const species = [...own, ...aiRerollCandidates(own, rng(seed))].map((entry) => dexNumber(entry.finalID));
+    assert.equal(new Set(species).size, species.length);
+  }
 });

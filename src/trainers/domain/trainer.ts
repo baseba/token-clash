@@ -1,13 +1,14 @@
-import { abilityOptions, NATURE_NAMES, usableAbility } from '../../catalog/domain/creatures.js';
+import { abilityOptions, dexNumber, NATURE_NAMES, usableAbility } from '../../catalog/domain/creatures.js';
 import { MAX_EV, MAX_EV_TOTAL, validEvs } from '../../../shared/stat-formula.js';
 import { validMoveset, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
-import { uniqueSpecies, uniqueVariants, type Ivs, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { uniqueSpecies, uniqueVariants } from '../../catalog/domain/variant.js';
 import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { conflict, forbidden, invalid, notFound } from '../../shared/domain/errors.js';
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';
 import { DEFAULT_BALL, isFreeItem, paidItemId, shopItem, shopItemOf, type ShopItem } from '../../catalog/domain/shop.js';
-import { carryTeam, type ParsedSave } from './save-file.js';
-import { recycledTokens, recycleReward, type Duplicate, type RecycledRecord } from './recycling.js';
+import { carryChosen, type ParsedSave } from './save-file.js';
+import { recycledTokens, recycleReward, withoutReturned, type Duplicate, type RecycledRecord } from './recycling.js';
 
 export interface TrainerState {
   id: string;
@@ -18,6 +19,7 @@ export interface TrainerState {
   sessions?: TrainerSession[];
   roster: RosterEntry[];
   team: string[];
+  preferred?: string[];
   wins: number;
   losses: number;
   totalTokens: number;
@@ -97,6 +99,7 @@ export class Trainer implements TrainerState {
   sessions?: TrainerSession[];
   roster: RosterEntry[];
   team: string[];
+  preferred: string[];
   wins: number;
   losses: number;
   totalTokens: number;
@@ -120,6 +123,7 @@ export class Trainer implements TrainerState {
     this.sessions = state.sessions;
     this.roster = state.roster;
     this.team = state.team;
+    this.preferred = state.preferred ?? [];
     this.wins = state.wins;
     this.losses = state.losses;
     this.totalTokens = state.totalTokens;
@@ -286,6 +290,10 @@ export class Trainer implements TrainerState {
     this.equipped = key === null ? rest : { ...rest, [kind]: key };
   }
 
+  get speciesCount(): number {
+    return uniqueSpecies(this.roster).length;
+  }
+
   get shinies(): number {
     return this.roster.filter((e) => e.shiny).length;
   }
@@ -315,11 +323,13 @@ export class Trainer implements TrainerState {
     const previous = this.roster;
     const kept = new Map(previous.map((e) => [e.id, e]));
     this.duplicates = parsed.duplicates;
+    this.recycled = this.recycled && withoutReturned(this.recycled, parsed.roster);
     this.roster = parsed.roster.map((entry) => {
       const before = kept.get(entry.id);
       return before ? withValidChoices(withChoicesOf(before, entry)) : entry;
     });
-    this.team = carryTeam(this.team, previous, this.roster);
+    this.team = carryChosen(this.team, previous, this.roster);
+    this.preferred = carryChosen(this.preferred, previous, this.roster);
     if (!this.team.length) this.team = defaultTeam(this.roster);
     if (parsed.totalTokens < this.totalTokens) this.shopBaseline = (this.shopBaseline ?? 0) - (this.totalTokens - parsed.totalTokens);
     this.totalTokens = parsed.totalTokens;
@@ -333,6 +343,13 @@ export class Trainer implements TrainerState {
       .map((e) => e.id)
       .slice(0, PARTY_SIZE);
     if (team.length) this.team = team;
+  }
+
+  prefer(entryId: string): void {
+    const chosen = this.entry(entryId);
+    const variants = new Set(this.roster.filter((entry) => dexNumber(entry.finalID) === dexNumber(chosen.finalID)).map((entry) => entry.id));
+    this.preferred = [chosen.id, ...this.preferred.filter((id) => !variants.has(id))];
+    this.team = this.team.map((id) => (variants.has(id) ? chosen.id : id));
   }
 
   setNickname(entryId: string, name: string): void {
@@ -382,9 +399,10 @@ export class Trainer implements TrainerState {
 
   dropRepeatedSpecies(): boolean {
     const roster = uniqueVariants(this.roster);
-    const team = carryTeam(this.team, this.roster, roster);
+    const team = carryChosen(this.team, this.roster, roster);
     if (roster.length === this.roster.length && team.join() === this.team.join()) return false;
     this.team = team;
+    this.preferred = carryChosen(this.preferred, this.roster, roster);
     this.roster = roster;
     if (!this.team.length) this.team = defaultTeam(roster);
     return true;

@@ -1,4 +1,4 @@
-import type { Boosts, BoostKey, MajorStatus, StatKey, Weather } from '../../../catalog/domain/creatures.js';
+import { dexNumber, type Boosts, type BoostKey, type MajorStatus, type StatKey, type Weather } from '../../../catalog/domain/creatures.js';
 import { isIcy, isMajorStatus, isRain, isSun, poisoned, stageMult } from '../conditions.js';
 import { hiddenPowerType } from '../moves.js';
 import type { AbilityDetails, AnyMove, BattleFighter, BattleMove, BattleState, Look, MoveData } from '../battle-types.js';
@@ -869,7 +869,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
     },
   },
   'power-construct': formChanger((engine, me) => {
-    if (me.speciesId !== 718 || me.hp <= 0 || me.form === 'zygarde-complete' || me.hp > me.stats.hp / 2) return;
+    if (dexNumber(me.speciesId) !== 718 || me.hp <= 0 || me.form === 'zygarde-complete' || me.hp > me.stats.hp / 2) return;
     engine.show(me, 'formComplete');
     engine.changeForm(me, 'zygarde-complete', { permanent: true });
   }),
@@ -1231,7 +1231,7 @@ const EFFECTS: Record<string, AbilityEffect> = {
 };
 
 function forecastType(engine: AbilityEngine, me: BattleFighter): void {
-  if (me.speciesId !== 351) return;
+  if (dexNumber(me.speciesId) !== 351) return;
   const weather = engine.weather();
   const want = isSun(weather) ? 'castform-sunny' : isRain(weather) ? 'castform-rainy' : isIcy(weather) ? 'castform-snowy' : null;
   if ((me.form ?? null) === want) return;
@@ -1240,7 +1240,7 @@ function forecastType(engine: AbilityEngine, me: BattleFighter): void {
 }
 
 function cherrimForm(engine: AbilityEngine, me: BattleFighter): void {
-  if (me.speciesId !== 421) return;
+  if (dexNumber(me.speciesId) !== 421) return;
   const want = isSun(engine.weather()) ? 'cherrim-sunshine' : null;
   if ((me.form ?? null) === want) return;
   engine.changeForm(me, want);

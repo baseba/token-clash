@@ -50,9 +50,10 @@ Para probar sin tu propio save, sube `test/fixtures/export.json`. Las reglas del
 
 El PokeTokenBar oficial cría solo hasta la #649. `gen6-9.patch` lo abre hasta la #1025: regiones de Kalos a Paldea,
 sprites animados de las mismas tiras de Essentials que usa el juego, y los graduados con la cadena cortada que pasan a
-su forma final nueva. También cría las formas regionales del juego (Meowth de Alola o de Galar, Tauros de Paldea…)
-como formas de su especie, con sus propios tipos y stats: el huevo las sortea como cualquier otra forma, y las
-evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas solo para ella. El job
+su forma final nueva. También cría las formas del juego (Meowth de Alola, Dialga Origen, Urshifu Fluido, un
+Arceus o un Silvally por tipo…) como formas de su especie, con sus propios tipos y stats: el huevo las sortea como
+cualquier otra forma, y las evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas
+solo para ella. La colección muestra aparte al macho y a la hembra cuando se dibujan distinto. El job
 `poketokenbar` de `.github/workflows/ci.yml` corre `scripts/build-poketokenbar.sh`, que clona el tag oficial, revisa su
 commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
 `public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release
@@ -61,8 +62,15 @@ commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la 
 la instala: el jugador no necesita las herramientas de Apple. La página Ayuda (`/ayuda#poketokenbar`) muestra
 el comando. El aviso de actualización de las apps ya instaladas abre `/coleccion#poketokenbar`, que redirige ahí.
 `test/web/poketokenbar-patch.test.js` revisa que el parche anime las mismas especies con los mismos archivos y tiempos
-que `public/upstream/essentials.json`, y que críe las mismas formas regionales, en las mismas líneas, que
-`src/catalog/data/pokeapi.json`.
+que `public/upstream/essentials.json`, y que críe las mismas formas, en las mismas líneas, que el catálogo.
+
+En el catálogo, una forma con otros tipos, stats o habilidades es una especie propia de `src/catalog/data/pokeapi.json`
+(`scripts/import-species-forms.mjs`). Las que solo cambian de aspecto, o de tipo como Arceus, están en
+`cosmetic-forms.json`, y `female-sprites.json` lista las especies con sprite de hembra. La colección guarda uno de cada
+variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Solo lo que repite las tres
+cosas cuenta como repetido. En pantalla cada especie aparece una vez, con la variante que el jugador prefiere, y los
+sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en `src/combat/domain/random-party.ts`). Si un Pokémon ya reciclado deja de ser repetido, al importar
+el save vuelve a la colección y se descuentan sus tokens (`withoutReturned` en `src/trainers/domain/recycling.ts`).
 
 En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
 autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página

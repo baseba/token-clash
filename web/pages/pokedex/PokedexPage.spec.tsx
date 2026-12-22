@@ -66,8 +66,8 @@ const ALOLAN_IVYSAUR = { id: 10002, name: 'Ivysaur de Alola', types: ['ice', 'fa
 const WITH_FORMS: Pokedex = { ...POKEDEX, entries: POKEDEX.entries.map((entry) => (entry.id === 2 ? { ...entry, forms: [ALOLAN_IVYSAUR] } : entry)) };
 
 const SEASONS = [
-  { label: 'Forma Primavera', sprite: '4' },
-  { label: 'Forma Verano', sprite: 'charmander-summer' },
+  { label: 'Forma Primavera', sprite: '4', types: ['fire'] },
+  { label: 'Forma Verano', sprite: 'charmander-summer', types: ['fire'] },
 ];
 
 const WITH_VARIANTS: Pokedex = { ...POKEDEX, entries: POKEDEX.entries.map((entry) => (entry.id === 4 ? { ...entry, cosmeticForms: SEASONS } : entry)) };
@@ -473,7 +473,7 @@ test('a species with regional forms is marked on its tile, and the others are no
   signedIn();
   const { tile } = await mountPokedex();
   const badge = tile('Ivysaur').querySelector('.dex-forms-badge');
-  expect([badge?.textContent, badge?.getAttribute('data-tip')]).toEqual(['+1', 'Formas regionales: Ivysaur de Alola']);
+  expect([badge?.textContent, badge?.getAttribute('data-tip')]).toEqual(['+1', 'Otras formas: Ivysaur de Alola']);
   expect(tile('Bulbasaur').querySelector('.dex-forms-badge')).toBeNull();
 });
 

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { animationSpeeds, delaysOf, essentialsFileId, FORM_FILES, frameDelay, speciesIdsByDex } from '../../scripts/essentials-sprites.mjs';
 import { encodeAnimatedPng, matchShinyScale, spriteFilesOf, stripFrames, writtenFilesOf } from '../../scripts/sync-animated-sprites.js';
 import { showdownCandidates } from '../../scripts/essentials-sprites.mjs';
+import { slugsWithFemaleSprite } from '../../scripts/sprites.mjs';
 import { decodePng } from '../../scripts/sync-trainers.js';
 
 const pokeapi = JSON.parse(readFileSync(new URL('../../src/catalog/data/pokeapi.json', import.meta.url), 'utf8'));
@@ -139,4 +140,9 @@ test('a shiny with no strip of its own to compare against is left as it is', () 
   const normal = image(3, 2, [[0, 0]]);
   const [, frontShiny] = matchShinyScale([null, [normal], [normal], [normal]]);
   assert.equal(frontShiny[0], normal);
+});
+
+test('the server tells a female apart for the same species the web draws her for', () => {
+  const femaleSprites = JSON.parse(readFileSync(new URL('../../src/catalog/data/female-sprites.json', import.meta.url), 'utf8'));
+  assert.deepEqual(femaleSprites, slugsWithFemaleSprite(spritesManifest, essentials));
 });

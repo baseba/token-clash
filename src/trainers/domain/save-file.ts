@@ -1,6 +1,7 @@
-import { finalForms, NATURE_NAMES, ofRegularLine, regionalVariant, speciesData } from '../../catalog/domain/creatures.js';
+import { finalForms, NATURE_NAMES, ofRegularLine, speciesData, speciesInForm, speciesOfGender } from '../../catalog/domain/creatures.js';
 import { fnv1a } from '../../shared/domain/random.js';
-import { uniqueSpecies, variantKey, type Gender, type Ivs, type Rarity, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { uniqueSpecies, variantKey } from '../../catalog/domain/variant.js';
+import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
 import { invalid } from '../../shared/domain/errors.js';
 
@@ -27,7 +28,7 @@ const genderOf = (value: unknown): Gender | null => (value === 'male' || value =
 const natureOf = (value: unknown): string | null => (typeof value === 'string' && NATURE_NAMES.has(value) ? value : null);
 
 const formOf = (value: unknown): string | null => (typeof value === 'string' && FORM_KEY.test(value) ? value : null);
-const inForm = (id: unknown, form: string | null): unknown => (Number.isInteger(id) ? regionalVariant(id as number, form) : id);
+const inForm = (id: unknown, form: string | null): unknown => (Number.isInteger(id) ? speciesInForm(id as number, form) : id);
 const chainInForm = (chain: unknown, form: string | null): unknown => (Array.isArray(chain) ? chain.map((id) => inForm(id, form)) : chain);
 
 const int = (value: unknown, lo: number, hi: number, fallback: number) => {
@@ -76,9 +77,10 @@ const readableId = (id: unknown): id is number => Number.isInteger(id) && (id as
 
 function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain, stageHint }: EntryHints): RosterEntry | null {
   if (!readableId(finalID)) return null;
-  const species = finalID;
-  const base = readableId(baseID) ? baseID : species;
   const profile = isObject(raw.profile) ? raw.profile : null;
+  const gender = genderOf(profile?.gender);
+  const species = speciesOfGender(finalID, gender);
+  const base = speciesOfGender(readableId(baseID) ? baseID : finalID, gender);
   const givenId = typeof raw.id === 'string' ? raw.id : profile?.instanceID;
   const id = typeof givenId === 'string' && UUID.test(givenId) ? givenId : fallbackId;
   const moves = Array.isArray(profile?.moves) ? profile.moves.map((m: unknown) => (isObject(m) ? m.name : undefined)) : [];
@@ -93,20 +95,21 @@ function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain
     ivs: ivsFrom(profile, id),
     ability: typeof profile?.abilityName === 'string' && ABILITY_KEY.test(profile.abilityName) ? profile.abilityName : null,
     abilitySlot: abilitySlotOf(profile?.abilitySlot),
-    gender: genderOf(profile?.gender),
+    gender,
     nature: natureOf(raw.nature) ?? natureOf(profile?.nature),
     learned: [...new Set([...moves, ...current])].filter((n): n is string => typeof n === 'string' && MOVE_KEY.test(n)).slice(0, MAX_LEARNED),
     ...(current.length ? { moveset: current } : {}),
-    ...chainInfo(chain, species, stageHint),
+    ...chainInfo(chain, finalID, stageHint),
   };
 }
 
 export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry {
   const endOfSavedChain = Array.isArray(chain) && chain[chain.length - 1] === entry.finalID;
   if (entry.level !== GRADUATED_LEVEL || !endOfSavedChain) return entry;
-  const later = finalForms(entry.finalID).filter((id) => id !== entry.finalID && ofRegularLine(id) === ofRegularLine(entry.finalID));
+  const evolved = finalForms(entry.finalID).filter((id) => id !== entry.finalID && ofRegularLine(id) === ofRegularLine(entry.finalID));
+  const later = uniqueSpecies(evolved.map((finalID) => ({ finalID })));
   if (!later.length) return entry;
-  const finalID = later[fnv1a(entry.id) % later.length];
+  const finalID = speciesOfGender(later[fnv1a(entry.id) % later.length].finalID, entry.gender);
   const species = speciesData(finalID);
   return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
 }
@@ -128,11 +131,11 @@ export function firstOfEachSpecies(candidates: CaughtCandidate[]): RosterEntry[]
     .map((c) => c.entry);
 }
 
-export function carryTeam(team: string[], before: RosterEntry[], after: RosterEntry[]): string[] {
+export function carryChosen(chosen: string[], before: RosterEntry[], after: RosterEntry[]): string[] {
   const kept = new Map(after.map((e) => [e.id, e]));
   const keptByVariant = new Map<string | undefined, RosterEntry>(after.map((e) => [variantKey(e), e]));
   const variantOf = new Map(before.map((e) => [e.id, variantKey(e)]));
-  const carried = team.map((id) => kept.get(id) ?? keptByVariant.get(variantOf.get(id))).filter((e): e is RosterEntry => !!e);
+  const carried = chosen.map((id) => kept.get(id) ?? keptByVariant.get(variantOf.get(id))).filter((e): e is RosterEntry => !!e);
   return uniqueSpecies(carried).map((e) => e.id);
 }
 

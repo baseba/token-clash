@@ -1,8 +1,9 @@
 import { NATURE_KEYS, speciesData } from '../../catalog/domain/creatures.js';
 import { fnv1a, shuffled, type Random } from '../../shared/domain/random.js';
+import { drawEntries } from '../../combat/domain/random-party.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { LAB_OFFERS, PROFESSOR } from '../../catalog/domain/tower-cast.js';
-import { baseStatTotal, evolutionPath, formAtLevel, movesAtLevel } from './growth.js';
+import { baseStatTotal, evolutionPath, formAtLevel, lineOf, movesAtLevel } from './growth.js';
 
 export interface OfferGuide {
   key: string;
@@ -21,11 +22,9 @@ export interface Offer {
 const LEGENDARY_TOTAL = 580;
 const RECRUIT_OFFERS = 3;
 
-export const lineOf = (entry: RosterEntry): number => evolutionPath(entry.finalID)[0];
-
 export function collectionLines(roster: readonly RosterEntry[], random: Random): RosterEntry[] {
   const byLine = new Map<number, RosterEntry>();
-  for (const entry of shuffled(roster, random)) if (speciesData(entry.finalID) && !byLine.has(lineOf(entry))) byLine.set(lineOf(entry), entry);
+  for (const entry of drawEntries(roster, random)) if (speciesData(entry.finalID) && !byLine.has(lineOf(entry.finalID))) byLine.set(lineOf(entry.finalID), entry);
   return [...byLine.values()];
 }
 
@@ -67,7 +66,7 @@ export function labOffers(roster: readonly RosterEntry[], level: number, random:
 }
 
 export function recruitOffers(roster: readonly RosterEntry[], partyLines: readonly number[], guide: OfferGuide & { type: string | null }, level: number, random: Random): Offer[] {
-  const lines = collectionLines(roster, random).filter((entry) => !partyLines.includes(lineOf(entry)));
+  const lines = collectionLines(roster, random).filter((entry) => !partyLines.includes(lineOf(entry.finalID)));
   const { type } = guide;
   const themed = type ? lines.filter((entry) => fits(entry, type)) : [];
   const picked = [...shuffled(themed, random), ...shuffled(lines.filter((entry) => !themed.includes(entry)), random)].slice(0, RECRUIT_OFFERS);

@@ -1,9 +1,9 @@
-import { abilityOptions, usableAbility, NATURE_KEYS } from '../../catalog/domain/creatures.js';
+import { abilityOptions, dexNumber, usableAbility, NATURE_KEYS } from '../../catalog/domain/creatures.js';
 import { shuffled, type Random } from '../../shared/domain/random.js';
 import { selectableMoves, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { moveData } from './moves.js';
 import { MOVE_RULES } from './rules/move-rules.js';
-import { uniqueSpecies, type Ivs, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { MAX_EV, MAX_EV_TOTAL, STAT_KEYS } from '../../../shared/stat-formula.js';
 import { conflict, invalid } from '../../shared/domain/errors.js';
 import { PARTY_SIZE, type PreviewState } from './team-preview.js';
@@ -64,8 +64,25 @@ export function randomize(entry: RosterEntry, random: Random = Math.random, slot
   };
 }
 
+export function variantsBySpecies<T>(candidates: readonly T[], speciesOf: (candidate: T) => number): Map<number, T[]> {
+  const variants = new Map<number, T[]>();
+  for (const candidate of candidates) {
+    const dex = dexNumber(speciesOf(candidate));
+    variants.set(dex, [...(variants.get(dex) ?? []), candidate]);
+  }
+  return variants;
+}
+
+export function drawSpecies<T>(candidates: readonly T[], speciesOf: (candidate: T) => number, random: Random): T[] {
+  return shuffled([...variantsBySpecies(candidates, speciesOf).values()], random).map((unlocked) => unlocked[Math.floor(random() * unlocked.length)]);
+}
+
+const speciesOfEntry = (entry: RosterEntry): number => entry.finalID;
+
+export const drawEntries = (roster: readonly RosterEntry[], random: Random): RosterEntry[] => drawSpecies(roster, speciesOfEntry, random);
+
 export function randomParty(roster: RosterEntry[], random: Random = Math.random, slots: SlotCount = 1): RosterEntry[] {
-  return uniqueSpecies(shuffled(roster, random))
+  return drawEntries(roster, random)
     .slice(0, PARTY_SIZE)
     .map((e) => randomize(e, random, slots));
 }
@@ -76,8 +93,8 @@ export function reroll(preview: PreviewState, sideIndex: number, index: number, 
   if (side.rerolled !== undefined) throw conflict('Ya usaste tu cambio de dados.');
   if (side.picks) throw conflict('Ya elegiste tu equipo.');
   if (!Number.isInteger(index) || index < 0 || index >= side.entries.length) throw invalid('Ese Pokémon no está en tu equipo.');
-  const taken = new Set(side.entries.map((entry) => entry.finalID));
-  const [fresh] = uniqueSpecies(shuffled(candidates.filter((entry) => !taken.has(entry.finalID)), random));
+  const taken = new Set(side.entries.map((entry) => dexNumber(entry.finalID)));
+  const [fresh] = drawEntries(candidates.filter((entry) => !taken.has(dexNumber(entry.finalID))), random);
   side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots) : entry));
   side.draft = side.draft?.filter((i) => i !== index);
   side.rerolled = index;

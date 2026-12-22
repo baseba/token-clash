@@ -13,6 +13,7 @@ export const trainers = sqliteTable(
     githubId: integer('github_id'),
     githubLogin: text('github_login'),
     team: text({ mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
+    preferred: text({ mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
     wins: integer().notNull().default(0),
     losses: integer().notNull().default(0),
     totalTokens: integer('total_tokens').notNull().default(0),

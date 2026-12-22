@@ -151,6 +151,63 @@ export const FORM_FILES = {
   'dudunsparce-three-segment': 'DUDUNSPARCE_1',
   'poltchageist-artisan': 'POLTCHAGEIST_1',
   'sinistcha-masterpiece': 'SINISTCHA_1',
+  'silvally-fighting': 'SILVALLY_1',
+  'silvally-flying': 'SILVALLY_2',
+  'silvally-poison': 'SILVALLY_3',
+  'silvally-ground': 'SILVALLY_4',
+  'silvally-rock': 'SILVALLY_5',
+  'silvally-bug': 'SILVALLY_6',
+  'silvally-ghost': 'SILVALLY_7',
+  'silvally-steel': 'SILVALLY_8',
+  'silvally-fire': 'SILVALLY_10',
+  'silvally-water': 'SILVALLY_11',
+  'silvally-grass': 'SILVALLY_12',
+  'silvally-electric': 'SILVALLY_13',
+  'silvally-psychic': 'SILVALLY_14',
+  'silvally-ice': 'SILVALLY_15',
+  'silvally-dragon': 'SILVALLY_16',
+  'silvally-dark': 'SILVALLY_17',
+  'silvally-fairy': 'SILVALLY_18',
+  'dialga-origin': 'DIALGA_1',
+  'palkia-origin': 'PALKIA_1',
+  'zygarde-10': 'ZYGARDE_1',
+  'zygarde-10-power-construct': 'ZYGARDE_1',
+  'zygarde-50-power-construct': 'ZYGARDE',
+  'hoopa-unbound': 'HOOPA_1',
+  'necrozma-dusk': 'NECROZMA_1',
+  'necrozma-dawn': 'NECROZMA_2',
+  'urshifu-rapid-strike': 'URSHIFU_1',
+  'calyrex-ice': 'CALYREX_1',
+  'calyrex-shadow': 'CALYREX_2',
+  'enamorus-therian': 'ENAMORUS_1',
+  'ogerpon-wellspring-mask': 'OGERPON_1',
+  'ogerpon-hearthflame-mask': 'OGERPON_2',
+  'ogerpon-cornerstone-mask': 'OGERPON_3',
+  'oricorio-pom-pom': 'ORICORIO_1',
+  'oricorio-pau': 'ORICORIO_2',
+  'oricorio-sensu': 'ORICORIO_3',
+  'lycanroc-midnight': 'LYCANROC_1',
+  'lycanroc-dusk': 'LYCANROC_2',
+  'rockruff-own-tempo': 'ROCKRUFF',
+  'pumpkaboo-small': 'PUMPKABOO',
+  'pumpkaboo-large': 'PUMPKABOO_2',
+  'pumpkaboo-super': 'PUMPKABOO_3',
+  'gourgeist-small': 'GOURGEIST',
+  'gourgeist-large': 'GOURGEIST_2',
+  'gourgeist-super': 'GOURGEIST_3',
+  'toxtricity-low-key': 'TOXTRICITY_1',
+  'ursaluna-bloodmoon': 'URSALUNA_1',
+  'squawkabilly-yellow-plumage': 'SQUAWKABILLY_2',
+  'squawkabilly-white-plumage': 'SQUAWKABILLY_3',
+  'gimmighoul-roaming': 'GIMMIGHOUL_1',
+  'floette-eternal': 'FLOETTE_5',
+  'meowstic-female': 'MEOWSTIC_1',
+  'indeedee-female': 'INDEEDEE_1',
+  'basculegion-female': 'BASCULEGION_1',
+  'oinkologne-female': 'OINKOLOGNE_1',
+  'eevee-starter': 'EEVEE',
+  'greninja-battle-bond': 'GRENINJA',
+  'eternatus-eternamax': 'ETERNATUS_1',
 };
 
 const FEMALE_FORM_FILES = { MEOWSTIC: 'MEOWSTIC_1', INDEEDEE: 'INDEEDEE_1', OINKOLOGNE: 'OINKOLOGNE_1' };
@@ -179,11 +236,12 @@ export function animationSpeeds(metricsTexts) {
 export const frameDelay = (speed) => (speed > 0 ? Math.max(MIN_FRAME_DELAY_MS, Math.round((speed / 2) * FRAME_DELAY_MS)) : 0);
 
 export function essentialsFileId(slug, speciesIds) {
+  if (FORM_FILES[slug]) return FORM_FILES[slug];
   if (slug.endsWith(FEMALE_SUFFIX)) {
     const male = essentialsFileId(slug.slice(0, -FEMALE_SUFFIX.length), speciesIds);
     return male && (FEMALE_FORM_FILES[male] ?? `${male}_female`);
   }
-  return /^\d+$/.test(slug) ? speciesIds[Number(slug) - 1] ?? null : FORM_FILES[slug] ?? null;
+  return /^\d+$/.test(slug) ? speciesIds[Number(slug) - 1] ?? null : null;
 }
 
 export function delaysOf(fileId, speeds) {

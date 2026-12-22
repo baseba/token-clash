@@ -1504,6 +1504,42 @@
     "files": ["Front/PECHARUNT.png","Front shiny/PECHARUNT.png","Back/PECHARUNT.png","Back shiny/PECHARUNT.png"],
     "delays": [90,90]
   },
+  "meowstic-female": {
+    "files": ["Front/MEOWSTIC_1.png","Front shiny/MEOWSTIC_1.png","Back/MEOWSTIC_1.png","Back shiny/MEOWSTIC_1.png"],
+    "delays": [90,90]
+  },
+  "pumpkaboo-small": {
+    "files": ["Front/PUMPKABOO.png","Front shiny/PUMPKABOO.png","Back/PUMPKABOO.png","Back shiny/PUMPKABOO.png"],
+    "delays": [90,90]
+  },
+  "pumpkaboo-large": {
+    "files": ["Front/PUMPKABOO_2.png","Front shiny/PUMPKABOO_2.png","Back/PUMPKABOO_2.png","Back shiny/PUMPKABOO_2.png"],
+    "delays": [90,90]
+  },
+  "pumpkaboo-super": {
+    "files": ["Front/PUMPKABOO_3.png","Front shiny/PUMPKABOO_3.png","Back/PUMPKABOO_3.png","Back shiny/PUMPKABOO_3.png"],
+    "delays": [90,90]
+  },
+  "gourgeist-small": {
+    "files": ["Front/GOURGEIST.png","Front shiny/GOURGEIST.png","Back/GOURGEIST.png","Back shiny/GOURGEIST.png"],
+    "delays": [90,90]
+  },
+  "gourgeist-large": {
+    "files": ["Front/GOURGEIST_2.png","Front shiny/GOURGEIST_2.png","Back/GOURGEIST_2.png","Back shiny/GOURGEIST_2.png"],
+    "delays": [90,90]
+  },
+  "gourgeist-super": {
+    "files": ["Front/GOURGEIST_3.png","Front shiny/GOURGEIST_3.png","Back/GOURGEIST_3.png","Back shiny/GOURGEIST_3.png"],
+    "delays": [90,90]
+  },
+  "floette-eternal": {
+    "files": ["Front/FLOETTE_5.png","Front shiny/FLOETTE_5.png","Back/FLOETTE_5.png","Back shiny/FLOETTE_5.png"],
+    "delays": [90,135]
+  },
+  "hoopa-unbound": {
+    "files": ["Front/HOOPA_1.png","Front shiny/HOOPA_1.png","Back/HOOPA_1.png","Back shiny/HOOPA_1.png"],
+    "delays": [90,90]
+  },
   "rattata-alola": {
     "files": ["Front/RATTATA_1.png","Front shiny/RATTATA_1.png","Back/RATTATA_1.png","Back shiny/RATTATA_1.png"],
     "delays": [90,90]
@@ -1574,6 +1610,54 @@
   },
   "marowak-alola": {
     "files": ["Front/MAROWAK_1.png","Front shiny/MAROWAK_1.png","Back/MAROWAK_1.png","Back shiny/MAROWAK_1.png"],
+    "delays": [90,90]
+  },
+  "greninja-battle-bond": {
+    "files": ["Front/GRENINJA.png","Front shiny/GRENINJA.png","Back/GRENINJA.png","Back shiny/GRENINJA.png"],
+    "delays": [90,90]
+  },
+  "zygarde-10-power-construct": {
+    "files": ["Front/ZYGARDE_1.png","Front shiny/ZYGARDE_1.png","Back/ZYGARDE_1.png","Back shiny/ZYGARDE_1.png"],
+    "delays": [90,90]
+  },
+  "zygarde-50-power-construct": {
+    "files": ["Front/ZYGARDE.png","Front shiny/ZYGARDE.png","Back/ZYGARDE.png","Back shiny/ZYGARDE.png"],
+    "delays": [90,90]
+  },
+  "oricorio-pom-pom": {
+    "files": ["Front/ORICORIO_1.png","Front shiny/ORICORIO_1.png","Back/ORICORIO_1.png","Back shiny/ORICORIO_1.png"],
+    "delays": [90,90]
+  },
+  "oricorio-pau": {
+    "files": ["Front/ORICORIO_2.png","Front shiny/ORICORIO_2.png","Back/ORICORIO_2.png","Back shiny/ORICORIO_2.png"],
+    "delays": [90,90]
+  },
+  "oricorio-sensu": {
+    "files": ["Front/ORICORIO_3.png","Front shiny/ORICORIO_3.png","Back/ORICORIO_3.png","Back shiny/ORICORIO_3.png"],
+    "delays": [90,90]
+  },
+  "lycanroc-midnight": {
+    "files": ["Front/LYCANROC_1.png","Front shiny/LYCANROC_1.png","Back/LYCANROC_1.png","Back shiny/LYCANROC_1.png"],
+    "delays": [90,90]
+  },
+  "rockruff-own-tempo": {
+    "files": ["Front/ROCKRUFF.png","Front shiny/ROCKRUFF.png","Back/ROCKRUFF.png","Back shiny/ROCKRUFF.png"],
+    "delays": [135,135]
+  },
+  "lycanroc-dusk": {
+    "files": ["Front/LYCANROC_2.png","Front shiny/LYCANROC_2.png","Back/LYCANROC_2.png","Back shiny/LYCANROC_2.png"],
+    "delays": [90,90]
+  },
+  "necrozma-dusk": {
+    "files": ["Front/NECROZMA_1.png","Front shiny/NECROZMA_1.png","Back/NECROZMA_1.png","Back shiny/NECROZMA_1.png"],
+    "delays": [90,90]
+  },
+  "necrozma-dawn": {
+    "files": ["Front/NECROZMA_2.png","Front shiny/NECROZMA_2.png","Back/NECROZMA_2.png","Back shiny/NECROZMA_2.png"],
+    "delays": [90,90]
+  },
+  "eevee-starter": {
+    "files": ["Front/EEVEE.png","Front shiny/EEVEE.png","Back/EEVEE.png","Back shiny/EEVEE.png"],
     "delays": [90,90]
   },
   "meowth-galar": {
@@ -1652,6 +1736,34 @@
     "files": ["Front/STUNFISK_1.png","Front shiny/STUNFISK_1.png","Back/STUNFISK_1.png","Back shiny/STUNFISK_1.png"],
     "delays": [90,135]
   },
+  "zygarde-10": {
+    "files": ["Front/ZYGARDE_1.png","Front shiny/ZYGARDE_1.png","Back/ZYGARDE_1.png","Back shiny/ZYGARDE_1.png"],
+    "delays": [90,90]
+  },
+  "toxtricity-low-key": {
+    "files": ["Front/TOXTRICITY_1.png","Front shiny/TOXTRICITY_1.png","Back/TOXTRICITY_1.png","Back shiny/TOXTRICITY_1.png"],
+    "delays": [90,90]
+  },
+  "indeedee-female": {
+    "files": ["Front/INDEEDEE_1.png","Front shiny/INDEEDEE_1.png","Back/INDEEDEE_1.png","Back shiny/INDEEDEE_1.png"],
+    "delays": [90,90]
+  },
+  "eternatus-eternamax": {
+    "files": ["Front/ETERNATUS_1.png","Front shiny/ETERNATUS_1.png","Back/ETERNATUS_1.png","Back shiny/ETERNATUS_1.png"],
+    "delays": [90,135]
+  },
+  "urshifu-rapid-strike": {
+    "files": ["Front/URSHIFU_1.png","Front shiny/URSHIFU_1.png","Back/URSHIFU_1.png","Back shiny/URSHIFU_1.png"],
+    "delays": [90,90]
+  },
+  "calyrex-ice": {
+    "files": ["Front/CALYREX_1.png","Front shiny/CALYREX_1.png","Back/CALYREX_1.png","Back shiny/CALYREX_1.png"],
+    "delays": [90,90]
+  },
+  "calyrex-shadow": {
+    "files": ["Front/CALYREX_2.png","Front shiny/CALYREX_2.png","Back/CALYREX_2.png","Back shiny/CALYREX_2.png"],
+    "delays": [90,90]
+  },
   "growlithe-hisui": {
     "files": ["Front/GROWLITHE_1.PNG","Front shiny/GROWLITHE_1.png","Back/GROWLITHE_1.png","Back shiny/GROWLITHE_1.png"],
     "delays": [90,90]
@@ -1716,9 +1828,25 @@
     "files": ["Front/DECIDUEYE_1.PNG","Front shiny/DECIDUEYE_1.png","Back/DECIDUEYE_1.png","Back shiny/DECIDUEYE_1.png"],
     "delays": [90,90]
   },
+  "dialga-origin": {
+    "files": ["Front/DIALGA_1.PNG","Front shiny/DIALGA_1.png","Back/DIALGA_1.png","Back shiny/DIALGA_1.png"],
+    "delays": [90,90]
+  },
+  "palkia-origin": {
+    "files": ["Front/PALKIA_1.PNG","Front shiny/PALKIA_1.png","Back/PALKIA_1.png","Back shiny/PALKIA_1.png"],
+    "delays": [90,90]
+  },
   "basculin-white-striped": {
     "files": ["Front/BASCULIN_2.PNG","Front shiny/BASCULIN_2.png","Back/BASCULIN_2.png","Back shiny/BASCULIN_2.png"],
     "delays": [90,135]
+  },
+  "basculegion-female": {
+    "files": ["Front/BASCULEGION_1.png","Front shiny/BASCULEGION_1.png","Back/BASCULEGION_1.png","Back shiny/BASCULEGION_1.png"],
+    "delays": [90,90]
+  },
+  "enamorus-therian": {
+    "files": ["Front/ENAMORUS_1.PNG","Front shiny/ENAMORUS_1.png","Back/ENAMORUS_1.png","Back shiny/ENAMORUS_1.png"],
+    "delays": [90,90]
   },
   "tauros-paldea-combat-breed": {
     "files": ["Front/TAUROS_1.png","Front shiny/TAUROS_1.png","Back/TAUROS_1.png","Back shiny/TAUROS_1.png"],
@@ -1734,6 +1862,38 @@
   },
   "wooper-paldea": {
     "files": ["Front/WOOPER_1.png","Front shiny/WOOPER_1.png","Back/WOOPER_1.png","Back shiny/WOOPER_1.png"],
+    "delays": [90,90]
+  },
+  "oinkologne-female": {
+    "files": ["Front/OINKOLOGNE_1.png","Front shiny/OINKOLOGNE_1.png","Back/OINKOLOGNE_1.png","Back shiny/OINKOLOGNE_1.png"],
+    "delays": [90,90]
+  },
+  "squawkabilly-yellow-plumage": {
+    "files": ["Front/SQUAWKABILLY_2.png","Front shiny/SQUAWKABILLY_2.png","Back/SQUAWKABILLY_2.png","Back shiny/SQUAWKABILLY_2.png"],
+    "delays": [90,90]
+  },
+  "squawkabilly-white-plumage": {
+    "files": ["Front/SQUAWKABILLY_3.png","Front shiny/SQUAWKABILLY_3.png","Back/SQUAWKABILLY_3.png","Back shiny/SQUAWKABILLY_3.png"],
+    "delays": [90,90]
+  },
+  "gimmighoul-roaming": {
+    "files": ["Front/GIMMIGHOUL_1.png","Front shiny/GIMMIGHOUL_1.png","Back/GIMMIGHOUL_1.png","Back shiny/GIMMIGHOUL_1.png"],
+    "delays": [90,90]
+  },
+  "ursaluna-bloodmoon": {
+    "files": ["Front/URSALUNA_1.png","Front shiny/URSALUNA_1.png","Back/URSALUNA_1.png","Back shiny/URSALUNA_1.png"],
+    "delays": [90,135]
+  },
+  "ogerpon-wellspring-mask": {
+    "files": ["Front/OGERPON_1.png","Front shiny/OGERPON_1.png","Back/OGERPON_1.png","Back shiny/OGERPON_1.png"],
+    "delays": [90,90]
+  },
+  "ogerpon-hearthflame-mask": {
+    "files": ["Front/OGERPON_2.png","Front shiny/OGERPON_2.png","Back/OGERPON_2.png","Back shiny/OGERPON_2.png"],
+    "delays": [90,90]
+  },
+  "ogerpon-cornerstone-mask": {
+    "files": ["Front/OGERPON_3.png","Front shiny/OGERPON_3.png","Back/OGERPON_3.png","Back shiny/OGERPON_3.png"],
     "delays": [90,90]
   },
   "aegislash-blade": {
@@ -1962,6 +2122,74 @@
   },
   "furfrou-pharaoh": {
     "files": ["Front/FURFROU_9.png","Front shiny/FURFROU_9.png","Back/FURFROU_9.png","Back shiny/FURFROU_9.png"],
+    "delays": [90,90]
+  },
+  "silvally-fighting": {
+    "files": ["Front/SILVALLY_1.png","Front shiny/SILVALLY_1.png","Back/SILVALLY_1.png","Back shiny/SILVALLY_1.png"],
+    "delays": [90,90]
+  },
+  "silvally-flying": {
+    "files": ["Front/SILVALLY_2.png","Front shiny/SILVALLY_2.png","Back/SILVALLY_2.png","Back shiny/SILVALLY_2.png"],
+    "delays": [90,90]
+  },
+  "silvally-poison": {
+    "files": ["Front/SILVALLY_3.png","Front shiny/SILVALLY_3.png","Back/SILVALLY_3.png","Back shiny/SILVALLY_3.png"],
+    "delays": [90,90]
+  },
+  "silvally-ground": {
+    "files": ["Front/SILVALLY_4.png","Front shiny/SILVALLY_4.png","Back/SILVALLY_4.png","Back shiny/SILVALLY_4.png"],
+    "delays": [90,90]
+  },
+  "silvally-rock": {
+    "files": ["Front/SILVALLY_5.png","Front shiny/SILVALLY_5.png","Back/SILVALLY_5.png","Back shiny/SILVALLY_5.png"],
+    "delays": [90,90]
+  },
+  "silvally-bug": {
+    "files": ["Front/SILVALLY_6.png","Front shiny/SILVALLY_6.png","Back/SILVALLY_6.png","Back shiny/SILVALLY_6.png"],
+    "delays": [90,90]
+  },
+  "silvally-ghost": {
+    "files": ["Front/SILVALLY_7.png","Front shiny/SILVALLY_7.png","Back/SILVALLY_7.png","Back shiny/SILVALLY_7.png"],
+    "delays": [90,90]
+  },
+  "silvally-steel": {
+    "files": ["Front/SILVALLY_8.png","Front shiny/SILVALLY_8.png","Back/SILVALLY_8.png","Back shiny/SILVALLY_8.png"],
+    "delays": [90,90]
+  },
+  "silvally-fire": {
+    "files": ["Front/SILVALLY_10.png","Front shiny/SILVALLY_10.png","Back/SILVALLY_10.png","Back shiny/SILVALLY_10.png"],
+    "delays": [90,90]
+  },
+  "silvally-water": {
+    "files": ["Front/SILVALLY_11.png","Front shiny/SILVALLY_11.png","Back/SILVALLY_11.png","Back shiny/SILVALLY_11.png"],
+    "delays": [90,90]
+  },
+  "silvally-grass": {
+    "files": ["Front/SILVALLY_12.png","Front shiny/SILVALLY_12.png","Back/SILVALLY_12.png","Back shiny/SILVALLY_12.png"],
+    "delays": [90,90]
+  },
+  "silvally-electric": {
+    "files": ["Front/SILVALLY_13.png","Front shiny/SILVALLY_13.png","Back/SILVALLY_13.png","Back shiny/SILVALLY_13.png"],
+    "delays": [90,90]
+  },
+  "silvally-psychic": {
+    "files": ["Front/SILVALLY_14.png","Front shiny/SILVALLY_14.png","Back/SILVALLY_14.png","Back shiny/SILVALLY_14.png"],
+    "delays": [90,90]
+  },
+  "silvally-ice": {
+    "files": ["Front/SILVALLY_15.png","Front shiny/SILVALLY_15.png","Back/SILVALLY_15.png","Back shiny/SILVALLY_15.png"],
+    "delays": [90,90]
+  },
+  "silvally-dragon": {
+    "files": ["Front/SILVALLY_16.png","Front shiny/SILVALLY_16.png","Back/SILVALLY_16.png","Back shiny/SILVALLY_16.png"],
+    "delays": [90,90]
+  },
+  "silvally-dark": {
+    "files": ["Front/SILVALLY_17.png","Front shiny/SILVALLY_17.png","Back/SILVALLY_17.png","Back shiny/SILVALLY_17.png"],
+    "delays": [90,90]
+  },
+  "silvally-fairy": {
+    "files": ["Front/SILVALLY_18.png","Front shiny/SILVALLY_18.png","Back/SILVALLY_18.png","Back shiny/SILVALLY_18.png"],
     "delays": [90,90]
   },
   "magearna-original": {

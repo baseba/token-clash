@@ -85,12 +85,27 @@ test('the last Pokémon of the team cannot leave it', async () => {
   expect(toastText()).toBe('Tu equipo necesita al menos un Pokémon.');
 });
 
-test('adding a second Pokémon of a species already in the team swaps it in place and explains the swap', async () => {
+test('a species with several variants is one card, and choosing another in the editor asks for it', async () => {
   const sent = collectionServer({ me: collector() });
   signInAs(collector());
   const { main } = await mountCollection('/coleccion');
-  const shiny = [...main.querySelectorAll<HTMLElement>('.collection .coll-card[aria-label="Editar a Pikachu"]')].find((candidate) => candidate.classList.contains('shiny-card'))!;
-  await click(shiny.querySelector('.col-add')!);
+  expect(main.querySelectorAll('.collection .coll-card[aria-label="Editar a Pikachu"]').length).toBe(1);
+  expect(card(main, 'Pikachu').querySelector('.look-count')?.textContent).toBe('2 variantes');
+  await click(card(main, 'Pikachu'));
+  await click(main.querySelector('.look-option[aria-label="Pikachu shiny"]')!);
+  expect(sent.filter((request) => request.method === 'PUT').map((request) => request.body)).toEqual([{ preferred: '25s' }]);
+  expect(main.querySelector('.look-option[aria-pressed="true"]')?.getAttribute('aria-label')).toBe('Pikachu shiny');
+});
+
+test('a filter shows the variant that matches, and adding it swaps the one in the team in place and explains the swap', async () => {
+  const sent = collectionServer({ me: collector() });
+  signInAs(collector());
+  const { main } = await mountCollection('/coleccion');
+  const shiny = main.querySelector<HTMLSelectElement>('select[aria-label="Filtrar shiny"]')!;
+  shiny.value = 'shiny';
+  fireEvent.change(shiny);
+  await settle();
+  await click(card(main, 'Pikachu').querySelector('.col-add')!);
   expect(sent.at(-1)?.body).toEqual({ team: ['6', '25s'] });
   expect(toastText()).toBe('Solo puedes llevar un Pikachu: cambié el normal por el shiny.');
   expect(cells(main)[1].classList.contains('pop')).toBe(true);
@@ -98,7 +113,7 @@ test('adding a second Pokémon of a species already in the team swaps it in plac
 
 test('a full party shakes and refuses a seventh Pokémon', async () => {
   const roster = collector().roster;
-  const full = collector({ team: ['1', '6', '7', '25', 'a', 'b'], roster: [...roster, { ...SQUIRTLE, uid: 'a', speciesId: 100, name: 'Voltorb' }, { ...SQUIRTLE, uid: 'b', speciesId: 101, name: 'Electrode' }, { ...SQUIRTLE, uid: 'c', speciesId: 102, name: 'Exeggcute' }] });
+  const full = collector({ team: ['1', '6', '7', '25', 'a', 'b'], roster: [...roster, { ...SQUIRTLE, uid: 'a', speciesId: 100, dex: 100, name: 'Voltorb' }, { ...SQUIRTLE, uid: 'b', speciesId: 101, dex: 101, name: 'Electrode' }, { ...SQUIRTLE, uid: 'c', speciesId: 102, dex: 102, name: 'Exeggcute' }] });
   const sent = collectionServer({ me: full });
   signInAs(full);
   const { main } = await mountCollection('/coleccion');
@@ -161,12 +176,12 @@ test('the roster filters narrow the collection and the count says how many show'
   collectionServer({ me: collector() });
   signInAs(collector());
   const { main } = await mountCollection('/coleccion');
-  expect(main.querySelector('.coll-count')?.textContent).toBe('5 Pokémon');
+  expect(main.querySelector('.coll-count')?.textContent).toBe('4 Pokémon');
   const search = main.querySelector<HTMLInputElement>('.coll-filters input[type="search"]')!;
   search.value = 'PIKA';
   fireEvent.input(search);
   await settle();
-  expect(main.querySelector('.coll-count')?.textContent).toBe('2 de 5');
+  expect(main.querySelector('.coll-count')?.textContent).toBe('1 de 4');
   const shiny = main.querySelector<HTMLSelectElement>('select[aria-label="Filtrar shiny"]')!;
   shiny.value = 'plain';
   fireEvent.change(shiny);
