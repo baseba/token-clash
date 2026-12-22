@@ -1,6 +1,4 @@
-import { z } from 'zod';
-import { dexNumber, lineage, family, speciesData, spriteOf } from './creatures.js';
-import { readCatalog } from './data-file.js';
+import { cosmeticLooks, type CosmeticLook, dexNumber, isCosmetic, lineage, family, speciesData, spriteOf } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 import type { RosterEntry } from './roster-entry.js';
 
@@ -33,16 +31,11 @@ export interface PokedexEntry {
   shiny: boolean;
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
-  forms: RegionalForm[];
-  cosmeticForms: CosmeticForm[];
+  forms: SpeciesForm[];
+  cosmeticForms: CosmeticLook[];
 }
 
-export interface CosmeticForm {
-  label: string;
-  sprite: string;
-}
-
-export interface RegionalForm {
+export interface SpeciesForm {
   id: number;
   name: string;
   types: string[];
@@ -57,14 +50,6 @@ export interface Pokedex {
   entries: PokedexEntry[];
 }
 
-const COSMETIC_FORMS = z.record(z.string(), z.strictObject({ regular: z.string(), forms: z.record(z.string(), z.string()) })).parse(readCatalog('cosmetic-forms.json'));
-
-function cosmeticFormsOf(id: number): CosmeticForm[] {
-  const cosmetic = COSMETIC_FORMS[id];
-  if (!cosmetic) return [];
-  return [{ label: cosmetic.regular, sprite: String(id) }, ...Object.entries(cosmetic.forms).map(([sprite, label]) => ({ label, sprite }))];
-}
-
 const abilityName = (key: string) => abilityInfo(key)?.name ?? key;
 function dexFamily(id: number): { id: number; stage: number }[] {
   const byDex = new Map<number, { id: number; stage: number }>();
@@ -72,7 +57,7 @@ function dexFamily(id: number): { id: number; stage: number }[] {
   return [...byDex.values()];
 }
 
-function regionalForm(id: number): RegionalForm | null {
+function speciesForm(id: number): SpeciesForm | null {
   const variety = speciesData(id);
   return variety ? { id, name: variety.name, types: variety.types, sprite: spriteOf(id) } : null;
 }
@@ -106,7 +91,7 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
           shiny: false,
           levels: [],
           forms: [],
-          cosmeticForms: cosmeticFormsOf(id),
+          cosmeticForms: cosmeticLooks(id),
         };
         rows.set(id, row);
       }
@@ -115,7 +100,7 @@ export function pokedexOf(roster: RosterEntry[]): Pokedex {
         row.levels.push(entry.level);
       }
       if (entry.shiny) row.shiny = true;
-      const form = variety === id ? null : regionalForm(variety);
+      const form = variety === id || isCosmetic(variety) ? null : speciesForm(variety);
       if (form && !row.forms.some((seen) => seen.id === form.id)) row.forms.push(form);
     });
   }

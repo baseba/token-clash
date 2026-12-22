@@ -16,6 +16,7 @@ test('addToParty appends a new species and swaps a twin of the same species in p
 test('swapNote says which one of the two left the team', () => {
   expect(swapNote(PIKACHU, SHINY_PIKACHU)).toBe('Solo puedes llevar un Pikachu: cambié el normal por el shiny.');
   expect(swapNote(SHINY_PIKACHU, PIKACHU)).toBe('Solo puedes llevar un Pikachu: cambié el shiny por el normal.');
+  expect(swapNote({ ...PIKACHU, gender: 'male' }, { ...PIKACHU, gender: 'female' })).toBe('Solo puedes llevar un Pikachu: cambié el macho por la hembra.');
 });
 
 test('moveSlot moves one id to another position', () => {

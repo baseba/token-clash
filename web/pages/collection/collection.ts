@@ -62,7 +62,13 @@ export function addToParty(roster: readonly RosterMon[], ids: readonly string[],
   return { ids: next, swapped: byId.get(ids[twin]) ?? null };
 }
 
-export const swapNote = (from: RosterMon, to: RosterMon): string => `Solo puedes llevar un ${to.speciesName}: cambié ${from.shiny ? 'el shiny' : 'el normal'} por ${to.shiny ? 'el shiny' : 'el normal'}.`;
+const colorName = (mon: RosterMon): string => (mon.shiny ? 'el shiny' : 'el normal');
+const genderName = (mon: RosterMon): string => (mon.gender === 'female' ? 'la hembra' : 'el macho');
+
+export function swapNote(from: RosterMon, to: RosterMon): string {
+  const lookName = from.shiny === to.shiny ? genderName : colorName;
+  return `Solo puedes llevar un ${to.speciesName}: cambié ${lookName(from)} por ${lookName(to)}.`;
+}
 
 export function moveSlot(ids: readonly string[], from: number, to: number): string[] {
   const next = ids.slice();

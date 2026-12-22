@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abilityFor, abilityOptions, ALL_MOVE_IDS, dexNumber, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, regionalVariant, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { abilityFor, abilityOptions, ALL_MOVE_IDS, dexNumber, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 import { knownAbility } from './abilities.js';
+import { TYPES } from './type-chart.js';
 import { DEX_LIMIT } from './pokedex.js';
 
 test('a species carries its whole pre-evolution line', () => {
@@ -56,6 +57,7 @@ test('movedex.json only names the statuses and weathers the engine knows', () =>
   }
 });
 
+const POKEMON_TYPES = Object.keys(TYPES);
 const named = (name: string): number => speciesIdByName(name) ?? assert.fail(name);
 
 test('a regional form is a species of its own: its types, its stats, its dex number and its sprite', () => {
@@ -67,11 +69,49 @@ test('a regional form is a species of its own: its types, its stats, its dex num
   assert.equal(dexNumber(52), 52);
   assert.equal(spriteOf(alolan), 'meowth-alola');
   assert.equal(spriteOf(52), '52');
-  assert.equal(regionalVariant(52, 'alola'), alolan);
-  assert.equal(regionalVariant(52, 'galar'), named('Meowth de Galar'));
-  assert.equal(regionalVariant(52, null), 52);
-  assert.equal(regionalVariant(52, 'hisui'), 52, 'no Hisuian Meowth: the regular one');
-  assert.equal(regionalVariant(128, 'paldea-blaze-breed'), named('Tauros de Paldea (Ardiente)'));
+  assert.equal(speciesInForm(52, 'alola'), alolan);
+  assert.equal(speciesInForm(52, 'galar'), named('Meowth de Galar'));
+  assert.equal(speciesInForm(52, null), 52);
+  assert.equal(speciesInForm(52, 'hisui'), 52, 'no Hisuian Meowth: the regular one');
+  assert.equal(speciesInForm(128, 'paldea-blaze-breed'), named('Tauros de Paldea (Ardiente)'));
+});
+
+test('a form with its own types or stats is a species of its own too, even when it is not regional', () => {
+  const typesInForm = (dex: number, form: string) => speciesData(speciesInForm(dex, form))?.types;
+  assert.deepEqual(['heat', 'wash', 'frost', 'fan', 'mow'].map((form) => typesInForm(479, form)?.[1]), ['fire', 'water', 'ice', 'flying', 'grass']);
+  assert.deepEqual(typesInForm(479, 'normal'), ['electric', 'ghost']);
+  assert.deepEqual(typesInForm(492, 'sky'), ['grass', 'flying']);
+  assert.deepEqual(['sandy', 'trash'].map((form) => typesInForm(413, form)?.[1]), ['ground', 'steel']);
+  assert.equal(speciesData(speciesInForm(386, 'attack'))?.base.attack, 180);
+  assert.equal(speciesData(speciesInForm(646, 'white'))?.base.spAttack, 170);
+  assert.equal(spriteOf(speciesInForm(479, 'wash')), 'rotom-wash');
+});
+
+test('a form that only changes the look, or the type, takes everything else from its species', () => {
+  const arceusTypes = POKEMON_TYPES.map((type) => speciesInForm(493, type));
+  assert.equal(new Set(arceusTypes).size, 18, 'the Normal Arceus and seventeen more');
+  assert.deepEqual(arceusTypes.map((id) => speciesData(id)?.types), POKEMON_TYPES.map((type) => [type]));
+  const fireId = speciesInForm(493, 'fire');
+  const fire = speciesData(fireId)!;
+  assert.deepEqual([fire.name, fire.base, fire.abilities, dexNumber(fireId), spriteOf(fireId)], ['Arceus Tipo Fuego', speciesData(493)!.base, speciesData(493)!.abilities, 493, 'arceus-fire']);
+  assert.deepEqual(speciesData(speciesInForm(773, 'water'))?.types, ['water']);
+  assert.deepEqual(speciesData(speciesInForm(649, 'burn'))?.types, ['bug', 'steel'], 'a Drive changes the look and Techno Blast, not the type');
+  const summer = speciesInForm(586, 'summer');
+  assert.deepEqual([speciesData(summer)?.name, spriteOf(summer), lineage(summer)], ['Sawsbuck Forma Verano', 'sawsbuck-summer', [summer, speciesInForm(585, 'summer')]]);
+  assert.ok(SPECIES_IDS.every((id) => !isCosmetic(id)) && isCosmetic(summer), 'rivals are drawn without them');
+});
+
+test('a form that changes name when it evolves keeps its line', () => {
+  assert.equal(speciesInForm(745, 'own-tempo'), named('Lycanroc Forma Crepuscular'));
+  assert.equal(speciesInForm(1013, 'artisan'), speciesInForm(1013, 'masterpiece'));
+  assert.deepEqual(lineage(speciesInForm(1013, 'masterpiece')), [speciesInForm(1013, 'masterpiece'), speciesInForm(1012, 'artisan')]);
+});
+
+test('a species whose female has stats of her own reads her as her own form, and the usual one as the male', () => {
+  const female = named('Indeedee Hembra');
+  assert.deepEqual([speciesOfGender(876, 'female'), speciesOfGender(876, 'male'), speciesOfGender(25, 'female')], [female, 876, 25]);
+  const genders = (finalID: number) => new Set(Array.from({ length: 20 }, (_, index) => genderFor({ id: `mon-${index}`, finalID })));
+  assert.deepEqual([genders(876), genders(female)], [new Set(['male']), new Set(['female'])]);
 });
 
 test('each form evolves along its own line: the regular one into the regular evolution, the regional one into its own', () => {

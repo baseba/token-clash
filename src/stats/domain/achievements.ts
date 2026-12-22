@@ -115,7 +115,7 @@ export function recordOf({ trainer, team, challenges, tournaments, rankedFirst }
   const registered = new Set(trainer.roster.flatMap((entry) => lineage(entry.finalID).map(dexNumber)));
   const dexByRegion = Object.fromEntries(Object.keys(REGIONS).map((region) => [region, [...registered].filter((id) => inRegion(id, region as Region)).length])) as Record<Region, number>;
   const shinySpecies = [...new Set([...species].filter(([, entries]) => entries.some((entry) => entry.shiny)).map(([id]) => dexNumber(id)))];
-  const legendary = [...species.values()].filter((entries) => entries.some((entry) => entry.rarity === 'legendary')).map((entries) => entries[0].finalID);
+  const legendary = [...new Set(trainer.roster.filter((entry) => entry.rarity === 'legendary').map((entry) => dexNumber(entry.finalID)))];
 
   const fought = foughtIn(challenges, trainer.id).sort((a, b) => a.challenge.finishedAt - b.challenge.finishedAt);
   const won = fought.filter(({ challenge }) => wonBy(challenge, trainer.id));

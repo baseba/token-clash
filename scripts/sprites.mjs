@@ -15,6 +15,7 @@ const API_SPRITE = /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/[^
 const DATA = new URL('../src/catalog/data/pokeapi.json', import.meta.url);
 const COSMETIC_FORMS = new URL('../src/catalog/data/cosmetic-forms.json', import.meta.url);
 const MANIFEST = new URL('../public/upstream/sprites.json', import.meta.url);
+const FEMALE_SPRITES = new URL('../src/catalog/data/female-sprites.json', import.meta.url);
 const ESSENTIALS_MANIFEST = new URL('../public/upstream/essentials.json', import.meta.url);
 
 const fromStem = (dir, ext, stem) => ({
@@ -77,6 +78,11 @@ function femaleTarget(id) {
 
 const substituteTarget = { slug: 'substitute', candidates: async () => ({ gif: fromStem(GIF_DIR, 'gif', 'substitute'), png: fromStem(PNG_DIR, 'png', 'substitute') }) };
 
+export function slugsWithFemaleSprite(manifest, essentials) {
+  const still = Object.assign({}, ...Object.values(manifest));
+  return Object.keys({ ...still, ...essentials }).filter((slug) => `${slug}${FEMALE_SUFFIX}` in (slug in essentials ? essentials : still));
+}
+
 export async function syncSprites({ log = (msg) => process.stderr.write(`${msg}\n`) } = {}) {
   const data = JSON.parse(readFileSync(DATA, 'utf8'));
   const cosmeticSlugs = Object.values(JSON.parse(readFileSync(COSMETIC_FORMS, 'utf8'))).flatMap((species) => Object.keys(species.forms));
@@ -113,6 +119,7 @@ export async function syncSprites({ log = (msg) => process.stderr.write(`${msg}\
   const lateFemales = speciesIds.filter((id) => Number(id) > LAST_BW_SPECIES).map((id) => `${id}${FEMALE_SUFFIX}`);
   const essentials = await withShowdownStills(await essentialsManifest([...new Set([...Object.keys(manifest[PNG_DIR]), ...lateFemales])]), log);
   writeFileSync(ESSENTIALS_MANIFEST, manifestJSON(essentials));
+  writeFileSync(FEMALE_SPRITES, `${JSON.stringify(slugsWithFemaleSprite(manifest, essentials))}\n`);
   log(`Sprites animados listos en public/upstream/essentials.json: ${Object.keys(essentials).length}.`);
 }
 

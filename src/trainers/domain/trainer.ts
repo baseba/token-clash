@@ -1,7 +1,8 @@
 import { abilityOptions, NATURE_NAMES, usableAbility } from '../../catalog/domain/creatures.js';
 import { MAX_EV, MAX_EV_TOTAL, validEvs } from '../../../shared/stat-formula.js';
 import { validMoveset, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
-import { uniqueSpecies, uniqueVariants, type Ivs, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { uniqueSpecies, type Ivs, type RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { uniqueVariants } from '../../catalog/domain/variant.js';
 import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { conflict, forbidden, invalid, notFound } from '../../shared/domain/errors.js';
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';

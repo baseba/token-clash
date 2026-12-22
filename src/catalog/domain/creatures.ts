@@ -123,6 +123,9 @@ const POKEAPI_FILE_SCHEMA = z.object({
   forms: z.record(z.string(), z.strictObject({ types: z.array(z.string()), stats: STAT_LINE, sprite: z.string() })).optional(),
 });
 
+const COSMETIC_FORM = z.strictObject({ id: z.number(), form: z.string(), label: z.string(), types: z.array(z.string()).optional() });
+const COSMETIC_FORMS_SCHEMA = z.record(z.string(), z.strictObject({ regular: z.string(), forms: z.record(z.string(), COSMETIC_FORM) }));
+
 const AIRBORNE_FILE_SCHEMA = z.object({ coversUpTo: z.number(), airborne: z.array(z.number()) });
 
 const MOVEDEX_SCHEMA = z.record(z.string(), z.discriminatedUnion('category', [ATTACK_ENTRY, STATUS_ENTRY]));
@@ -163,12 +166,42 @@ export interface AbilityOption {
 }
 
 const POKEAPI_FILE = POKEAPI_FILE_SCHEMA.parse(readCatalog('pokeapi.json'));
-const POKEAPI = POKEAPI_FILE.species;
+const COSMETIC_FORMS = COSMETIC_FORMS_SCHEMA.parse(readCatalog('cosmetic-forms.json'));
+const EVOLVED_FORMS: Record<number, Record<string, string>> = { 745: { 'own-tempo': 'dusk' }, 1013: { artisan: 'masterpiece' } };
+const POKEAPI: Record<string, RawSpecies> = { ...POKEAPI_FILE.species, ...cosmeticSpecies(POKEAPI_FILE.species) };
 const FORMS = POKEAPI_FILE.forms ?? {};
 const AIRBORNE = AIRBORNE_FILE_SCHEMA.parse(readCatalog('airborne.json'));
 const AIRBORNE_IDS = new Set(AIRBORNE.airborne);
 
+function cosmeticSpecies(species: Record<string, RawSpecies>): Record<string, RawSpecies> {
+  const looks = Object.entries(COSMETIC_FORMS).flatMap(([dex, { forms }]) => Object.entries(forms).map(([sprite, look]) => ({ ...look, sprite, dex: Number(dex) })));
+  const idByForm = new Map(looks.map(({ dex, form, id }) => [`${dex}:${form}`, id]));
+  return Object.fromEntries(looks.map(({ id, form, label, types, sprite, dex }) => {
+    const regular = species[dex];
+    const formBefore = Object.entries(EVOLVED_FORMS[dex] ?? {}).find(([, evolved]) => evolved === form)?.[0] ?? form;
+    const evolvesFrom = idByForm.get(`${regular.evolvesFrom}:${formBefore}`) ?? regular.evolvesFrom;
+    const name = label.startsWith(regular.name) ? label : `${regular.name} ${label}`;
+    return [id, { ...regular, name, types: types ?? regular.types, dex, form, sprite, ...(evolvesFrom ? { evolvesFrom } : {}) }];
+  }));
+}
+
+export interface CosmeticLook {
+  label: string;
+  sprite: string;
+  types: string[];
+}
+
+export function cosmeticLooks(dex: number): CosmeticLook[] {
+  const cosmetic = COSMETIC_FORMS[dex];
+  if (!cosmetic) return [];
+  const { types } = POKEAPI[dex];
+  return [{ label: cosmetic.regular, sprite: String(dex), types }, ...Object.entries(cosmetic.forms).map(([sprite, look]) => ({ label: look.label, sprite, types: look.types ?? types }))];
+}
+
+export const isCosmetic = (id: number): boolean => POKEAPI_FILE.species[id] === undefined && POKEAPI[id] !== undefined;
+
 export function floats(id: number): boolean {
+  if (isCosmetic(id)) return floats(dexNumber(id));
   if (id <= AIRBORNE.coversUpTo) return AIRBORNE_IDS.has(id);
   const species = POKEAPI[id];
   if (!species) return false;
@@ -182,17 +215,19 @@ export function speciesData(id: number): SpeciesData | null {
   return { ...species, base: { hp, attack, defense, spAttack, spDefense, speed } };
 }
 
-export const SPECIES_IDS: readonly number[] = Object.keys(POKEAPI).map(Number);
+export const SPECIES_IDS: readonly number[] = Object.keys(POKEAPI_FILE.species).map(Number);
 
 export const dexNumber = (id: number): number => POKEAPI[id]?.dex ?? id;
 
 export const spriteOf = (id: number): string => POKEAPI[id]?.sprite ?? String(id);
 
-const REGIONAL_VARIANTS = new Map(Object.entries(POKEAPI).flatMap(([id, data]) => (data.dex && data.form ? [[`${data.dex}:${data.form}`, Number(id)] as const] : [])));
+const SPECIES_BY_FORM = new Map(Object.entries(POKEAPI).flatMap(([id, data]) => (data.dex && data.form ? [[`${data.dex}:${data.form}`, Number(id)] as const] : [])));
 
 export const ofRegularLine = (id: number): boolean => lineage(id).every((member) => dexNumber(member) === member);
 
-export const regionalVariant = (dex: number, form: string | null | undefined): number => (form ? REGIONAL_VARIANTS.get(`${dex}:${form}`) : undefined) ?? dex;
+export const speciesInForm = (dex: number, form: string | null | undefined): number => (form ? SPECIES_BY_FORM.get(`${dex}:${EVOLVED_FORMS[dex]?.[form] ?? form}`) : undefined) ?? dex;
+
+export const speciesOfGender = (id: number, gender: Gender | null | undefined): number => (gender === 'female' ? speciesInForm(id, 'female') : id);
 
 const SPECIES_BY_NAME = new Map(Object.entries(POKEAPI).map(([id, data]) => [data.name, Number(id)]));
 
@@ -382,6 +417,7 @@ export function genderFor(entry: EntryLike): Gender | null {
   if (rate === -1) return null;
   if (rate === 0) return 'male';
   if (rate === 8) return 'female';
+  if (speciesOfGender(entry.finalID, 'female') !== entry.finalID) return 'male';
   if (entry.gender === 'male' || entry.gender === 'female') return entry.gender;
   return fnv1a(`gender:${entry.id ?? entry.finalID}`) % 8 < rate ? 'female' : 'male';
 }

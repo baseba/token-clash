@@ -13,16 +13,17 @@ export interface PokedexEntry {
   shiny: boolean;
   levels: number[];
   family: { id: number; stage: number; name: string | null }[];
-  forms: RegionalForm[];
+  forms: SpeciesForm[];
   cosmeticForms: CosmeticForm[];
 }
 
 export interface CosmeticForm {
   label: string;
   sprite: string;
+  types: string[];
 }
 
-export interface RegionalForm {
+export interface SpeciesForm {
   id: number;
   name: string;
   types: string[];
@@ -48,14 +49,14 @@ export interface Variety {
 export function varietiesOf(entry: PokedexEntry): Variety[] {
   const [regularLook, ...looks] = entry.cosmeticForms;
   const regular = { key: String(entry.id), name: entry.name, caption: regularLook?.label ?? entry.name, types: entry.types, sprite: String(entry.id) };
-  const regional = entry.forms.map((form) => ({ key: String(form.id), name: form.name, caption: form.name, types: form.types, sprite: form.sprite }));
-  const cosmetic = looks.map((look) => ({ key: look.sprite, name: entry.name, caption: look.label, types: entry.types, sprite: look.sprite }));
-  return [regular, ...regional, ...cosmetic];
+  const forms = entry.forms.map((form) => ({ key: String(form.id), name: form.name, caption: form.name, types: form.types, sprite: form.sprite }));
+  const cosmetic = looks.map((look) => ({ key: look.sprite, name: entry.name, caption: look.label, types: look.types, sprite: look.sprite }));
+  return [regular, ...forms, ...cosmetic];
 }
 
 export function varietiesTip(entry: PokedexEntry): string {
   const others = varietiesOf(entry).slice(1).map((variety) => variety.caption);
-  return `${entry.forms.length ? 'Formas regionales' : 'Variantes'}: ${others.join(', ')}`;
+  return `${entry.forms.length ? 'Otras formas' : 'Variantes'}: ${others.join(', ')}`;
 }
 
 export const ALL_GENERATIONS = -1;

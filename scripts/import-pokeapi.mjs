@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { syncSprites } from './sprites.mjs';
 import { syncCries } from './sync-cries.js';
 import { API, cap, fetchMoves, get, idFromUrl, learnableMoves, learnsets, mapLimit, readCatalog, readMovedex, SHOWDOWN_MOVES, spanish, statLine, typesOf, writeCatalog, writeMovedex, writeReaches } from './pokeapi-common.mjs';
-import { importRegionalForms } from './import-regional-forms.mjs';
+import { importSpeciesForms } from './import-species-forms.mjs';
 
 const ABILITIES_OUT = new URL('../src/catalog/data/abilities.json', import.meta.url);
 
@@ -130,6 +130,6 @@ const placed = Object.fromEntries(
 );
 const header = { source: 'https://pokeapi.co', fetchedAt: new Date().toISOString().slice(0, 10), stats: ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'] };
 writeCatalog({ header, species: placed, forms: Object.fromEntries(BATTLE_FORMS.filter((n) => forms[n]).map((n) => [n, forms[n]])) });
-await importRegionalForms();
+await importSpeciesForms();
 await syncSprites();
 await syncCries();

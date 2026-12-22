@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSave, firstOfEachSpecies, carryTeam, evolvedGraduate } from './save-file.js';
-import { speciesIdByName } from '../../catalog/domain/creatures.js';
+import { speciesData, speciesIdByName, speciesInForm, speciesOfGender } from '../../catalog/domain/creatures.js';
 import { DomainError } from '../../shared/domain/errors.js';
-import { uniqueSpecies, uniqueVariants } from '../../catalog/domain/roster-entry.js';
+import { uniqueSpecies } from '../../catalog/domain/roster-entry.js';
+import { uniqueVariants } from '../../catalog/domain/variant.js';
 import { PROJECT_ROOT } from '../../shared/paths.js';
 
 const text = readFileSync(join(PROJECT_ROOT, 'test', 'fixtures', 'export.json'), 'utf8');
@@ -70,9 +71,35 @@ test('a regional form in the save is read as its own species, along its own line
   assert.deepEqual([obstagoon.finalID, obstagoon.baseID, obstagoon.stage, obstagoon.chainLen], [862, id('Zigzagoon de Galar'), 2, 3]);
   assert.deepEqual([byId.get('aaaaaaaa-0000-0000-0000-000000000004')!.finalID, byId.get('aaaaaaaa-0000-0000-0000-000000000004')!.baseID], [id('Persian de Alola'), id('Meowth de Alola')]);
   assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000005')!.finalID, 53, 'no form, the regular Persian');
-  assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000006')!.finalID, 555, 'a battle form is not a regional one');
+  assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000006')!.finalID, id('Darmanitan Modo Daruma'), 'a form that is not regional is kept too');
   const pikachu = roster.find((entry) => entry.active)!;
   assert.deepEqual([pikachu.finalID, pikachu.stage, pikachu.chainLen], [25, 1, 3], 'an Alolan Pikachu is a Pikachu until it becomes the Alolan Raichu');
+});
+
+test('a Heat Rotom in the save keeps its form, next to a regular one', () => {
+  const dex = [{ id: 'aaaaaaaa-0000-0000-0000-000000000007', baseID: 479, finalID: 479, chainOrder: [479], form: 'heat', caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } }];
+  const active = { baseID: 479, pathIDs: [479], plannedPathIDs: [479], stageIndex: 0, form: 'normal', profile: { level: 68 } };
+  const { roster, duplicates } = parseSave(JSON.stringify({ format: 'poketokenbar.save', schema: 2, state: { dex, active } }));
+  assert.deepEqual(roster.map((entry) => [entry.finalID, entry.level]), [[479, 68], [speciesIdByName('Rotom Calor'), 100]]);
+  assert.deepEqual(duplicates, []);
+});
+
+const inForm = (finalID: number, form: string | null, gender: string, copy = 0) => ({ id: `${form}-${gender}-${finalID}-${copy}`, baseID: finalID, finalID, chainOrder: [finalID], form, caughtAt: `2026-11-0${copy + 1}T00:00:00Z`, profile: { level: 90, gender } });
+const collectionOf = (dex: object[]) => parseSave(JSON.stringify({ format: 'poketokenbar.save', schema: 2, state: { dex } }));
+
+test('every look of a species is kept apart, and only a second one of the same look is a duplicate', () => {
+  const types = ['normal', 'fighting', 'flying', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'fire', 'water', 'grass', 'electric', 'psychic', 'ice', 'dragon', 'dark', 'fairy'];
+  const { roster, duplicates } = collectionOf([...types.map((type) => inForm(493, type, 'genderless')), inForm(493, 'fire', 'genderless', 1)]);
+  assert.equal(roster.length, 18);
+  assert.deepEqual(roster.map((entry) => speciesData(entry.finalID)?.types[0]).sort(), [...types].sort());
+  assert.deepEqual(duplicates.map((entry) => entry.finalID), [speciesInForm(493, 'fire')]);
+});
+
+test('a male and a female that look different are both kept; when they look the same, one is a duplicate', () => {
+  const pair = (finalID: number) => collectionOf([inForm(finalID, null, 'male'), inForm(finalID, null, 'female', 1)]);
+  assert.deepEqual([pair(25).roster.length, pair(25).duplicates.length], [2, 0], 'the tail of a female Pikachu ends in a heart');
+  assert.deepEqual([pair(1).roster.length, pair(1).duplicates.length], [1, 1], 'Bulbasaur looks the same');
+  assert.deepEqual(pair(876).roster.map((entry) => entry.finalID), [876, speciesOfGender(876, 'female')], 'a female Indeedee has stats of her own');
 });
 
 test('reading a save evolves its graduates, but not the Pokémon still being raised', () => {
@@ -116,12 +143,12 @@ test('rejects junk as an invalid request', () => {
 });
 
 test('keeps only the first caught of each species, ordered by Pokédex number', () => {
-  const candidate = (id, finalID, caught): any => ({ entry: { id, finalID }, caught });
+  const candidate = (id, finalID, caught): any => ({ entry: { id, finalID, gender: 'male' }, caught });
   const kept = firstOfEachSpecies([candidate('late', 25, Date.parse('2026-10-05')), candidate('bulba', 1, Date.parse('2026-10-09')), candidate('early', 25, Date.parse('2026-10-01')), candidate('raising', 25, Infinity), candidate('nodate-a', 7, Infinity), candidate('nodate-b', 7, Infinity)]);
   assert.deepEqual(kept.map((e) => e.id), ['bulba', 'nodate-a', 'early']);
 
   const twice = JSON.parse(text);
-  twice.state.dex.push({ ...twice.state.dex[0], id: '99999999-2222-3333-4444-555555555555', caughtAt: '2026-11-01T00:00:00Z', profile: undefined });
+  twice.state.dex.push({ ...twice.state.dex[0], id: '99999999-2222-3333-4444-555555555555', caughtAt: '2026-11-01T00:00:00Z', profile: { gender: 'male' } });
   const { roster } = parseSave(JSON.stringify(twice));
   assert.equal(roster.filter((e) => e.finalID === 405).length, 1);
   assert.equal(roster.find((e) => e.finalID === 405).id, '0b51abcf-fbf7-4712-b832-2a93dd76cc7b');
@@ -133,17 +160,17 @@ test('a stored roster keeps only the first of each species', () => {
 });
 
 test('a team slot held by a dropped repeat goes to the one that stays', () => {
-  const before: any[] = [{ id: 'pika-1', finalID: 25 }, { id: 'bulba', finalID: 1 }, { id: 'pika-2', finalID: 25 }, { id: 'gone', finalID: 7 }];
+  const before: any[] = [{ id: 'pika-1', finalID: 25, gender: 'male' }, { id: 'bulba', finalID: 1 }, { id: 'pika-2', finalID: 25, gender: 'male' }, { id: 'gone', finalID: 7 }];
   const after = uniqueSpecies(before).filter((e) => e.id !== 'gone');
   assert.deepEqual(carryTeam(['pika-2', 'bulba', 'gone'], before, after), ['pika-1', 'bulba']);
   assert.deepEqual(carryTeam(['pika-1', 'pika-2'], before, after), ['pika-1']);
 });
 
 test('a shiny and a plain one of the same species both stay in the collection', () => {
-  const candidate = (id, finalID, shiny, caught): any => ({ entry: { id, finalID, shiny }, caught });
+  const candidate = (id, finalID, shiny, caught): any => ({ entry: { id, finalID, shiny, gender: 'male' }, caught });
   const kept = firstOfEachSpecies([candidate('plain-late', 25, false, 5), candidate('shiny-late', 25, true, 6), candidate('plain-early', 25, false, 1), candidate('shiny-early', 25, true, 2)]);
   assert.deepEqual(kept.map((e) => e.id), ['plain-early', 'shiny-early']);
-  const stored: any[] = [{ id: 'p1', finalID: 25 }, { id: 's1', finalID: 25, shiny: true }, { id: 'p2', finalID: 25 }, { id: 's2', finalID: 25, shiny: true }];
+  const stored: any[] = [{ id: 'p1', finalID: 25 }, { id: 's1', finalID: 25, shiny: true }, { id: 'p2', finalID: 25 }, { id: 's2', finalID: 25, shiny: true }].map((entry) => ({ ...entry, gender: 'male' }));
   assert.deepEqual(uniqueVariants(stored).map((e) => e.id), ['p1', 's1']);
 });
 
@@ -296,7 +323,7 @@ test('a Pokémon being raised with no readable species is skipped', () => {
 });
 
 test('at most a thousand duplicates are kept', () => {
-  const dex = Array.from({ length: 1002 }, (_, i) => caught({ id: undefined, caughtAt: `2026-11-01T00:00:${String(i % 60).padStart(2, '0')}Z` }));
+  const dex = Array.from({ length: 1002 }, (_, i) => caught({ id: undefined, profile: { gender: 'male' }, caughtAt: `2026-11-01T00:00:${String(i % 60).padStart(2, '0')}Z` }));
   const { roster, duplicates } = parseSave(saveOf({ dex }));
   assert.deepEqual([roster.length, duplicates.length], [1, 1000]);
 });

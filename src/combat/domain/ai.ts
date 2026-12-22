@@ -37,6 +37,8 @@ const IMMUNE_BY_ABILITY: Record<string, string> = {
 const STATUS_IMMUNE_TYPES: Record<MajorStatus, string[]> = { par: ['electric'], brn: ['fire'], psn: ['poison', 'steel'], tox: ['poison', 'steel'], frz: ['ice'], slp: [] };
 const STATUS_VALUE: Record<string, number> = { slp: 70, par: 55, tox: 52, psn: 35, brn: 48, frz: 40 };
 
+const STRONGEST_AI_TOTAL = 720;
+
 const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.floor(random() * list.length)];
 const bst = (data: { stats: readonly number[] }): number => data.stats.reduce((a, b) => a + b, 0);
 const fullyEvolved = (data: SpeciesData): boolean => data.stage >= data.chainLen - 1;
@@ -48,7 +50,7 @@ function rarityOf(data: SpeciesData): Rarity {
 }
 
 export function aiPool(): number[] {
-  return SPECIES_IDS.filter((id) => dexNumber(id) <= LAST_AI_SPECIES);
+  return SPECIES_IDS.filter((id) => dexNumber(id) <= LAST_AI_SPECIES && bst(speciesData(id) as SpeciesData) <= STRONGEST_AI_TOTAL);
 }
 
 function moveValue(move: MoveData, mon: { types: string[]; stats: { atk: number; satk: number } }): number {

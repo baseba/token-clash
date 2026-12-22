@@ -13,7 +13,7 @@ export const BATTLE_LEVEL = 100;
 const NO_EVS: Ivs = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 
 export function movepool(entry: EntryLike): MoveData[] {
-  const owner = { nature: natureFor(entry), types: species(entry).types };
+  const owner = { speciesId: entry.finalID, nature: natureFor(entry), types: species(entry).types };
   return learnedMoves(entry).map((id) => moveFor(id, owner));
 }
 
@@ -66,7 +66,7 @@ export function buildFighter(entry: RosterEntry): Fighter {
     shiny: entry.shiny,
     level,
     stats,
-    moves: movesetFor(entry).map((id) => moveFor(id, { nature, types: sp.types })),
+    moves: movesetFor(entry).map((id) => moveFor(id, { speciesId: sp.id, nature, types: sp.types })),
     sprite: sp.sprite,
     floats: sp.floats,
     ability,

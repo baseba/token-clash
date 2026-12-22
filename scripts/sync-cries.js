@@ -6,6 +6,7 @@ import { fetchRetry, firstExisting, manifestJSON, mapLimit } from './upstream-fi
 
 const API = 'https://pokeapi.co/api/v2';
 const DATA = new URL('../src/catalog/data/pokeapi.json', import.meta.url);
+const COSMETIC_FORMS = new URL('../src/catalog/data/cosmetic-forms.json', import.meta.url);
 const MANIFEST = new URL('../public/upstream/cries.json', import.meta.url);
 const RECORDINGS = ['latest', 'legacy'];
 
@@ -20,9 +21,11 @@ async function formPokemonId(name) {
 
 export async function syncCries({ log = (msg) => process.stderr.write(`${msg}\n`) } = {}) {
   const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const cosmeticSlugs = Object.values(JSON.parse(readFileSync(COSMETIC_FORMS, 'utf8'))).flatMap((species) => Object.keys(species.forms));
   const targets = [
     ...Object.entries(data.species).map(([id, species]) => ({ slug: species.sprite ?? id, pokemonId: async () => Number(id) })),
     ...Object.values(data.forms ?? {}).map((form) => ({ slug: form.sprite, pokemonId: () => formPokemonId(form.sprite) })),
+    ...cosmeticSlugs.map((slug) => ({ slug, pokemonId: () => formPokemonId(slug) })),
   ];
   log(`Gritos: resolviendo ${targets.length} Pokémon y formas en PokeAPI/cries@${UPSTREAM.cries.commit.slice(0, 7)}.`);
   const firstOf = (paths) => firstExisting(UPSTREAM.cries, paths);

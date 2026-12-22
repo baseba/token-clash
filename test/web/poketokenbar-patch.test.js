@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { UPSTREAM } from '../../shared/upstream.js';
 import { FEMALE_SUFFIX } from '../../shared/creature.js';
+import { SPECIES_FORMS } from '../../scripts/import-species-forms.mjs';
 
 const patch = readFileSync(new URL('../../public/poketokenbar/gen6-9.patch', import.meta.url), 'utf8');
 const installer = readFileSync(new URL('../../public/poketokenbar/install.sh', import.meta.url), 'utf8');
@@ -32,15 +33,19 @@ const femaleStripsBody = patchedTableBody('femaleStrips');
 const strips = parseStrips(patch.replace(femaleStripsBody, ''));
 const femaleStrips = parseStrips(femaleStripsBody);
 
-const femaleIDs = (manifest) => Object.keys(manifest).filter((slug) => slug.endsWith(FEMALE_SUFFIX)).map((slug) => Number(slug.slice(0, -FEMALE_SUFFIX.length)));
+const femaleIDs = (manifest) => Object.keys(manifest).filter((slug) => slug.endsWith(FEMALE_SUFFIX)).map((slug) => Number(slug.slice(0, -FEMALE_SUFFIX.length))).filter(Number.isInteger);
 const byNumber = (a, b) => a - b;
 
 const catalog = () => import('../../dist/src/catalog/domain/creatures.js');
 
+const REGIONAL_SPRITES = new Set(SPECIES_FORMS.filter((form) => form.region).map((form) => form.name));
+const regionalIDs = ({ SPECIES_IDS, spriteOf }) => SPECIES_IDS.filter((id) => REGIONAL_SPRITES.has(spriteOf(id)));
+
 test('PokeTokenBar animates every species from #650 to #1025 and every regional form without a PokéAPI GIF with the strips and delays Token Clash uses', async () => {
-  const { SPECIES_IDS, speciesData, spriteOf } = await catalog();
+  const creatures = await catalog();
+  const { spriteOf } = creatures;
   const lateSpecies = Object.keys(essentials).filter((slug) => /^\d+$/.test(slug) && Number(slug) >= 650).map(Number);
-  const regionalStrips = SPECIES_IDS.filter((id) => speciesData(id)?.dex && essentials[spriteOf(id)]);
+  const regionalStrips = regionalIDs(creatures).filter((id) => essentials[spriteOf(id)]);
   assert.deepEqual([...strips.keys()].sort((a, b) => a - b), [...lateSpecies, ...regionalStrips].sort((a, b) => a - b));
   for (const [id, strip] of strips) {
     const entry = essentials[id] ?? essentials[spriteOf(id)];
@@ -61,8 +66,9 @@ test('PokeTokenBar animates a female #650+ with the same Essentials strip and de
   }
 });
 
-const FORMS_ALREADY_IN_THE_FORK = ['201', '412', '422', '423', '585', '586', '647'];
-const formOfSlug = (slug) => slug.slice(slug.indexOf('-') + 1);
+const FORMS_ALREADY_IN_THE_FORK = ['201', '412', '421', '422', '423', '493', '585', '586', '647', '649'];
+const ownFormsOf = ({ SPECIES_IDS, speciesData, spriteOf }) => SPECIES_IDS.filter((id) => speciesData(id).form && speciesData(id).form !== 'female' && !REGIONAL_SPRITES.has(spriteOf(id)))
+  .map((id) => ({ id, dex: speciesData(id).dex, form: speciesData(id).form, sprite: spriteOf(id) }));
 
 const patchedCosmeticForms = () => {
   const looks = {};
@@ -78,16 +84,19 @@ test('PokeTokenBar hatches the cosmetic looks Token Clash raises, with the defau
   const patched = patchedCosmeticForms();
   assert.deepEqual(Object.keys(patched).sort(), Object.keys(cosmeticForms).filter((id) => !FORMS_ALREADY_IN_THE_FORK.includes(id)).sort());
   for (const [id, [usualLook, ...others]] of Object.entries(patched)) {
-    const looks = Object.keys(cosmeticForms[id].forms).map(formOfSlug);
+    const looks = Object.values(cosmeticForms[id].forms).map(({ form }) => form);
     assert.deepEqual(others.sort(), looks.sort(), `#${id}`);
     assert.ok(!looks.includes(usualLook), `#${id} draws ${usualLook} as its usual look, as Token Clash does`);
   }
 });
 
-test('PokeTokenBar animates the cosmetic looks of #650+ with the same Essentials strips Token Clash uses', () => {
-  const FORM_STRIP = /^\+ {8}"(\d+)-([a-z-]+)": \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)\),$/gm;
+test('PokeTokenBar animates the forms with the same Essentials strips Token Clash uses', async () => {
+  const FORM_STRIP = /^\+ {8}"(\d+)-([a-z0-9-]+)": \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)\),$/gm;
   const patched = new Map([...patchedTableBody('formStrips').matchAll(FORM_STRIP)].map(([, id, form, files, front, back]) => [`${id}-${form}`, { files: JSON.parse(files), delays: [Math.round(front * 1000), Math.round(back * 1000)] }]));
-  const expected = Object.entries(cosmeticForms).flatMap(([id, { forms }]) => Object.keys(forms).filter((slug) => essentials[slug]).map((slug) => [`${id}-${formOfSlug(slug)}`, essentials[slug]]));
+  const cosmetic = Object.entries(cosmeticForms).flatMap(([id, { forms }]) => Object.entries(forms).map(([slug, { form }]) => [`${id}-${form}`, slug, id]));
+  const ownForms = ownFormsOf(await catalog()).map(({ dex, form, sprite }) => [`${dex}-${form}`, sprite, dex]);
+  const looksLikeTheUsualOne = (slug, id) => essentials[slug].files[0] === essentials[id]?.files[0] || slug === 'eevee-starter';
+  const expected = [...cosmetic, ...ownForms].filter(([, slug, id]) => essentials[slug] && !looksLikeTheUsualOne(slug, id)).map(([key, slug]) => [key, essentials[slug]]);
   assert.deepEqual([...patched.keys()].sort(), expected.map(([key]) => key).sort());
   for (const [key, entry] of expected) {
     assert.deepEqual(patched.get(key).files, entry.files, key);
@@ -151,32 +160,51 @@ test('the installer checks the download and installs the app exactly as the CI s
 });
 
 test('PokeTokenBar evolves the same graduates into the same species Token Clash does', async () => {
-  const { finalForms } = await import('../../dist/src/catalog/domain/creatures.js');
+  const { dexNumber, finalForms, ofRegularLine } = await import('../../dist/src/catalog/domain/creatures.js');
   const { fnv1a } = await import('../../dist/src/shared/domain/random.js');
   const table = /static let laterFinals: \[Int: \[Int\]\] = \[\n((?:\+ .*\n)+?)\+ {4}\]/.exec(patch)?.[1] ?? '';
   const patched = Object.fromEntries([...table.matchAll(/(\d+): \[([\d, ]+)\]/g)].map((match) => [match[1], match[2].split(', ').map(Number)]));
   const expected = {};
   for (let id = 1; id <= 649; id++) {
     const finals = finalForms(id);
-    const later = finals.filter((final) => final !== id);
-    if (later.length && finals.every((final) => final === id || final > 649)) expected[id] = later;
+    const later = finals.filter((final) => final !== id && ofRegularLine(final));
+    if (later.length && finals.every((final) => final === id || dexNumber(final) > 649)) expected[id] = later;
   }
   assert.deepEqual(patched, expected);
   assert.equal(`0x${fnv1a('3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90').toString(16).padStart(8, '0')}`, /tokenClashHash\("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"\), (0x[0-9a-f]+)\)/.exec(patch)[1]);
 });
 
 test('PokeTokenBar hatches the regional forms Token Clash reads from the save, as forms of the same species', async () => {
-  const { SPECIES_IDS, speciesData } = await catalog();
-  const regional = SPECIES_IDS.filter((id) => speciesData(id)?.dex).map((id) => `${speciesData(id).dex}:${speciesData(id).form}:${id}`);
+  const creatures = await catalog();
+  const { speciesData } = creatures;
+  const regional = regionalIDs(creatures).map((id) => `${speciesData(id).dex}:${speciesData(id).form}:${id}`);
   const patched = [...patch.matchAll(/^\+ {8}(\d+): \[(\.regional\(.+)\],$/gm)].flatMap(([, dex, entries]) =>
     [...entries.matchAll(/\.regional\("([^"]+)", formID: \d+, pokemonID: (\d+)\)/g)].map(([, form, id]) => `${dex}:${form}:${id}`));
   assert.deepEqual(patched.sort(), regional.sort());
 });
 
+test('PokeTokenBar hatches every form with types, stats or abilities of its own that Token Clash reads from the save', async () => {
+  const raised = ownFormsOf(await catalog()).filter(({ id }) => id >= 10025).map(({ id, dex, form }) => `${dex}:${form}:${id}`);
+  const patched = [];
+  let species = null;
+  for (const line of patchedTableBody('varietyForms').split('\n')) {
+    species = /^\+ {8}(\d+): \[/.exec(line)?.[1] ?? species;
+    for (const [, form, id] of line.matchAll(/\.ownVariety\("([^"]+)", formID: \d+, pokemonID: (\d+)/g)) patched.push(`${species}:${form}:${id}`);
+  }
+  assert.deepEqual(patched.sort(), raised.sort());
+});
+
+test('PokeTokenBar reads the data of the same females Token Clash keeps as a form of their own', async () => {
+  const { SPECIES_IDS, speciesData } = await catalog();
+  const females = SPECIES_IDS.filter((id) => speciesData(id).form === 'female').map((id) => `${speciesData(id).dex}: ${id}`);
+  assert.deepEqual(/static let femaleVarietyIDs: \[Int: Int\] = \[([^\]]+)\]/.exec(patch)[1].split(', ').sort(), females.sort());
+});
+
 test('PokeTokenBar carries the regional form from the base of the line, as Token Clash does', async () => {
-  const { SPECIES_IDS, speciesData, lineage, dexNumber } = await catalog();
+  const creatures = await catalog();
+  const { speciesData, lineage, dexNumber } = creatures;
   const lineBases = Object.fromEntries([...patchedTable('lineBaseIDs').matchAll(/(\d+): (\d+)/g)].map(([, id, base]) => [id, Number(base)]));
-  for (const id of SPECIES_IDS.filter((id) => speciesData(id)?.dex)) {
+  for (const id of regionalIDs(creatures)) {
     const dex = speciesData(id).dex;
     assert.equal(lineBases[dex] ?? dex, dexNumber(lineage(id).at(-1)), `#${id}`);
   }

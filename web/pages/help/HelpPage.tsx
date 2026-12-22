@@ -209,7 +209,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
           <b>Perfil → Tienda:</b> Poké Balls, marcos de ventana, marcos de perfil y entrenadores, desde 100 M hasta 5.000 M según la rareza. Los cambios de color cuestan menos.
         </li>
         <li>
-          <b>Reciclaje:</b> cambia tus Pokémon repetidos por tokens según su rareza. Un shiny vale el triple.
+          <b>Reciclaje:</b> cambia tus Pokémon repetidos por tokens según su rareza. Un shiny vale el triple. Otra forma, otro color o un macho y una hembra que se ven distintos no son repetidos.
         </li>
       </ul>
     </>

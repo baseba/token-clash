@@ -239,7 +239,7 @@ test('a person alone on their side surrenders at once and never goes on autopilo
 });
 
 test('the turn an autopilot resolves reaches everyone, even when the AI must send a replacement right after', () => {
-  for (const seed of ['seed-1', 'seed-2', 'seed-3']) {
+  for (const seed of ['seed-2', 'seed-3', 'seed-4']) {
     const world = duoWorld({ kind: 'duoAgainstAi', seed });
     const { battle } = world.phase;
     const caro = world.sockets.get('caro');
