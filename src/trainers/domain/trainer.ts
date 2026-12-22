@@ -8,7 +8,7 @@ import { conflict, forbidden, invalid, notFound } from '../../shared/domain/erro
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';
 import { DEFAULT_BALL, isFreeItem, paidItemId, shopItem, shopItemOf, type ShopItem } from '../../catalog/domain/shop.js';
 import { carryTeam, type ParsedSave } from './save-file.js';
-import { recycledTokens, recycleReward, type Duplicate, type RecycledRecord } from './recycling.js';
+import { recycledTokens, recycleReward, withoutReturned, type Duplicate, type RecycledRecord } from './recycling.js';
 
 export interface TrainerState {
   id: string;
@@ -316,6 +316,7 @@ export class Trainer implements TrainerState {
     const previous = this.roster;
     const kept = new Map(previous.map((e) => [e.id, e]));
     this.duplicates = parsed.duplicates;
+    this.recycled = this.recycled && withoutReturned(this.recycled, parsed.roster);
     this.roster = parsed.roster.map((entry) => {
       const before = kept.get(entry.id);
       return before ? withValidChoices(withChoicesOf(before, entry)) : entry;

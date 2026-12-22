@@ -26,3 +26,8 @@ export const recycleReward = (entry: Pick<Duplicate, 'rarity' | 'shiny'>): numbe
 export const toDuplicate = ({ id, finalID, rarity, shiny, level, gender }: RosterEntry): Duplicate => ({ id, finalID, rarity, shiny, level, gender });
 
 export const recycledTokens = (records: readonly RecycledRecord[]): number => records.reduce((sum, record) => sum + record.tokens, 0);
+
+export function withoutReturned(records: readonly RecycledRecord[], roster: readonly Pick<RosterEntry, 'id'>[]): RecycledRecord[] {
+  const returned = new Set(roster.map((entry) => entry.id));
+  return records.filter((record) => !returned.has(record.id));
+}
