@@ -38,3 +38,10 @@ export function shuffled<T>(items: Iterable<T>, random: Random = Math.random): T
   }
   return out;
 }
+
+export function drawWeighted<T>(options: T[], weights: number[], random: Random): T {
+  let roll = random() * weights.reduce((sum, weight) => sum + weight, 0);
+  const index = Math.max(0, weights.findIndex((weight) => (roll -= weight) <= 0));
+  weights.splice(index, 1);
+  return options.splice(index, 1)[0];
+}

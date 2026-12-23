@@ -69,8 +69,11 @@ En el catálogo, una forma con otros tipos, stats o habilidades es una especie p
 `cosmetic-forms.json`, y `female-sprites.json` lista las especies con sprite de hembra. La colección guarda uno de cada
 variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Solo lo que repite las tres
 cosas cuenta como repetido. En pantalla cada especie aparece una vez, con la variante que el jugador prefiere, y los
-sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en `src/combat/domain/random-party.ts`). Si un Pokémon ya reciclado deja de ser repetido, al importar
-el save vuelve a la colección y se descuentan sus tokens (`withoutReturned` en `src/trainers/domain/recycling.ts`).
+sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en
+`src/combat/domain/random-party.ts`). Los equipos de la IA además pesan cada especie por su rareza (`RARITY_CHANCE` en
+`src/combat/domain/ai.ts`): un legendario (`src/catalog/data/legendaries.json`) es lo que menos sale, pero no hay máximo por equipo. Si un Pokémon ya
+reciclado deja de ser repetido, al importar el save vuelve a la colección y se descuentan sus tokens
+(`withoutReturned` en `src/trainers/domain/recycling.ts`).
 
 En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
 autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página
@@ -290,7 +293,9 @@ mismo componente en `/torre` y en `/stats` (`web/pages/stats/TowerStats.tsx`). L
 mueve los sprites, los entrenadores y los efectos de `fx.js` dentro de `.battle-field`, y `combat.ts` reproduce los
 eventos de cada turno en orden y con sus tiempos (`combat-events.ts`, con los textos en `narration.ts`), y al salir
 corta la cola, los sonidos y los timers. La barra de sala se dibuja con un `Portal` en el hueco que el shell deja
-entre la cabecera y `<main>` (`web/shell/RoomBarSlot.tsx`). Las piezas de sala (chat flotante, asientos, botón de
+entre la cabecera y `<main>` (`web/shell/RoomBarSlot.tsx`). Al salir de una sala, el shell mantiene el asiento:
+`web/pages/room/mine/my-rooms.ts` pide a `GET /api/me/rooms` las salas donde el jugador sigue sentado, deja un WebSocket
+abierto por cada una y `MyRooms.tsx`, al lado, las muestra con su estado y un botón para volver. Las piezas de sala (chat flotante, asientos, botón de
 listo, espectadores, confeti, el WebSocket con reconexión de `live-socket.ts` y el del torneo) viven en
 `web/pages/room/`, junto a las dos salas que las usan. Cuando una pelea de torneo termina, `follow.ts` espera el resultado, avisa con
 `setCameFromMatch` (`web/pages/room/tournament-handoff.ts`) y las llaves marcan el resultado antes de seguir a la próxima
@@ -468,7 +473,8 @@ compañeros de pega (ver la nota del inicio). Pokémon y sus nombres son de Nint
 Los datos y recursos de terceros son de sus autores, con sus licencias; aquí solo se usan para ese fin.
 
 - Datos y sprites: [PokeAPI](https://pokeapi.co/) (especies, stats, tipos, habilidades y movimientos que aprende
-  cada una, en `src/catalog/data/`); gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
+  cada una, en `src/catalog/data/`; lo que no describe en español lo escribimos en
+  `scripts/spanish-descriptions.json`); gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
 - Sprites animados de 6ª a 9ª generación y de las formas regionales posteriores a Negro/Blanco (Alola, Galar, Hisui,
   Paldea): el pack del [Animated Pokemon System](https://eeveeexpo.com/resources/1544/)
   de Lucidious89 (basado en el Generation 8 Pack de Golisopod User y en EBDX de Luka S.J.), que tomamos de la copia de
