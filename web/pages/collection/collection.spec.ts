@@ -137,12 +137,10 @@ test('choosing a form keeps the color in use when it can, and falls back to the 
   expect([plain?.change, plain?.preview.shiny]).toEqual([{ uid: 'a' }, false]);
 });
 
-test('a type changer swaps to a form it does not have, in the color in use', () => {
-  const fireForm = { id: FIRE_ARCEUS.speciesId, name: 'Arceus Tipo Fuego', sprite: 'arceus-fire', types: ['fire'] };
-  const shiny = { ...ARCEUS, uid: 'as', shiny: true, forms: [fireForm] };
-  const unlocked = [ARCEUS, shiny, FIRE_ARCEUS];
-  expect(formLooks(shiny, unlocked).find((form) => form.id === fireForm.id)?.change).toEqual({ uid: 'as', form: fireForm.id });
-  expect(otherColor(FIRE_ARCEUS, unlocked)).toEqual({ uid: 'as', form: fireForm.id });
+test('only the forms unlocked in the save are offered', () => {
+  expect(formLooks(ARCEUS, [ARCEUS])).toHaveLength(1);
+  expect(formLooks(ARCEUS, [ARCEUS, FIRE_ARCEUS]).map((form) => form.change)).toEqual([{ uid: 'a' }, { uid: 'b' }]);
+  expect(otherColor(FIRE_ARCEUS, [FIRE_ARCEUS, { ...ARCEUS, uid: 'as', shiny: true }])).toBeNull();
 });
 
 test('the color and the sex switch only to one that is unlocked', () => {

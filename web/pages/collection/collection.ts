@@ -90,7 +90,6 @@ export function speciesCards(roster: readonly RosterMon[], chosen: { team: reado
 
 export interface LookChange {
   uid: string;
-  form?: number;
 }
 
 export interface FormLook {
@@ -102,14 +101,10 @@ export interface FormLook {
 
 type Look = Pick<RosterMon, 'speciesId' | 'shiny' | 'gender'>;
 
-function changeTo(look: Look, current: RosterMon, unlocked: readonly RosterMon[]): LookChange | null {
-  const sameColor = unlocked.filter((mon) => mon.shiny === look.shiny);
-  const inForm = sameColor.filter((mon) => mon.speciesId === look.speciesId);
+function changeTo(look: Look, unlocked: readonly RosterMon[]): LookChange | null {
+  const inForm = unlocked.filter((mon) => mon.shiny === look.shiny && mon.speciesId === look.speciesId);
   const owned = inForm.find((mon) => mon.gender === look.gender) ?? inForm[0];
-  if (owned) return { uid: owned.uid };
-  const canSwap = (mon: RosterMon) => mon.forms?.some((form) => form.id === look.speciesId);
-  const swapped = [current, ...sameColor].find((mon) => mon.shiny === look.shiny && canSwap(mon));
-  return swapped ? { uid: swapped.uid, form: look.speciesId } : null;
+  return owned ? { uid: owned.uid } : null;
 }
 
 export function allShiny(cards: readonly SpeciesCard[]): boolean | null {
@@ -120,21 +115,21 @@ export function allShiny(cards: readonly SpeciesCard[]): boolean | null {
 const isFemaleForm = ({ sprite }: Pick<RosterMon, 'sprite'>): boolean => String(sprite).endsWith('-female');
 
 export function formLooks(current: RosterMon, unlocked: readonly RosterMon[]): FormLook[] {
-  const forms = new Map(unlocked.flatMap((mon) => [{ id: mon.speciesId, name: mon.speciesName, sprite: mon.sprite }, ...(mon.forms ?? [])]).map((form) => [form.id, form]));
+  const forms = new Map(unlocked.map((mon) => [mon.speciesId, { id: mon.speciesId, name: mon.speciesName, sprite: mon.sprite }]));
   return [...forms.values()]
     .filter((form) => isFemaleForm(form) === isFemaleForm(current))
     .sort((first, second) => first.id - second.id)
     .flatMap(({ id, name, sprite }) => {
       const look = { speciesId: id, shiny: current.shiny, gender: current.gender };
-      const inColor = changeTo(look, current, unlocked);
-      const change = inColor ?? changeTo({ ...look, shiny: !current.shiny }, current, unlocked);
+      const inColor = changeTo(look, unlocked);
+      const change = inColor ?? changeTo({ ...look, shiny: !current.shiny }, unlocked);
       return change ? [{ id, name, change, preview: { sprite, shiny: inColor ? current.shiny : !current.shiny, gender: current.gender } }] : [];
     });
 }
 
 export const hasBothColors = (unlocked: readonly RosterMon[]): boolean => unlocked.some((mon) => mon.shiny) && unlocked.some((mon) => !mon.shiny);
 
-export const otherColor = (current: RosterMon, unlocked: readonly RosterMon[]): LookChange | null => changeTo({ ...current, shiny: !current.shiny }, current, unlocked);
+export const otherColor = (current: RosterMon, unlocked: readonly RosterMon[]): LookChange | null => changeTo({ ...current, shiny: !current.shiny }, unlocked);
 
 export function otherGender(current: RosterMon, unlocked: readonly RosterMon[]): LookChange | null {
   const others = unlocked.filter((mon) => mon.shiny === current.shiny && mon.gender !== current.gender);
