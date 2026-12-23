@@ -56,7 +56,7 @@ function followDataLinks(): { takePendingScroll: () => boolean } {
   };
 }
 
-export function Shell(props: { children?: JSX.Element }) {
+export function Shell(props: { children?: JSX.Element; rooms?: JSX.Element }) {
   const location = useLocation();
   const tooltips = createTooltips();
   const links = followDataLinks();
@@ -83,6 +83,7 @@ export function Shell(props: { children?: JSX.Element }) {
   return (
     <>
       <Header />
+      {props.rooms}
       <RoomBarSlot />
       <main id="app">{props.children}</main>
       <Footer />

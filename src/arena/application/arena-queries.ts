@@ -3,7 +3,9 @@ import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { ChallengeRepository, TournamentRepository } from '../domain/arena.repositories.js';
 import { isHumanDuel, type BattleMode, type Challenge, type ChallengeState, type Visibility } from '../domain/challenge.js';
 import type { TournamentState, TournamentStatus } from '../domain/tournament.js';
+import type { QueueFormat } from '../domain/party.js';
 import { ArenaViews } from './arena-views.js';
+import { Parties } from './lobby.service.js';
 import { Presence } from './presence.js';
 
 export interface SharedTrainer {
@@ -28,6 +30,8 @@ export interface SharedTournament {
   seats: SharedTrainer[];
 }
 
+export type SeatedRoom = { kind: 'battle'; id: string; open: boolean } | { kind: 'tournament'; id: string } | { kind: 'queue'; id: string; format: QueueFormat };
+
 @Injectable()
 export class ArenaQueries {
   constructor(
@@ -35,6 +39,7 @@ export class ArenaQueries {
     private readonly tournaments: TournamentRepository,
     private readonly presence: Presence,
     private readonly views: ArenaViews,
+    private readonly parties: Parties,
   ) {}
 
   allChallenges(): readonly ChallengeState[] {
@@ -43,6 +48,18 @@ export class ArenaQueries {
 
   allTournaments(): readonly TournamentState[] {
     return this.tournaments.all().map((tournament) => tournament.state);
+  }
+
+  roomsOf(trainerId: string): SeatedRoom[] {
+    const battles = this.challenges.all().filter((challenge) => (challenge.status === 'open' || challenge.status === 'active') && challenge.isPlayer(trainerId));
+    const fighting = new Set(battles.map((challenge) => challenge.tournamentId));
+    const tournaments = this.tournaments.all().filter((tournament) => !fighting.has(tournament.id) && tournament.stillPlaying(trainerId));
+    const queues = [...this.parties.values()].filter((party) => party.waiting && party.isMember(trainerId));
+    return [
+      ...battles.map((challenge) => ({ kind: 'battle' as const, id: challenge.id, open: challenge.status === 'open' })),
+      ...tournaments.map((tournament) => ({ kind: 'tournament' as const, id: tournament.id })),
+      ...queues.map((party) => ({ kind: 'queue' as const, id: party.id, format: party.format })),
+    ];
   }
 
   challengeStatus(id: string): Challenge['status'] | null {

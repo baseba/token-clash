@@ -106,6 +106,18 @@ test('how far each seat got in the bracket, and how many matches are played', ()
   assert.deepEqual(fourAis.progress(), { played: 2, total: 3 });
 });
 
+test('a seated trainer still plays until they lose a match, and nobody does once the tournament ends', () => {
+  const fourAis = fullOfAis(4);
+  assert.deepEqual([fourAis.stillPlaying('h'), fourAis.stillPlaying('nobody')], [true, false]);
+  fourAis.startIfReady(startNow());
+  assert.equal(fourAis.stillPlaying('h'), true, 'nobody has lost yet');
+  fourAis.matchFinished({ round: 0, index: 0 }, 'h', { now: 0, nextMatchAt: 0 });
+  assert.deepEqual([fourAis.stillPlaying('h'), fourAis.stillPlaying('ai:easy#1'), fourAis.stillPlaying('ai:easy#2')], [true, false, true]);
+  fourAis.matchFinished({ round: 0, index: 1 }, 'ai:easy#2', { now: 0, nextMatchAt: 0 });
+  fourAis.matchFinished({ round: 1, index: 0 }, 'h', { now: 0, nextMatchAt: 0 });
+  assert.deepEqual([fourAis.status, fourAis.stillPlaying('h')], ['finished', false]);
+});
+
 test('a match waits for its players and for everyone following the tournament to reach the room', async () => {
   const { pendingArrivals } = await import('./tournament.js');
   assert.deepEqual(pendingArrivals({ players: ['ana'], followers: ['ana', 'beto', 'caro'], present: ['beto'] }), ['ana', 'caro']);
