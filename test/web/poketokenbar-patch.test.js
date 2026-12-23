@@ -23,11 +23,10 @@ const patchedTableBody = (name) => new RegExp(`static let ${name}: [^=\\n]+ = \\
 
 const patchedTable = (name) => [...patchedTableBody(name).matchAll(/^\+ {8}(.+)$/gm)].map((match) => match[1]).join(' ');
 
-const STRIP = /^\+ {8}(\d+): \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)(?:, shinyScale: \((\d+), (\d+)\))?(?:, showdown: \[([^\]]+)\])?\),$/gm;
+const STRIP = /^\+ {8}(\d+): \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)(?:, shinyScale: \((\d+), (\d+)\))?\),$/gm;
 const parseStrips = (text) => new Map([...text.matchAll(STRIP)].map((match) => [Number(match[1]), {
   files: JSON.parse(match[2]),
   delays: [Math.round(Number(match[3]) * 1000), Math.round(Number(match[4]) * 1000)],
-  showdown: match[7] ? JSON.parse(`[${match[7].replaceAll('nil', 'null')}]`) : undefined,
 }]));
 const femaleStripsBody = patchedTableBody('femaleStrips');
 const strips = parseStrips(patch.replace(femaleStripsBody, ''));
@@ -51,7 +50,6 @@ test('PokeTokenBar animates every species from #650 to #1025 and every regional 
     const entry = essentials[id] ?? essentials[spriteOf(id)];
     assert.deepEqual(strip.files, entry.files, `#${id}`);
     assert.deepEqual(strip.delays, entry.delays, `#${id}`);
-    assert.deepEqual(strip.showdown, entry.showdown, `#${id}`);
   }
 });
 
@@ -62,18 +60,19 @@ test('PokeTokenBar animates a female #650+ with the same Essentials strip and de
     const entry = essentials[`${id}${FEMALE_SUFFIX}`];
     assert.deepEqual(strip.files, entry.files, `#${id} female`);
     assert.deepEqual(strip.delays, entry.delays, `#${id} female`);
-    assert.deepEqual(strip.showdown, entry.showdown, `#${id} female`);
   }
 });
 
-const FORMS_ALREADY_IN_THE_FORK = ['201', '412', '421', '422', '423', '493', '585', '586', '647', '649'];
+const FORMS_ALREADY_IN_THE_FORK = ['201', '412', '422', '423', '493', '585', '586', '647', '649'];
 const ownFormsOf = ({ SPECIES_IDS, speciesData, spriteOf }) => SPECIES_IDS.filter((id) => speciesData(id).form && speciesData(id).form !== 'female' && !REGIONAL_SPRITES.has(spriteOf(id)))
   .map((id) => ({ id, dex: speciesData(id).dex, form: speciesData(id).form, sprite: spriteOf(id) }));
+
+const staysInThePatch = (line) => !patch.includes(`\n-${line.slice(1)}\n`);
 
 const patchedCosmeticForms = () => {
   const looks = {};
   let species = null;
-  for (const line of patchedTableBody('cosmeticForms').split('\n')) {
+  for (const line of patchedTableBody('cosmeticForms').split('\n').filter(staysInThePatch)) {
     species = /^\+ {8}(\d+): \[/.exec(line)?.[1] ?? species;
     for (const [, form] of line.matchAll(/\.(?:init|variety)\("([^"]+)"/g)) (looks[species] ??= []).push(form);
   }
@@ -90,6 +89,23 @@ test('PokeTokenBar hatches the cosmetic looks Token Clash raises, with the defau
   }
 });
 
+test('PokeTokenBar no longer hatches the looks of the official app that Token Clash does not raise', async () => {
+  const { speciesInForm } = await catalog();
+  for (const [dex, form] of [[351, 'sunny'], [421, 'sunshine'], [555, 'zen']]) {
+    assert.equal(speciesInForm(dex, form), dex);
+    assert.match(patch, new RegExp(`^- {12}${dex}: \\[.*\\.init\\("${form}"`, 'm'), `#${dex} ${form}`);
+  }
+});
+
+test('PokeTokenBar never hatches a shiny in a costume Token Clash has no shiny of', async () => {
+  const { SPECIES_IDS, speciesInForm, hasShiny } = await catalog();
+  const table = /withoutShiny = Set\(\[([^\]]+)\]/.exec(patch)[1].split(', ').map((name) => JSON.parse(name));
+  assert.ok(table.every((form) => !hasShiny(speciesInForm(25, form))));
+  const costumes = Object.values(cosmeticForms['25'].forms).map(({ form }) => form).filter((form) => !hasShiny(speciesInForm(25, form)));
+  assert.deepEqual(table.sort(), costumes.sort());
+  assert.ok(SPECIES_IDS.every(hasShiny));
+});
+
 test('PokeTokenBar animates the forms with the same Essentials strips Token Clash uses', async () => {
   const FORM_STRIP = /^\+ {8}"(\d+)-([a-z0-9-]+)": \.init\(files: (\[[^\]]+\]), delays: \(([\d.]+), ([\d.]+)\)\),$/gm;
   const patched = new Map([...patchedTableBody('formStrips').matchAll(FORM_STRIP)].map(([, id, form, files, front, back]) => [`${id}-${form}`, { files: JSON.parse(files), delays: [Math.round(front * 1000), Math.round(back * 1000)] }]));
@@ -101,7 +117,6 @@ test('PokeTokenBar animates the forms with the same Essentials strips Token Clas
   for (const [key, entry] of expected) {
     assert.deepEqual(patched.get(key).files, entry.files, key);
     assert.deepEqual(patched.get(key).delays, entry.delays, key);
-    assert.equal(entry.showdown, undefined, key);
   }
 });
 
