@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEX_LIMIT, GENERATIONS, pokedexOf } from './pokedex.js';
+import { DEX_LIMIT, GENERATIONS, isLegendary, pokedexOf } from './pokedex.js';
 import { speciesIdByName } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 
@@ -110,4 +110,14 @@ test('an entry shows weight, gender ratio and the hidden ability by its name', (
 test('the levels of the copies you own go from highest to lowest', () => {
   const dex = pokedexOf(<any[]>[{ finalID: 25, level: 12 }, { finalID: 25, level: 40 }, { finalID: 25, level: 25 }]);
   assert.deepEqual(dex.entries.find((entry) => entry.id === 25).levels, [40, 25, 12]);
+});
+
+test('legendaries, mythicals, Ultra Beasts and Paradox Pokémon count as legendary, and a strong regular species does not', () => {
+  for (const name of ['Articuno', 'Mewtwo', 'Mew', 'Nihilego', 'Cosmog', 'Zarude', 'Pecharunt']) assert.equal(isLegendary(speciesIdByName(name)), true, name);
+  for (const paradox of [984, 995, 1005, 1010, 1023]) assert.equal(isLegendary(paradox), true, `#${paradox}`);
+  for (const id of [143, 147, 149, 152, 248, 445, 784, 810, 899, 904, 906, 983, 996, 1000, 1011, 1013, 1018, 1019]) assert.equal(isLegendary(id), false, `#${id}`);
+});
+
+test('a form of a legendary species is legendary too', () => {
+  assert.equal(isLegendary(speciesIdByName('Articuno de Galar')), true);
 });

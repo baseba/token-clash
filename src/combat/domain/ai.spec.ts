@@ -7,8 +7,10 @@ import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { AI_LEVELS, AI_PROFILES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
+import { AI_LEVELS, AI_PROFILES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollCandidates, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
+
+const DRAGONITE = 149;
 
 const fullyEvolved = (id) => {
   const d = speciesData(id);
@@ -52,6 +54,19 @@ test('every AI draws its team from all the fully evolved Pokémon, whatever thei
     assert.ok([...drawn].every((id) => pool.includes(id)), difficulty);
     assert.ok([...drawn].some((id) => bst(id) < 450), difficulty);
   }
+});
+
+test('each Pokémon of an AI team is drawn by rarity: a legendary is the least likely, and nothing stops two from coming', () => {
+  const teams = Array.from({ length: 1500 }, (_, seed) => buildAiRandomParty({ random: rng(`rarity:${seed}`) }).map((entry) => entry.rarity));
+  const share = (rarity) => teams.flat().filter((drawn) => drawn === rarity).length / teams.flat().length;
+  for (const [rarity, expected] of [['common', 0.2], ['uncommon', 0.4], ['rare', 0.35], ['legendary', 0.05]] as const)
+    assert.ok(Math.abs(share(rarity) - expected) < 0.02, `${rarity}: ${share(rarity)}`);
+  assert.ok(teams.some((team) => team.filter((rarity) => rarity === 'legendary').length >= 2));
+});
+
+test('a Pokémon of 600 that is no legendary, like Dragonite, counts as rare for the AI', () => {
+  const others = aiTeamPool().filter((id) => id !== DRAGONITE).map((finalID) => ({ finalID }));
+  assert.deepEqual(aiRerollCandidates(others as any).map((entry) => [entry.finalID, entry.rarity]), [[DRAGONITE, 'rare']]);
 });
 
 test('the AI builds its team and picks its three without looking at yours', () => {

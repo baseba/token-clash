@@ -435,6 +435,14 @@ export class Tournament {
     return reached === -1 ? null : roundName(this.teamCount, reached);
   }
 
+  stillPlaying(trainerId: string): boolean {
+    const entry = this.entryOf(this.seatOf(trainerId));
+    if (entry === -1) return false;
+    const state = this.#state;
+    if (state.status !== 'running') return state.status === 'open';
+    return !state.bracket.flat().some((match) => match.winner !== null && match.winner !== entry && (match.seatA === entry || match.seatB === entry));
+  }
+
   label(at: MatchRef): TournamentLabel | null {
     const { bracket } = this.#state;
     if (!bracket) return null;

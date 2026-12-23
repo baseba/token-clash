@@ -97,7 +97,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
         </li>
       </ul>
       <p>Cuando llega el rival, los dos aprietan «¡Estoy listo!» y parte la cuenta regresiva.</p>
-      <p class="muted small">Si alguien se va antes de empezar, la sala lo espera 30 segundos: si era quien la abrió, se cierra; si era el rival, vuelve a quedar abierta. Una sala sin rival se cierra sola a los 20 minutos.</p>
+      <p class="muted small">Puedes salir de la sala a mirar otra página: queda arriba, con un botón para volver, y los turnos siguen corriendo. Si alguien cierra la pestaña antes de empezar, la sala lo espera 30 segundos: si era quien la abrió, se cierra; si era el rival, vuelve a quedar abierta. Una sala sin rival se cierra sola a los 20 minutos.</p>
     </>
   ),
   doubles: () => (
@@ -105,7 +105,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
       <p>En dobles pelean dos Pokémon por lado al mismo tiempo: de los 6 de tu equipo eliges 4, y cada turno dura 90 segundos.</p>
       <ul class="steps">
         <li>
-          <b>Contra otra persona:</b> elige <b>Contra otro jugador</b> y <b>Dobles</b>. Entras a la solocola, que te junta con quien lleve más rato esperando en el mismo modo. Si cierras la página, dejas de buscar.
+          <b>Contra otra persona:</b> elige <b>Contra otro jugador</b> y <b>Dobles</b>. Entras a la solocola, que te junta con quien lleve más rato esperando en el mismo modo. Puedes recorrer Token Clash mientras buscas: cuando aparezca un rival, te llevamos a la pelea. Si cierras la pestaña, dejas de buscar.
         </li>
         <li>
           <b>Contra la IA:</b> elige <b>La IA</b> y <b>Dobles</b>. También puedes hacerlo mientras esperas en la solocola.

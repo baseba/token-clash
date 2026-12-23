@@ -1,5 +1,7 @@
+import { z } from 'zod';
 import { cosmeticLooks, type CosmeticLook, dexNumber, isCosmetic, lineage, family, speciesData, spriteOf } from './creatures.js';
 import { abilityInfo } from './abilities.js';
+import { readCatalog } from './data-file.js';
 import type { RosterEntry } from './roster-entry.js';
 
 export const GENERATIONS: [number, number][] = [
@@ -15,6 +17,10 @@ export const GENERATIONS: [number, number][] = [
 ];
 
 export const DEX_LIMIT = GENERATIONS[GENERATIONS.length - 1][1];
+
+const LEGENDARIES = new Set(z.array(z.number()).parse(readCatalog('legendaries.json')));
+
+export const isLegendary = (id: number): boolean => LEGENDARIES.has(dexNumber(id));
 
 export interface PokedexEntry {
   id: number;

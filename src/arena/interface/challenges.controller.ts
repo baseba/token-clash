@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@ne
 import { RateLimit } from '../../platform/http/rate-limit.guard.js';
 import type { Trainer } from '../../trainers/domain/trainer.js';
 import { Authenticated, CurrentTrainer, MaybeAuthenticated } from '../../trainers/interface/session.guard.js';
+import { ArenaQueries } from '../application/arena-queries.js';
 import { ArenaViews } from '../application/arena-views.js';
 import { ChallengesService } from '../application/challenges.service.js';
 import { LobbyService } from '../application/lobby.service.js';
@@ -17,6 +18,7 @@ export class ChallengesController {
     private readonly challenges: ChallengesService,
     private readonly lobby: LobbyService,
     private readonly views: ArenaViews,
+    private readonly queries: ArenaQueries,
   ) {}
 
   @Post('challenges')
@@ -51,6 +53,12 @@ export class ChallengesController {
   @MaybeAuthenticated()
   rooms(@CurrentTrainer() trainer: Trainer | undefined) {
     return { rooms: this.lobby.list(trainer?.id ?? null) };
+  }
+
+  @Get('me/rooms')
+  @Authenticated()
+  seated(@CurrentTrainer() trainer: Trainer) {
+    return { rooms: this.queries.roomsOf(trainer.id) };
   }
 
   @Get('me/challenges')

@@ -289,6 +289,21 @@ test('a battle against the AI starts at once and stays out of the ranking and th
   assert.deepEqual(list.data.challenges, []);
 });
 
+test('the rooms where a player has a seat are listed until they close, so leaving the page does not lose them', async () => {
+  const { token } = (await call('/api/import', { method: 'POST', body: { name: 'Vuelve', save, ...newAccount() }, ip: '10.9.0.21' })).data;
+  const seated = async () => (await call('/api/me/rooms', { token })).data.rooms;
+  assert.deepEqual(await seated(), []);
+  const opened = (await call('/api/challenges', { method: 'POST', token, body: { visibility: 'private' } })).data.challenge.id;
+  const tournament = (await call('/api/tournaments', { method: 'POST', token, body: { size: 4, visibility: 'private' } })).data.tournament.id;
+  const party = (await call('/api/parties', { method: 'POST', token, body: { format: 'duo' } })).data.party.id;
+  assert.deepEqual(await seated(), [{ kind: 'battle', id: opened, open: true }, { kind: 'tournament', id: tournament }, { kind: 'queue', id: party, format: 'duo' }]);
+  await call(`/api/challenges/${opened}`, { method: 'DELETE', token });
+  await call(`/api/tournaments/${tournament}/leave`, { method: 'POST', token });
+  assert.deepEqual(await seated(), [{ kind: 'queue', id: party, format: 'duo' }]);
+  const fight = (await call('/api/challenges', { method: 'POST', token, body: { ai: 'easy' } })).data.challenge.id;
+  assert.deepEqual((await seated())[0], { kind: 'battle', id: fight, open: false });
+});
+
 test('a doubles battle against the AI: the player orders both slots, aims a move, replaces its own fallen slot and plays to the end', async () => {
   const account = await call('/api/import', { method: 'POST', body: { name: 'Doble', save, ...newAccount() }, ip: '10.9.0.20' });
   const { token } = account.data;

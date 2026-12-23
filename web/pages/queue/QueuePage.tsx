@@ -10,17 +10,8 @@ import { connectLive, type LiveSocket } from '../room/live-socket.ts';
 import { battlePath } from '../room/battle/battle.ts';
 import { Banner } from '../room/battle/Banners.tsx';
 import { trainerShort } from '../room/names.ts';
-import { AiLevelPicker, freeSeatCount, leaderName, missingMembers, PartyInvite, TableSeats, type QueueParty } from './PartyCard.tsx';
-
-type PartyState = { kind: 'gathering' } | { kind: 'searching'; waitedMs: number } | { kind: 'matched'; room: string } | { kind: 'closed' };
-
-type QueueFrame =
-  | { type: 'party'; party: QueueParty & { state: PartyState } }
-  | { type: 'gone'; reason?: string }
-  | { type: 'foreign' }
-  | { type: 'refused'; error: string }
-  | { type: 'party-refused'; action: 'search' | 'ai' | 'seat'; error: string }
-  | { type: 'error'; error: string };
+import { AiLevelPicker, leaderName, missingMembers, PartyInvite, TableSeats } from './PartyCard.tsx';
+import { freeSeatCount, type PartyState, type QueueFrame, type QueueParty } from '../../api/party.ts';
 
 type Queue =
   | { stage: 'connecting' }

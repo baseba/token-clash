@@ -1,5 +1,5 @@
 import { dexNumber, effectiveness, finalForms, moveOrigins, ofRegularLine, speciesData } from '../../catalog/domain/creatures.js';
-import { shuffled, type Random } from '../../shared/domain/random.js';
+import { drawWeighted, shuffled, type Random } from '../../shared/domain/random.js';
 import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import type { AiLevel } from '../../combat/domain/ai.js';
 import { MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
@@ -70,13 +70,6 @@ function candidates(floor: Floor): number[] {
   const fitting = rated.filter(({ strength }) => strength <= cap).length;
   const ranked = rated.slice(0, Math.max(FEWEST_CHOICES, fitting)).sort((a, b) => b.strength - a.strength || a.id - b.id).map(({ id }) => id);
   return floor.strength === 'weak' ? ranked.slice(-Math.max(FEWEST_CHOICES, Math.ceil(ranked.length / 2))) : ranked;
-}
-
-function drawWeighted<T>(options: T[], weights: number[], random: Random): T {
-  let roll = random() * weights.reduce((sum, weight) => sum + weight, 0);
-  const index = Math.max(0, weights.findIndex((weight) => (roll -= weight) <= 0));
-  weights.splice(index, 1);
-  return options.splice(index, 1)[0];
 }
 
 const rankWeights = (length: number, lean: number): number[] => Array.from({ length }, (_, rank) => (1 - rank / length) ** lean);
