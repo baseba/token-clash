@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseSave, firstOfEachSpecies, carryChosen, evolvedGraduate } from './save-file.js';
+import { parseSave, stagesThatStandAlone, firstOfEachSpecies, carryChosen, evolvedGraduate } from './save-file.js';
 import { speciesData, speciesIdByName, speciesInForm, speciesOfGender } from '../../catalog/domain/creatures.js';
 import { DomainError } from '../../shared/domain/errors.js';
 import { uniqueSpecies, uniqueVariants } from '../../catalog/domain/variant.js';
@@ -379,4 +379,13 @@ test('whoever raised a Steelix also has its Onix, which is no spare to recycle',
   assert.deepEqual(roster.map((entry) => [entry.id, entry.finalID]), [[`${steelix}-95`, 95], [`${electivire}-125`, 125], [steelix, 208], [electivire, 466]]);
   assert.deepEqual([roster[0].shiny, roster[0].learned, roster[0].moveset, roster[0].stage], [true, [], undefined, 0], 'it keeps its color, not the moves of the evolution');
   assert.equal(duplicates.length, 1, 'only the second Steelix');
+  assert.deepEqual(stagesThatStandAlone(roster[2]).map((entry) => entry.finalID), [95], 'the Steelix itself is not one of its earlier stages');
+});
+
+test('an Onix of its own stays over the one a Steelix raised earlier brings', () => {
+  const caught = (id: string, finalID: number, caughtAt: string) => ({ id, baseID: 95, finalID, chainOrder: [95, 208], rarity: 'rare', caughtAt, profile: { level: 50 } });
+  const steelix = 'aaaaaaaa-0000-0000-0000-000000000001';
+  const onix = 'aaaaaaaa-0000-0000-0000-000000000002';
+  const { roster } = parseSave(JSON.stringify({ dex: [caught(steelix, 208, '2026-11-01T00:00:00Z'), caught(onix, 95, '2026-11-02T00:00:00Z')], usedSinceInstall: 1 }));
+  assert.deepEqual(roster.map((entry) => entry.id), [onix, steelix]);
 });

@@ -165,3 +165,4 @@ src/combat/domain/ai.ts:382:110-382:115 EqualityOperator "v >= 0" no move in the
 src/combat/domain/ai.ts:229:47-229:49 UnaryOperator "+1" a seat is 0 or 1 for the captains and 2 or more for their partners, so 1 - seat is the other side's captain or a negative number, never a seat of the same side, and it still turns back into the seat it came from
 src/combat/domain/ai.ts:721:139-721:141 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so the stand-in still takes neutral damage from every move, and it never moves in the turn the search plays: a drag is the last thing to happen in it
 src/tower/domain/growth.ts:82:46-82:69 OptionalChaining "moveData(id).supported" unreachable with the catalog: every move a learnset names is in the move catalog
+src/trainers/domain/trainer.ts:405:9-405:22 ConditionalExpression "false" without forms there is nothing to filter, so the early return only saves reading the whole roster

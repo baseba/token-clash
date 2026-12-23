@@ -628,6 +628,20 @@ test('every species turns shiny or back at once, keeping its form, and the ones 
   assert.deepEqual([trainer.team, trainer.preferred], [['bulba', 'fire'], ['fire', 'raichu']]);
 });
 
+test('turning everything shiny keeps the gender in use, and without a choice starts from the first form', () => {
+  const trainer = holding([
+    mon('male', 26, { gender: 'male' }),
+    mon('shiny-female', 26, { gender: 'female', shiny: true }),
+    mon('shiny-male', 26, { gender: 'male', shiny: true }),
+    mon('fire', ARCEUS_FIRE),
+    mon('plain', 493),
+    mon('shiny-fire', ARCEUS_FIRE, { shiny: true }),
+    mon('shiny-plain', 493, { shiny: true }),
+  ], ['male']);
+  trainer.showAllShiny(true);
+  assert.deepEqual([trainer.team, trainer.preferred], [['shiny-male'], ['shiny-male', 'shiny-plain']]);
+});
+
 test('turning everything shiny passes a type changer to the form in use', () => {
   const trainer = holding([mon('fire', ARCEUS_FIRE), mon('shiny', 493, { shiny: true })], ['fire']);
   trainer.showAllShiny(true);

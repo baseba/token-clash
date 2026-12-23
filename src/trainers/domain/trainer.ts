@@ -73,12 +73,10 @@ function withChoicesOf(before: RosterEntry, entry: RosterEntry): RosterEntry {
 function inChosenForms(roster: RosterEntry[]): RosterEntry[] {
   const taken = new Set(roster.map(variantKey));
   return roster.map((entry) => {
-    if (!entry.formChoice || entry.formChoice === entry.finalID) return entry;
     const { formChoice, ...inSavedForm } = entry;
-    const chosen = { ...entry, finalID: formChoice };
-    if (!swappableForms(entry.finalID).includes(formChoice) || taken.has(variantKey(chosen))) return inSavedForm;
-    taken.add(variantKey(chosen));
-    return chosen;
+    const form = swappableForms(entry.finalID).find((swappable) => swappable === formChoice);
+    if (form === undefined || taken.has(variantKey({ ...entry, finalID: form }))) return inSavedForm;
+    return { ...entry, finalID: form };
   });
 }
 
@@ -394,10 +392,9 @@ export class Trainer implements TrainerState {
   showAllShiny(shiny: boolean): void {
     const inColor = this.collection.filter((entry) => entry.shiny === shiny);
     const forms = new Set(inColor.map((entry) => entry.finalID));
-    const swappable = inColor.filter((entry) => swappableForms(entry.finalID).length);
     for (const shown of this.shownEntries) {
-      if (shown.shiny === shiny || forms.has(shown.finalID)) continue;
-      const swapped = swappable.find((entry) => swappableForms(entry.finalID).includes(shown.finalID));
+      if (forms.has(shown.finalID)) continue;
+      const swapped = inColor.find((entry) => swappableForms(entry.finalID).includes(shown.finalID));
       if (swapped) this.swapForm(swapped.id, shown.finalID);
     }
     this.wearColor(shiny, () => true);
