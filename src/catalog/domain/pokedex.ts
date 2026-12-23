@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cosmeticLooks, type CosmeticLook, dexNumber, isCosmetic, lineage, family, speciesData, spriteOf } from './creatures.js';
+import { cosmeticLooks, type CosmeticLook, dexNumber, evolutionsOf, isCosmetic, lineage, family, speciesData, spriteOf } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 import { readCatalog } from './data-file.js';
 import type { RosterEntry } from './roster-entry.js';
@@ -17,6 +17,13 @@ export const GENERATIONS: [number, number][] = [
 ];
 
 export const DEX_LIMIT = GENERATIONS[GENERATIONS.length - 1][1];
+
+const generationOf = (id: number): number => GENERATIONS.findIndex(([, last]) => dexNumber(id) <= last);
+
+export function standsAlone(id: number): boolean {
+  const evolutions = evolutionsOf(id);
+  return !evolutions.length || (dexNumber(id) === id && evolutions.every((evolution) => generationOf(evolution) > generationOf(id)));
+}
 
 const LEGENDARIES = new Set(z.array(z.number()).parse(readCatalog('legendaries.json')));
 

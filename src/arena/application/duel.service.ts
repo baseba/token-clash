@@ -24,7 +24,7 @@ export type TableSeat = { trainer: Trainer } | { ai: AiLevel; id: string; name: 
 const DOUBLES_SLOTS = 2;
 
 function tableGuest(seat: TableSeat, mode: BattleMode): Guest {
-  if ('trainer' in seat) return { id: seat.trainer.id, name: seat.trainer.name, team: mode === 'random' ? randomParty(seat.trainer.roster, Math.random, DOUBLES_SLOTS) : seat.trainer.teamSnapshot() };
+  if ('trainer' in seat) return { id: seat.trainer.id, name: seat.trainer.name, team: mode === 'random' ? randomParty(seat.trainer.collection, Math.random, DOUBLES_SLOTS) : seat.trainer.teamSnapshot() };
   return { id: seat.id, name: seat.name, team: mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: seat.ai }) };
 }
 
@@ -53,7 +53,7 @@ export class DuelService implements OnModuleDestroy {
 
   startAgainstAi(trainer: Trainer, { mode, level, format }: { mode: BattleMode; level: AiLevel; format: MatchFormat }): Challenge {
     const lineup = lineupFor(format, { opponent: 'ai' });
-    const hostTeam = mode === 'random' ? randomParty(trainer.roster, Math.random, MATCH_RULES[format].slots) : trainer.teamSnapshot();
+    const hostTeam = mode === 'random' ? randomParty(trainer.collection, Math.random, MATCH_RULES[format].slots) : trainer.teamSnapshot();
     const aiTeam = mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: level });
     const challenge = Challenge.againstAi({
       id: newId(),
@@ -71,7 +71,7 @@ export class DuelService implements OnModuleDestroy {
   }
 
   startQueued({ mode, home, away }: { mode: BattleMode; home: Trainer; away: Trainer }): Challenge {
-    const team = (trainer: Trainer) => (mode === 'random' ? randomParty(trainer.roster, Math.random, DOUBLES_SLOTS) : trainer.teamSnapshot());
+    const team = (trainer: Trainer) => (mode === 'random' ? randomParty(trainer.collection, Math.random, DOUBLES_SLOTS) : trainer.teamSnapshot());
     const challenge = Challenge.queued({
       id: newId(),
       home: { id: home.id, name: home.name, team: team(home) },
@@ -127,13 +127,13 @@ export class DuelService implements OnModuleDestroy {
   }
 
   joinable(challenge: Challenge): boolean {
-    return challenge.mode !== 'random' || !!this.trainers.byId(challenge.hostId)?.roster.length;
+    return challenge.mode !== 'random' || !!this.trainers.byId(challenge.hostId)?.collection.length;
   }
 
   join(challenge: Challenge, guest: Trainer): void {
     if (!this.joinable(challenge)) throw conflict('El anfitrión ya no tiene Pokémon.');
     if (challenge.mode === 'random') {
-      challenge.join(guest, { hostTeam: randomParty(this.trainers.byId(challenge.hostId)?.roster ?? []), guestTeam: randomParty(guest.roster) });
+      challenge.join(guest, { hostTeam: randomParty(this.trainers.byId(challenge.hostId)?.collection ?? []), guestTeam: randomParty(guest.collection) });
     } else challenge.join(guest, { guestTeam: guest.teamSnapshot() });
     this.challenges.save(challenge);
     const room = this.presence.room(challenge);

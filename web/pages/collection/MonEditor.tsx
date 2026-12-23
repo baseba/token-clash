@@ -1,22 +1,24 @@
-import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { api } from '../../api/client.ts';
 import { GenderMark } from '../../mon/GenderMark.tsx';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { LoadingScreen } from '../../ui/LoadingScreen.tsx';
 import { BallFrame } from '../../roster/PartyRow.tsx';
+import { spriteReady } from '../../mon/sprites.ts';
+import { creature } from '../../served.ts';
 import { TypeChips } from '../../mon/TypeChips.tsx';
 import { AbilityCards } from './AbilityCards.tsx';
-import { natureLabel, type MonDetail } from './collection.ts';
+import { natureLabel, type MonDetail, type SpeciesCard } from './collection.ts';
 import { createMonEditor, type MonEditor } from './editor.ts';
 import { EvTraining } from './EvTraining.tsx';
-import { LookPicker, type LookChoice } from './LookPicker.tsx';
+import { LookPicker, type ChangeLook } from './LookPicker.tsx';
 import { LiveStats } from './LiveStats.tsx';
 import { MovePicker } from './MoveTable.tsx';
 import { NatureField } from './NatureGrid.tsx';
 
 export interface PartyToggle {
-  inParty: () => boolean;
-  toggle: () => Promise<void>;
+  inParty: (uid: string) => boolean;
+  toggle: (uid: string) => Promise<void>;
 }
 
 function SaveBar(props: { editor: MonEditor; party: PartyToggle }) {
@@ -24,8 +26,8 @@ function SaveBar(props: { editor: MonEditor; party: PartyToggle }) {
     <div class={`save-bar${props.editor.dirty() ? ' dirty' : ''}`}>
       <span class="sb-status">{props.editor.dirty() ? '● Cambios sin guardar' : '✓ Todo guardado'}</span>
       <div class="row">
-        <button type="button" class="btn" onClick={() => void props.party.toggle()}>
-          {props.party.inParty() ? '− Quitar del equipo' : '+ Agregar al equipo'}
+        <button type="button" class="btn" onClick={() => void props.party.toggle(props.editor.mon().uid)}>
+          {props.party.inParty(props.editor.mon().uid) ? '− Quitar del equipo' : '+ Agregar al equipo'}
         </button>
         <button type="button" class="btn" disabled={!props.editor.dirty()} onClick={() => props.editor.discard()}>
           Descartar
@@ -46,12 +48,20 @@ export interface EditorHandle {
 interface EditorHost {
   panel: () => HTMLElement | undefined;
   party: PartyToggle;
-  looks: LookChoice;
+  card: (uid: string) => SpeciesCard | undefined;
+  onLook: ChangeLook;
   onEditor: (handle: EditorHandle) => () => void;
 }
 
 function EditorView(props: { detail: MonDetail; host: EditorHost }) {
-  const editor = createMonEditor(props.detail, props.host.panel);
+  const first = untrack(() => props.detail);
+  const editor = createMonEditor(first, props.host.panel);
+  createEffect(
+    () => props.detail,
+    (detail) => {
+      if (detail !== first || untrack(editor.mon) !== first) editor.open(detail);
+    },
+  );
   onCleanup(props.host.onEditor({ dirty: editor.dirty, discard: editor.discard }));
   const mon = () => editor.mon();
   return (
@@ -64,13 +74,16 @@ function EditorView(props: { detail: MonDetail; host: EditorHost }) {
               <Glyph name="sparkle" label="Shiny" />{' '}
             </Show>
             {mon().name} <GenderMark gender={mon().gender} />
+            <button type="button" class="mon-rename" data-tip="Ponerle apodo" aria-label={`Apodo para ${mon().name}`} onClick={() => void editor.rename()}>
+              <Glyph name="pencil" />
+            </button>
           </h2>
           <p class="muted small">
             {mon().name !== mon().speciesName ? `${mon().speciesName} · ` : ''}
             {`#${mon().dex} · Nv ${mon().level} · ${natureLabel(editor.nature())}`}
           </p>
           <TypeChips types={mon().types} />
-          <LookPicker uid={mon().uid} looks={props.host.looks} />
+          <Show when={props.host.card(mon().uid)}>{(card) => <LookPicker mon={card().unlocked.find((look) => look.uid === mon().uid) ?? card().shown} unlocked={card().unlocked} onChange={props.host.onLook} />}</Show>
           <LiveStats editor={editor} />
         </aside>
         <div class="panel-main">
@@ -97,13 +110,29 @@ function EditorView(props: { detail: MonDetail; host: EditorHost }) {
 
 type Loaded = { phase: 'loading' } | { phase: 'failed'; message: string } | { phase: 'ready'; mon: MonDetail };
 
-export function MonEditorPanel(props: EditorHost & { uid: string }) {
+async function loadDetail(uid: string): Promise<Loaded> {
+  try {
+    const { mon } = await api<{ mon: MonDetail }>(`/api/me/mons/${uid}`);
+    await spriteReady(creature.spriteURL(mon));
+    return { phase: 'ready', mon };
+  } catch (failure) {
+    return { phase: 'failed', message: (failure as Error).message };
+  }
+}
+
+export interface Opened {
+  uid: string;
+}
+
+export function MonEditorPanel(props: EditorHost & { opened: Opened }) {
   const [loaded, setLoaded] = createSignal<Loaded>({ phase: 'loading' });
-  let alive = true;
-  onCleanup(() => (alive = false));
-  api<{ mon: MonDetail }>(`/api/me/mons/${props.uid}`).then(
-    ({ mon }) => alive && setLoaded({ phase: 'ready', mon }),
-    (failure: Error) => alive && setLoaded({ phase: 'failed', message: failure.message }),
+  createEffect(
+    () => props.opened,
+    (opened) => {
+      let current = true;
+      void loadDetail(opened.uid).then((next) => current && setLoaded(next));
+      return () => (current = false);
+    },
   );
   const ready = createMemo(() => {
     const shown = loaded();
@@ -114,8 +143,8 @@ export function MonEditorPanel(props: EditorHost & { uid: string }) {
     return shown.phase === 'failed' ? shown.message : undefined;
   });
   return (
-    <Show when={ready()} keyed fallback={<Show when={failure()} fallback={<LoadingScreen text="Cargando…" compact />}>{(message) => <p class="error">{message()}</p>}</Show>}>
-      {(mon) => <EditorView detail={mon} host={props} />}
+    <Show when={ready()} fallback={<Show when={failure()} fallback={<LoadingScreen text="Cargando…" compact />}>{(message) => <p class="error">{message()}</p>}</Show>}>
+      {(mon) => <EditorView detail={mon()} host={props} />}
     </Show>
   );
 }

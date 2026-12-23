@@ -91,9 +91,11 @@ export function Pokedex(props: { dex: PokedexData }) {
   const [ownership, setOwnership] = createSignal<Ownership>('all');
   const [query, setQuery] = createSignal('');
   const [openId, setOpenId] = createSignal<number | null>(null);
-  const ids = createMemo(() => generationIds(dex, generation()));
+  const searching = () => query().trim() !== '';
+  const ids = createMemo(() => generationIds(dex, searching() ? ALL_GENERATIONS : generation()));
   const shown = createMemo(() => ids().filter((id) => matchesFilter(id, byId.get(id), ownership(), query())));
-  const count = () => `${ids().filter((id) => byId.has(id)).length} de ${ids().length} registrados en ${generation() === ALL_GENERATIONS ? 'total' : `la generación ${GEN_LABELS[generation()]}`}`;
+  const count = () => (searching() ? `${shown().length} en toda la Pokédex` : registeredCount());
+  const registeredCount = () => `${ids().filter((id) => byId.has(id)).length} de ${ids().length} registrados en ${generation() === ALL_GENERATIONS ? 'total' : `la generación ${GEN_LABELS[generation()]}`}`;
   const opened = () => {
     const id = openId();
     return id == null ? undefined : byId.get(id);
@@ -135,7 +137,7 @@ export function Pokedex(props: { dex: PokedexData }) {
         </div>
       </section>
       <section>
-        <GenerationTabs dex={dex} selected={generation()} onSelect={selectGeneration} />
+        <GenerationTabs dex={dex} selected={searching() ? ALL_GENERATIONS : generation()} onSelect={selectGeneration} />
       </section>
       <div class="coll-bar dex-bar">
         <SearchField placeholder="Buscar por nombre o número…" aria-label="Buscar en la Pokédex" onInput={(event) => setQuery(event.currentTarget.value)} />

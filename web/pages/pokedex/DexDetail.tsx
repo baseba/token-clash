@@ -1,10 +1,13 @@
 import { createSignal, For, Show } from 'solid-js';
 import type { Gender } from '../../api/mon.ts';
+import { GenderToggle } from '../collection/LookPicker.tsx';
 import { TypeChips } from '../../mon/TypeChips.tsx';
 import { creature } from '../../served.ts';
+import { me } from '../../auth/session.ts';
 import { spritesReady } from '../../state/sprites.ts';
 import { plural } from '../../lib/format.ts';
 import { DEX_STATS, dexNumber, genderText, type PokedexEntry, type Variety, varietiesOf } from './pokedex.ts';
+import { COLLECTION_PATH } from '../collection/collection.ts';
 import { DexPic, ShinySwitch, type ShinyView } from './ShinySwitch.tsx';
 
 const STAT_BAR_MAX = 200;
@@ -73,8 +76,9 @@ function FormPicker(props: { varieties: Variety[]; selected: Variety; shiny: boo
 }
 
 export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, PokedexEntry>; shiny: ShinyView; onOpen: (id: number) => void; onClose: () => void }) {
+  const ownedMon = () => me()?.roster.find((mon) => mon.dex === props.entry.id);
   const total = () => props.entry.stats.reduce((sum, stat) => sum + stat, 0);
-  const varieties = () => varietiesOf(props.entry);
+  const varieties = () => varietiesOf(props.entry).filter((variety) => !variety.withoutShiny || !props.shiny.shows(props.entry));
   const [selectedKey, setSelectedKey] = createSignal<string | null>(null);
   const selected = () => varieties().find((variety) => variety.key === selectedKey()) ?? varieties()[0];
   const [female, setFemale] = createSignal(false);
@@ -105,14 +109,7 @@ export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, Pokede
       </div>
       <Show when={femaleDrawn()}>
         <div class="row center">
-          <label class="toggle-switch">
-            <input type="checkbox" role="switch" checked={female()} aria-label={`Ver a ${selected().name} hembra`} onChange={(event) => setFemale(event.currentTarget.checked)} />
-            <span class="toggle-track" aria-hidden="true">
-              <i />
-            </span>
-            <span class="toggle-switch-label">♀</span>
-          </label>
-          <span class="muted small">Ver hembra</span>
+          <GenderToggle gender={gender()} name={selected().name} onToggle={() => setFemale(!female())} />
         </div>
       </Show>
       <Show when={props.entry.entry}>
@@ -153,6 +150,13 @@ export function DexDetail(props: { entry: PokedexEntry; byId: Map<number, Pokede
           ? `Tienes ${plural(props.entry.owned, 'ejemplar', 'ejemplares')} · ${props.entry.levels.map((level) => `Nv ${level}`).join(', ')}`
           : 'Registrado porque uno de tus Pokémon evolucionó de esta especie.'}
       </p>
+      <Show when={ownedMon()}>
+        {(mon) => (
+          <a class="btn primary block" href={`${COLLECTION_PATH}?p=${mon().uid}`} data-link="">
+            Editar en tu colección
+          </a>
+        )}
+      </Show>
       <h3>Stats base</h3>
       <div class="stat-bars">
         <For each={props.entry.stats}>

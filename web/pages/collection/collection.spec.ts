@@ -1,6 +1,7 @@
+import { NO_ROSTER_FILTER, type RosterFilter } from './RosterFilters.tsx';
 import { expect, test } from 'vitest';
 import { rosterMon } from '../home/home.setup.tsx';
-import { addToParty, buildChanges, evLeftText, filteredCards, lookLabel, moveSlot, natureAt, natureLabel, partyOf, shownMoves, speciesCards, spread, swapNote, withEv } from './collection.ts';
+import { addToParty, buildChanges, evLeftText, filteredCards, formLooks, moveSlot, natureAt, natureLabel, otherColor, otherGender, partyOf, shownMoves, speciesCards, spread, swapNote, withEv } from './collection.ts';
 import { MOVEPOOL, natureNamed, NATURES } from './collection.setup.tsx';
 
 const PIKACHU = rosterMon('25', 'Pikachu', { speciesId: 25 });
@@ -83,9 +84,35 @@ test('the collection has one card per species, with the variant in the team, the
 
 test('a filter finds a species by any of its variants and shows the one that matches', () => {
   const cards = speciesCards(VARIANTS, { team: [], preferred: ['c'] });
-  expect(filteredCards(cards, (mon) => mon.types.includes('fire')).map((card) => card.shown.uid)).toEqual(['133', 'b']);
-  expect(filteredCards(cards, (mon) => mon.dex === 493).map((card) => card.shown.uid)).toEqual(['c']);
-  expect(filteredCards(cards, () => false)).toEqual([]);
+  const shown = (filter: Partial<RosterFilter>, team: string[] = []) => filteredCards(cards, { ...NO_ROSTER_FILTER, ...filter }, { team, edited: [] }).map((card) => card.shown.uid);
+  expect(shown({ type: 'fire' })).toEqual(['133', 'b']);
+  expect(shown({ query: '493' })).toEqual(['c']);
+  expect(shown({ query: 'mew' })).toEqual([]);
+  expect(shown({ team: true }, ['133'])).toEqual(['133']);
+  expect(shown({ variants: true })).toEqual(['c']);
+  expect(shown({ variants: true, type: 'fire' })).toEqual(['b']);
+  expect(shown({ variants: true, team: true }, ['133'])).toEqual([]);
+});
+
+test('another color or gender is not a variant, only another form is', () => {
+  const cards = speciesCards([PIKACHU, SHINY_PIKACHU, { ...PIKACHU, uid: '25f', gender: 'female' }, ARCEUS, FIRE_ARCEUS], { team: [], preferred: [] });
+  expect(filteredCards(cards, { ...NO_ROSTER_FILTER, variants: true }, { team: [], edited: [] }).map((card) => card.shown.uid)).toEqual(['a']);
+});
+
+test('the shiny filter keeps the form in use, and a species edited under a filter stays as it was left', () => {
+  const shiny = (mon: typeof ARCEUS) => ({ ...mon, uid: `${mon.uid}s`, shiny: true });
+  const cards = speciesCards([ARCEUS, shiny(ARCEUS), FIRE_ARCEUS, shiny(FIRE_ARCEUS)], { team: [], preferred: ['b'] });
+  const shown = (edited: number[]) => filteredCards(cards, { ...NO_ROSTER_FILTER, shiny: true }, { team: [], edited }).map((card) => card.shown.uid);
+  expect(shown([])).toEqual(['bs']);
+  expect(shown([cards[0].species])).toEqual(['b']);
+});
+
+test('the collection sorts by number, by name or by total stats', () => {
+  const strong = { ...SHINY_PIKACHU, uid: 'strong', name: 'Zapdos', dex: 1, species: 1, stats: { hp: 90, atk: 90, def: 90, satk: 90, sdef: 90, spd: 90 } };
+  const weak = { ...SHINY_PIKACHU, uid: 'weak', name: 'Abra', dex: 2, species: 2, stats: { hp: 10, atk: 10, def: 10, satk: 10, sdef: 10, spd: 10 } };
+  const cards = speciesCards([weak, strong], { team: [], preferred: [] });
+  const ordered = (order: RosterFilter['order']) => filteredCards(cards, { ...NO_ROSTER_FILTER, order }, { team: [], edited: [] }).map((card) => card.shown.uid);
+  expect([ordered('number'), ordered('name'), ordered('stats')]).toEqual([['weak', 'strong'], ['weak', 'strong'], ['strong', 'weak']]);
 });
 
 test('two forms of a species never share the team, and the note names both', () => {
@@ -93,7 +120,50 @@ test('two forms of a species never share the team, and the note names both', () 
   expect(swapNote(FIRE_ARCEUS, WATER_ARCEUS)).toBe('Solo puedes llevar uno de cada especie: cambié a Arceus Tipo Fuego por Arceus Tipo Agua.');
 });
 
-test('a variant is labelled by its form, color and sex', () => {
-  expect(lookLabel(FIRE_ARCEUS)).toBe('Arceus Tipo Fuego');
-  expect(lookLabel({ ...SHINY_PIKACHU, gender: 'female' })).toBe('Pikachu shiny hembra');
+test('the forms of a species keep their order whichever is in use, and each one shows once', () => {
+  const shinyFire = { ...FIRE_ARCEUS, uid: 'bs', shiny: true };
+  const unlocked = [WATER_ARCEUS, shinyFire, FIRE_ARCEUS, ARCEUS];
+  const ids = unlocked.map((mon) => formLooks(mon, unlocked).map((form) => form.id));
+  expect(new Set(ids.map(String)).size).toBe(1);
+  expect(ids[0]).toEqual([...new Set(unlocked.map((mon) => mon.speciesId))].sort((first, second) => first - second));
+});
+
+test('choosing a form keeps the color in use when it can, and falls back to the one unlocked', () => {
+  const shinyFire = { ...FIRE_ARCEUS, uid: 'bs', shiny: true };
+  const unlocked = [ARCEUS, FIRE_ARCEUS, shinyFire];
+  const fireFrom = (current: typeof ARCEUS) => formLooks(current, unlocked).find((form) => form.id === FIRE_ARCEUS.speciesId);
+  expect(fireFrom(ARCEUS)?.change).toEqual({ uid: 'b' });
+  const plain = formLooks(shinyFire, unlocked).find((form) => form.id === ARCEUS.speciesId);
+  expect([plain?.change, plain?.preview.shiny]).toEqual([{ uid: 'a' }, false]);
+});
+
+test('a type changer swaps to a form it does not have, in the color in use', () => {
+  const fireForm = { id: FIRE_ARCEUS.speciesId, name: 'Arceus Tipo Fuego', sprite: 'arceus-fire', types: ['fire'] };
+  const shiny = { ...ARCEUS, uid: 'as', shiny: true, forms: [fireForm] };
+  const unlocked = [ARCEUS, shiny, FIRE_ARCEUS];
+  expect(formLooks(shiny, unlocked).find((form) => form.id === fireForm.id)?.change).toEqual({ uid: 'as', form: fireForm.id });
+  expect(otherColor(FIRE_ARCEUS, unlocked)).toEqual({ uid: 'as', form: fireForm.id });
+});
+
+test('the color and the sex switch only to one that is unlocked', () => {
+  const female = { ...PIKACHU, uid: '25f', gender: 'female' as const };
+  const male = { ...PIKACHU, gender: 'male' as const };
+  expect(otherColor(PIKACHU, [PIKACHU, SHINY_PIKACHU])).toEqual({ uid: '25s' });
+  expect(otherColor(EEVEE, [EEVEE])).toBeNull();
+  expect(otherGender(male, [male, female])).toEqual({ uid: '25f' });
+  expect(otherGender(male, [male])).toBeNull();
+});
+
+test('a regional form has its own card and shares the team with the regular one, under the same number', () => {
+  const raichu = rosterMon('26', 'Raichu', { speciesId: 26 });
+  const alolan = rosterMon('26a', 'Raichu de Alola', { speciesId: 10100, dex: 26, species: 10100 });
+  expect(speciesCards([raichu, alolan], { team: [], preferred: [] }).map((card) => [card.shown.uid, card.unlocked.length])).toEqual([['26', 1], ['26a', 1]]);
+  expect(addToParty([raichu, alolan], ['26'], '26a')).toEqual({ ids: ['26', '26a'], swapped: null });
+});
+
+test('a female that is a form of its own is reached with the gender toggle and is not a variant', () => {
+  const male = rosterMon('m', 'Meowstic', { speciesId: 678, dex: 678, sprite: '678', gender: 'male' });
+  const female = rosterMon('f', 'Meowstic Hembra', { speciesId: 10025, dex: 678, sprite: 'meowstic-female', gender: 'female' });
+  expect([male, female].map((current) => formLooks(current, [male, female]).map((look) => look.id))).toEqual([[678], [10025]]);
+  expect([otherGender(male, [male, female]), otherGender(female, [male, female])]).toEqual([{ uid: 'f' }, { uid: 'm' }]);
 });

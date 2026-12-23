@@ -191,7 +191,7 @@ export class TournamentsService implements OnModuleInit, OnModuleDestroy {
     if (ai) return tournament.mode === 'random' ? buildAiRandomParty() : buildAiTeam({ difficulty: ai });
     const trainer = this.trainers.byId(seat.id);
     if (!trainer?.roster.length) return buildAiRandomParty();
-    return tournament.mode === 'random' ? randomParty(trainer.roster, Math.random, MATCH_RULES[tournament.format].slots) : trainer.teamSnapshot();
+    return tournament.mode === 'random' ? randomParty(trainer.collection, Math.random, MATCH_RULES[tournament.format].slots) : trainer.teamSnapshot();
   }
 
   private player(tournament: Tournament, seat: Seat) {

@@ -30,12 +30,12 @@ src/tower/domain/floors.ts:215:47-215:130 MethodExpression "goal.kind === 'type'
 src/tower/domain/floors.ts:227:21-227:56 ConditionalExpression "true" ROOM_LINES only has tough and calm, so any other room finds no lines either way
 src/tower/domain/floors.ts:271:56-271:184 EqualityOperator "rng(`${drawOf(seed, rolls, number)}:${number}${option === 'trainer' ? '' : `:${option}`}:mixed`)() <= (MIXED_CHANCE[option] ?? 0)" the roll is a float from rng(), so it never lands exactly on the mixed chance
 src/trainers/domain/contributors.ts:18:74-18:80 StringLiteral "\"\"" without an encoding readFileSync returns a Buffer, and JSON.parse reads a Buffer as UTF-8 text
-src/trainers/domain/save-file.ts:7:27-7:35 StringLiteral "\"\"" a rarity missing from the set falls back to common, so dropping common from it reads the same rarity
-src/trainers/domain/save-file.ts:25:54-25:79 ConditionalExpression "true" NATURE_NAMES only holds strings, and Set.has never matches a value of another type
-src/trainers/domain/save-file.ts:76:121-76:123 ArrayDeclaration "[\"Stryker was here\"]" the move-key filter on learned drops a name with capitals and spaces
-src/trainers/domain/save-file.ts:103:38-103:52 OptionalChaining "species.stage" unreachable with the catalog: finalForms only returns species the catalog has
-src/trainers/domain/save-file.ts:103:64-103:81 OptionalChaining "species.chainLen" unreachable with the catalog: finalForms only returns species the catalog has
-src/trainers/domain/save-file.ts:107:62-107:101 OptionalChaining "speciesData(entry.finalID).evolvesFrom" unreachable with the catalog: every regional-form evolution is in the catalog
+src/trainers/domain/save-file.ts:8:27-8:35 StringLiteral "\"\"" a rarity missing from the set falls back to common, so dropping common from it reads the same rarity
+src/trainers/domain/save-file.ts:26:54-26:79 ConditionalExpression "true" NATURE_NAMES only holds strings, and Set.has never matches a value of another type
+src/trainers/domain/save-file.ts:77:121-77:123 ArrayDeclaration "[\"Stryker was here\"]" the move-key filter on learned drops a name with capitals and spaces
+src/trainers/domain/save-file.ts:104:38-104:52 OptionalChaining "species.stage" unreachable with the catalog: finalForms only returns species the catalog has
+src/trainers/domain/save-file.ts:104:64-104:81 OptionalChaining "species.chainLen" unreachable with the catalog: finalForms only returns species the catalog has
+src/trainers/domain/save-file.ts:108:62-108:101 OptionalChaining "speciesData(entry.finalID).evolvesFrom" unreachable with the catalog: every regional-form evolution is in the catalog
 src/stats/domain/achievements.ts:178:56-178:67 ConditionalExpression "true" unreachable with the catalog: every species name in CLASS_TRAINERS and SIGNATURE is in the Pokédex
 src/stats/domain/achievements.ts:179:32-179:53 OptionalChaining "speciesData(id).name" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
 src/stats/domain/achievements.ts:179:57-179:65 StringLiteral "``" unreachable with the catalog: every id that reaches nameOf is in the Pokédex
@@ -85,9 +85,9 @@ src/tower/domain/rewards.ts:470:69-470:72 StringLiteral "\"\"" unreachable: the 
 src/tower/domain/tower-run.ts:284:106-284:108 ArrayDeclaration "[\"Stryker was here\"]" a floor scored without lines adds a string, and rivals only skip lines by species number
 src/tower/domain/tower-run.ts:348:99-348:107 StringLiteral "\"\"" a minimum tier below common promises nothing, the same as common, which every reward meets
 src/tower/domain/tower-run.ts:391:9-391:27 ConditionalExpression "true" with no held level the comparison is false for undefined and only resets null to null
-src/combat/domain/ai.ts:775:36-775:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
-src/catalog/domain/pokedex.ts:50:38-50:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
-src/catalog/domain/pokedex.ts:57:11-57:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
+src/combat/domain/ai.ts:774:36-774:61 ConditionalExpression "true" outside the choose phase the plan is the single replacement order, and the search returns that order or fails and falls back to it
+src/catalog/domain/pokedex.ts:57:38-57:60 OptionalChaining "abilityInfo(key).name" abilityInfo only returns null for an empty key and every ability a species lists is a non-empty key, so the chain never meets null
+src/catalog/domain/pokedex.ts:64:11-64:19 ConditionalExpression "false" lineage only lists ids that are in the catalog, so speciesData never returns null for them
 src/combat/domain/ai.ts:38:153-38:160 ArrayDeclaration "[]" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
 src/combat/domain/ai.ts:38:154-38:159 StringLiteral "\"\"" unreachable with the catalog: no status move freezes, and the AI only checks this table for status moves
 src/combat/domain/ai.ts:38:167-38:169 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so sleep still has no immune type
@@ -127,8 +127,8 @@ src/catalog/domain/creatures.ts:27:33-27:87 ConditionalExpression "true" every t
 src/catalog/domain/creatures.ts:27:33-27:87 LogicalOperator "Array.isArray(value) || value.length === guards.length" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
 src/catalog/domain/creatures.ts:27:57-27:87 ConditionalExpression "true" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
 src/catalog/domain/creatures.ts:27:91-27:138 MethodExpression "guards.some((matches, i) => matches(value[i]))" every tuple in the committed catalog files is well formed, so loosening this check lets nothing new through
-src/catalog/domain/creatures.ts:217:7-217:26 ConditionalExpression "true" only species without a pre-evolution reach the false side, and nothing asks for the children of a missing id
-src/catalog/domain/creatures.ts:269:93-269:95 ArrayDeclaration "[\"Stryker was here\"]" a species that teaches no move of an origin adds nothing, and an id that is not in the movedex is dropped from the result a few lines below
+src/catalog/domain/creatures.ts:222:7-222:26 ConditionalExpression "true" only species without a pre-evolution reach the false side, and nothing asks for the children of a missing id
+src/catalog/domain/creatures.ts:304:93-304:95 ArrayDeclaration "[\"Stryker was here\"]" a species that teaches no move of an origin adds nothing, and an id that is not in the movedex is dropped from the result a few lines below
 src/tower/domain/foe-team.ts:46:82-46:100 OptionalChaining "moveData(id).type" unreachable: alwaysDamages only passes moves of the catalog
 src/tower/domain/foe-team.ts:51:50-51:79 OptionalChaining "speciesData(speciesId).types" unreachable: every caller passes a species of the catalog, from the tower pool, its forms or the party
 src/tower/domain/foe-team.ts:51:83-51:85 ArrayDeclaration "[\"Stryker was here\"]" unreachable: every species in the catalog has types
@@ -152,16 +152,16 @@ src/combat/domain/engine/fighter-view.ts:95:110-95:115 BooleanLiteral "true" onl
 src/combat/domain/fighter.ts:39:28-39:50 ConditionalExpression "true" a non-string id is never in the learned-move pool, so pool.has already refuses it
 src/combat/domain/rules/move-rules.ts:630:20-630:56 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Bide only ever meets its own kind of lock
 src/combat/domain/rules/move-rules.ts:710:20-710:59 ConditionalExpression "true" a fighter with a lock has to repeat the move in the slot of that lock, also when another move called it, so the rule of Rollout only ever meets its own kind of lock
-src/combat/domain/ai.ts:134:3-134:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
-src/combat/domain/ai.ts:487:22-487:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
-src/combat/domain/ai.ts:635:57-635:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
-src/combat/domain/ai.ts:697:73-697:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
-src/combat/domain/ai.ts:223:7-223:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
-src/combat/domain/ai.ts:226:3-226:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
-src/combat/domain/ai.ts:243:58-243:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
-src/combat/domain/ai.ts:246:31-246:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
-src/combat/domain/ai.ts:298:75-298:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
-src/combat/domain/ai.ts:383:110-383:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
-src/combat/domain/ai.ts:230:47-230:49 UnaryOperator "+1" a seat is 0 or 1 for the captains and 2 or more for their partners, so 1 - seat is the other side's captain or a negative number, never a seat of the same side, and it still turns back into the seat it came from
-src/combat/domain/ai.ts:722:139-722:141 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so the stand-in still takes neutral damage from every move, and it never moves in the turn the search plays: a drag is the last thing to happen in it
+src/combat/domain/ai.ts:133:3-133:30 CallExpression ";" whether a species can attack never changes, so not keeping it only means checking it again
+src/combat/domain/ai.ts:486:22-486:42 ConditionalExpression "true" scoreMove finds no move with the undefined index of a switch and returns 0, the same tiebreak a switch already gets
+src/combat/domain/ai.ts:634:57-634:77 OptionalChaining "scored.get(foe).get" against only gets the threat or an aimed foe, and both are standing foes that the score map already holds
+src/combat/domain/ai.ts:696:73-696:97 ConditionalExpression "true" replacements only gets slots that owe a replacement, whose legal actions are all switches
+src/combat/domain/ai.ts:222:7-222:12 ConditionalExpression "false" the guessed moves are a pure function of species and level, so guessing them again gives the same moves
+src/combat/domain/ai.ts:225:3-225:27 CallExpression ";" the guessed moves are a pure function of species and level, so not keeping them only means guessing them again
+src/combat/domain/ai.ts:242:58-242:70 ConditionalExpression "false" slots[undefined] is undefined too, so a fighter that charges nothing still maps to no slot
+src/combat/domain/ai.ts:245:31-245:59 OptionalChaining "formData(fighter.form).base" changeForm only sets a form that has form data, so a fighter's form always has it
+src/combat/domain/ai.ts:297:75-297:94 LogicalOperator "move.accuracy && 30" every one-hit knock out move has 30 accuracy, so the fallback never runs
+src/combat/domain/ai.ts:382:110-382:115 EqualityOperator "v >= 0" no move in the catalog changes a stat by zero stages, so the stats a self-boosting move raises are the same
+src/combat/domain/ai.ts:229:47-229:49 UnaryOperator "+1" a seat is 0 or 1 for the captains and 2 or more for their partners, so 1 - seat is the other side's captain or a negative number, never a seat of the same side, and it still turns back into the seat it came from
+src/combat/domain/ai.ts:721:139-721:141 ArrayDeclaration "[\"Stryker was here\"]" no type has that name, so the stand-in still takes neutral damage from every move, and it never moves in the turn the search plays: a drag is the last thing to happen in it
 src/tower/domain/growth.ts:82:46-82:69 OptionalChaining "moveData(id).supported" unreachable with the catalog: every move a learnset names is in the move catalog

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abilityFor, abilityOptions, ALL_MOVE_IDS, cosmeticLooks, dexNumber, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { readFileSync } from 'node:fs';
+import { catalogFile } from './data-file.js';
+import { abilityFor, abilityOptions, ALL_MOVE_IDS, cosmeticLooks, dexNumber, distinctSpecies, evolutionsOf, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, swappableForms, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 import { knownAbility } from './abilities.js';
 import { TYPES } from './type-chart.js';
 import { DEX_LIMIT } from './pokedex.js';
@@ -57,6 +59,14 @@ test('movedex.json only names the statuses and weathers the engine knows', () =>
   }
 });
 
+test('every ability and move is described in Spanish', () => {
+  const english = /\b(the|when|with|its|of|by|powers|raises|lowers|boosts)\b/i;
+  for (const file of ['abilities.json', 'movedex.json']) {
+    const described: Record<string, { desc: string }> = JSON.parse(readFileSync(catalogFile(file), 'utf8'));
+    assert.deepEqual(Object.keys(described).filter((key) => !described[key].desc || english.test(described[key].desc)), [], file);
+  }
+});
+
 const POKEMON_TYPES = Object.keys(TYPES);
 const named = (name: string): number => speciesIdByName(name) ?? assert.fail(name);
 
@@ -103,8 +113,11 @@ test('a form that only changes the look, or the type, takes everything else from
 
 test('a form that changes name when it evolves keeps its line', () => {
   assert.equal(speciesInForm(745, 'own-tempo'), named('Lycanroc Forma Crepuscular'));
-  assert.equal(speciesInForm(1013, 'artisan'), speciesInForm(1013, 'masterpiece'));
-  assert.deepEqual(lineage(speciesInForm(1013, 'masterpiece')), [speciesInForm(1013, 'masterpiece'), speciesInForm(1012, 'artisan')]);
+  assert.deepEqual(lineage(speciesInForm(745, 'own-tempo')), [speciesInForm(745, 'dusk'), speciesInForm(744, 'own-tempo')]);
+});
+
+test('a form that changes nothing a player can see or use is the regular one', () => {
+  assert.deepEqual([speciesInForm(854, 'antique'), speciesInForm(855, 'antique'), speciesInForm(1012, 'artisan'), speciesInForm(1013, 'masterpiece')], [854, 855, 1012, 1013]);
 });
 
 test('a species whose female has stats of her own reads her as her own form, and the usual one as the male', () => {
@@ -271,14 +284,40 @@ test('a cosmetic form is named after its species once', () => {
   assert.equal(speciesData(speciesInForm(586, 'summer'))?.name, 'Sawsbuck Forma Verano');
 });
 
-test('a cosmetic form evolves from the same form of the species before it, or from the form that becomes it', () => {
+test('a cosmetic form evolves from the same form of the species before it', () => {
   for (const season of ['summer', 'autumn', 'winter']) assert.equal(speciesData(speciesInForm(586, season))?.evolvesFrom, speciesInForm(585, season), season);
   assert.equal(speciesData(speciesInForm(493, 'fire'))?.evolvesFrom, speciesData(493)?.evolvesFrom, 'Arceus evolves from nothing');
-  assert.equal(speciesData(speciesInForm(1013, 'masterpiece'))?.evolvesFrom, speciesInForm(1012, 'artisan'));
-  assert.equal(speciesInForm(1013, 'artisan'), speciesInForm(1013, 'masterpiece'));
 });
 
 test('a cosmetic form floats only when its species does', () => {
   assert.equal(floats(speciesInForm(493, 'flying')), floats(493));
   assert.equal(floats(493), false);
+});
+
+test('a regional form is another Pokémon, while the breeds of one region and the other forms belong to their species', () => {
+  const kind = (name: string) => distinctSpecies(speciesIdByName(name) as number);
+  assert.notEqual(kind('Raichu de Alola'), kind('Raichu'));
+  assert.notEqual(kind('Meowth de Alola'), kind('Meowth de Galar'));
+  assert.notEqual(kind('Tauros de Paldea (Ardiente)'), kind('Tauros'));
+  assert.equal(kind('Tauros de Paldea (Ardiente)'), speciesIdByName('Tauros de Paldea (Combatiente)'));
+  assert.equal(kind('Pikachu Gorra Alola'), kind('Pikachu'));
+  assert.equal(kind('Rotom Calor'), kind('Rotom'));
+});
+
+test('the costumed Pikachu are the only looks without a shiny of their own', () => {
+  assert.deepEqual(cosmeticLooks(25).filter((look) => look.withoutShiny).map((look) => look.sprite).sort(), ['pikachu-belle', 'pikachu-cosplay', 'pikachu-libre', 'pikachu-phd', 'pikachu-pop-star', 'pikachu-rock-star']);
+});
+
+test('only a species that changes type with an item swaps forms, and it reaches all of its own', () => {
+  const formsOf = (name: string) => swappableForms(speciesIdByName(name) as number);
+  assert.equal(formsOf('Silvally').length, 18);
+  assert.deepEqual(formsOf('Silvally Tipo Fuego'), formsOf('Silvally'));
+  assert.deepEqual(formsOf('Pikachu'), []);
+});
+
+test('a species lists each evolution once, and a form lists the ones of its own line', () => {
+  const evolutionsNamed = (name: string) => evolutionsOf(speciesIdByName(name) as number).map((id) => speciesData(id)?.name);
+  assert.deepEqual(evolutionsNamed('Onix'), ['Steelix']);
+  assert.deepEqual(evolutionsNamed('Meowth de Alola'), ['Persian de Alola']);
+  assert.deepEqual(evolutionsNamed('Steelix'), []);
 });

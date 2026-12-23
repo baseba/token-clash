@@ -8,7 +8,7 @@ export class TowerRestService {
   constructor(private readonly tower: TowerService) {}
 
   takeReward(trainer: Trainer, input: { reward: string } & RewardChoice): TowerRun {
-    return this.tower.change(trainer, (run, at) => run.takeReward(input.reward, input, { at, roster: trainer.roster }));
+    return this.tower.change(trainer, (run, at) => run.takeReward(input.reward, input, { at, roster: trainer.collection }));
   }
 
   reroll(trainer: Trainer): TowerRun {

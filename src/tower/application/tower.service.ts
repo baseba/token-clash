@@ -32,7 +32,7 @@ export class TowerService implements OnModuleInit {
   start(trainer: Trainer, input: { difficulty: string; length: number | null }): TowerRun {
     this.skynet.assertOffered(input.difficulty);
     if (this.towerRecords.current(trainer.id)) throw conflict('Ya tienes una subida en curso: termínala o abandónala primero.');
-    const run = TowerRun.start({ id: newId(), trainerId: trainer.id, difficulty: input.difficulty, length: input.length, roster: trainer.roster, at: now() });
+    const run = TowerRun.start({ id: newId(), trainerId: trainer.id, difficulty: input.difficulty, length: input.length, roster: trainer.collection, at: now() });
     this.runs.save(run);
     return run;
   }
@@ -62,7 +62,7 @@ export class TowerService implements OnModuleInit {
   }
 
   chooseRoom(trainer: Trainer, input: { room: RoomKind; release: string | null }): TowerRun {
-    return this.change(trainer, (run, at) => run.chooseRoom(input.room, { at, roster: trainer.roster, releaseUid: input.release }));
+    return this.change(trainer, (run, at) => run.chooseRoom(input.room, { at, roster: trainer.collection, releaseUid: input.release }));
   }
 
   moveOn(trainer: Trainer): TowerRun {
@@ -92,7 +92,7 @@ export class TowerService implements OnModuleInit {
   private battleFinished({ challenge, winnerSide }: MatchFinished): void {
     if (!challenge.staging || challenge.guestId !== aiTrainerId(challenge.ai as AiLevel)) return;
     const run = this.towerRecords.current(challenge.hostId);
-    const roster = this.trainers.byId(challenge.hostId)?.roster ?? [];
+    const roster = this.trainers.byId(challenge.hostId)?.collection ?? [];
     if (run?.battleFinished(challenge.id, winnerSide === 0, { at: now(), roster })) this.runs.save(run);
   }
 }

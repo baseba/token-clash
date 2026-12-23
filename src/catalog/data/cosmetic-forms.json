@@ -51,9 +51,6 @@
    "burmy-sandy": {"id": 30034, "form": "sandy", "label": "Tronco Arena"},
    "burmy-trash": {"id": 30035, "form": "trash", "label": "Tronco Basura"}
  }},
- "421": { "regular": "Forma Encapotada", "forms": {
-   "cherrim-sunshine": {"id": 30038, "form": "sunshine", "label": "Forma Soleada"}
- }},
  "422": { "regular": "Mar Oeste", "forms": {
    "shellos-east": {"id": 30039, "form": "east", "label": "Mar Este"}
  }},
@@ -170,12 +167,6 @@
  "801": { "regular": "Forma Normal", "forms": {
    "magearna-original": {"id": 30266, "form": "original", "label": "Color Vetusto"}
  }},
- "854": { "regular": "Forma Falsificada", "forms": {
-   "sinistea-antique": {"id": 30344, "form": "antique", "label": "Forma Genuina"}
- }},
- "855": { "regular": "Forma Falsificada", "forms": {
-   "polteageist-antique": {"id": 30345, "form": "antique", "label": "Forma Genuina"}
- }},
  "869": { "regular": "Crema de Vainilla", "forms": {
    "alcremie-ruby-cream-strawberry-sweet": {"id": 30346, "form": "ruby-cream-strawberry-sweet", "label": "Crema Rosa"},
    "alcremie-matcha-cream-strawberry-sweet": {"id": 30347, "form": "matcha-cream-strawberry-sweet", "label": "Crema de Té"},
@@ -201,11 +192,5 @@
  }},
  "982": { "regular": "Forma Binodular", "forms": {
    "dudunsparce-three-segment": {"id": 30424, "form": "three-segment", "label": "Forma Trinodular"}
- }},
- "1012": { "regular": "Forma Fraudulenta", "forms": {
-   "poltchageist-artisan": {"id": 30447, "form": "artisan", "label": "Forma Opulenta"}
- }},
- "1013": { "regular": "Forma Mediocre", "forms": {
-   "sinistcha-masterpiece": {"id": 30448, "form": "masterpiece", "label": "Forma Exquisita"}
  }}
 }

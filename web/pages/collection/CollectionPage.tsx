@@ -9,11 +9,14 @@ import { PARTY_SIZE } from '../../lib/battle.ts';
 import { compact } from '../../lib/format.ts';
 import { music } from '../../state/audio.ts';
 import { canSignInElsewhere, loadMe, me, setMe, signedOut, type Me, type RosterMon } from '../../auth/session.ts';
+import { creature } from '../../served.ts';
+import { spriteReady } from '../../mon/sprites.ts';
 import { toast } from '../../state/toast.ts';
 import { CollectionGrid } from './CollectionGrid.tsx';
-import { addToParty, COLLECTION_PATH, moveSlot, partyOf, speciesCards, swapNote, UNSAVED_MSG } from './collection.ts';
+import { NO_ROSTER_FILTER, type RosterFilter, type RosterFilterUpdate } from './RosterFilters.tsx';
+import { addToParty, allShiny, COLLECTION_PATH, filteredCards, formLooks, moveSlot, partyOf, speciesCards, swapNote, UNSAVED_MSG, type LookChange, type SpeciesCard } from './collection.ts';
 import { playClass } from '../../lib/play-class.ts';
-import { MonEditorPanel, type EditorHandle } from './MonEditor.tsx';
+import { MonEditorPanel, type EditorHandle, type Opened } from './MonEditor.tsx';
 import { PartyBoard } from './PartyBoard.tsx';
 import { HELP_LINKS, HELP_SECTIONS } from '../../lib/help.ts';
 
@@ -35,12 +38,8 @@ function ToolText(props: { icon: string; label: string; note: string }) {
   );
 }
 
-function PageHead(props: { user: Me; onImported: () => void }) {
+function PageHead(props: { user: Me }) {
   const [reimportOpen, setReimportOpen] = createSignal(false);
-  const imported = () => {
-    setReimportOpen(false);
-    props.onImported();
-  };
   return (
     <>
       <div class="coll-page-head">
@@ -71,14 +70,16 @@ function PageHead(props: { user: Me; onImported: () => void }) {
         </div>
       </div>
       <div class="reimport" hidden={!reimportOpen()}>
-        <UpdateSavePanel onDone={imported} />
+        <UpdateSavePanel onDone={() => setReimportOpen(false)} />
       </div>
     </>
   );
 }
 
-function SheetBar(props: { user: Me; selected: string | null; onBack: () => void; onSelect: (uid: string) => void; onLead: (from: number) => void }) {
-  const at = () => (props.selected ? props.user.team.indexOf(props.selected) : -1);
+function SheetBar(props: { user: Me; selected: string | null; listed: readonly string[]; onBack: () => void; onSelect: (uid: string) => void; onLead: (from: number) => void }) {
+  const inTeam = () => (props.selected ? props.user.team.indexOf(props.selected) : -1);
+  const pages = () => (inTeam() >= 0 ? props.user.team : props.listed);
+  const at = () => (props.selected ? pages().indexOf(props.selected) : -1);
   const mon = () => props.user.roster.find((candidate) => candidate.uid === props.selected);
   return (
     <div class="mon-sheet-bar">
@@ -87,18 +88,18 @@ function SheetBar(props: { user: Me; selected: string | null; onBack: () => void
       </button>
       <b class="sheet-title">{mon()?.name ?? ''}</b>
       <Show when={at() >= 0} fallback={<span />}>
-        <div class="sheet-pager" role="group" aria-label="Tu equipo">
-          <button type="button" class="btn sm ghost" aria-label="Anterior del equipo" disabled={at() === 0} onClick={() => props.onSelect(props.user.team[at() - 1])}>
+        <div class="sheet-pager" role="group" aria-label={inTeam() >= 0 ? 'Tu equipo' : 'Tu colección'}>
+          <button type="button" class="btn sm ghost" aria-label="Anterior" disabled={at() === 0} onClick={() => props.onSelect(pages()[at() - 1])}>
             ‹
           </button>
-          <span>{`${at() + 1} de ${props.user.team.length}`}</span>
-          <button type="button" class="btn sm ghost" aria-label="Siguiente del equipo" disabled={at() === props.user.team.length - 1} onClick={() => props.onSelect(props.user.team[at() + 1])}>
+          <span>{`${at() + 1} de ${pages().length}`}</span>
+          <button type="button" class="btn sm ghost" aria-label="Siguiente" disabled={at() === pages().length - 1} onClick={() => props.onSelect(pages()[at() + 1])}>
             ›
           </button>
         </div>
       </Show>
-      <Show when={at() > 0}>
-        <button type="button" class="btn sm sheet-lead" onClick={() => props.onLead(at())}>
+      <Show when={inTeam() > 0}>
+        <button type="button" class="btn sm sheet-lead" onClick={() => props.onLead(inTeam())}>
           <Glyph name="crown" /> Hacer líder · sale primero a pelear
         </button>
       </Show>
@@ -106,27 +107,30 @@ function SheetBar(props: { user: Me; selected: string | null; onBack: () => void
   );
 }
 
-interface Opened {
-  uid: string;
-}
+const looksReady = (look: RosterMon, unlocked: readonly RosterMon[]) => Promise.all(formLooks(look, unlocked).map(({ preview }) => spriteReady(creature.spriteURL(preview))));
 
 function Collection(props: { user: Me }) {
   const location = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(untrack(() => location.search));
-  const firstPick = untrack(() => params.get('p') || props.user.team[0] || props.user.roster[0]?.uid || null);
   const pick = () => new URLSearchParams(location.search).get('p');
   const [opened, setOpened] = createSignal<Opened | null>((previous) => {
     const uid = pick();
-    if (uid) return uid === previous?.uid ? previous : { uid };
-    if (previous !== undefined) return previous;
-    return firstPick ? { uid: firstPick } : null;
+    return !uid || uid === previous?.uid ? (previous ?? null) : { uid };
   });
   const sheetOpen = () => Boolean(pick());
   const [pop, setPop] = createSignal<string | null>(null);
-  const selected = () => opened()?.uid ?? null;
+  const selected = () => (sheetOpen() ? (opened()?.uid ?? null) : null);
   const party = createMemo(() => partyOf(props.user.roster, props.user.team));
   const cards = createMemo(() => speciesCards(props.user.roster, { team: props.user.team, preferred: props.user.preferred ?? [] }));
+  const [filter, setFilter] = createSignal<RosterFilter>(NO_ROSTER_FILTER);
+  const [edited, setEdited] = createSignal<number[]>([]);
+  const shown = createMemo(() => filteredCards(cards(), filter(), { team: props.user.team, edited: edited() }));
+  const refilter: RosterFilterUpdate = (update) => {
+    setEdited([]);
+    setFilter(update);
+  };
+  const cardOf = (uid: string) => cards().find((card) => card.unlocked.some((mon) => mon.uid === uid));
   const idleEditor: EditorHandle = { dirty: () => false, discard: () => undefined };
   let partyRow: HTMLElement | undefined;
   let panel: HTMLElement | undefined;
@@ -142,7 +146,7 @@ function Collection(props: { user: Me }) {
 
   const spriteOf = (uid: string) => props.user.roster.find((mon) => mon.uid === uid)?.sprite;
   const cry = (sprite: string | undefined) => sprite && music.sfx('cry', { sprite });
-  const arrivalCry = untrack(() => (firstPick && params.get('p') ? spriteOf(firstPick) : undefined));
+  const arrivalCry = untrack(() => spriteOf(params.get('p') ?? ''));
 
   async function setParty(ids: string[], added: string | null = null) {
     try {
@@ -181,17 +185,46 @@ function Collection(props: { user: Me }) {
     if (!discardConfirmed()) return;
     cry(spriteOf(uid));
     setOpened({ uid });
-    navigate(`${COLLECTION_PATH}?p=${uid}`, { replace: true, scroll: false });
+    navigate(`${COLLECTION_PATH}?p=${uid}`, { replace: untrack(sheetOpen), scroll: false });
   }
 
-  async function chooseLook(uid: string) {
-    if (uid === untrack(selected) || !discardConfirmed()) return;
+  async function changeLook({ uid, form }: LookChange) {
     try {
-      setMe((await api<{ me: Me }>('/api/me', { method: 'PUT', body: { preferred: uid } })).me);
-      select(uid);
+      if (form !== undefined) await api(`/api/me/mons/${uid}`, { method: 'PUT', body: { form } });
+      const { me: next } = await api<{ me: Me }>('/api/me', form === undefined ? { method: 'PUT', body: { preferred: uid } } : undefined);
+      const look = next.roster.find((mon) => mon.uid === uid);
+      if (look) {
+        await looksReady(look, next.roster.filter((mon) => mon.species === look.species));
+        setEdited((species) => [...species, look.species]);
+      }
+      setMe(next);
     } catch (failure) {
       toast((failure as Error).message);
     }
+  }
+
+  function onScreen(): SpeciesCard[] {
+    const boxes = [...document.querySelectorAll('.coll-card')].map((card) => card.getBoundingClientRect());
+    return shown().filter((_, index) => boxes[index] && boxes[index].bottom > 0 && boxes[index].top < window.innerHeight);
+  }
+
+  async function showAllShiny(shiny: boolean) {
+    try {
+      const { me: next } = await api<{ me: Me }>('/api/me', { method: 'PUT', body: { allShiny: shiny } });
+      const visible = new Set(onScreen().map((card) => card.species));
+      const changed = speciesCards(next.roster, { team: next.team, preferred: next.preferred ?? [] }).filter((card) => visible.has(card.species) || next.team.includes(card.shown.uid));
+      await Promise.all(changed.map((card) => spriteReady(creature.spriteURL(card.shown))));
+      setEdited(shown().map((card) => card.species));
+      setMe(next);
+    } catch (failure) {
+      toast((failure as Error).message);
+    }
+  }
+
+  async function changeLookInSheet(change: LookChange) {
+    if (!discardConfirmed()) return;
+    await changeLook(change);
+    select(change.uid);
   }
 
   function closeSheet() {
@@ -199,28 +232,12 @@ function Collection(props: { user: Me }) {
     navigate(COLLECTION_PATH, { replace: true, scroll: false });
   }
 
-  async function rename(mon: RosterMon) {
-    const name = window.prompt(`Apodo para ${mon.speciesName} (vacío para quitarlo)`, mon.nickname || '');
-    if (name === null) return;
-    try {
-      setMe((await api<{ me: Me }>('/api/me', { method: 'PUT', body: { nickname: { id: mon.uid, name } } })).me);
-    } catch (failure) {
-      toast((failure as Error).message);
-    }
-  }
-
-  function reloadAfterImport() {
-    const current = selected();
-    const uid = current && props.user.roster.some((mon) => mon.uid === current) ? current : props.user.team[0] || props.user.roster[0]?.uid || null;
-    setOpened(uid ? { uid } : null);
-  }
-
   useBeforeLeave((event) => {
     if (event.defaultPrevented) return;
     if (typeof event.to === 'string') {
       const next = new URL(event.to, window.location.href);
       const nextPick = next.searchParams.get('p');
-      if (next.pathname === COLLECTION_PATH && (!nextPick || nextPick === untrack(selected))) return;
+      if (next.pathname === COLLECTION_PATH && nextPick === untrack(selected)) return;
     }
     if (!discardConfirmed()) event.preventDefault();
   });
@@ -228,25 +245,34 @@ function Collection(props: { user: Me }) {
     const warn = (event: BeforeUnloadEvent) => {
       if (dirty()) event.preventDefault();
     };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && untrack(sheetOpen)) closeSheet();
+    };
     window.addEventListener('beforeunload', warn);
+    window.addEventListener('keydown', closeOnEscape);
     cry(arrivalCry);
-    return () => window.removeEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
   });
 
   return (
     <>
-      <PageHead user={props.user} onImported={reloadAfterImport} />
+      <PageHead user={props.user} />
       <PartyBoard party={party()} actions={{ selected, pop, select, move, remove: toggle }} ref={(el) => (partyRow = el)} />
+      <div class={`sheet-scrim${sheetOpen() ? ' is-open' : ''}`} onClick={closeSheet} />
       <div class={`mon-sheet${sheetOpen() ? ' is-open' : ''}`}>
-        <SheetBar user={props.user} selected={selected()} onBack={closeSheet} onSelect={select} onLead={(from) => void move(from, 0)} />
+        <SheetBar user={props.user} selected={opened()?.uid ?? null} listed={shown().map((card) => card.shown.uid)} onBack={closeSheet} onSelect={select} onLead={(from) => void move(from, 0)} />
         <section class="mon-panel" ref={(el) => (panel = el)}>
-          <Show when={opened()} keyed fallback={<p class="muted">Elige un Pokémon para ver sus movimientos.</p>}>
+          <Show when={opened()}>
             {(shown) => (
               <MonEditorPanel
-                uid={shown.uid}
+                opened={shown()}
                 panel={() => panel}
-                looks={{ unlocked: () => cards().find((card) => card.unlocked.some((mon) => mon.uid === shown.uid))?.unlocked ?? [], choose: chooseLook }}
-                party={{ inParty: () => props.user.team.includes(shown.uid), toggle: () => toggle(shown.uid) }}
+                card={cardOf}
+                onLook={changeLookInSheet}
+                party={{ inParty: (uid) => props.user.team.includes(uid), toggle }}
                 onEditor={(handle) => {
                   editorHandle = handle;
                   return () => {
@@ -258,7 +284,7 @@ function Collection(props: { user: Me }) {
           </Show>
         </section>
       </div>
-      <CollectionGrid cards={cards()} team={props.user.team} actions={{ selected, select, toggle, rename }} />
+      <CollectionGrid shown={shown()} total={cards().length} team={props.user.team} actions={{ selected, select, toggle }} onLook={changeLook} allShiny={allShiny(cards())} onAllShiny={showAllShiny} filter={filter()} onFilter={refilter} />
       <Show when={!canSignInElsewhere(props.user)}>
         <section>
           <p class="muted small">

@@ -53,6 +53,7 @@ export const rosterEntries = sqliteTable(
     moveset: text({ mode: 'json' }).$type<string[]>(),
     abilityChoice: text('ability_choice'),
     natureChoice: text('nature_choice'),
+    formChoice: integer('form_choice'),
     evs: text({ mode: 'json' }).$type<Ivs>(),
     nickname: text(),
     stage: integer(),

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { dexNumber, genderFor, spriteOf } from './creatures.js';
+import { distinctSpecies, genderFor, hasShiny, spriteOf } from './creatures.js';
+import { standsAlone } from './pokedex.js';
 import { readCatalog } from './data-file.js';
 import { firstBy, type RosterEntry } from './roster-entry.js';
 
@@ -13,4 +14,10 @@ export const variantKey = (entry: Look): string => `${entry.finalID}:${entry.shi
 
 export const uniqueVariants = <T extends Look>(roster: T[]): T[] => firstBy<T>(roster, variantKey);
 
-export const uniqueSpecies = <T extends Pick<RosterEntry, 'finalID'>>(roster: T[]): T[] => firstBy<T>(roster, (entry) => dexNumber(entry.finalID));
+export const uniqueSpecies = <T extends Pick<RosterEntry, 'finalID'>>(roster: T[]): T[] => firstBy<T>(roster, (entry) => distinctSpecies(entry.finalID));
+
+export function collectible<T extends Pick<RosterEntry, 'finalID' | 'shiny'>>(roster: T[]): T[] {
+  const shown = roster.filter((entry) => !entry.shiny || hasShiny(entry.finalID));
+  const alone = shown.filter((entry) => standsAlone(entry.finalID));
+  return [alone, shown].find((entries) => entries.length) ?? roster;
+}

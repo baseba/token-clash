@@ -21,6 +21,7 @@ export interface CosmeticForm {
   label: string;
   sprite: string;
   types: string[];
+  withoutShiny?: boolean;
 }
 
 export interface SpeciesForm {
@@ -44,13 +45,14 @@ export interface Variety {
   caption: string;
   types: string[];
   sprite: string;
+  withoutShiny?: boolean;
 }
 
 export function varietiesOf(entry: PokedexEntry): Variety[] {
   const [regularLook, ...looks] = entry.cosmeticForms;
   const regular = { key: String(entry.id), name: entry.name, caption: regularLook?.label ?? entry.name, types: entry.types, sprite: String(entry.id) };
   const forms = entry.forms.map((form) => ({ key: String(form.id), name: form.name, caption: form.name, types: form.types, sprite: form.sprite }));
-  const cosmetic = looks.map((look) => ({ key: look.sprite, name: entry.name, caption: look.label, types: look.types, sprite: look.sprite }));
+  const cosmetic = looks.map((look) => ({ key: look.sprite, name: entry.name, caption: look.label, types: look.types, sprite: look.sprite, withoutShiny: look.withoutShiny }));
   return [regular, ...forms, ...cosmetic];
 }
 

@@ -1,4 +1,5 @@
-import { finalForms, NATURE_NAMES, ofRegularLine, speciesData, speciesInForm, speciesOfGender } from '../../catalog/domain/creatures.js';
+import { finalForms, genderFor, lineage, NATURE_NAMES, ofRegularLine, speciesData, speciesInForm, speciesOfGender, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { standsAlone } from '../../catalog/domain/pokedex.js';
 import { fnv1a } from '../../shared/domain/random.js';
 import { uniqueSpecies, variantKey } from '../../catalog/domain/variant.js';
 import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -114,6 +115,14 @@ export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry
   return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
 }
 
+export function stagesThatStandAlone(entry: RosterEntry): RosterEntry[] {
+  const { moveset, active, ...individual } = entry;
+  return lineage(entry.finalID).slice(1).filter(standsAlone).map((finalID) => {
+    const { stage, chainLen } = speciesData(finalID) as SpeciesData;
+    return { ...individual, id: `${entry.id}-${finalID}`, finalID, gender: genderFor(entry), ability: null, learned: [], stage, chainLen };
+  });
+}
+
 export interface CaughtCandidate {
   entry: RosterEntry;
   caught: number;
@@ -198,14 +207,19 @@ export function parseSave(text: string): ParsedSave {
     }
   }
 
-  const roster = firstOfEachSpecies(candidates);
-  const kept = new Set(roster.map((entry) => entry.id));
+  const caught = firstOfEachSpecies(candidates);
+  const kept = new Set(caught.map((entry) => entry.id));
   const duplicates = candidates
     .filter(({ entry }) => !kept.has(entry.id) && !entry.active)
     .map(({ entry }) => toDuplicate(entry))
     .slice(0, MAX_DUPLICATES);
 
-  if (roster.length === 0) throw invalid('Tu save no tiene Pokémon todavía (¿solo un huevo?). Vuelve cuando nazca el primero.');
+  if (caught.length === 0) throw invalid('Tu save no tiene Pokémon todavía (¿solo un huevo?). Vuelve cuando nazca el primero.');
+
+  const roster = firstOfEachSpecies([
+    ...caught.map((entry) => ({ entry, caught: -Infinity })),
+    ...candidates.flatMap(({ entry, caught: at }) => stagesThatStandAlone(entry).map((stage) => ({ entry: stage, caught: at }))),
+  ]);
 
   const used = Number(state.usedSinceInstall);
   return {

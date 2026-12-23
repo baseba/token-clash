@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEX_LIMIT, GENERATIONS, isLegendary, pokedexOf } from './pokedex.js';
-import { speciesIdByName } from './creatures.js';
+import { DEX_LIMIT, GENERATIONS, isLegendary, pokedexOf, standsAlone } from './pokedex.js';
+import { evolutionsOf, SPECIES_IDS, speciesIdByName } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 
 test('owning a Raichu registers its whole line, and a shiny one makes the line shiny', () => {
@@ -120,4 +120,11 @@ test('legendaries, mythicals, Ultra Beasts and Paradox Pokémon count as legenda
 
 test('a form of a legendary species is legendary too', () => {
   assert.equal(isLegendary(speciesIdByName('Articuno de Galar')), true);
+});
+
+test('a Pokémon stands alone when it does not evolve, or when its evolution came in a later generation', () => {
+  const alone = (name: string) => standsAlone(speciesIdByName(name) as number);
+  for (const name of ['Charizard', 'Tauros', 'Onix', 'Steelix', 'Electabuzz', 'Electivire', 'Scyther', 'Chansey', 'Porygon2', 'Golbat', 'Pikachu Gorra Alola', 'Farfetch’d']) assert.ok(alone(name), name);
+  for (const name of ['Charmander', 'Charmeleon', 'Pikachu', 'Eevee', 'Nincada', 'Elekid', 'Burmy Tronco Arena', 'Meowth de Alola', 'Sneasel de Hisui', 'Basculin Raya Blanca', 'Slowpoke']) assert.ok(!alone(name), name);
+  assert.equal(SPECIES_IDS.filter((id) => standsAlone(id) && evolutionsOf(id).length).length, 31);
 });
