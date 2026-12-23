@@ -53,7 +53,9 @@ sprites animados de las mismas tiras de Essentials que usa el juego, y los gradu
 su forma final nueva. También cría las formas del juego (Meowth de Alola, Dialga Origen, Urshifu Fluido, un
 Arceus o un Silvally por tipo…) como formas de su especie, con sus propios tipos y stats: el huevo las sortea como
 cualquier otra forma, y las evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas
-solo para ella. La colección muestra aparte al macho y a la hembra cuando se dibujan distinto. El job
+solo para ella. La colección muestra aparte al macho y a la hembra cuando se dibujan distinto. También agrupa como el juego: una forma
+regional es otro Pokémon, con su propio lugar, y no salen las formas que el juego no cría (las de combate de Castform,
+Cherrim y Darmanitan, ni las que no cambian nada, como Sinistea Genuina). El job
 `poketokenbar` de `.github/workflows/ci.yml` corre `scripts/build-poketokenbar.sh`, que clona el tag oficial, revisa su
 commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
 `public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release
@@ -67,10 +69,18 @@ que `public/upstream/essentials.json`, y que críe las mismas formas, en las mis
 En el catálogo, una forma con otros tipos, stats o habilidades es una especie propia de `src/catalog/data/pokeapi.json`
 (`scripts/import-species-forms.mjs`). Las que solo cambian de aspecto, o de tipo como Arceus, están en
 `cosmetic-forms.json`, y `female-sprites.json` lista las especies con sprite de hembra. La colección guarda uno de cada
-variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Solo lo que repite las tres
-cosas cuenta como repetido. En pantalla cada especie aparece una vez, con la variante que el jugador prefiere, y los
-sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en `src/combat/domain/random-party.ts`). Si un Pokémon ya reciclado deja de ser repetido, al importar
-el save vuelve a la colección y se descuentan sus tokens (`withoutReturned` en `src/trainers/domain/recycling.ts`).
+variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Los que cambian de tipo con un
+objeto (Arceus, Silvally, Genesect, Rotom, Oricorio y Ogerpon, en `swappableForms`) pasan a cualquier forma que su
+dueño no tenga aún (`Trainer.swapForm`), y la elegida se mantiene al subir un save nuevo. Solo lo que repite las tres
+cosas cuenta como repetido. La colección y los sorteos dejan fuera a los que
+aún evolucionan (`standsAlone` en `src/catalog/domain/pokedex.ts`), salvo que su evolución haya llegado en una generación posterior, como Onix o Electabuzz,
+o que su forma no evolucione, como Pikachu con gorra; si el jugador no tiene ninguno en su etapa final, ve los que tenga. Una forma regional es otro Pokémon
+(`distinctSpecies`): tiene su tarjeta, cuenta aparte en los sorteos y puede ir en el equipo junto a la normal. En pantalla cada especie aparece una vez, con la variante que el jugador prefiere, y los
+sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en
+`src/combat/domain/random-party.ts`). Los equipos de la IA además pesan cada especie por su rareza (`RARITY_CHANCE` en
+`src/combat/domain/ai.ts`): un legendario es lo que menos sale, pero no hay máximo por equipo. Si un Pokémon ya
+reciclado deja de ser repetido, al importar el save vuelve a la colección y se descuentan sus tokens
+(`withoutReturned` en `src/trainers/domain/recycling.ts`).
 
 En Ajustes, la app parchada entra a Token Clash con nombre y contraseña o con GitHub. Con GitHub hace ella misma la
 autorización con PKCE, vuelve por `/auth/github/callback` con un `state` que empieza con `poketokenbar.` (esa página
@@ -268,7 +278,7 @@ Atrás ni Adelante. Solid también es dueño de la sesión y de los manifests de
 `web/pages/`: `/`, en `web/pages/home/`, `/pokedex`, en `web/pages/pokedex/`, `/stats` y
 el perfil público `/entrenador/:id`, en `web/pages/stats/`, `/perfil` (tu cuenta, el tema de colores y la tienda), en
 `web/pages/profile/`, `/reciclaje`, en `web/pages/recycling/`, `/coleccion` (tu equipo, tu colección y el editor de
-cada Pokémon), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
+cada Pokémon, que abre en un panel lateral con `?p=`), en `web/pages/collection/`, `/t/:id` (la sala del torneo, las llaves en vivo con su sorteo y el chat),
 en `web/pages/room/tournament/`, `/b/:id` (la sala de la pelea: sala abierta, sala llena, cuenta regresiva, preparación con
 los dados y la pelea misma), en `web/pages/room/battle/` (con `lobby/`, `prep/` y `combat/`), `/cola/:id` (la espera de la solocola,
 con el botón para jugar contra la IA desde el primer segundo, y la sala 2 vs 2 con sus cuatro asientos, las IAs y la invitación), en `web/pages/queue/`, `/torre` (el laboratorio, los resultados de cada piso, los
@@ -290,7 +300,9 @@ mismo componente en `/torre` y en `/stats` (`web/pages/stats/TowerStats.tsx`). L
 mueve los sprites, los entrenadores y los efectos de `fx.js` dentro de `.battle-field`, y `combat.ts` reproduce los
 eventos de cada turno en orden y con sus tiempos (`combat-events.ts`, con los textos en `narration.ts`), y al salir
 corta la cola, los sonidos y los timers. La barra de sala se dibuja con un `Portal` en el hueco que el shell deja
-entre la cabecera y `<main>` (`web/shell/RoomBarSlot.tsx`). Las piezas de sala (chat flotante, asientos, botón de
+entre la cabecera y `<main>` (`web/shell/RoomBarSlot.tsx`). Al salir de una sala, el shell mantiene el asiento:
+`web/pages/room/mine/my-rooms.ts` pide a `GET /api/me/rooms` las salas donde el jugador sigue sentado, deja un WebSocket
+abierto por cada una y `MyRooms.tsx`, al lado, las muestra con su estado y un botón para volver. Las piezas de sala (chat flotante, asientos, botón de
 listo, espectadores, confeti, el WebSocket con reconexión de `live-socket.ts` y el del torneo) viven en
 `web/pages/room/`, junto a las dos salas que las usan. Cuando una pelea de torneo termina, `follow.ts` espera el resultado, avisa con
 `setCameFromMatch` (`web/pages/room/tournament-handoff.ts`) y las llaves marcan el resultado antes de seguir a la próxima
@@ -468,17 +480,17 @@ compañeros de pega (ver la nota del inicio). Pokémon y sus nombres son de Nint
 Los datos y recursos de terceros son de sus autores, con sus licencias; aquí solo se usan para ese fin.
 
 - Datos y sprites: [PokeAPI](https://pokeapi.co/) (especies, stats, tipos, habilidades y movimientos que aprende
-  cada una, en `src/catalog/data/`); gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
+  cada una, en `src/catalog/data/`; lo que no describe en español lo escribimos en
+  `scripts/spanish-descriptions.json`); gritos: [PokeAPI/cries](https://github.com/PokeAPI/cries).
 - Sprites animados de 6ª a 9ª generación y de las formas regionales posteriores a Negro/Blanco (Alola, Galar, Hisui,
-  Paldea): el pack del [Animated Pokemon System](https://eeveeexpo.com/resources/1544/)
+  Paldea), y de los que tienen mal el shiny en Negro/Blanco, como Arceus: el pack del [Animated Pokemon System](https://eeveeexpo.com/resources/1544/)
   de Lucidious89 (basado en el Generation 8 Pack de Golisopod User y en EBDX de Luka S.J.), que tomamos de la copia de
   [rh-hideout-chinese/pokemon-engine](https://github.com/rh-hideout-chinese/pokemon-engine) fijada a un commit. Los
   sprites son de los colaboradores de los Smogon X/Y, Sun/Moon, Sword/Shield y Scarlet/Violet Sprite Projects, de los
   autores del plugin "Sprites Animados" (Tenshi of War, DPertierra, Skyflyer y los demás que lista el pack) y de
-  Lucidious89, Regis, Rod, Kayzering y LcorpOfficial; el frente de Xerneas, que el pack trae quieto, es el de
-  [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/) (material de Nintendo, Creatures y GAME FREAK).
+  Lucidious89, Regis, Rod, Kayzering y LcorpOfficial.
   `npm run sprites` los ubica (`public/upstream/essentials.json`) y `npm install` los baja y convierte en PNG
-  animados en `public/animated/`; no se versionan.
+  animados en `public/animated/`; no se versionan. `npm run dev` los vuelve a generar si la lista cambió.
 - Movimientos y su texto: [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (MIT), de donde salen los
   datos de combate de cada movimiento.
 - Música: las pistas de [PokeRogue](https://github.com/pagefaultgames/pokerogue-assets) (las

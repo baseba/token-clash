@@ -26,6 +26,7 @@ export interface RosterEntry {
   moveset?: string[];
   abilityChoice?: string;
   natureChoice?: string;
+  formChoice?: number;
   evs?: Ivs;
   nickname?: string;
   stage?: number;

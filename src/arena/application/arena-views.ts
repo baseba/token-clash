@@ -222,7 +222,7 @@ export class ArenaViews {
       wins: trainer?.wins ?? 0,
       losses: trainer?.losses ?? 0,
       rosterSize: trainer?.speciesCount ?? 0,
-      shinies: trainer?.roster.filter((e) => e.shiny).length ?? 0,
+      shinies: trainer?.shinies ?? 0,
     };
   }
 }

@@ -1,5 +1,5 @@
 import { abilityInfo } from '../../catalog/domain/abilities.js';
-import { abilityOptions, dexNumber, genderFor, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData, spriteOf } from '../../catalog/domain/creatures.js';
+import { abilityOptions, dexNumber, distinctSpecies, genderFor, moveOrigins, natureFor, natureInfo, NATURE_KEYS, speciesData, spriteOf } from '../../catalog/domain/creatures.js';
 import { buildFighter, movepool, movesetFor, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import { onlyInDoubles } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -40,18 +40,25 @@ export function recyclingView(trainer: Trainer) {
   };
 }
 
+function rosterMon(entry: RosterEntry) {
+  const { uid, name, speciesName, speciesId, types, rarity, shiny, level, stats, sprite, floats, abilityInfo: ability, gender } = buildFighter(entry);
+  return { uid, name, speciesName, speciesId, types, rarity, shiny, level, stats, sprite, floats, abilityInfo: ability, gender, dex: dexNumber(entry.finalID), species: distinctSpecies(entry.finalID), nickname: entry.nickname || null };
+}
+
+const formView = (form: number) => ({ id: form, name: speciesData(form)?.name ?? `#${form}`, sprite: spriteOf(form), types: speciesData(form)?.types ?? [] });
+
 export function myView(trainer: Trainer, aiLevels: string[]) {
   return {
     ...trainerSummary(trainer),
     hasPassword: trainer.hasPassword,
     github: trainer.github?.login ?? null,
     contributor: isContributor(trainer.github),
-    team: trainer.team,
+    team: trainer.teamEntries().map((entry) => entry.id),
     preferred: trainer.preferred,
     aiLevels,
     shop: shopSummary(trainer),
-    roster: trainer.roster
-      .map((e) => ({ ...buildFighter(e), dex: dexNumber(e.finalID), active: !!e.active, nickname: e.nickname || null }))
+    roster: trainer.collection
+      .map((entry) => ({ ...rosterMon(entry), forms: trainer.formsFor(entry).map(formView) }))
       .sort((a, b) => a.dex - b.dex || a.speciesId - b.speciesId),
   };
 }
@@ -62,6 +69,7 @@ export function monDetail(entry: RosterEntry) {
   return {
     ...buildFighter(entry),
     dex: dexNumber(entry.finalID),
+    species: distinctSpecies(entry.finalID),
     nickname: entry.nickname || null,
     movepool: movepool(entry).map((m) => ({
       ...origins.get(m.key),

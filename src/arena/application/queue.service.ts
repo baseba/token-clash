@@ -66,7 +66,7 @@ function stateView(state: PartyState, at: number): PartyStateView {
 
 const absenceKey = (party: Party, memberId: string): string => `${party.id}:${memberId}`;
 
-const entryTeam = (trainer: Trainer, mode: BattleMode) => (mode === 'random' ? trainer.roster : trainer.teamSnapshot());
+const entryTeam = (trainer: Trainer, mode: BattleMode) => (mode === 'random' ? trainer.collection : trainer.teamSnapshot());
 
 @Injectable()
 export class QueueService implements OnModuleDestroy {

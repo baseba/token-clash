@@ -259,13 +259,13 @@ const holding = (roster: RosterEntry[], team: string[] = [], fields: Partial<Tra
 
 test('the default team puts the highest level first, then the rarest, then the shiny one', () => {
   const roster = [
-    mon('plain', 16),
-    mon('uncommon', 19, { rarity: 'uncommon' }),
-    mon('shiny', 10, { shiny: true }),
+    mon('plain', 18),
+    mon('uncommon', 20, { rarity: 'uncommon' }),
+    mon('shiny', 12, { shiny: true }),
     mon('legendary', 144, { rarity: 'legendary', level: 40 }),
-    mon('rare', 25, { rarity: 'rare' }),
-    mon('strongest', 1, { level: 60 }),
-    mon('weakest', 7, { level: 5 }),
+    mon('rare', 26, { rarity: 'rare' }),
+    mon('strongest', 3, { level: 60 }),
+    mon('weakest', 9, { level: 5 }),
   ];
   assert.deepEqual(holding(roster).teamEntries().map((entry) => entry.id), ['strongest', 'rare', 'uncommon', 'shiny', 'plain', 'legendary'], 'only six fit');
 });
@@ -497,7 +497,7 @@ test('updating the save keeps no empty choices for a Pokémon that never had one
 });
 
 const ARCEUS_FIRE = speciesInForm(493, 'fire');
-const lookalikes = () => [mon('plain', 493), mon('fire', ARCEUS_FIRE), mon('shiny-fire', ARCEUS_FIRE, { shiny: true }), mon('bulba', 1)];
+const lookalikes = () => [mon('plain', 493), mon('fire', ARCEUS_FIRE), mon('shiny-fire', ARCEUS_FIRE, { shiny: true }), mon('bulba', 3)];
 
 test('the preferred variant of a species is remembered, one per species, and takes its place in the team', () => {
   const trainer = holding(lookalikes(), ['bulba', 'plain']);
@@ -516,6 +516,36 @@ test('preferring a variant outside the team leaves the team as it was', () => {
   assert.deepEqual(trainer.team, ['bulba']);
 });
 
+test('a type changer swaps its disc for any form not already owned, and that form becomes the preferred one', () => {
+  const trainer = holding(lookalikes(), ['bulba', 'plain']);
+  const water = speciesInForm(493, 'water');
+  assert.equal(trainer.formsFor(trainer.entry('plain')).includes(ARCEUS_FIRE), false, 'fire is already unlocked');
+  assert.equal(trainer.formsFor(trainer.entry('plain')).length, 16);
+  assert.deepEqual(trainer.formsFor(trainer.entry('bulba')), []);
+  trainer.swapForm('fire', water);
+  assert.deepEqual([trainer.entry('fire').finalID, trainer.preferred, trainer.team], [water, ['fire'], ['bulba', 'fire']]);
+  assert.equal(trainer.formsFor(trainer.entry('plain')).includes(ARCEUS_FIRE), true, 'fire is free again');
+  assert.throws(() => trainer.swapForm('plain', water), /ya la tienes/);
+  assert.throws(() => trainer.swapForm('bulba', 2), /no puede cambiar/);
+});
+
+test('the chosen disc survives a new save, unless the save brings that very variant', () => {
+  const water = speciesInForm(493, 'water');
+  const trainer = holding([mon('plain', 493)], ['plain']);
+  trainer.swapForm('plain', water);
+  trainer.importSave({ roster: [mon('plain', 493)], duplicates: [], totalTokens: 0 }, 1);
+  assert.equal(trainer.entry('plain').finalID, water);
+  trainer.importSave({ roster: [mon('plain', 493), mon('hatched', water)], duplicates: [], totalTokens: 0 }, 2);
+  assert.deepEqual([trainer.entry('plain').finalID, trainer.entry('plain').formChoice, trainer.entry('hatched').finalID], [493, undefined, water]);
+});
+
+test('swapping the form drops the moves the new form cannot learn', () => {
+  const heat = speciesInForm(479, 'heat');
+  const trainer = holding([mon('rotom', heat, { moveset: ['overheat'] })], ['rotom']);
+  trainer.swapForm('rotom', speciesInForm(479, 'wash'));
+  assert.equal(trainer.entry('rotom').moveset, undefined);
+});
+
 test('a team never carries two variants of a species', () => {
   const trainer = holding(lookalikes(), ['bulba']);
   trainer.chooseTeam(['plain', 'fire', 'bulba']);
@@ -525,8 +555,85 @@ test('a team never carries two variants of a species', () => {
 test('updating the save keeps the preferred variant, or its replacement of the same look', () => {
   const trainer = holding(lookalikes(), ['bulba']);
   trainer.prefer('fire');
-  trainer.importSave({ roster: [mon('plain', 493), mon('new-fire', ARCEUS_FIRE), mon('bulba', 1)], duplicates: [], totalTokens: 0 }, 1);
+  trainer.importSave({ roster: [mon('plain', 493), mon('new-fire', ARCEUS_FIRE), mon('bulba', 3)], duplicates: [], totalTokens: 0 }, 1);
   assert.deepEqual(trainer.preferred, ['new-fire']);
-  trainer.importSave({ roster: [mon('plain', 493), mon('bulba', 1)], duplicates: [], totalTokens: 0 }, 2);
+  trainer.importSave({ roster: [mon('plain', 493), mon('bulba', 3)], duplicates: [], totalTokens: 0 }, 2);
   assert.deepEqual(trainer.preferred, []);
+});
+
+test('the collection leaves out what still evolves, also from the team, and keeps it stored', () => {
+  const trainer = holding([mon('charmeleon', 5), mon('blastoise', 9), mon('scyther', 123), mon('ivysaur', 2, { shiny: true })], ['charmeleon', 'scyther']);
+  assert.deepEqual(trainer.collection.map((entry) => entry.id), ['blastoise', 'scyther']);
+  assert.deepEqual(trainer.teamEntries().map((entry) => entry.id), ['scyther']);
+  assert.deepEqual([trainer.speciesCount, trainer.shinies, trainer.roster.length], [2, 0, 4]);
+  trainer.chooseTeam(['ivysaur', 'blastoise']);
+  assert.deepEqual(trainer.team, ['blastoise']);
+});
+
+test('a trainer whose only Pokémon still evolves plays with it', () => {
+  const trainer = holding([mon('charmeleon', 5)], ['charmeleon']);
+  assert.deepEqual(trainer.teamEntries().map((entry) => entry.id), ['charmeleon']);
+});
+
+test('a regional form counts as its own species: it goes in the team next to the regular one and has its own preferred variant', () => {
+  const alolan = speciesInForm(26, 'alola');
+  const trainer = holding([mon('raichu', 26), mon('alolan', alolan), mon('shiny-alolan', alolan, { shiny: true })], ['raichu', 'alolan']);
+  assert.equal(trainer.speciesCount, 2);
+  trainer.prefer('raichu');
+  trainer.prefer('shiny-alolan');
+  assert.deepEqual([trainer.preferred, trainer.team], [['shiny-alolan', 'raichu'], ['raichu', 'shiny-alolan']]);
+});
+
+test('the shiny of a costumed Pikachu, which has no animation, stays out of the collection while the regular one is in', () => {
+  const costumed = speciesInForm(25, 'rock-star');
+  const trainer = holding([mon('plain', costumed), mon('shiny', costumed, { shiny: true })], ['shiny']);
+  assert.deepEqual(trainer.collection.map((entry) => entry.id), ['plain']);
+  assert.deepEqual(trainer.teamEntries().map((entry) => entry.id), ['plain']);
+});
+
+const imported = (roster: RosterEntry[]) => ({ roster, duplicates: [], totalTokens: 0 });
+
+test('a shiny that arrives takes the place of the same form, also in the team', () => {
+  const trainer = holding([mon('plain', 26), mon('bulba', 3)], ['bulba', 'plain']);
+  trainer.importSave(imported([mon('plain', 26), mon('bulba', 3), mon('shiny', 26, { shiny: true })]), 1);
+  assert.deepEqual([trainer.preferred, trainer.team], [['shiny'], ['bulba', 'shiny']]);
+});
+
+test('a shiny that arrives leaves another form in use as it was', () => {
+  const trainer = holding([mon('plain', 493), mon('fire', ARCEUS_FIRE)], ['fire']);
+  trainer.importSave(imported([mon('plain', 493), mon('fire', ARCEUS_FIRE), mon('shiny', 493, { shiny: true })]), 1);
+  assert.deepEqual([trainer.preferred, trainer.team], [[], ['fire']]);
+});
+
+test('a shiny that was already there never undoes the choice of the regular one', () => {
+  const roster = [mon('plain', 26), mon('shiny', 26, { shiny: true })];
+  const trainer = holding(roster, ['shiny']);
+  trainer.prefer('plain');
+  trainer.importSave(imported(roster), 1);
+  assert.deepEqual([trainer.preferred, trainer.team], [['plain'], ['plain']]);
+});
+
+test('the first save starts with the shiny of each form in use', () => {
+  const trainer = holding([]);
+  trainer.importSave(imported([mon('plain', 26, { level: 90 }), mon('shiny', 26, { shiny: true })]), 1);
+  assert.deepEqual([trainer.preferred, trainer.team], [['shiny'], ['shiny']]);
+});
+
+test('every species turns shiny or back at once, keeping its form, and the ones in a single color stay', () => {
+  const water = speciesInForm(493, 'water');
+  const trainer = holding([...lookalikes(), mon('water', water), mon('raichu', 26), mon('shiny-raichu', 26, { shiny: true })], ['bulba', 'fire']);
+  trainer.showAllShiny(true);
+  assert.deepEqual([trainer.team, trainer.preferred], [['bulba', 'shiny-fire'], ['shiny-fire', 'shiny-raichu']]);
+  trainer.showAllShiny(false);
+  assert.deepEqual([trainer.team, trainer.preferred], [['bulba', 'fire'], ['fire', 'raichu']]);
+});
+
+test('turning everything shiny passes a type changer to the form in use', () => {
+  const trainer = holding([mon('fire', ARCEUS_FIRE), mon('shiny', 493, { shiny: true })], ['fire']);
+  trainer.showAllShiny(true);
+  assert.deepEqual([trainer.team, trainer.entry('shiny').finalID], [['shiny'], ARCEUS_FIRE]);
+});
+
+test('the forms the weather or the HP bring out in battle are not variants', () => {
+  assert.deepEqual([speciesInForm(351, 'sunny'), speciesInForm(421, 'sunshine'), speciesInForm(555, 'zen')], [351, 421, 555]);
 });

@@ -15,6 +15,7 @@ export interface ProfileChanges {
   avatar?: string;
   team?: string[];
   preferred?: string;
+  allShiny?: boolean;
   nickname?: { id: string; name: string } | null;
 }
 
@@ -99,14 +100,16 @@ export class TrainersService implements OnModuleInit {
     if (changes.avatar !== undefined) trainer.chooseAvatar(changes.avatar);
     if (changes.team) trainer.chooseTeam(changes.team);
     if (changes.preferred !== undefined) trainer.prefer(changes.preferred);
+    if (changes.allShiny !== undefined) trainer.showAllShiny(changes.allShiny);
     if (changes.nickname) trainer.setNickname(changes.nickname.id, changes.nickname.name);
     trainer.touch(now());
     this.trainers.save(trainer);
     return trainer;
   }
 
-  updateMon(trainer: Trainer, entryId: string, changes: { moves?: string[]; ability?: string; nature?: string; evs?: Ivs }): Trainer {
+  updateMon(trainer: Trainer, entryId: string, changes: { form?: number; moves?: string[]; ability?: string; nature?: string; evs?: Ivs }): Trainer {
     trainer.entry(entryId);
+    if (changes.form !== undefined) trainer.swapForm(entryId, changes.form);
     if (changes.moves !== undefined) trainer.chooseMoves(entryId, changes.moves);
     if (changes.ability !== undefined) trainer.chooseAbility(entryId, changes.ability);
     if (changes.nature !== undefined) trainer.chooseNature(entryId, changes.nature);

@@ -167,7 +167,7 @@ export interface AbilityOption {
 
 const POKEAPI_FILE = POKEAPI_FILE_SCHEMA.parse(readCatalog('pokeapi.json'));
 const COSMETIC_FORMS = COSMETIC_FORMS_SCHEMA.parse(readCatalog('cosmetic-forms.json'));
-const EVOLVED_FORMS: Record<number, Record<string, string>> = { 745: { 'own-tempo': 'dusk' }, 1013: { artisan: 'masterpiece' } };
+const EVOLVED_FORMS: Record<number, Record<string, string>> = { 745: { 'own-tempo': 'dusk' } };
 const POKEAPI: Record<string, RawSpecies> = { ...POKEAPI_FILE.species, ...cosmeticSpecies(POKEAPI_FILE.species) };
 const FORMS = POKEAPI_FILE.forms ?? {};
 const AIRBORNE = AIRBORNE_FILE_SCHEMA.parse(readCatalog('airborne.json'));
@@ -177,7 +177,7 @@ function cosmeticSpecies(species: Record<string, RawSpecies>): Record<string, Ra
   const looks = Object.entries(COSMETIC_FORMS).flatMap(([dex, { forms }]) => Object.entries(forms).map(([sprite, look]) => ({ ...look, sprite, dex: Number(dex) })));
   return Object.fromEntries(looks.map(({ id, form, label, types, sprite, dex }) => {
     const regular = species[dex];
-    const evolvesFrom = looks.find((before) => before.dex === regular.evolvesFrom && (EVOLVED_FORMS[dex]?.[before.form] ?? before.form) === form)?.id ?? regular.evolvesFrom;
+    const evolvesFrom = looks.find((before) => before.dex === regular.evolvesFrom && before.form === form)?.id ?? regular.evolvesFrom;
     const name = label.startsWith(regular.name) ? label : `${regular.name} ${label}`;
     return [id, { ...regular, name, types: types ?? regular.types, dex, form, sprite, ...(evolvesFrom ? { evolvesFrom } : {}) }];
   }));
@@ -187,13 +187,18 @@ export interface CosmeticLook {
   label: string;
   sprite: string;
   types: string[];
+  withoutShiny?: boolean;
 }
+
+const WITHOUT_SHINY = new Set(['pikachu-rock-star', 'pikachu-belle', 'pikachu-pop-star', 'pikachu-phd', 'pikachu-libre', 'pikachu-cosplay']);
+
+export const hasShiny = (id: number): boolean => !WITHOUT_SHINY.has(spriteOf(id));
 
 export function cosmeticLooks(dex: number): CosmeticLook[] {
   const cosmetic = COSMETIC_FORMS[dex];
   if (!cosmetic) return [];
   const { types } = POKEAPI[dex];
-  return [{ label: cosmetic.regular, sprite: String(dex), types }, ...Object.entries(cosmetic.forms).map(([sprite, look]) => ({ label: look.label, sprite, types: look.types ?? types }))];
+  return [{ label: cosmetic.regular, sprite: String(dex), types }, ...Object.entries(cosmetic.forms).map(([sprite, look]) => ({ label: look.label, sprite, types: look.types ?? types, ...(WITHOUT_SHINY.has(sprite) ? { withoutShiny: true } : {}) }))];
 }
 
 export const isCosmetic = (id: number): boolean => POKEAPI_FILE.species[id] === undefined && POKEAPI[id] !== undefined;
@@ -220,6 +225,36 @@ export const dexNumber = (id: number): number => POKEAPI[id]?.dex ?? id;
 export const spriteOf = (id: number): string => POKEAPI[id]?.sprite ?? String(id);
 
 const SPECIES_BY_FORM = new Map(Object.entries(POKEAPI).map(([id, data]) => [`${data.dex}:${data.form}`, Number(id)]));
+
+const ROTOM = 479;
+const ARCEUS = 493;
+const GENESECT = 649;
+const ORICORIO = 741;
+const SILVALLY = 773;
+const OGERPON = 1017;
+const TYPE_CHANGERS = new Set([ROTOM, ARCEUS, GENESECT, ORICORIO, SILVALLY, OGERPON]);
+
+export function swappableForms(id: number): number[] {
+  const dex = dexNumber(id);
+  if (!TYPE_CHANGERS.has(dex)) return [];
+  return Object.keys(POKEAPI).map(Number).filter((form) => dexNumber(form) === dex);
+}
+
+const REGIONS = ['alola', 'galar', 'hisui', 'paldea'] as const;
+
+function regionOf(id: number): string | undefined {
+  const form = POKEAPI[id]?.form;
+  return isCosmetic(id) ? undefined : REGIONS.find((region) => form === region || form?.startsWith(`${region}-`));
+}
+
+const FIRST_OF_REGION = new Map<string, number>();
+for (const id of Object.keys(POKEAPI).map(Number)) {
+  const region = regionOf(id);
+  const key = `${dexNumber(id)}:${region}`;
+  if (region && !FIRST_OF_REGION.has(key)) FIRST_OF_REGION.set(key, id);
+}
+
+export const distinctSpecies = (id: number): number => FIRST_OF_REGION.get(`${dexNumber(id)}:${regionOf(id)}`) ?? dexNumber(id);
 
 export const ofRegularLine = (id: number): boolean => lineage(id).every((member) => dexNumber(member) === member);
 
@@ -288,6 +323,11 @@ export function finalForms(id: number): number[] {
   };
   visit(id);
   return finals;
+}
+
+export function evolutionsOf(id: number): number[] {
+  const { dex, form } = POKEAPI[id] ?? {};
+  return dex && form ? [...childrenOf(id), ...childrenOf(dex).filter((evolution) => POKEAPI[evolution].form === form)] : childrenOf(id);
 }
 
 export function lineageLearnset(id: number): Map<string, { level: number; from: number }> {

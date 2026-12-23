@@ -70,7 +70,7 @@ test('a regional form in the save is read as its own species, along its own line
   assert.deepEqual([obstagoon.finalID, obstagoon.baseID, obstagoon.stage, obstagoon.chainLen], [862, id('Zigzagoon de Galar'), 2, 3]);
   assert.deepEqual([byId.get('aaaaaaaa-0000-0000-0000-000000000004')!.finalID, byId.get('aaaaaaaa-0000-0000-0000-000000000004')!.baseID], [id('Persian de Alola'), id('Meowth de Alola')]);
   assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000005')!.finalID, 53, 'no form, the regular Persian');
-  assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000006')!.finalID, id('Darmanitan Modo Daruma'), 'a form that is not regional is kept too');
+  assert.equal(byId.get('aaaaaaaa-0000-0000-0000-000000000006')!.finalID, id('Darmanitan'), 'a form that only shows up in battle is saved as the regular one');
   const pikachu = roster.find((entry) => entry.active)!;
   assert.deepEqual([pikachu.finalID, pikachu.stage, pikachu.chainLen], [25, 1, 3], 'an Alolan Pikachu is a Pikachu until it becomes the Alolan Raichu');
 });
@@ -105,13 +105,13 @@ test('reading a save evolves its graduates, but not the Pokémon still being rai
   const dex = [{ id: 'aaaaaaaa-0000-0000-0000-000000000001', baseID: 216, finalID: 217, chainOrder: [216, 217], caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100 } }];
   const active = { baseID: 624, pathIDs: [624, 625], plannedPathIDs: [624, 625], stageIndex: 1, profile: { level: 100 } };
   const { roster } = parseSave(JSON.stringify({ format: 'poketokenbar.save', schema: 2, state: { dex, active } }));
-  assert.deepEqual(roster.map((entry) => entry.finalID).sort((a, b) => a - b), [625, 901]);
+  assert.deepEqual(roster.map((entry) => entry.finalID).sort((a, b) => a - b), [217, 625, 901], 'the Ursaluna was an Ursaring');
 });
 
 test('keeps every species of a full dex, normal and shiny, with no cap', () => {
   const dex = Array.from({ length: 1025 }, (_, i) => [false, true].map((isShiny) => ({ id: `mon-${i + 1}-${isShiny}`, baseID: i + 1, finalID: i + 1, isShiny, caughtAt: '2026-11-01T00:00:00Z' }))).flat();
   const { roster } = parseSave(JSON.stringify({ format: 'poketokenbar.save', schema: 2, state: { dex } }));
-  assert.equal(roster.length, 2050);
+  assert.equal(new Set(roster.map((entry) => `${entry.finalID}:${entry.shiny}`)).size, 2050);
   assert.ok(roster.some((entry) => entry.finalID === 1025 && entry.shiny), 'the highest dex numbers are not cut first');
 });
 
@@ -367,4 +367,16 @@ test('a white-striped Basculin graduates into the Basculegion of its gender, wha
 
 test('a regular Mime Jr. graduates into Mr. Mime, never into the Mr. Rime of the Galarian line', () => {
   for (let index = 0; index < 12; index++) assert.equal(evolvedGraduate({ ...graduate(439), id: `mime-${index}` }, [439]).finalID, 122, `${index}`);
+});
+
+test('whoever raised a Steelix also has its Onix, which is no spare to recycle', () => {
+  const raised = (id: string, finalID: number, chainOrder: number[]) => ({ id, baseID: chainOrder[0], finalID, chainOrder, rarity: 'rare', isShiny: true, caughtAt: '2026-11-01T00:00:00Z', profile: { level: 100, currentMoves: ['iron-tail'] } });
+  const steelix = 'aaaaaaaa-0000-0000-0000-000000000001';
+  const electivire = 'aaaaaaaa-0000-0000-0000-000000000002';
+  const twin = 'aaaaaaaa-0000-0000-0000-000000000003';
+  const dex = [raised(steelix, 208, [95, 208]), raised(electivire, 466, [239, 125, 466]), raised(twin, 208, [95, 208])];
+  const { roster, duplicates } = parseSave(JSON.stringify({ dex, usedSinceInstall: 1 }));
+  assert.deepEqual(roster.map((entry) => [entry.id, entry.finalID]), [[`${steelix}-95`, 95], [`${electivire}-125`, 125], [steelix, 208], [electivire, 466]]);
+  assert.deepEqual([roster[0].shiny, roster[0].learned, roster[0].moveset, roster[0].stage], [true, [], undefined, 0], 'it keeps its color, not the moves of the evolution');
+  assert.equal(duplicates.length, 1, 'only the second Steelix');
 });

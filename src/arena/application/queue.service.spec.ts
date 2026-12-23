@@ -73,7 +73,7 @@ function queueWorld() {
   const aiStarts: string[][] = [];
   const finished = new Map<string, { id: string; side: number }[]>();
   const team = (id: string): RosterEntry[] => Array.from({ length: teams.get(id) ?? 4 }, () => ({}) as RosterEntry);
-  const trainer = (id: string) => ({ id, name: id, get roster() { return team(id); }, teamSnapshot: () => team(id) }) as unknown as Trainer;
+  const trainer = (id: string) => ({ id, name: id, get collection() { return team(id); }, teamSnapshot: () => team(id) }) as unknown as Trainer;
   const queue = new QueueService(
     AppConfig.fromEnv({ SEAT_GRACE_MS: String(GRACE_MS) }),
     { authenticate: (token: string) => ({ id: token }) } as unknown as AccountsService,

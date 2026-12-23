@@ -1,4 +1,4 @@
-import { cosmeticLooks, type CosmeticLook, dexNumber, isCosmetic, lineage, family, speciesData, spriteOf } from './creatures.js';
+import { cosmeticLooks, type CosmeticLook, dexNumber, evolutionsOf, isCosmetic, lineage, family, speciesData, spriteOf } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 import type { RosterEntry } from './roster-entry.js';
 
@@ -15,6 +15,37 @@ export const GENERATIONS: [number, number][] = [
 ];
 
 export const DEX_LIMIT = GENERATIONS[GENERATIONS.length - 1][1];
+
+const generationOf = (id: number): number => GENERATIONS.findIndex(([, last]) => dexNumber(id) <= last);
+
+export function standsAlone(id: number): boolean {
+  const evolutions = evolutionsOf(id);
+  return !evolutions.length || (!speciesData(id)?.form && evolutions.every((evolution) => generationOf(evolution) > generationOf(id)));
+}
+
+const LEGENDARY_RANGES: readonly (readonly [number, number])[] = [
+  [144, 146],
+  [150, 151],
+  [243, 245],
+  [249, 251],
+  [377, 386],
+  [480, 494],
+  [638, 649],
+  [716, 721],
+  [772, 773],
+  [785, 809],
+  [888, 898],
+  [905, 905],
+  [984, 995],
+  [1001, 1010],
+  [1014, 1017],
+  [1020, 1025],
+];
+
+export function isLegendary(id: number): boolean {
+  const dex = dexNumber(id);
+  return LEGENDARY_RANGES.some(([first, last]) => dex >= first && dex <= last);
+}
 
 export interface PokedexEntry {
   id: number;

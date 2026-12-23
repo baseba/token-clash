@@ -97,7 +97,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
         </li>
       </ul>
       <p>Cuando llega el rival, los dos aprietan «¡Estoy listo!» y parte la cuenta regresiva.</p>
-      <p class="muted small">Si alguien se va antes de empezar, la sala lo espera 30 segundos: si era quien la abrió, se cierra; si era el rival, vuelve a quedar abierta. Una sala sin rival se cierra sola a los 20 minutos.</p>
+      <p class="muted small">Puedes salir de la sala a mirar otra página: queda arriba, con un botón para volver, y los turnos siguen corriendo. Si alguien cierra la pestaña antes de empezar, la sala lo espera 30 segundos: si era quien la abrió, se cierra; si era el rival, vuelve a quedar abierta. Una sala sin rival se cierra sola a los 20 minutos.</p>
     </>
   ),
   doubles: () => (
@@ -105,7 +105,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
       <p>En dobles pelean dos Pokémon por lado al mismo tiempo: de los 6 de tu equipo eliges 4, y cada turno dura 90 segundos.</p>
       <ul class="steps">
         <li>
-          <b>Contra otra persona:</b> elige <b>Contra otro jugador</b> y <b>Dobles</b>. Entras a la solocola, que te junta con quien lleve más rato esperando en el mismo modo. Si cierras la página, dejas de buscar.
+          <b>Contra otra persona:</b> elige <b>Contra otro jugador</b> y <b>Dobles</b>. Entras a la solocola, que te junta con quien lleve más rato esperando en el mismo modo. Puedes recorrer Token Clash mientras buscas: cuando aparezca un rival, te llevamos a la pelea. Si cierras la pestaña, dejas de buscar.
         </li>
         <li>
           <b>Contra la IA:</b> elige <b>La IA</b> y <b>Dobles</b>. También puedes hacerlo mientras esperas en la solocola.
@@ -171,7 +171,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
           <b>Batalla con tu equipo:</b> peleas con los 6 de tu equipo, con los movimientos que elegiste.
         </li>
         <li>
-          <b>Batalla aleatoria:</b> los dados sortean 6 especies de tu colección y, si tienes varias variantes, cuál te toca, con movimientos y habilidad al azar. En la preparación puedes cambiar uno.
+          <b>Batalla aleatoria:</b> los dados sortean 6 especies de tu colección y, si tienes varias variantes, cuál te toca, siempre en su última evolución, con movimientos y habilidad al azar. En la preparación puedes cambiar uno.
         </li>
       </ul>
       <p>Antes de pelear ves los 6 del rival y eliges los tuyos: 3 en individual, 4 en dobles y 3 cada uno en 2 vs 2. El primero que eliges sale a pelear.</p>
@@ -197,7 +197,8 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
   collection: () => (
     <>
       <p>En Colección eliges tu equipo de 6, sin repetir especie. El primero es el líder y sale primero a pelear.</p>
-      <p>Cada especie aparece una vez. Si desbloqueaste varias variantes (forma, shiny, macho o hembra), tócala y elige cuál usar: cada una guarda sus propios movimientos y ajustes.</p>
+      <p>Cada especie aparece una vez y solo en su última evolución; los que aún pueden evolucionar quedan registrados en la Pokédex. Los que recibieron su evolución en una generación posterior, como Onix o Electabuzz, cuentan aparte: si criaste un Steelix, también tienes su Onix. Las regionales, como Raichu de Alola, son Pokémon aparte. Si tienes varias formas, toca «variantes» en su tarjeta para elegir cuál usar. Con ✨ la pasas a shiny y con ♂♀ cambias su género; «Todos en shiny» los cambia todos de una vez. Si te llega el shiny de la forma que estás usando, queda elegido solo. Cada una guarda sus propios movimientos y ajustes.</p>
+      <p>Arceus, Silvally, Genesect, Rotom, Oricorio y Ogerpon cambian de tipo con sus tablas, discos, ROMs y máscaras: con tener uno, puedes pasarlo a cualquiera de sus formas cuando quieras.</p>
       <p>Toca un Pokémon para editar su habilidad, su naturaleza, sus EVs (hasta 252 por estadística y 510 en total) y hasta 4 movimientos.</p>
       <p class="muted small">Cuando actualizas el save, tus cambios a los Pokémon que ya tenías se conservan. La rareza no cambia nada en la pelea.</p>
     </>

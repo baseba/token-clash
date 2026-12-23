@@ -17,10 +17,10 @@ export interface MonCardOptions {
   sfx?: string;
   badge?: JSX.Element;
   rarity?: boolean;
+  ability?: boolean;
   stats?: boolean;
   extra?: JSX.Element;
   onClick?: () => void;
-  onEdit?: () => void;
 }
 
 export function MonCard(props: MonCardOptions & { mon: MonView }) {
@@ -63,7 +63,7 @@ export function MonCard(props: MonCardOptions & { mon: MonView }) {
           <span>{RARITY[props.mon.rarity] || ''}</span>
         </Show>
       </div>
-      <Show when={props.mon.abilityInfo}>
+      <Show when={props.ability !== false && props.mon.abilityInfo}>
         <div class="ab-line">
           <AbilityChip info={props.mon.abilityInfo} />
         </div>
@@ -81,19 +81,6 @@ export function MonCard(props: MonCardOptions & { mon: MonView }) {
         </div>
       </Show>
       {props.extra}
-      <Show when={props.onEdit}>
-        <button
-          class="edit"
-          data-tip="Ponerle apodo"
-          aria-label={`Apodo para ${props.mon.name}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            props.onEdit?.();
-          }}
-        >
-          <Glyph name="pencil" />
-        </button>
-      </Show>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEX_LIMIT, GENERATIONS, pokedexOf } from './pokedex.js';
-import { speciesIdByName } from './creatures.js';
+import { DEX_LIMIT, GENERATIONS, isLegendary, pokedexOf, standsAlone } from './pokedex.js';
+import { evolutionsOf, SPECIES_IDS, speciesIdByName } from './creatures.js';
 import { abilityInfo } from './abilities.js';
 
 test('owning a Raichu registers its whole line, and a shiny one makes the line shiny', () => {
@@ -110,4 +110,21 @@ test('an entry shows weight, gender ratio and the hidden ability by its name', (
 test('the levels of the copies you own go from highest to lowest', () => {
   const dex = pokedexOf(<any[]>[{ finalID: 25, level: 12 }, { finalID: 25, level: 40 }, { finalID: 25, level: 25 }]);
   assert.deepEqual(dex.entries.find((entry) => entry.id === 25).levels, [40, 25, 12]);
+});
+
+test('legendaries, mythicals, Ultra Beasts and Paradox Pokémon count as legendary, and a strong regular species does not', () => {
+  for (const name of ['Articuno', 'Mewtwo', 'Mew', 'Nihilego', 'Cosmog', 'Zarude', 'Pecharunt']) assert.equal(isLegendary(speciesIdByName(name)), true, name);
+  for (const paradox of [984, 995, 1005, 1010, 1023]) assert.equal(isLegendary(paradox), true, `#${paradox}`);
+  for (const id of [143, 147, 149, 152, 248, 445, 784, 810, 899, 904, 906, 983, 996, 1000, 1011, 1013, 1018, 1019]) assert.equal(isLegendary(id), false, `#${id}`);
+});
+
+test('a form of a legendary species is legendary too', () => {
+  assert.equal(isLegendary(speciesIdByName('Articuno de Galar')), true);
+});
+
+test('a Pokémon stands alone when it does not evolve, or when its evolution came in a later generation', () => {
+  const alone = (name: string) => standsAlone(speciesIdByName(name) as number);
+  for (const name of ['Charizard', 'Tauros', 'Onix', 'Steelix', 'Electabuzz', 'Electivire', 'Scyther', 'Chansey', 'Porygon2', 'Golbat', 'Pikachu Gorra Alola', 'Farfetch’d']) assert.ok(alone(name), name);
+  for (const name of ['Charmander', 'Charmeleon', 'Pikachu', 'Eevee', 'Nincada', 'Elekid', 'Burmy Tronco Arena', 'Meowth de Alola', 'Sneasel de Hisui', 'Basculin Raya Blanca', 'Slowpoke']) assert.ok(!alone(name), name);
+  assert.equal(SPECIES_IDS.filter((id) => standsAlone(id) && evolutionsOf(id).length).length, 31);
 });
