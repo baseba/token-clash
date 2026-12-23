@@ -101,14 +101,12 @@ test('a female of a species drawn apart by gender shows her own sprite, and the 
 
 test('a species whose animated sprite was converted at install loads it from the game, and the rest stay on jsDelivr', async () => {
   const { creatureHTML, loadSprites, spriteURL } = await import('../../shared/creature.js');
-  installed.sprites = { 658: ['658-front.png', '658-front-shiny.png', '658-back.png', '658-back-shiny.png'], 716: ['716-front.gif', '716-front-shiny.gif', '716-back.png', '716-back-shiny.png'], 'minior-red': ['minior-red-front.png', 'minior-red-front-shiny.png', 'minior-red-back.png', 'minior-red-back-shiny.png'] };
+  installed.sprites = { 658: ['658-front.png', '658-front-shiny.png', '658-back.png', '658-back-shiny.png'], 'minior-red': ['minior-red-front.png', 'minior-red-front-shiny.png', 'minior-red-back.png', 'minior-red-back-shiny.png'] };
   try {
     await loadSprites();
     assert.equal(spriteURL({ sprite: '658' }), '/animated/658-front.png?v=dev');
     assert.equal(spriteURL({ sprite: 658, shiny: true }, { back: true }), '/animated/658-back-shiny.png?v=dev');
     assert.equal(spriteURL({ sprite: 'minior-red' }, { back: true }), '/animated/minior-red-back.png?v=dev');
-    assert.equal(spriteURL({ sprite: 716, shiny: true }), '/animated/716-front-shiny.gif?v=dev', 'a copied Showdown GIF keeps its own file');
-    assert.equal(spriteURL({ sprite: 716 }, { back: true }), '/animated/716-back.png?v=dev');
     assert.equal(spriteURL({ sprite: '658', gender: 'female' }), '/animated/658-front.png?v=dev', 'an animated species with no animated female keeps its own');
     installed.sprites['668'] = ['668-front.png', '668-front-shiny.png', '668-back.png', '668-back-shiny.png'];
     installed.sprites['668-female'] = ['668-female-front.png', '668-female-front-shiny.png', '668-female-back.png', '668-female-back-shiny.png'];

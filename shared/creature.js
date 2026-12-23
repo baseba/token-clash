@@ -6,7 +6,7 @@ let animatedSprites = new Map();
 export const ANIMATED_SPRITES_INDEX = 'index.json';
 const ANIMATED_VARIANTS = ['front', 'front-shiny', 'back', 'back-shiny'];
 
-export const animatedSpriteFile = (slug, variant, extension = 'png') => `${slug}-${ANIMATED_VARIANTS[variant]}.${extension}`;
+export const animatedSpriteFile = (slug, variant) => `${slug}-${ANIMATED_VARIANTS[variant]}.png`;
 
 export const spritesLoaded = () => sprites.size > 0;
 
