@@ -17,6 +17,7 @@ import { ROOM_ID } from './pages/room/tournament/tournament.ts';
 import { TournamentPage } from './pages/room/tournament/TournamentPage.tsx';
 import { TowerPage } from './pages/tower/TowerPage.tsx';
 import { GITHUB_CALLBACK_PATH } from './auth/github.ts';
+import { MyRooms } from './pages/room/mine/MyRooms.tsx';
 import { Shell } from './shell/Shell.tsx';
 
 function Redirect(props: { to: string; keepQuery?: boolean }) {
@@ -52,7 +53,7 @@ export function App() {
   });
   return (
     <Router>
-      {(route) => <Shell>{route.children}</Shell>}
+      {(route) => <Shell rooms={<MyRooms />}>{route.children}</Shell>}
     </Router>
   );
 }

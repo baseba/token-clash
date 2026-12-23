@@ -1,36 +1,12 @@
 import { For, Show } from 'solid-js';
-import { AI_LABEL, type AiLevel, type BattleMode, QUEUE_SEARCH, type QueueFormat } from '../../lib/battle.ts';
+import { AI_LABEL, type AiLevel, QUEUE_SEARCH } from '../../lib/battle.ts';
 import { Glyph } from '../../ui/Glyph.tsx';
 import { shareMessage } from '../../served.ts';
 import { InvitePanel } from '../room/InvitePanel.tsx';
 import { SeatAvatar } from '../room/SeatCard.tsx';
 import { TrainerName } from '../room/TrainerName.tsx';
 import { trainerShort } from '../room/names.ts';
-
-export interface PartyMember {
-  id: string;
-  name: string;
-  online: boolean;
-}
-
-export interface PartySeat extends PartyMember {
-  ai: AiLevel | null;
-  avatar?: string | null;
-  frame?: string | null;
-}
-
-export interface QueueParty {
-  id: string;
-  format: QueueFormat;
-  mode: BattleMode;
-  visibility?: 'public' | 'private';
-  leaderId: string;
-  members: PartyMember[];
-  seats: (PartySeat | null)[];
-  searching: number;
-}
-
-export const freeSeatCount = (party: QueueParty): number => party.seats.filter((seat) => !seat).length;
+import type { PartyMember, PartySeat, QueueParty } from '../../api/party.ts';
 
 export const missingMembers = (party: QueueParty): PartyMember[] => party.members.filter((member) => !member.online);
 

@@ -86,8 +86,8 @@ function HostLobby(props: { challenge: Challenge; navigate: (path: string) => vo
         </h1>
         <p class="muted">
           {open()
-            ? 'Aparece en Salas abiertas del inicio y el primero que entre pelea contigo. También puedes mandar la invitación. Deja esta página abierta: si la cierras, la sala deja de aparecer.'
-            : 'No aparece en Salas abiertas: copia la invitación y mándasela a quien quieras desafiar. La pelea parte apenas entre; deja esta página abierta para jugar en vivo.'}
+            ? 'Aparece en Salas abiertas del inicio y el primero que entre pelea contigo. También puedes mandar la invitación. Puedes recorrer Token Clash mientras esperas: te avisamos arriba y te traemos de vuelta cuando empiece. Si cierras la pestaña, la sala deja de aparecer.'
+            : 'No aparece en Salas abiertas: copia la invitación y mándasela a quien quieras desafiar. Puedes recorrer Token Clash mientras esperas: te avisamos arriba cuando llegue.'}
         </p>
         <InvitePanel invite={invite()} okMessage="Invitación copiada, ¡a provocar!" />
         <div class="row">
