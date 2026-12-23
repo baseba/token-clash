@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { syncSprites } from './sprites.mjs';
 import { syncCries } from './sync-cries.js';
-import { API, cap, fetchMoves, get, idFromUrl, learnableMoves, learnsets, mapLimit, readCatalog, readMovedex, SHOWDOWN_MOVES, spanish, statLine, typesOf, writeCatalog, writeMovedex, writeReaches } from './pokeapi-common.mjs';
+import { API, cap, descriptionOf, fetchMoves, get, idFromUrl, learnableMoves, learnsets, mapLimit, readCatalog, readMovedex, SHOWDOWN_MOVES, spanish, statLine, typesOf, writeCatalog, writeMovedex, writeReaches } from './pokeapi-common.mjs';
 import { importSpeciesForms } from './import-species-forms.mjs';
 
 const ABILITIES_OUT = new URL('../src/catalog/data/abilities.json', import.meta.url);
@@ -86,7 +86,7 @@ await mapLimit(abilityList, async ({ url }) => {
   abilities[ab.name] = {
     id: ab.id,
     name: spanish(ab.names)[0]?.name || cap(ab.name.replace(/-/g, ' ')),
-    desc: (flavor || ab.effect_entries.find((e) => e.language.name === 'en')?.short_effect || '').replace(/\s+/g, ' ').trim(),
+    desc: descriptionOf('abilities', ab.name, flavor),
   };
 });
 const abilityLines = Object.keys(abilities)
