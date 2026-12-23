@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogFile } from './data-file.js';
-import { abilityFor, abilityOptions, ALL_MOVE_IDS, cosmeticLooks, dexNumber, distinctSpecies, evolutionsOf, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, swappableForms, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
+import { abilityFor, abilityOptions, ALL_MOVE_IDS, cosmeticLooks, dexNumber, distinctSpecies, evolutionsOf, family, finalForms, floats, genderFor, lineage, lineageLearnset, learnedMoves, moveEntry, moveOrigins, moveReach, natureFor, isCosmetic, SPECIES_IDS, speciesInForm, speciesOfGender, species, speciesData, speciesIdByName, spriteOf, statsFor, usableAbility, type MajorStatus, type MoveReach, type Weather } from './creatures.js';
 import { knownAbility } from './abilities.js';
 import { TYPES } from './type-chart.js';
 import { DEX_LIMIT } from './pokedex.js';
@@ -306,13 +306,6 @@ test('a regional form is another Pokémon, while the breeds of one region and th
 
 test('the costumed Pikachu are the only looks without a shiny of their own', () => {
   assert.deepEqual(cosmeticLooks(25).filter((look) => look.withoutShiny).map((look) => look.sprite).sort(), ['pikachu-belle', 'pikachu-cosplay', 'pikachu-libre', 'pikachu-phd', 'pikachu-pop-star', 'pikachu-rock-star']);
-});
-
-test('only a species that changes type with an item swaps forms, and it reaches all of its own', () => {
-  const formsOf = (name: string) => swappableForms(speciesIdByName(name) as number);
-  assert.equal(formsOf('Silvally').length, 18);
-  assert.deepEqual(formsOf('Silvally Tipo Fuego'), formsOf('Silvally'));
-  assert.deepEqual(formsOf('Pikachu'), []);
 });
 
 test('a species lists each evolution once, and a form lists the ones of its own line', () => {

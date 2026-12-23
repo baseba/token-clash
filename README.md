@@ -69,9 +69,8 @@ que `public/upstream/essentials.json`, y que críe las mismas formas, en las mis
 En el catálogo, una forma con otros tipos, stats o habilidades es una especie propia de `src/catalog/data/pokeapi.json`
 (`scripts/import-species-forms.mjs`). Las que solo cambian de aspecto, o de tipo como Arceus, están en
 `cosmetic-forms.json`, y `female-sprites.json` lista las especies con sprite de hembra. La colección guarda uno de cada
-variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Los que cambian de tipo con un
-objeto (Arceus, Silvally, Genesect, Rotom, Oricorio y Ogerpon, en `swappableForms`) pasan a cualquier forma que su
-dueño no tenga aún (`Trainer.swapForm`), y la elegida se mantiene al subir un save nuevo. Solo lo que repite las tres
+variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distinto, sexo. Solo se puede usar una
+variante que venga en el save: se desbloquean en PokeTokenBar. Solo lo que repite las tres
 cosas cuenta como repetido. La colección y los sorteos dejan fuera a los que
 aún evolucionan (`standsAlone` en `src/catalog/domain/pokedex.ts`), salvo que su evolución haya llegado en una generación posterior, como Onix o Electabuzz,
 o que su forma no evolucione, como Pikachu con gorra; si el jugador no tiene ninguno en su etapa final, ve los que tenga. Una forma regional es otro Pokémon

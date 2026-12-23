@@ -516,34 +516,10 @@ test('preferring a variant outside the team leaves the team as it was', () => {
   assert.deepEqual(trainer.team, ['bulba']);
 });
 
-test('a type changer swaps its disc for any form not already owned, and that form becomes the preferred one', () => {
-  const trainer = holding(lookalikes(), ['bulba', 'plain']);
-  const water = speciesInForm(493, 'water');
-  assert.equal(trainer.formsFor(trainer.entry('plain')).includes(ARCEUS_FIRE), false, 'fire is already unlocked');
-  assert.equal(trainer.formsFor(trainer.entry('plain')).length, 16);
-  assert.deepEqual(trainer.formsFor(trainer.entry('bulba')), []);
-  trainer.swapForm('fire', water);
-  assert.deepEqual([trainer.entry('fire').finalID, trainer.preferred, trainer.team], [water, ['fire'], ['bulba', 'fire']]);
-  assert.equal(trainer.formsFor(trainer.entry('plain')).includes(ARCEUS_FIRE), true, 'fire is free again');
-  assert.throws(() => trainer.swapForm('plain', water), /ya la tienes/);
-  assert.throws(() => trainer.swapForm('bulba', 2), /no puede cambiar/);
-});
-
-test('the chosen disc survives a new save, unless the save brings that very variant', () => {
-  const water = speciesInForm(493, 'water');
-  const trainer = holding([mon('plain', 493)], ['plain']);
-  trainer.swapForm('plain', water);
-  trainer.importSave({ roster: [mon('plain', 493)], duplicates: [], totalTokens: 0 }, 1);
-  assert.equal(trainer.entry('plain').finalID, water);
-  trainer.importSave({ roster: [mon('plain', 493), mon('hatched', water)], duplicates: [], totalTokens: 0 }, 2);
-  assert.deepEqual([trainer.entry('plain').finalID, trainer.entry('plain').formChoice, trainer.entry('hatched').finalID], [493, undefined, water]);
-});
-
-test('swapping the form drops the moves the new form cannot learn', () => {
-  const heat = speciesInForm(479, 'heat');
-  const trainer = holding([mon('rotom', heat, { moveset: ['overheat'] })], ['rotom']);
-  trainer.swapForm('rotom', speciesInForm(479, 'wash'));
-  assert.equal(trainer.entry('rotom').moveset, undefined);
+test('a new save puts each Pokémon back in the form it holds, whatever form was stored', () => {
+  const trainer = holding([mon('plain', speciesInForm(493, 'water'))], ['plain']);
+  trainer.importSave(imported([mon('plain', 493)]), 1);
+  assert.deepEqual([trainer.entry('plain').finalID, trainer.team], [493, ['plain']]);
 });
 
 test('a team never carries two variants of a species', () => {
@@ -642,10 +618,10 @@ test('turning everything shiny keeps the gender in use, and without a choice sta
   assert.deepEqual([trainer.team, trainer.preferred], [['shiny-male'], ['shiny-male', 'shiny-plain']]);
 });
 
-test('turning everything shiny passes a type changer to the form in use', () => {
+test('turning everything shiny leaves a form without its own shiny as it was', () => {
   const trainer = holding([mon('fire', ARCEUS_FIRE), mon('shiny', 493, { shiny: true })], ['fire']);
   trainer.showAllShiny(true);
-  assert.deepEqual([trainer.team, trainer.entry('shiny').finalID], [['shiny'], ARCEUS_FIRE]);
+  assert.deepEqual([trainer.team, trainer.entry('shiny').finalID], [['fire'], 493]);
 });
 
 test('the forms the weather or the HP bring out in battle are not variants', () => {

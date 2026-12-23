@@ -192,16 +192,16 @@ test('the shiny switch of a card changes it without leaving the list or opening 
   expect(card(main, 'Bulbasaur').querySelector('[role="switch"]')).toBeNull();
 });
 
-test('a type changer offers the forms it can swap to and asks for the chosen one', async () => {
-  const silvally = { ...SQUIRTLE, uid: 's', speciesId: 773, dex: 773, species: 773, name: 'Silvally', speciesName: 'Silvally', forms: [{ id: 30240, name: 'Silvally Tipo Fuego', sprite: 'silvally-fire', types: ['fire'] }] };
-  const owner = collector({ roster: [silvally], team: ['s'] });
+test('choosing a variant prefers the one unlocked and keeps the picker open', async () => {
+  const silvally = { ...SQUIRTLE, uid: 's', speciesId: 773, dex: 773, species: 773, name: 'Silvally', speciesName: 'Silvally' };
+  const owner = collector({ roster: [silvally, { ...silvally, uid: 'sf', speciesId: 30240, name: 'Silvally Tipo Fuego', speciesName: 'Silvally Tipo Fuego' }], team: ['s'] });
   const sent = collectionServer({ me: owner });
   signInAs(owner);
   const { main } = await mountCollection('/coleccion');
   expect(card(main, 'Silvally').querySelector('.look-count')?.textContent).toBe('2 variantes');
   await click(card(main, 'Silvally').querySelector('.look-count')!);
   await click(main.querySelector('.look-option[aria-label="Silvally Tipo Fuego"]')!);
-  expect(sent.find((request) => request.method === 'PUT')).toEqual({ path: '/api/me/mons/s', method: 'PUT', body: { form: 30240 } });
+  expect(sent.find((request) => request.method === 'PUT')).toEqual({ path: '/api/me', method: 'PUT', body: { preferred: 'sf' } });
   expect(main.querySelector<HTMLDialogElement>('.looks-dlg')?.open).toBe(true);
 });
 

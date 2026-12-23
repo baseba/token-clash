@@ -45,8 +45,6 @@ function rosterMon(entry: RosterEntry) {
   return { uid, name, speciesName, speciesId, types, rarity, shiny, level, stats, sprite, floats, abilityInfo: ability, gender, dex: dexNumber(entry.finalID), species: distinctSpecies(entry.finalID), nickname: entry.nickname || null };
 }
 
-const formView = (form: number) => ({ id: form, name: speciesData(form)?.name ?? `#${form}`, sprite: spriteOf(form), types: speciesData(form)?.types ?? [] });
-
 export function myView(trainer: Trainer, aiLevels: string[]) {
   return {
     ...trainerSummary(trainer),
@@ -58,7 +56,7 @@ export function myView(trainer: Trainer, aiLevels: string[]) {
     aiLevels,
     shop: shopSummary(trainer),
     roster: trainer.collection
-      .map((entry) => ({ ...rosterMon(entry), forms: trainer.formsFor(entry).map(formView) }))
+      .map(rosterMon)
       .sort((a, b) => a.dex - b.dex || a.speciesId - b.speciesId),
   };
 }

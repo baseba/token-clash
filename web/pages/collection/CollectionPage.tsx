@@ -188,10 +188,9 @@ function Collection(props: { user: Me }) {
     navigate(`${COLLECTION_PATH}?p=${uid}`, { replace: untrack(sheetOpen), scroll: false });
   }
 
-  async function changeLook({ uid, form }: LookChange) {
+  async function changeLook({ uid }: LookChange) {
     try {
-      if (form !== undefined) await api(`/api/me/mons/${uid}`, { method: 'PUT', body: { form } });
-      const { me: next } = await api<{ me: Me }>('/api/me', form === undefined ? { method: 'PUT', body: { preferred: uid } } : undefined);
+      const { me: next } = await api<{ me: Me }>('/api/me', { method: 'PUT', body: { preferred: uid } });
       const look = next.roster.find((mon) => mon.uid === uid);
       if (look) {
         await looksReady(look, next.roster.filter((mon) => mon.species === look.species));

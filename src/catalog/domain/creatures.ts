@@ -226,20 +226,6 @@ export const spriteOf = (id: number): string => POKEAPI[id]?.sprite ?? String(id
 
 const SPECIES_BY_FORM = new Map(Object.entries(POKEAPI).map(([id, data]) => [`${data.dex}:${data.form}`, Number(id)]));
 
-const ROTOM = 479;
-const ARCEUS = 493;
-const GENESECT = 649;
-const ORICORIO = 741;
-const SILVALLY = 773;
-const OGERPON = 1017;
-const TYPE_CHANGERS = new Set([ROTOM, ARCEUS, GENESECT, ORICORIO, SILVALLY, OGERPON]);
-
-export function swappableForms(id: number): number[] {
-  const dex = dexNumber(id);
-  if (!TYPE_CHANGERS.has(dex)) return [];
-  return Object.keys(POKEAPI).map(Number).filter((form) => dexNumber(form) === dex);
-}
-
 const REGIONS = ['alola', 'galar', 'hisui', 'paldea'] as const;
 
 function regionOf(id: number): string | undefined {

@@ -198,7 +198,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
     <>
       <p>En Colección eliges tu equipo de 6, sin repetir especie. El primero es el líder y sale primero a pelear.</p>
       <p>Cada especie aparece una vez y solo en su última evolución; los que aún pueden evolucionar quedan registrados en la Pokédex. Los que recibieron su evolución en una generación posterior, como Onix o Electabuzz, cuentan aparte: si criaste un Steelix, también tienes su Onix. Las regionales, como Raichu de Alola, son Pokémon aparte. Si tienes varias formas, toca «variantes» en su tarjeta para elegir cuál usar. Con ✨ la pasas a shiny y con ♂♀ cambias su género; «Todos en shiny» los cambia todos de una vez. Si te llega el shiny de la forma que estás usando, queda elegido solo. Cada una guarda sus propios movimientos y ajustes.</p>
-      <p>Arceus, Silvally, Genesect, Rotom, Oricorio y Ogerpon cambian de tipo con sus tablas, discos, ROMs y máscaras: con tener uno, puedes pasarlo a cualquiera de sus formas cuando quieras.</p>
+      <p>Las variantes se desbloquean en PokeTokenBar: solo puedes elegir las que vienen en tu save.</p>
       <p>Toca un Pokémon para editar su habilidad, su naturaleza, sus EVs (hasta 252 por estadística y 510 en total) y hasta 4 movimientos.</p>
       <p class="muted small">Cuando actualizas el save, tus cambios a los Pokémon que ya tenías se conservan. La rareza no cambia nada en la pelea.</p>
     </>
