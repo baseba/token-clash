@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fnv1a, hash, rng, shuffled } from './random.js';
+import { drawWeighted, fnv1a, hash, rng, shuffled } from './random.js';
 
 const KEYS = Array.from({ length: 6400 }, (_, index) => `run-${index}:${(index * 2654435761) % 9973}`);
 
@@ -15,6 +15,18 @@ test('shuffled keeps every item once and leaves the input alone', () => {
   const out = shuffled(items, rng('s'));
   assert.deepEqual([...out].sort(), items);
   assert.deepEqual(items, [1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('drawWeighted takes each option as often as its weight says, and removes the one it takes', () => {
+  const firsts = { a: 0, b: 0, c: 0 };
+  for (let step = 0; step < 100; step++) {
+    const options = ['a', 'b', 'c'] as ('a' | 'b' | 'c')[];
+    const weights = [70, 25, 5];
+    const drawn = drawWeighted(options, weights, () => (step + 0.5) / 100);
+    firsts[drawn] += 1;
+    assert.ok(options.length === 2 && weights.length === 2 && !options.includes(drawn));
+  }
+  assert.deepEqual(firsts, { a: 70, b: 25, c: 5 });
 });
 
 test('two keys that only differ in their ending draw independently modulo an even number', () => {

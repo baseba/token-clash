@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseSave } from '../../trainers/domain/save-file.js';
-import { dexNumber, learnedMoves, speciesInForm, abilityOptions, abilityFor, usableAbility, NATURE_NAMES } from '../../catalog/domain/creatures.js';
+import { dexNumber, distinctSpecies, learnedMoves, speciesInForm, abilityOptions, abilityFor, usableAbility, NATURE_NAMES } from '../../catalog/domain/creatures.js';
 import { rng } from '../../shared/domain/random.js';
 import { hiddenPowerType, moveData, onlyInDoubles } from './moves.js';
 import { validMoveset, movesetFor, buildFighter, movepool, MOVES_PER_FIGHTER } from './fighter.js';
@@ -328,7 +328,7 @@ test('a random party and its reroll never bring two variants of a species', () =
 test('the AI never brings two forms of a species either', () => {
   for (let seed = 0; seed < 40; seed++) {
     const own = buildAiRandomParty({ random: rng(`forms-${seed}`) });
-    const species = [...own, ...aiRerollCandidates(own, rng(seed))].map((entry) => dexNumber(entry.finalID));
+    const species = [...own, ...aiRerollCandidates(own, rng(seed))].map((entry) => distinctSpecies(entry.finalID));
     assert.equal(new Set(species).size, species.length);
   }
 });

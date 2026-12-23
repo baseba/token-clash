@@ -1,31 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle, submit, validActions, needsAction } from './battle.js';
-import { dexNumber, PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
-import { DEX_LIMIT } from '../../catalog/domain/pokedex.js';
+import { dexNumber, distinctSpecies, PERFECT_IVS, speciesData } from '../../catalog/domain/creatures.js';
+import { DEX_LIMIT, standsAlone } from '../../catalog/domain/pokedex.js';
 import { rng } from '../../shared/domain/random.js';
 import { buildFighter } from './fighter.js';
 import { moveData } from './moves.js';
 import { activeOf } from './engine/state.js';
-import { AI_LEVELS, AI_PROFILES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
+import { AI_LEVELS, AI_PROFILES, aiFrame, scoreMoves, aiPool, aiTeamPool, buildAiTeam, buildAiRandomParty, aiPicks, aiRerollCandidates, aiRerollIndex, beliefOf, chooseAction, chooseOrder, estimateDamage, playToTheEnd } from './ai.js';
 import { SHOP_ITEMS } from '../../catalog/domain/shop.js';
 
-const fullyEvolved = (id) => {
-  const d = speciesData(id);
-  return d.chainLen == null || d.stage == null || d.stage >= d.chainLen - 1;
-};
+const DRAGONITE = 149;
 
 test('every difficulty builds six distinct Pokémon from generations 1 to 9 with moves that work', () => {
   for (const difficulty of AI_LEVELS) {
     for (let seed = 0; seed < 5; seed++) {
       const team = buildAiTeam({ difficulty, random: rng(`${difficulty}:${seed}`) });
       assert.equal(team.length, 6, difficulty);
-      assert.equal(new Set(team.map((e) => dexNumber(e.finalID))).size, 6, difficulty);
+      assert.equal(new Set(team.map((e) => distinctSpecies(e.finalID))).size, 6, difficulty);
       for (const e of team) {
         assert.ok(e.finalID >= 1 && dexNumber(e.finalID) <= DEX_LIMIT, `${difficulty}: #${e.finalID}`);
         const f = buildFighter(e);
         assert.ok(f.moves.length >= 1 && f.moves.every((m) => m.supported), `${difficulty}: ${f.name}`);
-        assert.ok(fullyEvolved(e.finalID), `${difficulty}: ${f.name} no está evolucionado`);
+        assert.ok(standsAlone(e.finalID), `${difficulty}: ${f.name} no está evolucionado`);
       }
     }
   }
@@ -44,7 +41,7 @@ test('the AI team rolls the same dice as the random mode', () => {
 test('every AI draws its team from all the fully evolved Pokémon, whatever their base stat total', () => {
   const bst = (id) => speciesData(id).stats.reduce((a, x) => a + x, 0);
   const pool = aiTeamPool();
-  assert.ok(pool.every(fullyEvolved));
+  assert.ok(pool.every(standsAlone));
   assert.ok(pool.length > aiPool().length / 3);
   assert.ok(pool.some((id) => bst(id) < 400) && pool.some((id) => bst(id) >= 600));
   for (const difficulty of AI_LEVELS) {
@@ -52,6 +49,19 @@ test('every AI draws its team from all the fully evolved Pokémon, whatever thei
     assert.ok([...drawn].every((id) => pool.includes(id)), difficulty);
     assert.ok([...drawn].some((id) => bst(id) < 450), difficulty);
   }
+});
+
+test('each Pokémon of an AI team is drawn by rarity: a legendary is the least likely, and nothing stops two from coming', () => {
+  const teams = Array.from({ length: 1500 }, (_, seed) => buildAiRandomParty({ random: rng(`rarity:${seed}`) }).map((entry) => entry.rarity));
+  const share = (rarity) => teams.flat().filter((drawn) => drawn === rarity).length / teams.flat().length;
+  for (const [rarity, expected] of [['common', 0.2], ['uncommon', 0.4], ['rare', 0.35], ['legendary', 0.05]] as const)
+    assert.ok(Math.abs(share(rarity) - expected) < 0.02, `${rarity}: ${share(rarity)}`);
+  assert.ok(teams.some((team) => team.filter((rarity) => rarity === 'legendary').length >= 2));
+});
+
+test('a Pokémon of 600 that is no legendary, like Dragonite, counts as rare for the AI', () => {
+  const others = aiTeamPool().filter((id) => id !== DRAGONITE).map((finalID) => ({ finalID }));
+  assert.deepEqual(aiRerollCandidates(others as any).map((entry) => [entry.finalID, entry.rarity]), [[DRAGONITE, 'rare']]);
 });
 
 test('the AI builds its team and picks its three without looking at yours', () => {
@@ -75,7 +85,7 @@ test('the hard AIs do not always bring the same team', () => {
 test('the random party of the AI comes from fully evolved Pokémon of generations 1 to 9 too', () => {
   const party = buildAiRandomParty({ random: rng(3) });
   assert.equal(party.length, 6);
-  assert.ok(party.every((e) => dexNumber(e.finalID) <= DEX_LIMIT && e.level === 100 && fullyEvolved(e.finalID)));
+  assert.ok(party.every((e) => dexNumber(e.finalID) <= DEX_LIMIT && e.level === 100 && standsAlone(e.finalID)));
 });
 
 test('the AI draws from every generation, up to the ninth', () => {

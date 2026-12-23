@@ -14,7 +14,7 @@ const AI_COLORS: Record<string, string> = {
   'crubio ai': '#ef476f',
   'andy ai': '#f78c6b',
   'bryan ai': '#e9b949',
-  'esteban ai': '#06d6a0',
+  'camilo ai': '#06d6a0',
   'ferlo ai': '#118ab2',
   'gon ai': '#8338ec',
   'joa ai': '#ff006e',

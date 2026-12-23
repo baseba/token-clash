@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dexNumber, speciesInForm, moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
+import { dexNumber, distinctSpecies, speciesInForm, moveOrigins, speciesData, speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng, type Random } from '../../shared/domain/random.js';
 import { moveData } from '../../combat/domain/moves.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
@@ -217,7 +217,7 @@ test('with the luckiest draw a rival brings the strongest that fit its floor: up
   assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 20 }, 'hard', always(0))), ['Lunatone', 'Solrock', 'Tropius'], 'all 460, the cap of level 20');
   assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 20, strength: 'strong' }, 'hard', always(0))), ['Pinsir', 'Scyther', 'Heracross'], 'all 500');
   assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 30 }, 'hard', always(0))), ['Lapras', 'Gyarados', 'Código Cero']);
-  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 30, strength: 'weak' }, 'hard', always(0))), ['Chatot', 'Vivillon', 'Crocalor'], 'a calm room only draws from the weaker half');
+  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 30, strength: 'weak' }, 'hard', always(0))), ['Vivillon', 'Ponyta', 'Crocalor'], 'a calm room only draws from the weaker half');
 });
 
 test('a theme with fewer than twelve Pokémon under the cap still draws from its twelve weakest', () => {
@@ -369,7 +369,7 @@ test('a taught move must beat the weakest attack, not tie it, and only takes a s
 
 test('a rival never brings the same form twice, even from two of its own species', () => {
   const team = foeTeam({ ...routeFloor, number: 6, level: 10, teamSize: 3, species: [idOf('Eevee'), idOf('Eevee')] }, 'hard', always(0.5));
-  assert.deepEqual(namesOf(team), ['Eevee', 'Quaxly', 'Fuecoco']);
+  assert.deepEqual(namesOf(team), ['Eevee', 'Fuecoco', 'Sprigatito']);
 });
 
 test('a rival\'s own Pikachu grows into the Raichu of its line, never the Alolan one', () => {
@@ -388,7 +388,7 @@ test('the ace of a tough room fights one level above its floor', () => {
 });
 
 test('a weak rival draws from the weaker half of its options', () => {
-  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 10, strength: 'weak' }, 'hard', always(0))), ['Tandemaus', 'Mareanie', 'Sizzlipede']);
+  assert.deepEqual(namesOf(foeTeam({ ...routeFloor, number: 20, level: 10, strength: 'weak' }, 'hard', always(0))), ['Tandemaus', 'Sizzlipede', 'Mankey']);
 });
 
 test('a rival taught no move spends no draw on moves, so its IVs come from the next draws', () => {
@@ -437,7 +437,7 @@ test('a species with many forms is met as often as one with a single form, and n
   const rotom = met.get(479) ?? 0;
   assert.ok(rotom > average / 4 && rotom < average * 2.5, `Rotom ${rotom}, average ${average}`);
   for (let seed = 0; seed < 40; seed++) {
-    const team = foeTeam({ ...electric, teamSize: 6 }, 'easy', rng(`team-${seed}`)).map((mon) => dexNumber(mon.finalID));
+    const team = foeTeam({ ...electric, teamSize: 6 }, 'easy', rng(`team-${seed}`)).map((mon) => distinctSpecies(mon.finalID));
     assert.equal(new Set(team).size, team.length, `${seed}`);
   }
 });
