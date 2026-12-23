@@ -1,7 +1,6 @@
-import { Buffer } from 'node:buffer';
 import { FEMALE_SUFFIX } from '../shared/creature.js';
 import { UPSTREAM } from '../shared/upstream.js';
-import { fetchRetry, fetchUpstream, firstExisting, mapLimit, resolveVariants } from './upstream-files.js';
+import { fetchUpstream, firstExisting, mapLimit, resolveVariants } from './upstream-files.js';
 
 export const ESSENTIALS_POKEMON_DIR = 'Graphics/Pokemon/';
 const SPECIES_FILES = ['PBS/pokemon.txt', 'PBS/pokemon_base_Gen_9_Pack.txt'];
@@ -133,8 +132,6 @@ export const FORM_FILES = {
   'furfrou-kabuki': 'FURFROU_8',
   'furfrou-pharaoh': 'FURFROU_9',
   'magearna-original': 'MAGEARNA_1',
-  'sinistea-antique': 'SINISTEA_1',
-  'polteageist-antique': 'POLTEAGEIST_1',
   'alcremie-ruby-cream-strawberry-sweet': 'ALCREMIE_7',
   'alcremie-matcha-cream-strawberry-sweet': 'ALCREMIE_14',
   'alcremie-mint-cream-strawberry-sweet': 'ALCREMIE_21',
@@ -149,8 +146,6 @@ export const FORM_FILES = {
   'tatsugiri-droopy': 'TATSUGIRI_1',
   'tatsugiri-stretchy': 'TATSUGIRI_2',
   'dudunsparce-three-segment': 'DUDUNSPARCE_1',
-  'poltchageist-artisan': 'POLTCHAGEIST_1',
-  'sinistcha-masterpiece': 'SINISTCHA_1',
   'silvally-fighting': 'SILVALLY_1',
   'silvally-flying': 'SILVALLY_2',
   'silvally-poison': 'SILVALLY_3',
@@ -190,11 +185,11 @@ export const FORM_FILES = {
   'lycanroc-dusk': 'LYCANROC_2',
   'rockruff-own-tempo': 'ROCKRUFF',
   'pumpkaboo-small': 'PUMPKABOO',
-  'pumpkaboo-large': 'PUMPKABOO_2',
-  'pumpkaboo-super': 'PUMPKABOO_3',
+  'pumpkaboo-large': 'PUMPKABOO',
+  'pumpkaboo-super': 'PUMPKABOO',
   'gourgeist-small': 'GOURGEIST',
-  'gourgeist-large': 'GOURGEIST_2',
-  'gourgeist-super': 'GOURGEIST_3',
+  'gourgeist-large': 'GOURGEIST',
+  'gourgeist-super': 'GOURGEIST',
   'toxtricity-low-key': 'TOXTRICITY_1',
   'ursaluna-bloodmoon': 'URSALUNA_1',
   'squawkabilly-yellow-plumage': 'SQUAWKABILLY_2',
@@ -206,11 +201,32 @@ export const FORM_FILES = {
   'basculegion-female': 'BASCULEGION_1',
   'oinkologne-female': 'OINKOLOGNE_1',
   'eevee-starter': 'EEVEE',
+  'pikachu-cosplay': 'PIKACHU_2',
+  'pikachu-rock-star': 'PIKACHU_3',
+  'pikachu-belle': 'PIKACHU_4',
+  'pikachu-pop-star': 'PIKACHU_5',
+  'pikachu-phd': 'PIKACHU_6',
+  'pikachu-libre': 'PIKACHU_7',
+  'pikachu-hoenn-cap': 'PIKACHU_9',
+  'pikachu-kalos-cap': 'PIKACHU_12',
+  'pikachu-alola-cap': 'PIKACHU_13',
+  'pichu-spiky-eared': 'PICHU_2',
   'greninja-battle-bond': 'GRENINJA',
   'eternatus-eternamax': 'ETERNATUS_1',
+  716: 'XERNEAS_1',
 };
 
-const FEMALE_FORM_FILES = { MEOWSTIC: 'MEOWSTIC_1', INDEEDEE: 'INDEEDEE_1', OINKOLOGNE: 'OINKOLOGNE_1' };
+export const WRONG_SHINY_GIFS = ['311', '493', '512', '514', '516'];
+
+const SHINY_FILES = {
+  'pikachu-rock-star': 'PIKACHU_7',
+  'pikachu-belle': 'PIKACHU_3',
+  'pikachu-pop-star': 'PIKACHU_6',
+  'pikachu-phd': 'PIKACHU_5',
+  'pikachu-libre': 'PIKACHU_4',
+};
+
+const FEMALE_FORM_FILES = { MEOWSTIC: 'MEOWSTIC_1', INDEEDEE: 'INDEEDEE_1', BASCULEGION: 'BASCULEGION_1', OINKOLOGNE: 'OINKOLOGNE_1' };
 
 const SECTION = /^\[([^\]]+)\]\s*$/gm;
 
@@ -249,34 +265,13 @@ export function delaysOf(fileId, speeds) {
   return [frameDelay(speed.front), frameDelay(speed.back)];
 }
 
-const candidatesOf = (fileId) => Object.fromEntries(Object.entries(VARIANT_DIRS).map(([variant, dir]) => [variant, [`${ESSENTIALS_POKEMON_DIR}${dir}/${fileId}.png`, `${ESSENTIALS_POKEMON_DIR}${dir}/${fileId}.PNG`]]));
-
-export const isStillStrip = ({ width, height }) => width <= height;
-
-async function stripSize(file) {
-  const response = await fetchUpstream(UPSTREAM.essentials, ESSENTIALS_POKEMON_DIR + file, { headers: { range: 'bytes=0-23' } });
-  if (!response.ok) throw new Error(`${response.status} ${file}`);
-  const header = Buffer.from(await response.arrayBuffer());
-  return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) };
-}
-
-export const SHOWDOWN_SPRITES = 'https://play.pokemonshowdown.com/sprites/';
-const SHOWDOWN_DIRS = ['gen5ani', 'gen5ani-shiny', 'gen5ani-back', 'gen5ani-back-shiny'];
-
-export const showdownCandidates = (fileId) => SHOWDOWN_DIRS.map((dir) => `${SHOWDOWN_SPRITES}${dir}/${fileId.toLowerCase()}.gif`);
-
-export async function withShowdownStills(manifest, log) {
-  await mapLimit(Object.keys(manifest), async (slug) => {
-    const entry = manifest[slug];
-    const fileId = /\/([A-Za-z0-9]+)\.(png|PNG)$/.exec(entry.files[0])?.[1];
-    if (!fileId || !isStillStrip(await stripSize(entry.files[0]))) return;
-    const found = await Promise.all(showdownCandidates(fileId).map(async (url) => ((await fetchRetry(url, { method: 'HEAD' })).ok ? url : null)));
-    if (!found[0]) return;
-    entry.showdown = found;
-    log(`  ${slug}: la tira de Essentials viene quieta; ${found.filter(Boolean).length} de sus 4 sprites salen del gen5ani de Showdown.`);
-  });
-  return manifest;
-}
+const candidatesOf = (fileId, shinyId) =>
+  Object.fromEntries(
+    Object.entries(VARIANT_DIRS).map(([variant, dir]) => {
+      const file = `${ESSENTIALS_POKEMON_DIR}${dir}/${dir.endsWith('shiny') ? shinyId : fileId}`;
+      return [variant, [`${file}.png`, `${file}.PNG`]];
+    }),
+  );
 
 async function upstreamText(path) {
   const response = await fetchUpstream(UPSTREAM.essentials, path);
@@ -292,7 +287,7 @@ export async function essentialsManifest(slugs) {
   await mapLimit(slugs, async (slug) => {
     const fileId = essentialsFileId(slug, speciesIds);
     if (!fileId) return;
-    const paths = await resolveVariants(candidatesOf(fileId), firstOf);
+    const paths = await resolveVariants(candidatesOf(fileId, SHINY_FILES[slug] ?? fileId), firstOf);
     if (paths) resolved.set(slug, { files: paths.map((path) => path.slice(ESSENTIALS_POKEMON_DIR.length)), delays: delaysOf(fileId, speeds) });
   });
   return Object.fromEntries(slugs.filter((slug) => resolved.has(slug)).map((slug) => [slug, resolved.get(slug)]));

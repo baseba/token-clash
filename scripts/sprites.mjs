@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { UPSTREAM } from '../shared/upstream.js';
 import { FEMALE_SUFFIX } from '../shared/creature.js';
-import { essentialsManifest, FORM_FILES, withShowdownStills } from './essentials-sprites.mjs';
+import { essentialsManifest, FORM_FILES, WRONG_SHINY_GIFS } from './essentials-sprites.mjs';
 import { fetchRetry, firstExisting, manifestJSON, mapLimit, resolveVariants } from './upstream-files.js';
 
 const API = 'https://pokeapi.co/api/v2';
@@ -117,7 +117,7 @@ export async function syncSprites({ log = (msg) => process.stderr.write(`${msg}\
   log(`Sprites listos en public/upstream/sprites.json: ${Object.keys(manifest[GIF_DIR]).length} animados de Negro/Blanco y ${Object.keys(manifest[PNG_DIR]).length} PNG.`);
   log(`Sprites animados: buscando los ${Object.keys(manifest[PNG_DIR]).length} sin GIF en ${UPSTREAM.essentials.repo}@${UPSTREAM.essentials.commit.slice(0, 7)}.`);
   const lateFemales = speciesIds.filter((id) => Number(id) > LAST_BW_SPECIES).map((id) => `${id}${FEMALE_SUFFIX}`);
-  const essentials = await withShowdownStills(await essentialsManifest([...new Set([...Object.keys(manifest[PNG_DIR]), ...lateFemales])]), log);
+  const essentials = await essentialsManifest([...new Set([...Object.keys(manifest[PNG_DIR]), ...lateFemales, ...WRONG_SHINY_GIFS])]);
   writeFileSync(ESSENTIALS_MANIFEST, manifestJSON(essentials));
   writeFileSync(FEMALE_SPRITES, `${JSON.stringify(slugsWithFemaleSprite(manifest, essentials))}\n`);
   log(`Sprites animados listos en public/upstream/essentials.json: ${Object.keys(essentials).length}.`);

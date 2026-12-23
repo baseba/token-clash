@@ -6,6 +6,14 @@ const LEARNSET_GROUPS = ['black-2-white-2', 'scarlet-violet', 'sword-shield', 'u
 const CONCURRENCY = 8;
 const RETIRED_MOVE_TEXT = /no se puede usar/i;
 
+const OWN_DESCRIPTIONS = JSON.parse(readFileSync(new URL('./spanish-descriptions.json', import.meta.url), 'utf8'));
+
+export function descriptionOf(kind, key, flavor) {
+  const text = flavor || OWN_DESCRIPTIONS[kind][key];
+  if (!text) throw new Error(`PokeAPI no describe ${key} en español: agrega su texto a scripts/spanish-descriptions.json`);
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 export const spanish = (entries) => entries.filter((e) => e.language.name === 'es');
 
 export async function get(url, tries = 4) {
@@ -146,7 +154,7 @@ export async function fetchMoves(moveIds, showdown) {
     const flavor = spanish(api.flavor_text_entries).map((e) => e.flavor_text).filter((t) => !RETIRED_MOVE_TEXT.test(t)).at(-1);
     moves[moveId] = {
       name: spanish(api.names)[0]?.name || sd.name,
-      desc: (flavor || api.effect_entries.find((e) => e.language.name === 'en')?.short_effect || '').replace(/\s+/g, ' ').trim(),
+      desc: descriptionOf('moves', moveId, flavor),
       ...battleMove(sd),
     };
   });
