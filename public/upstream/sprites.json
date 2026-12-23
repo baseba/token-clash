@@ -677,7 +677,6 @@
     "pikachu-original-cap": ["10094.gif","shiny/10094.gif","10094.gif","shiny/10094.gif"],
     "pikachu-sinnoh-cap": ["10096.gif","shiny/10096.gif","10096.gif","shiny/10096.gif"],
     "pikachu-unova-cap": ["10097.gif","shiny/10097.gif","10097.gif","shiny/10097.gif"],
-    "pikachu-kalos-cap": ["10098.gif","10098.gif","10098.gif","10098.gif"],
     "pikachu-partner-cap": ["10148.gif","shiny/10148.gif","10148.gif","shiny/10148.gif"],
     "pikachu-world-cap": ["10160.gif","shiny/10160.gif","back/10160.gif","back/shiny/10160.gif"],
     "unown-b": ["201-b.gif","shiny/201-b.gif","back/201-b.gif","back/shiny/201-b.gif"],
@@ -1396,8 +1395,6 @@
     "silvally-dark": ["773-dark.png","shiny/773-dark.png","back/773-dark.png","back/shiny/773-dark.png"],
     "silvally-fairy": ["773-fairy.png","shiny/773-fairy.png","back/773-fairy.png","back/shiny/773-fairy.png"],
     "magearna-original": ["10147.png","shiny/10147.png","back/10147.png","back/shiny/10147.png"],
-    "sinistea-antique": ["854-antique.png","shiny/854-antique.png","back/854-antique.png","back/shiny/854-antique.png"],
-    "polteageist-antique": ["855-antique.png","shiny/855-antique.png","back/855-antique.png","back/shiny/855-antique.png"],
     "alcremie-ruby-cream-strawberry-sweet": ["869-ruby-cream-strawberry-sweet.png","shiny/869-ruby-cream-strawberry-sweet.png","back/869-ruby-cream-strawberry-sweet.png","back/shiny/869-ruby-cream-strawberry-sweet.png"],
     "alcremie-matcha-cream-strawberry-sweet": ["869-matcha-cream-strawberry-sweet.png","shiny/869-matcha-cream-strawberry-sweet.png","back/869-matcha-cream-strawberry-sweet.png","back/shiny/869-matcha-cream-strawberry-sweet.png"],
     "alcremie-mint-cream-strawberry-sweet": ["869-mint-cream-strawberry-sweet.png","shiny/869-mint-cream-strawberry-sweet.png","back/869-mint-cream-strawberry-sweet.png","back/shiny/869-mint-cream-strawberry-sweet.png"],
@@ -1412,11 +1409,10 @@
     "tatsugiri-droopy": ["10258.png","shiny/10258.png","back/10258.png","back/shiny/10258.png"],
     "tatsugiri-stretchy": ["10259.png","shiny/10259.png","back/10259.png","back/shiny/10259.png"],
     "dudunsparce-three-segment": ["10255.png","shiny/10255.png","back/10255.png","back/shiny/10255.png"],
-    "poltchageist-artisan": ["1012-artisan.png","shiny/1012-artisan.png","back/1012-artisan.png","back/shiny/1012-artisan.png"],
-    "sinistcha-masterpiece": ["1013-masterpiece.png","shiny/1013-masterpiece.png","back/1013-masterpiece.png","back/shiny/1013-masterpiece.png"],
     "668-female": ["female/668.png","shiny/female/668.png","back/female/668.png","back/shiny/female/668.png"],
     "678-female": ["female/678.png","shiny/female/678.png","back/female/678.png","back/shiny/female/678.png"],
     "876-female": ["female/876.png","shiny/female/876.png","back/female/876.png","back/shiny/female/876.png"],
-    "916-female": ["female/916.png","female/916.png","female/916.png","female/916.png"]
+    "916-female": ["female/916.png","female/916.png","female/916.png","female/916.png"],
+    "pikachu-kalos-cap": ["10098.png","shiny/10098.png","back/10098.png","back/shiny/10098.png"]
   }
 }

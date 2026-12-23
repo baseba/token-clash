@@ -1,4 +1,4 @@
-import { abilityOptions, dexNumber, usableAbility, NATURE_KEYS } from '../../catalog/domain/creatures.js';
+import { abilityOptions, distinctSpecies, usableAbility, NATURE_KEYS } from '../../catalog/domain/creatures.js';
 import { shuffled, type Random } from '../../shared/domain/random.js';
 import { selectableMoves, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { moveData } from './moves.js';
@@ -67,8 +67,8 @@ export function randomize(entry: RosterEntry, random: Random = Math.random, slot
 export function variantsBySpecies<T>(candidates: readonly T[], speciesOf: (candidate: T) => number): Map<number, T[]> {
   const variants = new Map<number, T[]>();
   for (const candidate of candidates) {
-    const dex = dexNumber(speciesOf(candidate));
-    variants.set(dex, [...(variants.get(dex) ?? []), candidate]);
+    const species = distinctSpecies(speciesOf(candidate));
+    variants.set(species, [...(variants.get(species) ?? []), candidate]);
   }
   return variants;
 }
@@ -93,8 +93,8 @@ export function reroll(preview: PreviewState, sideIndex: number, index: number, 
   if (side.rerolled !== undefined) throw conflict('Ya usaste tu cambio de dados.');
   if (side.picks) throw conflict('Ya elegiste tu equipo.');
   if (!Number.isInteger(index) || index < 0 || index >= side.entries.length) throw invalid('Ese Pokémon no está en tu equipo.');
-  const taken = new Set(side.entries.map((entry) => dexNumber(entry.finalID)));
-  const [fresh] = drawEntries(candidates.filter((entry) => !taken.has(dexNumber(entry.finalID))), random);
+  const taken = new Set(side.entries.map((entry) => distinctSpecies(entry.finalID)));
+  const [fresh] = drawEntries(candidates.filter((entry) => !taken.has(distinctSpecies(entry.finalID))), random);
   side.entries = side.entries.map((entry, i) => (i === index ? randomize(fresh ?? entry, random, preview.slots) : entry));
   side.draft = side.draft?.filter((i) => i !== index);
   side.rerolled = index;

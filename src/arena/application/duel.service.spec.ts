@@ -18,7 +18,7 @@ const IV = { hp: 20, atk: 20, def: 20, satk: 20, sdef: 20, spd: 20 };
 const SNORLAX = { id: 'snorlax', finalID: 143, baseID: 143, rarity: 'rare', level: 50, ivs: IV } as unknown as RosterEntry;
 const PIKACHU = { id: 'pikachu', finalID: 25, baseID: 25, rarity: 'rare', level: 50, ivs: IV } as unknown as RosterEntry;
 const EEVEE = { id: 'eevee', finalID: 133, baseID: 133, rarity: 'rare', level: 50, ivs: IV } as unknown as RosterEntry;
-const trainer = (id: string) => ({ id, name: id, roster: [SNORLAX, PIKACHU, EEVEE], teamSnapshot: (): RosterEntry[] => [{} as RosterEntry, {} as RosterEntry] }) as unknown as Trainer;
+const trainer = (id: string) => ({ id, name: id, collection: [SNORLAX, PIKACHU, EEVEE], teamSnapshot: (): RosterEntry[] => [{} as RosterEntry, {} as RosterEntry] }) as unknown as Trainer;
 
 const startsCountdown = (room: Room) => {
   room.phase = { kind: 'countdown', startedAt: 0, endsAt: 0, players: [], tournament: null, waiting: null };

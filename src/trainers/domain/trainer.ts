@@ -1,8 +1,8 @@
-import { abilityOptions, dexNumber, NATURE_NAMES, usableAbility } from '../../catalog/domain/creatures.js';
+import { abilityOptions, distinctSpecies, genderFor, NATURE_NAMES, swappableForms, usableAbility } from '../../catalog/domain/creatures.js';
 import { MAX_EV, MAX_EV_TOTAL, validEvs } from '../../../shared/stat-formula.js';
 import { validMoveset, MOVES_PER_FIGHTER } from '../../combat/domain/fighter.js';
 import type { Ivs, RosterEntry } from '../../catalog/domain/roster-entry.js';
-import { uniqueSpecies, uniqueVariants } from '../../catalog/domain/variant.js';
+import { collectible, uniqueSpecies, uniqueVariants, variantKey } from '../../catalog/domain/variant.js';
 import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { conflict, forbidden, invalid, notFound } from '../../shared/domain/errors.js';
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';
@@ -62,12 +62,22 @@ export function withValidChoices(entry: RosterEntry): RosterEntry {
   return valid;
 }
 
-const KEPT_ON_IMPORT = ['nickname', 'moveset', 'abilityChoice', 'natureChoice', 'evs'] as const;
+const KEPT_ON_IMPORT = ['nickname', 'moveset', 'abilityChoice', 'natureChoice', 'formChoice', 'evs'] as const;
 
 function withChoicesOf(before: RosterEntry, entry: RosterEntry): RosterEntry {
-  const merged: RosterEntry = { ...entry, nickname: before.nickname, moveset: before.moveset, abilityChoice: before.abilityChoice, natureChoice: before.natureChoice, evs: before.evs };
+  const merged: RosterEntry = { ...entry, nickname: before.nickname, moveset: before.moveset, abilityChoice: before.abilityChoice, natureChoice: before.natureChoice, formChoice: before.formChoice, evs: before.evs };
   for (const field of KEPT_ON_IMPORT) if (merged[field] === undefined) delete merged[field];
   return merged;
+}
+
+function inChosenForms(roster: RosterEntry[]): RosterEntry[] {
+  const taken = new Set(roster.map(variantKey));
+  return roster.map((entry) => {
+    const { formChoice, ...inSavedForm } = entry;
+    const form = swappableForms(entry.finalID).find((swappable) => swappable === formChoice);
+    if (form === undefined || taken.has(variantKey({ ...entry, finalID: form }))) return inSavedForm;
+    return { ...entry, finalID: form };
+  });
 }
 
 export function cleanName(raw: string, max = 24): string {
@@ -82,7 +92,7 @@ export function nameKey(name: string): string {
 }
 
 function defaultParty(roster: RosterEntry[]): RosterEntry[] {
-  const best = [...roster].sort((a, b) => b.level - a.level || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (b.shiny ? 1 : 0) - (a.shiny ? 1 : 0));
+  const best = [...collectible(roster)].sort((a, b) => b.level - a.level || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (b.shiny ? 1 : 0) - (a.shiny ? 1 : 0));
   return uniqueSpecies(best).slice(0, PARTY_SIZE);
 }
 
@@ -290,12 +300,16 @@ export class Trainer implements TrainerState {
     this.equipped = key === null ? rest : { ...rest, [kind]: key };
   }
 
+  get collection(): RosterEntry[] {
+    return collectible(this.roster);
+  }
+
   get speciesCount(): number {
-    return uniqueSpecies(this.roster).length;
+    return uniqueSpecies(this.collection).length;
   }
 
   get shinies(): number {
-    return this.roster.filter((e) => e.shiny).length;
+    return this.collection.filter((e) => e.shiny).length;
   }
 
   entry(entryId: string): RosterEntry {
@@ -305,7 +319,7 @@ export class Trainer implements TrainerState {
   }
 
   teamEntries(): RosterEntry[] {
-    const byId = new Map(this.roster.map((e) => [e.id, e]));
+    const byId = new Map(this.collection.map((e) => [e.id, e]));
     const team = uniqueSpecies(this.team.map((id) => byId.get(id)).filter((e): e is RosterEntry => !!e));
     return team.length ? team : defaultParty(this.roster);
   }
@@ -321,23 +335,26 @@ export class Trainer implements TrainerState {
 
   importSave(parsed: ParsedSave, at: number): void {
     const previous = this.roster;
+    const seen = new Set(this.collection.map(variantKey));
     const kept = new Map(previous.map((e) => [e.id, e]));
     this.duplicates = parsed.duplicates;
     this.recycled = this.recycled && withoutReturned(this.recycled, parsed.roster);
-    this.roster = parsed.roster.map((entry) => {
+    const updated = parsed.roster.map((entry) => {
       const before = kept.get(entry.id);
-      return before ? withValidChoices(withChoicesOf(before, entry)) : entry;
+      return before ? withChoicesOf(before, entry) : entry;
     });
+    this.roster = inChosenForms(updated).map(withValidChoices);
     this.team = carryChosen(this.team, previous, this.roster);
     this.preferred = carryChosen(this.preferred, previous, this.roster);
     if (!this.team.length) this.team = defaultTeam(this.roster);
+    this.wearColor(true, (shiny) => !seen.has(variantKey(shiny)));
     if (parsed.totalTokens < this.totalTokens) this.shopBaseline = (this.shopBaseline ?? 0) - (this.totalTokens - parsed.totalTokens);
     this.totalTokens = parsed.totalTokens;
     this.updatedAt = at;
   }
 
   chooseTeam(ids: string[]): void {
-    const byId = new Map(this.roster.map((e) => [e.id, e]));
+    const byId = new Map(this.collection.map((e) => [e.id, e]));
     const picked = [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
     const team = uniqueSpecies(picked)
       .map((e) => e.id)
@@ -346,10 +363,56 @@ export class Trainer implements TrainerState {
   }
 
   prefer(entryId: string): void {
-    const chosen = this.entry(entryId);
-    const variants = new Set(this.roster.filter((entry) => dexNumber(entry.finalID) === dexNumber(chosen.finalID)).map((entry) => entry.id));
-    this.preferred = [chosen.id, ...this.preferred.filter((id) => !variants.has(id))];
-    this.team = this.team.map((id) => (variants.has(id) ? chosen.id : id));
+    this.preferEach([this.entry(entryId)]);
+  }
+
+  private preferEach(chosen: RosterEntry[]): void {
+    const chosenOf = new Map(chosen.map((entry) => [distinctSpecies(entry.finalID), entry.id]));
+    const replacement = new Map(this.roster.map((entry) => [entry.id, chosenOf.get(distinctSpecies(entry.finalID))]));
+    this.preferred = [...chosenOf.values(), ...this.preferred.filter((id) => !replacement.get(id))];
+    this.team = this.team.map((id) => replacement.get(id) ?? id);
+  }
+
+  private get shownEntries(): RosterEntry[] {
+    const team = new Set(this.team);
+    const preferred = new Set(this.preferred);
+    const rank = (entry: RosterEntry) => (team.has(entry.id) ? 0 : preferred.has(entry.id) ? 1 : 2);
+    return uniqueSpecies([...this.collection].sort((a, b) => rank(a) - rank(b) || a.finalID - b.finalID));
+  }
+
+  private wearColor(shiny: boolean, wearable: (entry: RosterEntry) => boolean): void {
+    const inColor = this.collection.filter((entry) => entry.shiny === shiny && wearable(entry));
+    const twins = this.shownEntries.flatMap((shown) => {
+      const sameForm = shown.shiny === shiny ? [] : inColor.filter((entry) => entry.finalID === shown.finalID);
+      return sameForm.find((entry) => genderFor(entry) === genderFor(shown)) ?? sameForm[0] ?? [];
+    });
+    this.preferEach(twins);
+  }
+
+  showAllShiny(shiny: boolean): void {
+    const inColor = this.collection.filter((entry) => entry.shiny === shiny);
+    const forms = new Set(inColor.map((entry) => entry.finalID));
+    for (const shown of this.shownEntries) {
+      if (forms.has(shown.finalID)) continue;
+      const swapped = inColor.find((entry) => swappableForms(entry.finalID).includes(shown.finalID));
+      if (swapped) this.swapForm(swapped.id, shown.finalID);
+    }
+    this.wearColor(shiny, () => true);
+  }
+
+  formsFor(entry: RosterEntry): number[] {
+    const forms = swappableForms(entry.finalID);
+    if (!forms.length) return [];
+    const owned = new Set(this.roster.map(variantKey));
+    return forms.filter((form) => !owned.has(variantKey({ ...entry, finalID: form })));
+  }
+
+  swapForm(entryId: string, form: number): void {
+    const entry = this.entry(entryId);
+    if (!this.formsFor(entry).includes(form)) throw invalid('Ese Pokémon no puede cambiar a esa forma, o ya la tienes.');
+    const swapped = withValidChoices({ ...entry, finalID: form, formChoice: form });
+    this.roster = this.roster.map((candidate) => (candidate.id === entryId ? swapped : candidate));
+    this.prefer(entryId);
   }
 
   setNickname(entryId: string, name: string): void {

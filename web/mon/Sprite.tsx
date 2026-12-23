@@ -16,7 +16,7 @@ export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean
   const size = () => {
     if (!fits()) return undefined;
     const loaded = measured();
-    return loaded && loaded.src === src() ? loaded.size : spriteSize(src());
+    return (loaded?.src === src() ? undefined : spriteSize(src())) ?? loaded?.size;
   };
   const nativeBox = () => {
     const shown = size();

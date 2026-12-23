@@ -59,16 +59,3 @@ test('a clickable card is a toggle button that answers to click, Enter and Space
   fireEvent.keyDown(card, { key: 'a' });
   expect(onClick).toHaveBeenCalledTimes(3);
 });
-
-test('the nickname button edits without picking the card', () => {
-  const onClick = vi.fn();
-  const onEdit = vi.fn();
-  const view = render(() => <MonCard mon={SPARKY} onClick={onClick} onEdit={onEdit} extra={<p class="extra">más</p>} />);
-  const edit = view.container.querySelector<HTMLButtonElement>('button.edit')!;
-  expect(edit.dataset.tip).toBe('Ponerle apodo');
-  expect(edit.getAttribute('aria-label')).toBe('Apodo para Sparky');
-  expect(edit.previousElementSibling?.className).toBe('extra');
-  fireEvent.click(edit);
-  expect(onEdit).toHaveBeenCalledOnce();
-  expect(onClick).not.toHaveBeenCalled();
-});

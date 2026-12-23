@@ -141,7 +141,7 @@ export class TeamPreviewService implements OnModuleDestroy {
     const sideIndex = sideIn(preview.sides, ws.trainerId);
     if (sideIndex === null) return;
     try {
-      reroll(preview, sideIndex, index, this.trainers.byId(ws.trainerId)?.roster ?? []);
+      reroll(preview, sideIndex, index, this.trainers.byId(ws.trainerId)?.collection ?? []);
     } catch (error) {
       return refuse(ws, error, this.logger);
     }

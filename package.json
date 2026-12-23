@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && vite build",
     "start": "node --disable-warning=ExperimentalWarning dist/src/main.js",
-    "predev": "node scripts/check-node.mjs",
+    "predev": "node scripts/check-node.mjs && (node scripts/sync-animated-sprites.js || echo 'No se pudieron descargar los sprites animados: corre npm run animated cuando tengas conexión.')",
     "dev": "tsc -p tsconfig.json && (tsc -p tsconfig.json --watch --preserveWatchOutput & node --disable-warning=ExperimentalWarning --watch dist/src/main.js & vite)",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "pretest": "node scripts/check-node.mjs",

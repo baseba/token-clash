@@ -2,9 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
-import { animationSpeeds, delaysOf, essentialsFileId, FORM_FILES, frameDelay, speciesIdsByDex } from '../../scripts/essentials-sprites.mjs';
-import { encodeAnimatedPng, matchShinyScale, spriteFilesOf, stripFrames, writtenFilesOf } from '../../scripts/sync-animated-sprites.js';
-import { showdownCandidates } from '../../scripts/essentials-sprites.mjs';
+import { animationSpeeds, delaysOf, essentialsFileId, FORM_FILES, frameDelay, speciesIdsByDex, WRONG_SHINY_GIFS } from '../../scripts/essentials-sprites.mjs';
+import { encodeAnimatedPng, matchShinyScale, stripFrames } from '../../scripts/sync-animated-sprites.js';
 import { slugsWithFemaleSprite } from '../../scripts/sprites.mjs';
 import { decodePng } from '../../scripts/sync-trainers.js';
 
@@ -19,7 +18,8 @@ test('an Essentials species file is found by its National Dex number, the order 
   assert.equal(essentialsFileId('3', ids), 'NIDORANfE');
   assert.equal(essentialsFileId('4', ids), null);
   assert.equal(essentialsFileId('minior-red', ids), 'MINIOR_7');
-  assert.equal(essentialsFileId('pikachu-cosplay', ids), null);
+  assert.equal(essentialsFileId('pikachu-cosplay', ids), 'PIKACHU_2');
+  assert.equal(essentialsFileId('pikachu-gmax', ids), null);
 });
 
 test('a female sprite is the species file marked female, or the form Essentials draws her as', () => {
@@ -35,9 +35,16 @@ test('every form the catalog shows has its Essentials file', () => {
 
 test('every variant of a species from #650 on has its Essentials file, numbered as Essentials numbers its forms', () => {
   const late = Object.entries(cosmeticForms).filter(([id]) => Number(id) >= 650).flatMap(([, species]) => Object.keys(species.forms));
-  for (const slug of late) assert.match(FORM_FILES[slug] ?? '', /^[A-Z]+_\d+$/, slug);
+  for (const slug of late) assert.match(FORM_FILES[slug] ?? '', /^[A-Z]+(_\d+)?$/, slug);
   assert.equal(FORM_FILES['vivillon-meadow'], 'VIVILLON_8', 'Vivillon patterns go in alphabetical order, Archipelago first');
   assert.equal(FORM_FILES['alcremie-ruby-cream-strawberry-sweet'], 'ALCREMIE_7', 'each Alcremie cream takes seven forms, one per sweet');
+});
+
+test('every species, form and variant of the catalog has an animated sprite', () => {
+  const blackWhite = spritesManifest['sprites/pokemon/versions/generation-v/black-white/animated/'];
+  const species = Object.entries(pokeapi.species).map(([id, { sprite }]) => sprite ?? id);
+  const variants = Object.values(cosmeticForms).flatMap(({ forms }) => Object.keys(forms));
+  assert.deepEqual([...species, ...variants].filter((slug) => !blackWhite[slug] && !essentials[slug]), []);
 });
 
 test('each species animates at its own speed, back first, and a form without one takes its species speed', () => {
@@ -53,12 +60,12 @@ test('each species animates at its own speed, back first, and a form without one
   assert.equal(frameDelay(3), 135);
 });
 
-test('the animated sprites cover only what has no Black/White GIF, with four files and two delays each', () => {
+test('the animated sprites cover only what has no Black/White GIF or has a wrong shiny one, with four files and two delays each', () => {
   const blackWhite = spritesManifest['sprites/pokemon/versions/generation-v/black-white/animated/'];
   const slugs = Object.keys(essentials);
   assert.ok(slugs.length > 350, `${slugs.length} animated sprites`);
   for (const slug of slugs) {
-    assert.equal(blackWhite[slug], undefined, slug);
+    assert.equal(blackWhite[slug] !== undefined, WRONG_SHINY_GIFS.includes(slug), slug);
     assert.equal(essentials[slug].files.length, 4, slug);
     assert.ok(essentials[slug].files.every((file) => /^(Front|Back)( shiny)?\/[A-Za-z0-9_]+\.(png|PNG)$/.test(file)), slug);
     assert.ok(essentials[slug].delays.every((delay) => Number.isInteger(delay) && delay >= 0), slug);
@@ -123,26 +130,13 @@ test('a shiny drawn at two or more times its normal size is shrunk back to it, a
   assert.equal(back[0], normal);
 });
 
-test('a still Essentials front can take the Gen 5 style GIFs Showdown has, and only those variants are copied', () => {
-  assert.deepEqual(showdownCandidates('XERNEAS'), ['gen5ani', 'gen5ani-shiny', 'gen5ani-back', 'gen5ani-back-shiny'].map((dir) => `https://play.pokemonshowdown.com/sprites/${dir}/xerneas.gif`));
-  const xerneas = { files: ['Front/XERNEAS.png', 'Front shiny/XERNEAS.png', 'Back/XERNEAS.png', 'Back shiny/XERNEAS.png'], delays: [90, 90], showdown: ['https://play.pokemonshowdown.com/sprites/gen5ani/xerneas.gif', 'https://play.pokemonshowdown.com/sprites/gen5ani-shiny/xerneas.gif', null, null] };
-  assert.deepEqual(spriteFilesOf('716', xerneas), ['716-front.gif', '716-front-shiny.gif', '716-back.png', '716-back-shiny.png']);
-  assert.deepEqual(spriteFilesOf('658', essentials['658']), ['658-front.png', '658-front-shiny.png', '658-back.png', '658-back-shiny.png']);
-  assert.ok(Object.values(essentials).every((entry) => !entry.showdown || entry.showdown.every((url) => url === null || url.startsWith('https://play.pokemonshowdown.com/sprites/gen5ani'))));
-});
-
-test('a Showdown copy that could not be downloaded is written as the Essentials strip it fell back to', () => {
-  const frames = [image(3, 2, [[0, 0]])];
-  assert.deepEqual(writtenFilesOf('716', [{ copy: Buffer.alloc(1) }, { frames }, { frames }, { frames }]), ['716-front.gif', '716-front-shiny.png', '716-back.png', '716-back-shiny.png']);
-});
-
-test('a shiny with no strip of its own to compare against is left as it is', () => {
-  const normal = image(3, 2, [[0, 0]]);
-  const [, frontShiny] = matchShinyScale([null, [normal], [normal], [normal]]);
-  assert.equal(frontShiny[0], normal);
-});
-
 test('the server tells a female apart for the same species the web draws her for', () => {
   const femaleSprites = JSON.parse(readFileSync(new URL('../../src/catalog/data/female-sprites.json', import.meta.url), 'utf8'));
   assert.deepEqual(femaleSprites, slugsWithFemaleSprite(spritesManifest, essentials));
+});
+
+test('a costumed Pikachu wears the same costume when shiny, although Essentials numbers those files in another order', () => {
+  const shinyOf = (costume) => essentials[`pikachu-${costume}`].files.filter((file) => file.includes('shiny'));
+  assert.deepEqual(shinyOf('rock-star'), ['Front shiny/PIKACHU_7.png', 'Back shiny/PIKACHU_7.png']);
+  assert.deepEqual(shinyOf('libre'), ['Front shiny/PIKACHU_4.png', 'Back shiny/PIKACHU_4.png']);
 });

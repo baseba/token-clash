@@ -3,11 +3,20 @@ import { api, ApiError, setToken, token } from '../api/client.ts';
 import type { MonView } from '../api/mon.ts';
 import { createLive } from '../state/live.ts';
 
+export interface FormOption {
+  id: number;
+  name: string;
+  sprite: string;
+  types: string[];
+}
+
 export interface RosterMon extends MonView {
   uid: string;
   speciesId: number;
   dex: number;
+  species: number;
   nickname?: string | null;
+  forms?: FormOption[];
 }
 
 export type EquipKind = 'ball' | 'window' | 'frame';

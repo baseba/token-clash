@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { compact } from '../../lib/format.ts';
 import { music } from '../../state/audio.ts';
@@ -8,6 +8,15 @@ import { toastState } from '../../state/toast.ts';
 const toastText = () => String(toastState().message);
 import { button, CHARIZARD, click, collectionServer, collector, currentURL, makeDirty, monDetail, mountCollection, settle, signInAs, SQUIRTLE } from './collection.setup.tsx';
 
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 beforeEach(() => {
   forgetSession();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -85,26 +94,25 @@ test('the last Pokémon of the team cannot leave it', async () => {
   expect(toastText()).toBe('Tu equipo necesita al menos un Pokémon.');
 });
 
-test('a species with several variants is one card, and choosing another in the editor asks for it', async () => {
+test('a species with several variants is one card, and the switch in the editor turns it shiny', async () => {
   const sent = collectionServer({ me: collector() });
   signInAs(collector());
   const { main } = await mountCollection('/coleccion');
   expect(main.querySelectorAll('.collection .coll-card[aria-label="Editar a Pikachu"]').length).toBe(1);
-  expect(card(main, 'Pikachu').querySelector('.look-count')?.textContent).toBe('2 variantes');
   await click(card(main, 'Pikachu'));
-  await click(main.querySelector('.look-option[aria-label="Pikachu shiny"]')!);
+  await click(main.querySelector('.mon-panel input[aria-label="Pikachu shiny"]')!);
   expect(sent.filter((request) => request.method === 'PUT').map((request) => request.body)).toEqual([{ preferred: '25s' }]);
-  expect(main.querySelector('.look-option[aria-pressed="true"]')?.getAttribute('aria-label')).toBe('Pikachu shiny');
+  expect(currentURL()).toBe('/coleccion?p=25s');
+  expect(main.querySelector<HTMLInputElement>('.mon-panel input[aria-label="Pikachu shiny"]')?.checked).toBe(true);
 });
+
+const traitChip = (main: Element, label: string) => [...main.querySelectorAll('.trait-chip')].find((chip) => chip.textContent === label)!;
 
 test('a filter shows the variant that matches, and adding it swaps the one in the team in place and explains the swap', async () => {
   const sent = collectionServer({ me: collector() });
   signInAs(collector());
   const { main } = await mountCollection('/coleccion');
-  const shiny = main.querySelector<HTMLSelectElement>('select[aria-label="Filtrar shiny"]')!;
-  shiny.value = 'shiny';
-  fireEvent.change(shiny);
-  await settle();
+  await click(traitChip(main, 'Shiny'));
   await click(card(main, 'Pikachu').querySelector('.col-add')!);
   expect(sent.at(-1)?.body).toEqual({ team: ['6', '25s'] });
   expect(toastText()).toBe('Solo puedes llevar un Pikachu: cambié el normal por el shiny.');
@@ -113,7 +121,7 @@ test('a filter shows the variant that matches, and adding it swaps the one in th
 
 test('a full party shakes and refuses a seventh Pokémon', async () => {
   const roster = collector().roster;
-  const full = collector({ team: ['1', '6', '7', '25', 'a', 'b'], roster: [...roster, { ...SQUIRTLE, uid: 'a', speciesId: 100, dex: 100, name: 'Voltorb' }, { ...SQUIRTLE, uid: 'b', speciesId: 101, dex: 101, name: 'Electrode' }, { ...SQUIRTLE, uid: 'c', speciesId: 102, dex: 102, name: 'Exeggcute' }] });
+  const full = collector({ team: ['1', '6', '7', '25', 'a', 'b'], roster: [...roster, { ...SQUIRTLE, uid: 'a', speciesId: 100, dex: 100, species: 100, name: 'Voltorb' }, { ...SQUIRTLE, uid: 'b', speciesId: 101, dex: 101, species: 101, name: 'Electrode' }, { ...SQUIRTLE, uid: 'c', speciesId: 102, dex: 102, species: 102, name: 'Exeggcute' }] });
   const sent = collectionServer({ me: full });
   signInAs(full);
   const { main } = await mountCollection('/coleccion');
@@ -164,12 +172,37 @@ test('the pencil asks for a nickname and saves it', async () => {
   const sent = collectionServer({ me: collector() });
   signInAs(collector());
   vi.spyOn(window, 'prompt').mockReturnValue('Chari');
-  const { main } = await mountCollection('/coleccion');
-  await click(card(main, 'Charizard').querySelector('.edit')!);
+  const { main } = await mountCollection('/coleccion?p=6');
+  await click(main.querySelector('.mon-rename')!);
   expect(window.prompt).toHaveBeenCalledWith('Apodo para Charizard (vacío para quitarlo)', '');
   expect(sent.at(-1)).toEqual({ path: '/api/me', method: 'PUT', body: { nickname: { id: '6', name: 'Chari' } } });
   expect(card(main, 'Chari')).not.toBeNull();
   expect(filledNames(main)[0]).toBe('Chari');
+  expect(main.querySelector('.panel-side h2')?.textContent).toContain('Chari');
+});
+
+test('the shiny switch of a card changes it without leaving the list or opening the editor', async () => {
+  const sent = collectionServer({ me: collector() });
+  signInAs(collector());
+  const { main } = await mountCollection('/coleccion');
+  expect(card(main, 'Pikachu').querySelector('.look-count')).toBeNull();
+  await click(card(main, 'Pikachu').querySelector('input[aria-label="Pikachu shiny"]')!);
+  expect(sent.at(-1)?.body).toEqual({ preferred: '25s' });
+  expect(currentURL()).toBe('/coleccion');
+  expect(card(main, 'Bulbasaur').querySelector('[role="switch"]')).toBeNull();
+});
+
+test('a type changer offers the forms it can swap to and asks for the chosen one', async () => {
+  const silvally = { ...SQUIRTLE, uid: 's', speciesId: 773, dex: 773, species: 773, name: 'Silvally', speciesName: 'Silvally', forms: [{ id: 30240, name: 'Silvally Tipo Fuego', sprite: 'silvally-fire', types: ['fire'] }] };
+  const owner = collector({ roster: [silvally], team: ['s'] });
+  const sent = collectionServer({ me: owner });
+  signInAs(owner);
+  const { main } = await mountCollection('/coleccion');
+  expect(card(main, 'Silvally').querySelector('.look-count')?.textContent).toBe('2 variantes');
+  await click(card(main, 'Silvally').querySelector('.look-count')!);
+  await click(main.querySelector('.look-option[aria-label="Silvally Tipo Fuego"]')!);
+  expect(sent.find((request) => request.method === 'PUT')).toEqual({ path: '/api/me/mons/s', method: 'PUT', body: { form: 30240 } });
+  expect(main.querySelector<HTMLDialogElement>('.looks-dlg')?.open).toBe(true);
 });
 
 test('the roster filters narrow the collection and the count says how many show', async () => {
@@ -182,10 +215,9 @@ test('the roster filters narrow the collection and the count says how many show'
   fireEvent.input(search);
   await settle();
   expect(main.querySelector('.coll-count')?.textContent).toBe('1 de 4');
-  const shiny = main.querySelector<HTMLSelectElement>('select[aria-label="Filtrar shiny"]')!;
-  shiny.value = 'plain';
-  fireEvent.change(shiny);
-  await settle();
+  await click(traitChip(main, 'Con variantes'));
+  expect(main.querySelectorAll('.collection .coll-card').length).toBe(0);
+  await click(traitChip(main, 'Con variantes'));
   expect(main.querySelectorAll('.collection .coll-card').length).toBe(1);
   search.value = 'mew';
   fireEvent.input(search);
@@ -198,7 +230,7 @@ test('clicking a collection card selects it, opens the sheet, plays its cry and 
   signInAs(collector());
   const { main } = await mountCollection('/coleccion');
   expect(main.querySelector('.mon-sheet')?.classList.contains('is-open')).toBe(false);
-  expect(main.querySelector('.panel-side h2')?.textContent).toContain('Charizard');
+  expect(main.querySelector('.panel-side')).toBeNull();
   await click(card(main, 'Squirtle'));
   expect(currentURL()).toBe('/coleccion?p=7');
   expect(main.querySelector('.mon-sheet')?.classList.contains('is-open')).toBe(true);
@@ -225,27 +257,30 @@ test('the sheet bar pages through the team, makes the selected one leader and go
   const { main } = await mountCollection('/coleccion?p=25');
   const bar = main.querySelector<HTMLElement>('.mon-sheet-bar')!;
   expect(bar.querySelector('.sheet-pager span')?.textContent).toBe('2 de 3');
-  await click(bar.querySelector('[aria-label="Siguiente del equipo"]')!);
+  await click(bar.querySelector('[aria-label="Siguiente"]')!);
   expect(currentURL()).toBe('/coleccion?p=1');
   expect(bar.querySelector('.sheet-pager span')?.textContent).toBe('3 de 3');
-  expect(bar.querySelector<HTMLButtonElement>('[aria-label="Siguiente del equipo"]')!.disabled).toBe(true);
+  expect(bar.querySelector<HTMLButtonElement>('[aria-label="Siguiente"]')!.disabled).toBe(true);
   await click(bar.querySelector('.sheet-lead')!);
   expect(sent.at(-1)?.body).toEqual({ team: ['1', '6', '25'] });
   expect(bar.querySelector('.sheet-lead')).toBeNull();
-  expect(bar.querySelector<HTMLButtonElement>('[aria-label="Anterior del equipo"]')!.disabled).toBe(true);
+  expect(bar.querySelector<HTMLButtonElement>('[aria-label="Anterior"]')!.disabled).toBe(true);
   await click(button(bar, '← Volver'));
   expect(currentURL()).toBe('/coleccion');
   expect(main.querySelector('.mon-sheet')?.classList.contains('is-open')).toBe(false);
 });
 
-test('a Pokémon outside the team shows no pager in the sheet bar', async () => {
+test('a Pokémon outside the team pages through the collection as it is listed', async () => {
   collectionServer({ me: collector() });
   signInAs(collector());
   const { main } = await mountCollection('/coleccion?p=7');
   const bar = main.querySelector<HTMLElement>('.mon-sheet-bar')!;
-  expect(bar.querySelector('.sheet-pager')).toBeNull();
-  expect(bar.children[2].tagName).toBe('SPAN');
+  expect(bar.querySelector('.sheet-pager')?.getAttribute('aria-label')).toBe('Tu colección');
+  expect(bar.querySelector('.sheet-pager span')?.textContent).toBe('3 de 4');
   expect(bar.querySelector('.sheet-lead')).toBeNull();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  await settle();
+  expect(currentURL()).toBe('/coleccion');
 });
 
 test('the PokeTokenBar tool links to its help, and the save button toggles the save panel', async () => {
@@ -293,7 +328,7 @@ test('selecting a Pokémon while another is still loading never shows the stale 
     },
   });
   signInAs(collector());
-  const { main } = await mountCollection('/coleccion');
+  const { main } = await mountCollection('/coleccion?p=6');
   expect(main.querySelector('.mon-panel .loading-screen.compact')).not.toBeNull();
   await click(card(main, 'Pikachu'));
   expect(main.querySelector('.panel-side h2')?.textContent).toContain('Pikachu');
@@ -307,15 +342,16 @@ test('selecting a Pokémon while another is still loading never shows the stale 
 test('a failed load shows the error inside the panel', async () => {
   collectionServer({ me: collector(), routes: { 'GET /api/me/mons/6': () => { throw new Error('Ese Pokémon no es tuyo'); } } });
   signInAs(collector());
-  const { main } = await mountCollection('/coleccion');
+  const { main } = await mountCollection('/coleccion?p=6');
   expect(main.querySelector('.mon-panel p.error')?.textContent).toBe('Ese Pokémon no es tuyo');
 });
 
-test('an empty roster shows the hint instead of an editor', async () => {
+test('an empty roster shows no cards and no editor', async () => {
   collectionServer({ me: collector({ team: [], roster: [], rosterSize: 0 }) });
   signInAs(collector({ team: [], roster: [], rosterSize: 0 }));
   const { main } = await mountCollection('/coleccion');
-  expect(main.querySelector('.mon-panel p.muted')?.textContent).toBe('Elige un Pokémon para ver sus movimientos.');
+  expect(main.querySelectorAll('.coll-card').length).toBe(0);
+  expect(main.querySelector('.panel-side')).toBeNull();
 });
 
 async function dirtyCharizard() {
@@ -430,4 +466,30 @@ test('without changes nothing asks, and selecting never scrolls the page', async
   await settle();
   expect(confirm).not.toHaveBeenCalled();
   expect(currentURL()).toBe('/stats');
+});
+
+test('the gender toggle of a card changes to the other one, and names the one in use', async () => {
+  const male = { ...SQUIRTLE, uid: 'm', gender: 'male' as const };
+  const female = { ...SQUIRTLE, uid: 'f', gender: 'female' as const };
+  const sent = collectionServer({ me: collector({ roster: [male, female] }) });
+  signInAs(collector({ roster: [male, female] }));
+  const { main } = await mountCollection('/coleccion');
+  await click(main.querySelector('[aria-label="Género de Squirtle: macho"]')!);
+  expect(sent.at(-1)?.body).toEqual({ preferred: 'f' });
+  expect(main.querySelector('[aria-label="Género de Squirtle: hembra"]')).not.toBeNull();
+});
+
+test('one switch turns every Pokémon shiny and back, and it reads as on only while all of them are', async () => {
+  const sent = collectionServer({ me: collector() });
+  signInAs(collector());
+  const { main } = await mountCollection('/coleccion');
+  const all = () => main.querySelector<HTMLInputElement>('.all-shiny input')!;
+  const pikachu = () => main.querySelector<HTMLInputElement>('.coll-card input[aria-label="Pikachu shiny"]')!;
+  expect([all().checked, pikachu().checked]).toEqual([false, false]);
+  await click(all());
+  expect(sent.at(-1)?.body).toEqual({ allShiny: true });
+  expect([all().checked, pikachu().checked]).toEqual([true, true]);
+  await click(all());
+  expect(sent.at(-1)?.body).toEqual({ allShiny: false });
+  expect([all().checked, pikachu().checked]).toEqual([false, false]);
 });

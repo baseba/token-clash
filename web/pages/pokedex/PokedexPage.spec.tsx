@@ -305,7 +305,10 @@ test('the show filter keeps registered, missing or shiny species, and an empty r
   expect(names()).toEqual(['Ivysaur']);
   await search('bulba');
   expect(main.querySelector('.dex-grid > p.muted')?.textContent).toBe('Nada coincide con el filtro.');
-  expect(main.querySelector('.dex-bar > span.muted.small')?.textContent).toBe('2 de 3 registrados en la generación I');
+  expect(main.querySelector('.dex-bar > span.muted.small')?.textContent).toBe('0 en toda la Pokédex');
+  await search('charm');
+  await show('all');
+  expect(names()).toEqual(['Charmander']);
 });
 
 test('search matches names and numbers written plainly, with # or with N.º', async () => {
@@ -425,18 +428,18 @@ test('a species drawn apart by gender offers its female sprite in the detail, an
   const { tile, detail } = await mountPokedex();
   fireEvent.click(tile('Ivysaur'));
   await settle();
-  const female = detail()!.querySelector<HTMLInputElement>('[aria-label="Ver a Ivysaur hembra"]')!;
+  const genderToggle = detail()!.querySelector<HTMLButtonElement>('[aria-label^="Género de Ivysaur"]')!;
   expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('2');
-  fireEvent.click(female);
+  fireEvent.click(genderToggle);
   await settle();
   expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('female/2');
-  fireEvent.click(female);
+  fireEvent.click(genderToggle);
   await settle();
   expect(spriteOf(detail()!.querySelector('img.dex-big'))).toBe('2');
   fireEvent.click([...detail()!.querySelectorAll('.dex-fam')][0]);
   await settle();
   expect(detail()!.querySelector('.dex-detail-top h2')?.textContent).toBe('Bulbasaur');
-  expect(detail()!.querySelector('[aria-label^="Ver a Bulbasaur hembra"]')).toBeNull();
+  expect(detail()!.querySelector('[aria-label^="Género de Bulbasaur"]')).toBeNull();
 });
 
 test('the detail closes from its button, from a click on the backdrop, or from Escape, and a tile opens it again', async () => {

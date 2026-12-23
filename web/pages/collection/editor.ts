@@ -20,10 +20,10 @@ export interface MoveFilter {
 
 export type MonEditor = ReturnType<typeof createMonEditor>;
 
-export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | undefined) {
-  const [mon, setMon] = createSignal(detail);
-  const [saved, setSaved] = createSignal<MonBuild>(savedBuild(detail));
-  const [build, setBuild] = createSignal<MonBuild>(savedBuild(detail));
+export function createMonEditor(initial: MonDetail, panel: () => HTMLElement | undefined) {
+  const [mon, setMon] = createSignal(initial);
+  const [saved, setSaved] = createSignal<MonBuild>(savedBuild(initial));
+  const [build, setBuild] = createSignal<MonBuild>(savedBuild(initial));
   const [saving, setSaving] = createSignal(false);
   const [shift, setShift] = createSignal<HiddenPowerShift | null>(null);
   const [filter, setFilter] = createSignal<MoveFilter>({ query: '', origin: 'all', onlyUsable: true });
@@ -37,6 +37,13 @@ export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | un
   const stats = createMemo(() => statsWith(mon(), build().nature, mon().ivs, build().evs));
   const savedStats = createMemo(() => statsWith(mon(), saved().nature, mon().ivs, saved().evs));
   const nature = createMemo(() => mon().natureOptions.find((option) => option.key === build().nature) ?? mon().currentNature);
+
+  function open(next: MonDetail) {
+    setMon(next);
+    setSaved(savedBuild(next));
+    setBuild(savedBuild(next));
+    setShift(null);
+  }
 
   function pickNature(key: string) {
     const current = untrack(build).nature;
@@ -64,7 +71,7 @@ export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | un
     setSaving(true);
     const sent = untrack(build);
     try {
-      const next = (await api<{ mon: MonDetail }>(`/api/me/mons/${detail.uid}`, { method: 'PUT', body: buildChanges(sent, untrack(saved)) })).mon;
+      const next = (await api<{ mon: MonDetail }>(`/api/me/mons/${untrack(mon).uid}`, { method: 'PUT', body: buildChanges(sent, untrack(saved)) })).mon;
       setMon(next);
       setSaved({ ...sent, moves: sent.moves.slice(), evs: { ...sent.evs } });
       setMe((await api<{ me: Me }>('/api/me')).me);
@@ -78,8 +85,24 @@ export function createMonEditor(detail: MonDetail, panel: () => HTMLElement | un
     }
   }
 
+  async function rename() {
+    const { uid, speciesName, nickname } = untrack(mon);
+    const name = window.prompt(`Apodo para ${speciesName} (vacío para quitarlo)`, nickname || '');
+    if (name === null) return;
+    try {
+      const { me } = await api<{ me: Me }>('/api/me', { method: 'PUT', body: { nickname: { id: uid, name } } });
+      setMe(me);
+      const renamed = me.roster.find((entry) => entry.uid === uid);
+      if (renamed) setMon((current) => ({ ...current, name: renamed.name, nickname: renamed.nickname }));
+    } catch (failure) {
+      toast((failure as Error).message);
+    }
+  }
+
   return {
     mon,
+    open,
+    rename,
     build,
     saved,
     saving,

@@ -1,4 +1,7 @@
+import { wait } from '../lib/motion.ts';
+
 export const SPRITE_CANVAS = 96;
+const LONGEST_WAIT_MS = 500;
 
 export interface SpriteSize {
   native: boolean;
@@ -21,3 +24,11 @@ export function measureSprite(img: HTMLImageElement): SpriteSize {
   return size;
 }
 
+
+export async function spriteReady(src: string): Promise<void> {
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.src = src;
+  const decoded = image.decode().then(() => measureSprite(image));
+  await Promise.race([Promise.allSettled([decoded]), wait(LONGEST_WAIT_MS)]);
+}

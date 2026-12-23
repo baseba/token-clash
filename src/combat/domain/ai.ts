@@ -1,8 +1,8 @@
-import { dexNumber, speciesData, formData, SPECIES_IDS, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { distinctSpecies, speciesData, formData, SPECIES_IDS, statsFor, PERFECT_IVS, effectiveness, type MajorStatus, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { drawWeighted, shuffled, rng, type Random } from '../../shared/domain/random.js';
 import { BATTLE_LEVEL, buildFighter, usableMovepool, MOVES_PER_FIGHTER } from './fighter.js';
 import { faintsItsUser, moveAt, moveData, type MoveData } from './moves.js';
-import { isLegendary } from '../../catalog/domain/pokedex.js';
+import { isLegendary, standsAlone } from '../../catalog/domain/pokedex.js';
 import type { Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { autoOrder, choices, validActions, submit, needsAction, moveWillFail, BATTLE_SIZE } from './battle.js';
 import type { Action, BattleFighter, BattleSide, BattleState, MoveAction, SlotChoice, SwitchAction } from './battle-types.js';
@@ -40,7 +40,6 @@ const STRONGEST_AI_TOTAL = 720;
 
 const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.floor(random() * list.length)];
 const bst = (data: { stats: readonly number[] }): number => data.stats.reduce((a, b) => a + b, 0);
-const fullyEvolved = (data: SpeciesData): boolean => data.stage >= data.chainLen - 1;
 const hpShare = (fighter: BattleFighter): number => fighter.hp / fighter.stats.hp;
 
 function rarityOf(id: number): Rarity {
@@ -133,7 +132,7 @@ function attacksForSure(id: number): boolean {
 }
 
 export function aiTeamPool(): number[] {
-  return aiPool().filter((id) => fullyEvolved(speciesData(id) as SpeciesData) && attacksForSure(id));
+  return aiPool().filter((id) => standsAlone(id) && attacksForSure(id));
 }
 
 const RARITY_CHANCE: Record<Rarity, number> = { common: 20, uncommon: 40, rare: 35, legendary: 5 };
@@ -176,8 +175,8 @@ const REROLL_CHOICES = 3;
 const PICK_NOISE: Record<'hard' | 'veryhard', number> = { hard: 2, veryhard: 0.5 };
 
 export function aiRerollCandidates(own: RosterEntry[], random: Random = Math.random): RosterEntry[] {
-  const taken = new Set(own.map((entry) => dexNumber(entry.finalID)));
-  const free = aiTeamPool().filter((id) => !taken.has(dexNumber(id)));
+  const taken = new Set(own.map((entry) => distinctSpecies(entry.finalID)));
+  const free = aiTeamPool().filter((id) => !taken.has(distinctSpecies(id)));
   return drawTeamSpecies(free, REROLL_CHOICES, random).map((id, i) => diceBase(id, PARTY_SIZE + i));
 }
 

@@ -1,4 +1,24 @@
 {
+  "311": {
+    "files": ["Front/PLUSLE.png","Front shiny/PLUSLE.png","Back/PLUSLE.png","Back shiny/PLUSLE.png"],
+    "delays": [90,90]
+  },
+  "493": {
+    "files": ["Front/ARCEUS.png","Front shiny/ARCEUS.png","Back/ARCEUS.png","Back shiny/ARCEUS.png"],
+    "delays": [135,90]
+  },
+  "512": {
+    "files": ["Front/SIMISAGE.png","Front shiny/SIMISAGE.png","Back/SIMISAGE.png","Back shiny/SIMISAGE.png"],
+    "delays": [90,90]
+  },
+  "514": {
+    "files": ["Front/SIMISEAR.png","Front shiny/SIMISEAR.png","Back/SIMISEAR.png","Back shiny/SIMISEAR.png"],
+    "delays": [90,90]
+  },
+  "516": {
+    "files": ["Front/SIMIPOUR.png","Front shiny/SIMIPOUR.png","Back/SIMIPOUR.png","Back shiny/SIMIPOUR.png"],
+    "delays": [90,90]
+  },
   "650": {
     "files": ["Front/CHESPIN.png","Front shiny/CHESPIN.png","Back/CHESPIN.png","Back shiny/CHESPIN.png"],
     "delays": [90,90]
@@ -264,9 +284,8 @@
     "delays": [90,90]
   },
   "716": {
-    "files": ["Front/XERNEAS.png","Front shiny/XERNEAS.png","Back/XERNEAS.png","Back shiny/XERNEAS.png"],
-    "delays": [90,90],
-    "showdown": ["https://play.pokemonshowdown.com/sprites/gen5ani/xerneas.gif","https://play.pokemonshowdown.com/sprites/gen5ani-shiny/xerneas.gif",null,null]
+    "files": ["Front/XERNEAS_1.png","Front shiny/XERNEAS_1.png","Back/XERNEAS_1.png","Back shiny/XERNEAS_1.png"],
+    "delays": [90,90]
   },
   "717": {
     "files": ["Front/YVELTAL.png","Front shiny/YVELTAL.png","Back/YVELTAL.png","Back shiny/YVELTAL.png"],
@@ -1513,11 +1532,11 @@
     "delays": [90,90]
   },
   "pumpkaboo-large": {
-    "files": ["Front/PUMPKABOO_2.png","Front shiny/PUMPKABOO_2.png","Back/PUMPKABOO_2.png","Back shiny/PUMPKABOO_2.png"],
+    "files": ["Front/PUMPKABOO.png","Front shiny/PUMPKABOO.png","Back/PUMPKABOO.png","Back shiny/PUMPKABOO.png"],
     "delays": [90,90]
   },
   "pumpkaboo-super": {
-    "files": ["Front/PUMPKABOO_3.png","Front shiny/PUMPKABOO_3.png","Back/PUMPKABOO_3.png","Back shiny/PUMPKABOO_3.png"],
+    "files": ["Front/PUMPKABOO.png","Front shiny/PUMPKABOO.png","Back/PUMPKABOO.png","Back shiny/PUMPKABOO.png"],
     "delays": [90,90]
   },
   "gourgeist-small": {
@@ -1525,11 +1544,11 @@
     "delays": [90,90]
   },
   "gourgeist-large": {
-    "files": ["Front/GOURGEIST_2.png","Front shiny/GOURGEIST_2.png","Back/GOURGEIST_2.png","Back shiny/GOURGEIST_2.png"],
+    "files": ["Front/GOURGEIST.png","Front shiny/GOURGEIST.png","Back/GOURGEIST.png","Back shiny/GOURGEIST.png"],
     "delays": [90,90]
   },
   "gourgeist-super": {
-    "files": ["Front/GOURGEIST_3.png","Front shiny/GOURGEIST_3.png","Back/GOURGEIST_3.png","Back shiny/GOURGEIST_3.png"],
+    "files": ["Front/GOURGEIST.png","Front shiny/GOURGEIST.png","Back/GOURGEIST.png","Back shiny/GOURGEIST.png"],
     "delays": [90,90]
   },
   "floette-eternal": {
@@ -1964,6 +1983,42 @@
     "files": ["Front/MINIOR_13.png","Front shiny/MINIOR_13.png","Back/MINIOR_13.png","Back shiny/MINIOR_13.png"],
     "delays": [90,90]
   },
+  "pikachu-hoenn-cap": {
+    "files": ["Front/PIKACHU_9.png","Front shiny/PIKACHU_9.png","Back/PIKACHU_9.png","Back shiny/PIKACHU_9.png"],
+    "delays": [90,90]
+  },
+  "pikachu-alola-cap": {
+    "files": ["Front/PIKACHU_13.png","Front shiny/PIKACHU_13.png","Back/PIKACHU_13.png","Back shiny/PIKACHU_13.png"],
+    "delays": [90,90]
+  },
+  "pikachu-rock-star": {
+    "files": ["Front/PIKACHU_3.png","Front shiny/PIKACHU_7.png","Back/PIKACHU_3.png","Back shiny/PIKACHU_7.png"],
+    "delays": [90,90]
+  },
+  "pikachu-belle": {
+    "files": ["Front/PIKACHU_4.png","Front shiny/PIKACHU_3.png","Back/PIKACHU_4.png","Back shiny/PIKACHU_3.png"],
+    "delays": [90,90]
+  },
+  "pikachu-pop-star": {
+    "files": ["Front/PIKACHU_5.png","Front shiny/PIKACHU_6.png","Back/PIKACHU_5.png","Back shiny/PIKACHU_6.png"],
+    "delays": [90,90]
+  },
+  "pikachu-phd": {
+    "files": ["Front/PIKACHU_6.png","Front shiny/PIKACHU_5.png","Back/PIKACHU_6.png","Back shiny/PIKACHU_5.png"],
+    "delays": [90,90]
+  },
+  "pikachu-libre": {
+    "files": ["Front/PIKACHU_7.png","Front shiny/PIKACHU_4.png","Back/PIKACHU_7.png","Back shiny/PIKACHU_4.png"],
+    "delays": [90,90]
+  },
+  "pikachu-cosplay": {
+    "files": ["Front/PIKACHU_2.png","Front shiny/PIKACHU_2.png","Back/PIKACHU_2.png","Back shiny/PIKACHU_2.png"],
+    "delays": [90,90]
+  },
+  "pichu-spiky-eared": {
+    "files": ["Front/PICHU_2.png","Front shiny/PICHU_2.png","Back/PICHU_2.png","Back shiny/PICHU_2.png"],
+    "delays": [90,90]
+  },
   "vivillon-meadow": {
     "files": ["Front/VIVILLON_8.png","Front shiny/VIVILLON_8.png","Back/VIVILLON_8.png","Back shiny/VIVILLON_8.png"],
     "delays": [90,90]
@@ -2269,7 +2324,11 @@
     "delays": [90,90]
   },
   "902-female": {
-    "files": ["Front/BASCULEGION_female.PNG","Front shiny/BASCULEGION_female.PNG","Back/BASCULEGION_female.PNG","Back shiny/BASCULEGION_female.PNG"],
+    "files": ["Front/BASCULEGION_1.png","Front shiny/BASCULEGION_1.png","Back/BASCULEGION_1.png","Back shiny/BASCULEGION_1.png"],
+    "delays": [90,90]
+  },
+  "pikachu-kalos-cap": {
+    "files": ["Front/PIKACHU_12.png","Front shiny/PIKACHU_12.png","Back/PIKACHU_12.png","Back shiny/PIKACHU_12.png"],
     "delays": [90,90]
   }
 }
