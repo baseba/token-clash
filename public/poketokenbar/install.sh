@@ -70,6 +70,7 @@ cp -R "$APP" "/Applications/.$APP_NAME.app.new"
 rm -rf "/Applications/$APP_NAME.app"
 mv "/Applications/.$APP_NAME.app.new" "/Applications/$APP_NAME.app"
 
-defaults write "$APP_ID" TokenClashOrigin -string "$ORIGIN"
+defaults write "$APP_ID" TokenClashOrigin -string "$ORIGIN" || [[ "$FROM_THE_APP" == 1 ]] ||
+  fail "PokeTokenBar $VERSION quedó instalada, pero macOS no dejó guardar la dirección de Token Clash. Reinicia tu Mac y vuelve a intentarlo."
 [[ "$FROM_THE_APP" == 1 ]] || open "/Applications/$APP_NAME.app"
 say "Listo: PokeTokenBar $VERSION, con las regiones de Kalos a Paldea. Tu Pokédex sigue donde estaba. Cuando Token Clash publique un parche nuevo, la app te avisa."
