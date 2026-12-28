@@ -8,7 +8,7 @@ import { PARTY_LIMIT, RECRUIT_LINE, START_LEVEL, TWIST_KEYS, type RoomKind, type
 import { labOffers } from './lab.js';
 import { DETOURS, levelCap } from './floors.js';
 import { evolutionPath, expForLevel } from './growth.js';
-import { FEATHER_EVS, lockedAbilities, VITAMIN_EVS, type Reward, type RewardTier } from './rewards.js';
+import { FEATHER_EVS, lockedAbilities, offeredAt, REWARDS_PER_REST, type OfferedReward, VITAMIN_EVS, type Reward, type RewardTier } from './rewards.js';
 import type { FloorScore } from './score.js';
 import { TowerRun, type RewardChoice, type TowerMon } from './tower-run.js';
 import { BATTLE_SIZE } from '../../combat/domain/battle.js';
@@ -156,11 +156,11 @@ test('a move reward joins the list of everyone it fits, and only the one you cho
   win(run);
   const [chosen, other, left] = run.party;
   assert.ok(left, 'the climb starts with three');
-  run.rewards = [{ id: 'tm', kind: 'tm', tier: 'rare', move: 'protect', fits: [chosen.uid, other.uid], reasons: {} }];
+  run.rewards = [{ id: 'tm', kind: 'tm', tier: 'rare', move: 'aeroblast', fits: [chosen.uid, other.uid], reasons: {} }];
   const otherMoves = [...other.moves];
   run.takeReward('tm', { uid: chosen.uid }, { at: 5, roster });
-  assert.ok(chosen.known.includes('protect') && other.known.includes('protect'));
-  assert.ok(!left.known.includes('protect'));
+  assert.ok(chosen.known.includes('aeroblast') && other.known.includes('aeroblast'));
+  assert.ok(!left.known.includes('aeroblast'));
   assert.deepEqual(other.moves, otherMoves);
 });
 
@@ -868,14 +868,60 @@ test('a hideout promises an epic reward, a tough room or a boss a rare one; a pl
   assert.ok(rests('trainer').some((tiers) => tiers.every((tier) => tier === 'common')));
 });
 
+test('a room without a battle offers five rewards, one of them rare at least, and a deal an epic one', () => {
+  for (let index = 0; index < 200; index++) {
+    const rested = restAfter(index, 'rest');
+    const extra = rested.twist === 'market' ? 1 : 0;
+    assert.equal(rested.rewards.length, 5 + extra, `${index}`);
+    assert.ok(tiersOf(rested).some((tier) => tier !== 'common'), `${index}`);
+  }
+  for (let index = 0; index < 30; index++) {
+    const dealt = climbing(null, `deal${index}`);
+    for (let floor = 1; floor < 3; floor++) {
+      win(dealt);
+      dealt.moveOn(4);
+    }
+    rollUntil(dealt, 'deal');
+    dealt.chooseRoom('deal', { at: 2, roster, releaseUid: dealt.party[0].uid });
+    assert.ok(tiersOf(dealt).includes('epic'), `${index}`);
+  }
+});
+
+test('a climb remembers what its last eight floors offered, and starts with nothing offered nor taught', () => {
+  const run = climbing();
+  assert.deepEqual([run.offered, run.taught], [[], []]);
+  run.floor = 12;
+  const past = (floor: number): OfferedReward => ({ floor, kind: 'mint', detail: null });
+  run.offered = [past(3), past(4), past(11)];
+  win(run);
+  assert.deepEqual(run.offered, [past(4), past(11), ...offeredAt(12, run.rewards)]);
+});
+
+test('declining the recruits adds rewards of other kinds than the ones still on offer', () => {
+  const declined = (index: number, left: Reward[]) => {
+    const run = restAfter(index, 'boss');
+    run.rewards = left;
+    run.offered = [];
+    run.picks = 1;
+    run.declineRecruits(6);
+    return run.rewards;
+  };
+  for (let index = 0; index < 5; index++) {
+    const fresh = declined(index, []);
+    assert.ok(fresh.length > 1 && fresh.every((reward) => /^5:.+:i$/.test(reward.id)), `${index}`);
+    const kept = { ...fresh[0], id: 'kept' };
+    assert.deepEqual(declined(index, [kept]), [kept, ...fresh.slice(1)], `${index}`);
+  }
+});
+
 test('in a market twist a rest offers one reward more', () => {
   const market = climbing(25, 'r13');
   assert.equal(market.twist, 'market');
   win(market);
-  assert.equal(market.rewards.length, 4);
+  assert.equal(market.rewards.length, REWARDS_PER_REST + 1);
   const plain = climbing();
   win(plain);
-  assert.equal(plain.rewards.length, 3);
+  assert.equal(plain.rewards.length, REWARDS_PER_REST);
 });
 
 const soloClimb = (name: string) => {
@@ -1067,6 +1113,33 @@ test('a machine skips a move the Pokémon already has, and with four moves and n
   assert.ok(mon.known.includes('swift'));
 });
 
+test('a move the climb was taught is known by later recruits that can learn it, and by no other', () => {
+  const run = soloClimb('Raichu');
+  give(run, { id: 'tm', kind: 'tm', tier: 'rare', move: 'surf', fits: [run.party[0].uid], reasons: {} });
+  const recruit = (name: string, index: number) => {
+    const recruited = entry(name, index);
+    run.offers = [{ id: `den:${index}`, guide: { key: 'den', title: 'Madriguera', line: '' }, entry: recruited, speciesId: evolutionPath(recruited.finalID)[0], level: 5 }];
+    run.recruit(`den:${index}`, null, 5);
+    return run.party.at(-1) as TowerMon;
+  };
+  assert.ok(recruit('Blastoise', 20).known.includes('surf'));
+  assert.ok(!recruit('Arcanine', 21).known.includes('surf'));
+  run.release(run.party[0].uid, 6);
+  assert.ok(recruit('Lapras', 22).known.includes('surf'), 'also once the first to learn it is gone');
+});
+
+test('a Pokémon learns the moves the climb was taught once it evolves into a form that can', () => {
+  const run = soloClimb('Gyarados');
+  const [magikarp] = run.party;
+  run.taught = ['surf'];
+  run.floor = 20;
+  give(run, candy(1, magikarp.uid));
+  assert.ok(!magikarp.known.includes('surf'));
+  const [growth] = give(run, candy(20, magikarp.uid));
+  assert.equal(magikarp.speciesId, speciesIdByName('Gyarados'));
+  assert.ok(growth.learned.includes('surf') && magikarp.known.includes('surf'));
+});
+
 test('a recruit joins at the level cap of the floor at most', () => {
   const run = climbing();
   win(run);
@@ -1109,7 +1182,7 @@ test('a rival in a climb comes from the climb\'s seed and the draw of its floor,
 test('a reroll keeps the promise of the rest it changes: as many rewards, of the same best tier, and only commons where it had only commons', () => {
   const rerolled = (room: RoomKind, keep: (run: TowerRun) => boolean) => {
     const rerolls: RewardTier[][] = [];
-    for (let index = 0; rerolls.length < 12 && index < 200; index++) {
+    for (let index = 0; rerolls.length < 12 && index < 600; index++) {
       const run = restAfter(index, room);
       if (!keep(run)) continue;
       const count = run.rewards.length;

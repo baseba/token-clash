@@ -115,14 +115,14 @@ function taught(kind: MoveKind, party: readonly RewardTarget[] = learners): (Rew
 const powerOf = (move: string): number => moveData(move)?.power ?? 0;
 const originOf = (reward: Reward & { move: string }, party: readonly RewardTarget[] = learners): string[] =>
   reward.fits.map((uid) => moveOrigins({ finalID: party.find((mon) => mon.uid === uid)?.speciesId ?? 0 }).get(reward.move)?.origin ?? 'none');
-const originsOf = (kinds: readonly MoveKind[]): string[] => [...new Set(kinds.flatMap((kind) => taught(kind).flatMap((reward) => originOf(reward))))].sort();
+const comesFrom = (kind: MoveKind, origins: readonly string[]): boolean => taught(kind).every((reward) => originOf(reward).some((origin) => origins.includes(origin)));
 
-test('each move reward teaches through its own channel, and the type-minded ones through any of them', () => {
-  assert.deepEqual(originsOf(['tm', 'powerTm']), ['machine']);
-  assert.deepEqual(originsOf(['tutor']), ['tutor']);
-  assert.deepEqual(originsOf(['eggMove']), ['egg']);
-  assert.deepEqual(originsOf(['supportTm']), ['machine']);
-  assert.deepEqual(originsOf(['memory', 'gem', 'quickClaw', 'teraShard']), ['egg', 'level', 'machine', 'tutor']);
+test('each move reward draws a move from its own channel, and fits everyone who can learn it through any other', () => {
+  assert.ok(comesFrom('tm', ['machine']) && comesFrom('powerTm', ['machine']));
+  assert.ok(comesFrom('tutor', ['tutor']) && comesFrom('eggMove', ['egg']));
+  assert.ok(comesFrom('supportTm', ['machine', 'tutor']));
+  for (const kind of Object.keys(MOVE_TIERS) as MoveKind[])
+    for (const reward of taught(kind)) assert.deepEqual(reward.fits, learners.filter((mon) => moveOrigins({ finalID: mon.speciesId }).has(reward.move)).map((mon) => mon.uid), reward.id);
 });
 
 test('a support machine can also come from a tutor', () => {
@@ -180,12 +180,12 @@ test('an attack worth teaching hits with at least 60 power, while a Gem or a Qui
 test('each move family keeps to its kind of attack', () => {
   const typesOf = (uid: string) => speciesData(learners.find((mon) => mon.uid === uid)?.speciesId ?? 0)?.types ?? [];
   const memories = taught('memory');
-  assert.ok(memories.every((reward) => alwaysDamages(reward.move) && reward.fits.every((uid) => !typesOf(uid).includes(moveData(reward.move)?.type ?? ''))));
+  assert.ok(memories.every((reward) => alwaysDamages(reward.move) && reward.fits.some((uid) => !typesOf(uid).includes(moveData(reward.move)?.type ?? ''))));
   assert.ok(memories.some((reward) => powerOf(reward.move) > 75));
   assert.ok(taught('gem').some((reward) => !moveData(reward.move)?.priority));
   assert.ok(taught('quickClaw').every((reward) => (moveData(reward.move)?.priority ?? 0) > 0));
   const shards = taught('teraShard');
-  assert.ok(shards.every((reward) => powerOf(reward.move) >= 80 && reward.fits.every((uid) => typesOf(uid).includes(moveData(reward.move)?.type ?? ''))));
+  assert.ok(shards.every((reward) => powerOf(reward.move) >= 80 && reward.fits.some((uid) => typesOf(uid).includes(moveData(reward.move)?.type ?? ''))));
   assert.ok(shards.some((reward) => powerOf(reward.move) === 80));
   assert.ok(taught('powerTm').some((reward) => powerOf(reward.move) === 90));
   assert.ok(taught('tutor').length && taught('eggMove').length);

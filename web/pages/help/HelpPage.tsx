@@ -160,6 +160,7 @@ const TOPIC_BODIES: Record<TopicKey, () => JSX.Element> = {
         <li>Cada 5 pisos hay un gimnasio, y cada 25 el Alto Mando y el campeón.</li>
         <li>Cada subida trae un rumor que cambia algo de las reglas.</li>
         <li>Después de cada victoria descansas y eliges una recompensa (dos después de un jefe). Puedes volver a sortearlas una vez por parada.</li>
+        <li>Un movimiento que ganas como recompensa queda para toda la subida: lo saben todos los que pueden aprenderlo, también los que reclutes después.</li>
       </ul>
       <p class="muted small">Si pierdes, la subida termina; también puedes abandonarla. Tu avance se guarda entre pisos. El puntaje depende del piso al que llegas, tu equipo y la dificultad.</p>
     </>

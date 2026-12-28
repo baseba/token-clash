@@ -26,7 +26,7 @@ function moveOf(reward: Reward): string {
   return reward.move;
 }
 
-test('a rest offers three different rewards, each saying why it fits every party member', () => {
+test('a rest offers four different rewards, each saying why it fits every party member', () => {
   for (let seed = 0; seed < 20; seed++) {
     const party = [target('a', 'Charmander'), target('b', 'Squirtle')];
     const rewards = restRewards(party, plain, rng(seed));
@@ -170,9 +170,9 @@ test('the move families teach what their name says', () => {
   const typesOf = (uid: string) => speciesData(party.find((member) => member.uid === uid)!.speciesId)?.types ?? [];
   for (const reward of rewards) {
     const move = 'move' in reward ? moveData(reward.move) : undefined;
-    if (reward.kind === 'memory' || reward.kind === 'gem') assert.ok(reward.fits.every((uid) => !typesOf(uid).includes(move?.type as string)), `${reward.kind} ${reward.move}`);
+    if (reward.kind === 'memory' || reward.kind === 'gem') assert.ok(reward.fits.some((uid) => !typesOf(uid).includes(move?.type as string)), `${reward.kind} ${reward.move}`);
     if (reward.kind === 'gem') assert.ok((move?.power ?? 0) <= 75, reward.move);
-    if (reward.kind === 'teraShard') assert.ok(reward.fits.every((uid) => typesOf(uid).includes(move?.type as string)) && (move?.power ?? 0) >= 80, reward.move);
+    if (reward.kind === 'teraShard') assert.ok(reward.fits.some((uid) => typesOf(uid).includes(move?.type as string)) && (move?.power ?? 0) >= 80, reward.move);
     if (reward.kind === 'quickClaw') assert.ok((move?.priority ?? 0) > 0, reward.move);
     if (reward.kind === 'supportTm') assert.equal(move?.category, 'status', reward.move);
   }

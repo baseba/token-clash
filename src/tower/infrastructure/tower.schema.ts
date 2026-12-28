@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { FloorResult, TowerMon } from '../domain/tower-run.js';
 import type { Offer } from '../domain/lab.js';
-import type { Reward } from '../domain/rewards.js';
+import type { OfferedReward, Reward } from '../domain/rewards.js';
 import type { Rolls } from '../domain/floors.js';
 import type { FloorScore } from '../domain/score.js';
 
@@ -18,6 +18,8 @@ export const towerRuns = sqliteTable(
     party: text({ mode: 'json' }).$type<TowerMon[]>().notNull(),
     offers: text({ mode: 'json' }).$type<Offer[]>().notNull(),
     rewards: text({ mode: 'json' }).$type<Reward[]>().notNull(),
+    offered: text({ mode: 'json' }).$type<OfferedReward[]>().notNull().default([]),
+    taught: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
     room: text(),
     picks: integer().notNull().default(0),
     rerolls: integer().notNull().default(0),

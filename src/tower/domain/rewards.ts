@@ -63,6 +63,13 @@ type MoveKind = (typeof MOVE_REWARDS)[number];
 type LevelKind = (typeof LEVEL_REWARDS)[number];
 type ItemKind = keyof typeof ITEM_REWARDS;
 
+const REWARD_FAMILIES: readonly (readonly RewardKind[])[] = [
+  MOVE_REWARDS,
+  LEVEL_REWARDS,
+  ['vitamin', 'feather', 'machoBrace', 'vitaminBag', 'weights', 'bottleCap', 'goldCap'],
+  ['commonItem', 'rareItem', 'epicItem'],
+];
+
 export type TrainingChange =
   | { kind: 'vitamin' | 'feather' | 'bottleCap'; stat: StatKey }
   | { kind: 'machoBrace' | 'vitaminBag' | 'weights' | 'goldCap' }
@@ -92,6 +99,12 @@ export interface RewardTarget {
   item?: string | null;
 }
 
+export interface OfferedReward {
+  floor: number;
+  kind: RewardKind;
+  detail: string | null;
+}
+
 export interface RestContext {
   floor: number;
   boss: boolean;
@@ -103,6 +116,7 @@ export interface RestContext {
   extra?: number;
   favored?: readonly RewardKind[];
   candyBonus?: number;
+  offered?: readonly OfferedReward[];
 }
 
 export const TWIST_REWARDS: Partial<Record<TwistKey, Partial<RestContext>>> = {
@@ -117,7 +131,9 @@ export const TWIST_REWARDS: Partial<Record<TwistKey, Partial<RestContext>>> = {
 };
 const FAVORED_CHANCE = 0.7;
 
-export const REWARDS_PER_REST = 3;
+export const REWARDS_PER_REST = 4;
+export const KIND_RETURNS_AFTER = 2;
+export const DETAIL_RETURNS_AFTER = 8;
 export const VITAMIN_EVS = 64;
 export const FEATHER_EVS = 24;
 export const BRACE_EVS = 32;
@@ -142,6 +158,8 @@ const tierWeights = (floor: number): Record<RewardTier, number> => ({ common: Ma
 export const TIER_ORDER: readonly RewardTier[] = ['common', 'rare', 'epic'];
 export const STATS = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'] as const satisfies readonly StatKey[];
 const STAT_NAMES: Record<StatKey, string> = { hp: 'PS', atk: 'Ataque', def: 'Defensa', satk: 'At. Esp.', sdef: 'Def. Esp.', spd: 'Velocidad' };
+
+export const canLearn = (speciesId: number, move: string): boolean => moveOrigins({ finalID: speciesId }).has(move);
 
 const teachable = (target: RewardTarget, origins: readonly string[]): string[] =>
   [...moveOrigins({ finalID: target.speciesId })]
@@ -288,11 +306,13 @@ const canStillEvolve = (target: Pick<RewardTarget, 'speciesId' | 'finalId'>): bo
   return path.indexOf(target.speciesId) < path.length - 1;
 };
 
-function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], random: Random): string {
+function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], seen: ReadonlySet<string | null>, random: Random): string {
   const attackTypes = [...new Set(party.flatMap((target) => target.known.filter(alwaysDamages).map((id) => moveData(id)?.type ?? '')))];
   const boosters = new Set(attackTypes.map((type) => boosterOf(type)));
   const options = Object.values(HELD_ITEMS).filter((item) => item.tier === tier && (!item.boosts || boosters.has(item.key)) && (!item.unevolved || party.some(canStillEvolve)));
-  return options[Math.floor(random() * options.length)].key;
+  const unseen = options.filter((item) => !seen.has(item.key));
+  const pool = unseen.length ? unseen : options;
+  return pool[Math.floor(random() * pool.length)].key;
 }
 
 function itemFit(key: string, target: RewardTarget): string | null {
@@ -399,7 +419,7 @@ function judged(party: readonly RewardTarget[], fitsWhy: (target: RewardTarget) 
   return { fits, reasons };
 }
 
-function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: RestContext, random: Random): Reward | null {
+function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: RestContext, seen: ReadonlySet<string | null>, random: Random): Reward | null {
   const { floor, boss, cap, recruitable } = context;
   const base = <K extends RewardKind>(of: K, detail = '') => ({ id: `${floor}:${of}${detail}`, kind: of, tier: REWARD_TIERS[of] });
   const atCap = () => `Ya está en el tope (Nv ${cap})`;
@@ -490,11 +510,11 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     case 'supportTm':
     case 'quickClaw':
     case 'teraShard': {
-      const move = shuffled([...new Set(party.flatMap((target) => teachableBy(kind, target)))].filter((id) => worthTeaching(kind, id)), random)[0];
+      const move = shuffled([...new Set(party.flatMap((target) => teachableBy(kind, target)))].filter((id) => worthTeaching(kind, id) && !seen.has(id)), random)[0];
       if (!move) return null;
       const judgement = judged(
         party,
-        (target) => (teachableBy(kind, target).includes(move) ? `${kind === 'mushroom' ? 'Lo aprendería pronto · ' : ''}${moveGain(target, move)}` : null),
+        (target) => (canLearn(target.speciesId, move) && !target.known.includes(move) ? `${kind === 'mushroom' && teachableBy(kind, target).includes(move) ? 'Lo aprendería pronto · ' : ''}${moveGain(target, move)}` : null),
         (target) => (target.known.includes(move) ? 'Ya lo conoce' : 'No lo aprende'),
       );
       return { ...base(kind, `:${move}`), move, ...judgement };
@@ -531,12 +551,19 @@ function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: R
     case 'commonItem':
     case 'rareItem':
     case 'epicItem': {
-      const item = heldItemFor(ITEM_REWARDS[kind], party, random);
+      const item = heldItemFor(ITEM_REWARDS[kind], party, seen, random);
       const judgement = judged(party, (target) => itemFit(item, target), (target) => (target.item === item ? 'Ya lo lleva' : HELD_ITEMS[item].unevolved ? 'Ya no evoluciona' : 'No tiene ataques de ese tipo'));
       return judgement.fits.length ? { ...base(kind, `:${item}`), item, ...judgement } : null;
     }
   }
 }
+
+const detailOf = (reward: Reward): string | null => ('move' in reward ? reward.move : 'item' in reward ? reward.item : null);
+
+export const offeredAt = (floor: number, rewards: readonly Reward[]): OfferedReward[] => rewards.map((reward) => ({ floor, kind: reward.kind, detail: detailOf(reward) }));
+
+const crowded = (kind: RewardKind, rewards: readonly Reward[]): boolean =>
+  REWARD_FAMILIES.some((family) => family.includes(kind) && rewards.some((reward) => family.includes(reward.kind)));
 
 export function restRewards(party: readonly RewardTarget[], context: RestContext, random: Random): Reward[] {
   const count = (context.count ?? REWARDS_PER_REST + (context.floor >= MORE_REWARDS_FROM ? 1 : 0)) + (context.extra ?? 0);
@@ -545,6 +572,8 @@ export function restRewards(party: readonly RewardTarget[], context: RestContext
   const minIndex = Math.min(TIER_ORDER.indexOf(context.minTier), maxIndex);
   const rewards: Reward[] = [];
   const tried = new Set<RewardKind>();
+  const recentKinds = new Set(context.offered?.filter(({ floor }) => floor >= context.floor - KIND_RETURNS_AFTER).map(({ kind }) => kind));
+  const seen = new Set(context.offered?.filter(({ floor }) => floor >= context.floor - DETAIL_RETURNS_AFTER).map(({ detail }) => detail));
   while (rewards.length < count) {
     const lastSlot = rewards.length === count - 1;
     const promised = rewards.some((reward) => TIER_ORDER.indexOf(reward.tier) >= minIndex);
@@ -556,11 +585,16 @@ export function restRewards(party: readonly RewardTarget[], context: RestContext
     const tier = open.find((option) => (roll -= weight(option)) <= 0) ?? open[0];
     const kinds = REWARD_KINDS.filter((kind) => REWARD_TIERS[kind] === tier && !tried.has(kind));
     const liked = kinds.filter((kind) => context.favored?.includes(kind));
-    const pool = liked.length && random() < FAVORED_CHANCE ? liked : kinds;
+    const roomy = kinds.filter((option) => !crowded(option, rewards));
+    const drawable = liked.length && random() < FAVORED_CHANCE ? liked : roomy.length ? roomy : kinds;
+    const fresh = drawable.filter((option) => !recentKinds.has(option));
+    const pool = fresh.length ? fresh : drawable;
     const kind = pool[Math.floor(random() * pool.length)];
     tried.add(kind);
-    const reward = makeReward(kind, party, context, random);
-    if (reward) rewards.push(reward);
+    const reward = makeReward(kind, party, context, seen, random);
+    if (!reward) continue;
+    rewards.push(reward);
+    seen.add(detailOf(reward));
   }
   return rewards;
 }

@@ -1,7 +1,7 @@
-import { finalForms, genderFor, lineage, NATURE_NAMES, ofRegularLine, speciesData, speciesInForm, speciesOfGender, type SpeciesData } from '../../catalog/domain/creatures.js';
+import { genderFor, lineage, NATURE_NAMES, speciesData, speciesInForm, speciesOfGender, type SpeciesData } from '../../catalog/domain/creatures.js';
 import { standsAlone } from '../../catalog/domain/pokedex.js';
 import { fnv1a } from '../../shared/domain/random.js';
-import { uniqueSpecies, variantKey } from '../../catalog/domain/variant.js';
+import { fullyEvolved, uniqueSpecies, variantKey } from '../../catalog/domain/variant.js';
 import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
 import { invalid } from '../../shared/domain/errors.js';
@@ -107,12 +107,7 @@ function entryFrom(raw: Json, { finalID, baseID, defaultLevel, fallbackId, chain
 export function evolvedGraduate(entry: RosterEntry, chain: unknown): RosterEntry {
   const endOfSavedChain = Array.isArray(chain) && chain[chain.length - 1] === entry.finalID;
   if (entry.level !== GRADUATED_LEVEL || !endOfSavedChain) return entry;
-  const evolved = finalForms(entry.finalID).filter((id) => id !== entry.finalID && ofRegularLine(id) === ofRegularLine(entry.finalID));
-  const later = uniqueSpecies(evolved.map((finalID) => ({ finalID })));
-  if (!later.length) return entry;
-  const finalID = speciesOfGender(later[fnv1a(entry.id) % later.length].finalID, entry.gender);
-  const species = speciesData(finalID);
-  return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
+  return fullyEvolved(entry);
 }
 
 export function stagesThatStandAlone(entry: RosterEntry): RosterEntry[] {

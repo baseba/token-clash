@@ -44,13 +44,29 @@ test('the same line twice in the collection counts once', () => {
   assert.equal(collectionLines([entry('Charizard', 1), entry('Charmeleon', 2), entry('Pikachu', 3)], rng(1)).length, 2);
 });
 
+test('a species your collection keeps apart from its evolution climbs as the evolution you own', () => {
+  for (let seed = 0; seed < 20; seed++) {
+    const owned = collection(['Scyther', 'Scizor', 'Onix', 'Steelix']).map((mon) => ({ ...mon, id: `${mon.id}-${seed}` }));
+    const lines = collectionLines(owned, rng(seed)).map((mon) => speciesData(mon.finalID)?.name);
+    assert.deepEqual(lines.sort(), ['Scizor', 'Steelix'], `${seed}`);
+  }
+});
+
+test('a species whose evolution you do not own can still evolve in the Tower', () => {
+  const scyther = entry('Scyther', 1);
+  const [offer] = labOffers([scyther], 5, rng(1));
+  assert.equal(offer.speciesId, scyther.finalID);
+  assert.ok(['Scizor', 'Kleavor'].includes(speciesData(offer.entry.finalID)?.name as string));
+  assert.equal(scyther.finalID, speciesIdByName('Scyther'), 'the collection keeps its Scyther');
+});
+
 test('a leader offers Pokémon of your collection that are not in your party, of its type first', () => {
   const guide = { key: 'roark', title: 'Líder Roark', line: '', type: 'rock' };
   const party = [evolutionPath(roster[0].finalID)[0]];
   const offers = recruitOffers(roster, party, guide, 20, rng(3));
   assert.equal(offers.length, 3);
   assert.ok(offers.every((offer) => evolutionPath(offer.entry.finalID)[0] !== party[0]));
-  const rocks = new Set(['Golem', 'Onix'].map((name) => speciesIdByName(name)));
+  const rocks = new Set(['Golem', 'Steelix'].map((name) => speciesIdByName(name)));
   assert.ok(offers.some((offer) => rocks.has(offer.entry.finalID)));
 });
 
@@ -73,7 +89,7 @@ const collection = (names: string[]) => names.map(entry);
 const isLegendaryOffer = (offer: Offer) => baseStatTotal(offer.entry.finalID) >= 580;
 
 test('the professor offers two of each third of your collection, sometimes a legendary but never two', () => {
-  const thirds = [['Onix', 'Butterfree', 'Beedrill', 'Raticate'], ['Fearow', 'Arbok', 'Pidgeot', 'Golem'], ['Gengar', 'Charizard', 'Mewtwo', 'Lugia']];
+  const thirds = [['Delibird', 'Butterfree', 'Beedrill', 'Raticate'], ['Fearow', 'Arbok', 'Pidgeot', 'Golem'], ['Gengar', 'Charizard', 'Mewtwo', 'Lugia']];
   const roster = collection(thirds.flat());
   const legendaries = new Set<number>();
   for (let seed = 0; seed < 20; seed++) {
@@ -124,7 +140,7 @@ test('a Pokémon the catalog no longer knows is left out of the collection', () 
 
 test('a leader of a type offers its type first, each Pokémon once, and comes under its own name', () => {
   const guide = { key: 'brock', title: 'Líder Brock', line: 'Rocas.', type: 'rock' };
-  const rocks = new Set(['Golem', 'Onix'].map((name) => speciesIdByName(name)));
+  const rocks = new Set(['Golem', 'Steelix'].map((name) => speciesIdByName(name)));
   for (let seed = 0; seed < 20; seed++) {
     const offers = recruitOffers(roster, [], guide, 20, rng(seed));
     assert.equal(offers.length, 3, `${seed}`);

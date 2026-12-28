@@ -1,5 +1,6 @@
 import { NATURE_KEYS, speciesData } from '../../catalog/domain/creatures.js';
 import { fnv1a, shuffled, type Random } from '../../shared/domain/random.js';
+import { fullyEvolved } from '../../catalog/domain/variant.js';
 import { drawEntries } from '../../combat/domain/random-party.js';
 import type { RosterEntry } from '../../catalog/domain/roster-entry.js';
 import { LAB_OFFERS, PROFESSOR } from '../../catalog/domain/tower-cast.js';
@@ -22,9 +23,14 @@ export interface Offer {
 const LEGENDARY_TOTAL = 580;
 const RECRUIT_OFFERS = 3;
 
+function wholeLines(roster: readonly RosterEntry[]): RosterEntry[] {
+  const earlierStages = new Set(roster.flatMap((entry) => evolutionPath(entry.finalID).slice(0, -1)));
+  return roster.filter((entry) => !earlierStages.has(entry.finalID)).map(fullyEvolved);
+}
+
 export function collectionLines(roster: readonly RosterEntry[], random: Random): RosterEntry[] {
   const byLine = new Map<number, RosterEntry>();
-  for (const entry of drawEntries(roster, random)) if (speciesData(entry.finalID) && !byLine.has(lineOf(entry.finalID))) byLine.set(lineOf(entry.finalID), entry);
+  for (const entry of drawEntries(wholeLines(roster), random)) if (speciesData(entry.finalID) && !byLine.has(lineOf(entry.finalID))) byLine.set(lineOf(entry.finalID), entry);
   return [...byLine.values()];
 }
 
