@@ -15,6 +15,7 @@ const INDEX = new URL(ANIMATED_SPRITES_INDEX, OUT);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const DELAY_DENOMINATOR = 1000;
 const DISPOSE_TO_TRANSPARENT = 1;
+const OUTPUT_VERSION = '2';
 
 export function stripFrames(strip) {
   const side = strip.height;
@@ -137,6 +138,10 @@ async function downloadStrip(file) {
 
 const spriteFilesOf = (slug) => [0, 1, 2, 3].map((variant) => animatedSpriteFile(slug, variant));
 
+export function frontForStillBacks(files, moves) {
+  return files.map((file, variant) => (BACK_VARIANTS.has(variant) && !moves[variant] && moves[variant - 2] ? files[variant - 2] : file));
+}
+
 async function convert(slugs, manifest, converted) {
   const failed = [];
   let done = 0;
@@ -145,10 +150,12 @@ async function convert(slugs, manifest, converted) {
     try {
       const sprites = await Promise.all([0, 1, 2, 3].map((variant) => downloadStrip(entry.files[variant]).then(stripFrames)));
       const scaled = matchShinyScale(sprites);
-      const files = spriteFilesOf(slug);
+      const delays = scaled.map((_, variant) => (BACK_VARIANTS.has(variant) ? entry.delays[1] : entry.delays[0]));
+      const moves = scaled.map((frames, variant) => frames.length > 1 && delays[variant] > 0);
+      const ownFiles = spriteFilesOf(slug);
+      const files = frontForStillBacks(ownFiles, moves);
       scaled.forEach((frames, variant) => {
-        const delay = BACK_VARIANTS.has(variant) ? entry.delays[1] : entry.delays[0];
-        writeFileSync(new URL(files[variant], OUT), encodeAnimatedPng(frames, delay));
+        if (files[variant] === ownFiles[variant]) writeFileSync(new URL(files[variant], OUT), encodeAnimatedPng(frames, delays[variant]));
       });
       converted.set(slug, files);
     } catch (error) {
@@ -161,12 +168,11 @@ async function convert(slugs, manifest, converted) {
 
 async function main() {
   const text = readFileSync(MANIFEST, 'utf8');
-  const fingerprint = createHash('sha256').update(UPSTREAM.essentials.commit).update(text).digest('hex');
+  const fingerprint = createHash('sha256').update(OUTPUT_VERSION).update(UPSTREAM.essentials.commit).update(text).digest('hex');
   const previous = existsSync(INDEX) ? JSON.parse(readFileSync(INDEX, 'utf8')) : null;
   const manifest = JSON.parse(text);
   const slugs = Object.keys(manifest);
-  const complete = (slug) => spriteFilesOf(slug).every((file) => existsSync(new URL(file, OUT)));
-  const kept = new Map(previous?.fingerprint === fingerprint ? Object.entries(previous.sprites ?? {}).filter(([slug]) => manifest[slug] && complete(slug)) : []);
+  const kept = new Map(previous?.fingerprint === fingerprint ? Object.entries(previous.sprites ?? {}).filter(([slug, files]) => manifest[slug] && files.every((file) => existsSync(new URL(file, OUT)))) : []);
   const pending = slugs.filter((slug) => !kept.has(slug));
   if (!pending.length) {
     console.log(`Sprites animados al día: ${kept.size} en public/animated/.`);

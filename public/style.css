@@ -447,6 +447,7 @@ input[type=text]:focus, input[type=password]:focus, .btn:focus-visible, .mon:foc
 .creature { position: relative; aspect-ratio: 1 / 1; }
 .creature img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; user-select: none; }
 .creature img.native { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); object-fit: fill; }
+.creature.mirrored img { scale: -1 1; }
 .creature.legendary img { filter: drop-shadow(0 0 5px rgb(255 211 77 / .75)); }
 .creature.is-shiny::before, .creature.is-shiny::after {
   content: "✦"; position: absolute; color: #fff6b0; font-size: .95rem; line-height: 1; pointer-events: none;
