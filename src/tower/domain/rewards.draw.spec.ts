@@ -34,7 +34,7 @@ test('a calm room asked for more rewards than it has common kinds offers each of
 });
 
 test('a promised tier binds only the last slot, and only until some reward already keeps the promise', () => {
-  const tiers = rests(rest({ floor: 10, minTier: 'rare' })).map((rewards) => rewards.map((reward) => reward.tier).join(' '));
+  const tiers = rests(rest({ floor: 10, minTier: 'rare', count: 3 })).map((rewards) => rewards.map((reward) => reward.tier).join(' '));
   assert.ok(tiers.some((drawn) => drawn.startsWith('common')), 'the first slots can still be common');
   assert.ok(tiers.includes('rare common common') && tiers.includes('common rare common'), 'one rare reward keeps the promise for the last slot');
   assert.ok(tiers.every((drawn) => drawn.split(' ').some((tier) => tier !== 'common')));
@@ -49,6 +49,29 @@ test('a favoured kind doubles the weight of its tier while it is still to be dra
 test('a favoured kind is picked within its tier about seven times in ten', () => {
   const stones = share(rest({ minTier: 'epic', maxTier: 'epic', count: 1, favored: ['stone'] }), (reward) => reward.kind === 'stone');
   assert.ok(stones > 0.5 && stones < 0.95, `${stones}`);
+});
+
+test('a rest offers at most one reward of each family, unless the rumour favours it', () => {
+  const families = [['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'], ['candy', 'expCandy', 'expShare', 'candyJar'], ['commonItem', 'rareItem', 'epicItem']];
+  const most = (context: RestContext, family: string[]) => Math.max(...rests(context).map((rewards) => rewards.filter((reward) => family.includes(reward.kind)).length));
+  for (const family of families) assert.equal(most(rest({ floor: 10 }), family), 1, family[0]);
+  assert.ok(most(rest({ floor: 10, favored: ['tm', 'tutor', 'memory'] }), families[0]) > 1);
+});
+
+test('a kind offered in the last two stops waits, and comes back after them', () => {
+  const kindsAfter = (floor: number) => new Set(rests(rest({ floor: 10, offered: [{ floor, kind: 'tm', detail: null }, { floor, kind: 'mint', detail: null }] })).flat().map((reward) => reward.kind));
+  for (const floor of [8, 9, 10]) assert.ok(!kindsAfter(floor).has('tm') && !kindsAfter(floor).has('mint'), `${floor}`);
+  assert.ok(kindsAfter(7).has('tm') && kindsAfter(7).has('mint'));
+});
+
+test('a move offered in the last eight floors is not offered again under any kind', () => {
+  const context = rest({ floor: 20, favored: ['tm', 'tutor', 'memory', 'powerTm'] });
+  const movesOf = (rewards: Reward[]) => rewards.flatMap((reward) => ('move' in reward ? [reward.move] : []));
+  const [move] = movesOf(rests(context).flat());
+  const movesAfter = (floor: number) => movesOf(rests({ ...context, offered: [{ floor, kind: 'gem', detail: move }] }).flat());
+  assert.ok(!movesAfter(12).includes(move));
+  assert.ok(movesAfter(11).includes(move));
+  for (const rewards of rests(context)) assert.equal(new Set(movesOf(rewards)).size, movesOf(rewards).length);
 });
 
 test('a roll on the edge between two tiers goes to the lower one, and one at the favoured chance to any kind of the tier', () => {

@@ -11,7 +11,7 @@ import { BATTLE_SIZE } from '../../combat/domain/battle.js';
 import { evolutionPath, expForLevel, expYield, formAtLevel, levelForExp, levelMovesUpTo, movesAtLevel, lineOf } from './growth.js';
 import { labOffers, natureOf, offerMoves, recruitOffers, type Offer } from './lab.js';
 import { floorScore, totalPoints, type FloorScore } from './score.js';
-import { cordEvolution, isNature, lockedAbilities, PARTY_REWARDS, restRewards, statRoom, stoneEvolution, train, TWIST_REWARDS, type RestContext, type Reward, type StatKey, type TrainingChange } from './rewards.js';
+import { canLearn, cordEvolution, DETAIL_RETURNS_AFTER, isNature, lockedAbilities, offeredAt, PARTY_REWARDS, restRewards, statRoom, stoneEvolution, train, TWIST_REWARDS, type OfferedReward, type RestContext, type Reward, type StatKey, type TrainingChange } from './rewards.js';
 
 export type RunPhase =
   | { status: 'drafting' }
@@ -75,6 +75,8 @@ export interface TowerRunState {
   party: TowerMon[];
   offers: Offer[];
   rewards: Reward[];
+  offered: OfferedReward[];
+  taught: string[];
   picks: number;
   rerolls: number;
   rolls: Rolls;
@@ -114,6 +116,7 @@ const NO_EVS: Ivs = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 export const REROLLS_PER_REST = 1;
 const CATCH_UP_PER_LEVEL = 0.35;
 const REST_PICKS = 2;
+const ROOM_REWARDS = 5;
 const BOSS_PICKS = 2;
 
 export class TowerRun implements TowerRunState {
@@ -127,6 +130,8 @@ export class TowerRun implements TowerRunState {
   party: TowerMon[];
   offers: Offer[];
   rewards: Reward[];
+  offered: OfferedReward[];
+  taught: string[];
   picks: number;
   rerolls: number;
   rolls: Rolls;
@@ -148,6 +153,8 @@ export class TowerRun implements TowerRunState {
     this.party = state.party;
     this.offers = state.offers;
     this.rewards = state.rewards;
+    this.offered = state.offered;
+    this.taught = state.taught;
     this.picks = state.picks;
     this.rerolls = state.rerolls;
     this.rolls = state.rolls;
@@ -177,6 +184,8 @@ export class TowerRun implements TowerRunState {
       party: [],
       offers: labOffers(input.roster, START_LEVEL, input.random ?? rng(`${seed}:lab`)),
       rewards: [],
+      offered: [],
+      taught: [],
       picks: 0,
       rerolls: 0,
       rolls: {},
@@ -279,7 +288,7 @@ export class TowerRun implements TowerRunState {
       return;
     }
     this.picks = REST_PICKS;
-    this.rewards = restRewards(this.rewardTargets(), this.restContext(floor, { count: 4, minTier: room === 'deal' ? 'epic' : 'rare' }), random);
+    this.offerRewards(floor, restRewards(this.rewardTargets(), this.restContext(floor, { count: ROOM_REWARDS, minTier: room === 'deal' ? 'epic' : 'rare' }), random));
     this.offers = [];
   }
 
@@ -342,13 +351,18 @@ export class TowerRun implements TowerRunState {
     this.rerolls = REROLLS_PER_REST;
     this.picks = isBoss(floor.kind) ? BOSS_PICKS : 1;
     const random = rng(`${this.seed}:rest:${floor.number}`);
-    this.rewards = restRewards(this.rewardTargets(), this.restContext(floor), random);
+    this.offerRewards(floor, restRewards(this.rewardTargets(), this.restContext(floor), random));
     this.offers = isBoss(floor.kind) ? this.recruits(floor, roster, random) : [];
     return true;
   }
 
   rewardTargets() {
     return this.party.map((mon) => ({ uid: mon.uid, speciesId: mon.speciesId, finalId: mon.entry.finalID, level: mon.level, known: mon.known, abilities: mon.abilities, evs: mon.evs, ivs: mon.entry.ivs, nature: mon.nature, shiny: mon.entry.shiny, item: mon.item ?? null }));
+  }
+
+  private offerRewards(floor: Floor, rewards: Reward[]): void {
+    this.rewards = rewards;
+    this.offered = [...this.offered.filter((past) => past.floor >= floor.number - DETAIL_RETURNS_AFTER), ...offeredAt(floor.number, rewards)];
   }
 
   private restContext(floor: Floor, overrides: Partial<RestContext> = {}): RestContext {
@@ -361,6 +375,7 @@ export class TowerRun implements TowerRunState {
       minTier,
       ...(floor.room === 'calm' && this.twist !== 'breeze' ? { maxTier: 'common' as const } : {}),
       recruitable: !boss,
+      offered: this.offered,
       ...(this.twist ? TWIST_REWARDS[this.twist] ?? {} : {}),
       ...overrides,
     };
@@ -375,7 +390,8 @@ export class TowerRun implements TowerRunState {
     const floor = this.floorAt(this.floor - 1);
     const tiers = previous.map((reward) => reward.tier);
     const minTier = tiers.includes('epic') ? 'epic' : tiers.includes('rare') ? 'rare' : 'common';
-    this.rewards = restRewards(this.rewardTargets(), this.restContext(floor, { minTier, count: previous.length, extra: 0, maxTier: minTier === 'common' ? 'common' : undefined }), rng(`${this.seed}:reroll:${this.floor}:${this.rerolls}`)).map((reward) => ({ ...reward, id: `${reward.id}:r${this.rerolls}` }));
+    const drawn = restRewards(this.rewardTargets(), this.restContext(floor, { minTier, count: previous.length, extra: 0, maxTier: minTier === 'common' ? 'common' : undefined }), rng(`${this.seed}:reroll:${this.floor}:${this.rerolls}`));
+    this.offerRewards(floor, drawn.map((reward) => ({ ...reward, id: `${reward.id}:r${this.rerolls}` })));
     this.updatedAt = at;
   }
 
@@ -391,7 +407,7 @@ export class TowerRun implements TowerRunState {
   }
 
   private grow(mon: TowerMon, exp: number): Growth {
-    const before = { level: mon.level, speciesId: mon.speciesId, known: [...mon.known] };
+    const before = { level: mon.level, speciesId: mon.speciesId };
     mon.exp = exp;
     mon.level = levelForExp(exp);
     const path = evolutionPath(mon.entry.finalID);
@@ -399,10 +415,16 @@ export class TowerRun implements TowerRunState {
     const held = mon.heldAt != null;
     mon.speciesId = held ? mon.speciesId : path[Math.max(path.indexOf(natural), path.indexOf(mon.speciesId))];
     this.settleForm(mon, before.speciesId);
-    const learned = levelMovesUpTo(mon.speciesId, mon.level).filter((id) => !before.known.includes(id));
+    const learned = this.learn(mon);
+    return { uid: mon.uid, fromLevel: before.level, toLevel: mon.level, fromSpecies: before.speciesId, toSpecies: mon.speciesId, learned };
+  }
+
+  private learn(mon: TowerMon): string[] {
+    const taught = this.taught.filter((move) => canLearn(mon.speciesId, move));
+    const learned = [...new Set([...levelMovesUpTo(mon.speciesId, mon.level), ...taught])].filter((id) => !mon.known.includes(id));
     mon.known.push(...learned);
     for (const id of learned) if (mon.moves.length < MOVES_PER_FIGHTER) mon.moves.push(id);
-    return { uid: mon.uid, fromLevel: before.level, toLevel: mon.level, fromSpecies: before.speciesId, toSpecies: mon.speciesId, learned };
+    return learned;
   }
 
   private settleForm(mon: TowerMon, fromSpecies: number): void {
@@ -416,12 +438,10 @@ export class TowerRun implements TowerRunState {
   private evolveNow(mon: TowerMon, next: number | null): Growth {
     if (!next) throw invalid('Ese Pokémon no puede evolucionar con esto ahora.');
     mon.heldAt = null;
-    const before = { speciesId: mon.speciesId, known: [...mon.known] };
+    const before = { speciesId: mon.speciesId };
     mon.speciesId = next;
     this.settleForm(mon, before.speciesId);
-    const learned = levelMovesUpTo(mon.speciesId, mon.level).filter((id) => !before.known.includes(id));
-    mon.known.push(...learned);
-    for (const id of learned) if (mon.moves.length < MOVES_PER_FIGHTER) mon.moves.push(id);
+    const learned = this.learn(mon);
     return { uid: mon.uid, fromLevel: mon.level, toLevel: mon.level, fromSpecies: before.speciesId, toSpecies: mon.speciesId, learned };
   }
 
@@ -486,8 +506,9 @@ export class TowerRun implements TowerRunState {
       case 'supportTm':
       case 'quickClaw':
       case 'teraShard':
-        for (const member of this.party) if (reward.fits.includes(member.uid) && !member.known.includes(reward.move)) member.known.push(reward.move);
-        this.teach(this.member(choice.uid), reward.move, choice.replace ?? null);
+        this.taught = [...new Set([...this.taught, reward.move])];
+        for (const member of this.party) if (!member.known.includes(reward.move) && (reward.fits.includes(member.uid) || canLearn(member.speciesId, reward.move))) member.known.push(reward.move);
+        this.equip(this.member(choice.uid), reward.move, choice.replace ?? null);
         return [];
       case 'vitamin':
       case 'bottleCap': {
@@ -547,8 +568,7 @@ export class TowerRun implements TowerRunState {
     mon.nature = after.nature;
   }
 
-  private teach(mon: TowerMon, move: string, replace: string | null): void {
-    if (!mon.known.includes(move)) mon.known.push(move);
+  private equip(mon: TowerMon, move: string, replace: string | null): void {
     if (mon.moves.includes(move)) return;
     if (mon.moves.length < MOVES_PER_FIGHTER) mon.moves.push(move);
     else if (replace && mon.moves.includes(replace)) mon.moves[mon.moves.indexOf(replace)] = move;
@@ -563,7 +583,9 @@ export class TowerRun implements TowerRunState {
       if (released === -1) throw invalid('Tu equipo está lleno: elige a quién dejar ir.');
       this.party.splice(released, 1);
     }
-    this.party.push(monFrom({ ...offer, level: Math.min(offer.level, levelCap(this.floor)) }));
+    const recruited = monFrom({ ...offer, level: Math.min(offer.level, levelCap(this.floor)) });
+    this.learn(recruited);
+    this.party.push(recruited);
     this.offers = [];
     this.updatedAt = at;
   }
@@ -623,7 +645,7 @@ export class TowerRun implements TowerRunState {
       const floor = this.floorAt(this.floor - 1, phase.lastResult.room ?? null);
       const fresh = restRewards(this.rewardTargets(), this.restContext(floor, { recruitable: false }), rng(`${this.seed}:instead:${this.floor}`));
       const kinds = new Set(this.rewards.map((reward) => reward.kind));
-      this.rewards = [...this.rewards, ...fresh.filter((reward) => !kinds.has(reward.kind)).map((reward) => ({ ...reward, id: `${reward.id}:i` }))];
+      this.offerRewards(floor, [...this.rewards, ...fresh.filter((reward) => !kinds.has(reward.kind)).map((reward) => ({ ...reward, id: `${reward.id}:i` }))]);
     }
     this.updatedAt = at;
   }

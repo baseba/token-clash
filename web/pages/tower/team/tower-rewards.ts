@@ -56,7 +56,7 @@ const moveName = (reward: Reward): string => reward.moveInfo?.name ?? '';
 const moveType = (reward: Reward): string => reward.moveInfo?.type ?? 'normal';
 const typeLabel = (reward: Reward): string => types.typeLabel(reward.moveInfo?.type);
 const levelsText = (reward: Reward): string => ((reward.levels ?? 0) > 1 ? `${reward.levels} niveles` : '1 nivel');
-const KEEPS = 'Todos los que pueden aprenderlo lo suman a su lista; lo equipas cuando quieras.';
+const KEEPS = 'Todos los que pueden aprenderlo lo suman a su lista, también los que se unan después; lo equipas cuando quieras.';
 const heldItem: RewardInfo = {
   name: (reward) => reward.itemInfo?.name ?? 'Objeto',
   icon: (reward) => `pokeapi:${reward.item}`,

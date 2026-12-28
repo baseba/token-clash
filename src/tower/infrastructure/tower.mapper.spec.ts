@@ -17,6 +17,8 @@ const row = (changes: Partial<TowerRunRow>): TowerRunRow => ({
   party: [],
   offers: [],
   rewards: [],
+  offered: [{ floor: 3, kind: 'tm', detail: 'thunderbolt' }],
+  taught: ['thunderbolt'],
   room: null,
   picks: 0,
   rerolls: 0,
