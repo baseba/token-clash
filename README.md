@@ -73,7 +73,8 @@ variante (`src/catalog/domain/variant.ts`): forma, color y, si se dibujan distin
 variante que venga en el save: se desbloquean en PokeTokenBar. Solo lo que repite las tres
 cosas cuenta como repetido. La colección y los sorteos dejan fuera a los que
 aún evolucionan (`standsAlone` en `src/catalog/domain/pokedex.ts`), salvo que su evolución haya llegado en una generación posterior, como Onix o Electabuzz,
-o que su forma no evolucione, como Pikachu con gorra; si el jugador no tiene ninguno en su etapa final, ve los que tenga. Una forma regional es otro Pokémon
+o que su forma no evolucione, como Pikachu con gorra; si el jugador no tiene ninguno en su etapa final, ve los que tenga. La Torre no los separa: ofrece
+la línea completa, porque ahí se puede detener la evolución (`wholeLines` en `src/tower/domain/lab.ts`). Una forma regional es otro Pokémon
 (`distinctSpecies`): tiene su tarjeta, cuenta aparte en los sorteos y puede ir en el equipo junto a la normal. En pantalla cada especie aparece una vez, con la variante que el jugador prefiere, y los
 sorteos eligen primero la especie y después una de sus variantes (`drawSpecies` en
 `src/combat/domain/random-party.ts`). Los equipos de la IA además pesan cada especie por su rareza (`RARITY_CHANCE` en
