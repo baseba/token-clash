@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { speciesIdByName } from '../../catalog/domain/creatures.js';
 import { rng, type Random } from '../../shared/domain/random.js';
-import { REWARD_KINDS, restRewards, type RestContext, type Reward, type RewardTarget, type RewardTier } from './rewards.js';
+import { offeredAt, REWARD_KINDS, restRewards, type RestContext, type Reward, type RewardTarget, type RewardTier } from './rewards.js';
 
 const NO_EVS = { hp: 0, atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 };
 
@@ -52,7 +52,7 @@ test('a favoured kind is picked within its tier about seven times in ten', () =>
 });
 
 test('a rest offers at most one reward of each family, unless the rumour favours it', () => {
-  const families = [['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'], ['candy', 'expCandy', 'expShare', 'candyJar'], ['commonItem', 'rareItem', 'epicItem']];
+  const families = [['tm', 'tutor', 'eggMove', 'powerTm', 'mushroom', 'memory', 'gem', 'supportTm', 'quickClaw', 'teraShard'], ['candy', 'expCandy', 'expShare', 'candyJar'], ['vitamin', 'feather', 'machoBrace', 'vitaminBag', 'weights', 'bottleCap', 'goldCap'], ['commonItem', 'rareItem', 'epicItem']];
   const most = (context: RestContext, family: string[]) => Math.max(...rests(context).map((rewards) => rewards.filter((reward) => family.includes(reward.kind)).length));
   for (const family of families) assert.equal(most(rest({ floor: 10 }), family), 1, family[0]);
   assert.ok(most(rest({ floor: 10, favored: ['tm', 'tutor', 'memory'] }), families[0]) > 1);
@@ -72,6 +72,24 @@ test('a move offered in the last eight floors is not offered again under any kin
   assert.ok(!movesAfter(12).includes(move));
   assert.ok(movesAfter(11).includes(move));
   for (const rewards of rests(context)) assert.equal(new Set(movesOf(rewards)).size, movesOf(rewards).length);
+});
+
+test('a held item offered in the last eight floors gives way to another of its tier', () => {
+  const context = rest({ floor: 20, favored: ['rareItem'] });
+  const itemsOf = (from: RestContext) => rests(from).flat().flatMap((reward) => (reward.kind === 'rareItem' && 'item' in reward ? [reward.item] : []));
+  const [item] = itemsOf(context);
+  const itemsAfter = (floor: number) => itemsOf({ ...context, offered: [{ floor, kind: 'rareItem', detail: item }] });
+  assert.ok(itemsAfter(12).length > 0 && !itemsAfter(12).includes(item));
+  assert.ok(itemsAfter(11).includes(item));
+});
+
+test('what a stop offered is remembered with its floor, its kind and the move or item it gave', () => {
+  const base = { id: 'r', tier: 'rare' as const, fits: [], reasons: {} };
+  assert.deepEqual(offeredAt(7, [{ ...base, kind: 'tm', move: 'surf' }, { ...base, kind: 'rareItem', item: 'leftovers' }, { ...base, kind: 'mint' }]), [
+    { floor: 7, kind: 'tm', detail: 'surf' },
+    { floor: 7, kind: 'rareItem', detail: 'leftovers' },
+    { floor: 7, kind: 'mint', detail: null },
+  ]);
 });
 
 test('a roll on the edge between two tiers goes to the lower one, and one at the favoured chance to any kind of the tier', () => {

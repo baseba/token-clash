@@ -8,7 +8,7 @@ import { PARTY_LIMIT, RECRUIT_LINE, START_LEVEL, TWIST_KEYS, type RoomKind, type
 import { labOffers } from './lab.js';
 import { DETOURS, levelCap } from './floors.js';
 import { evolutionPath, expForLevel } from './growth.js';
-import { FEATHER_EVS, lockedAbilities, REWARDS_PER_REST, VITAMIN_EVS, type Reward, type RewardTier } from './rewards.js';
+import { FEATHER_EVS, lockedAbilities, offeredAt, REWARDS_PER_REST, type OfferedReward, VITAMIN_EVS, type Reward, type RewardTier } from './rewards.js';
 import type { FloorScore } from './score.js';
 import { TowerRun, type RewardChoice, type TowerMon } from './tower-run.js';
 import { BATTLE_SIZE } from '../../combat/domain/battle.js';
@@ -866,6 +866,52 @@ test('a hideout promises an epic reward, a tough room or a boss a rare one; a pl
   assert.ok(rests('hideout').every((tiers) => tiers.includes('epic')));
   for (const room of ['tough', 'boss'] as const) assert.ok(rests(room).every((tiers) => tiers.some((tier) => tier !== 'common')), room);
   assert.ok(rests('trainer').some((tiers) => tiers.every((tier) => tier === 'common')));
+});
+
+test('a room without a battle offers five rewards, one of them rare at least, and a deal an epic one', () => {
+  for (let index = 0; index < 200; index++) {
+    const rested = restAfter(index, 'rest');
+    const extra = rested.twist === 'market' ? 1 : 0;
+    assert.equal(rested.rewards.length, 5 + extra, `${index}`);
+    assert.ok(tiersOf(rested).some((tier) => tier !== 'common'), `${index}`);
+  }
+  for (let index = 0; index < 30; index++) {
+    const dealt = climbing(null, `deal${index}`);
+    for (let floor = 1; floor < 3; floor++) {
+      win(dealt);
+      dealt.moveOn(4);
+    }
+    rollUntil(dealt, 'deal');
+    dealt.chooseRoom('deal', { at: 2, roster, releaseUid: dealt.party[0].uid });
+    assert.ok(tiersOf(dealt).includes('epic'), `${index}`);
+  }
+});
+
+test('a climb remembers what its last eight floors offered, and starts with nothing offered nor taught', () => {
+  const run = climbing();
+  assert.deepEqual([run.offered, run.taught], [[], []]);
+  run.floor = 12;
+  const past = (floor: number): OfferedReward => ({ floor, kind: 'mint', detail: null });
+  run.offered = [past(3), past(4), past(11)];
+  win(run);
+  assert.deepEqual(run.offered, [past(4), past(11), ...offeredAt(12, run.rewards)]);
+});
+
+test('declining the recruits adds rewards of other kinds than the ones still on offer', () => {
+  const declined = (index: number, left: Reward[]) => {
+    const run = restAfter(index, 'boss');
+    run.rewards = left;
+    run.offered = [];
+    run.picks = 1;
+    run.declineRecruits(6);
+    return run.rewards;
+  };
+  for (let index = 0; index < 5; index++) {
+    const fresh = declined(index, []);
+    assert.ok(fresh.length > 1 && fresh.every((reward) => /^5:.+:i$/.test(reward.id)), `${index}`);
+    const kept = { ...fresh[0], id: 'kept' };
+    assert.deepEqual(declined(index, [kept]), [kept, ...fresh.slice(1)], `${index}`);
+  }
 });
 
 test('in a market twist a rest offers one reward more', () => {

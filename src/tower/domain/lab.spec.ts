@@ -46,7 +46,8 @@ test('the same line twice in the collection counts once', () => {
 
 test('a species your collection keeps apart from its evolution climbs as the evolution you own', () => {
   for (let seed = 0; seed < 20; seed++) {
-    const lines = collectionLines(collection(['Scyther', 'Scizor', 'Onix', 'Steelix']), rng(seed)).map((mon) => speciesData(mon.finalID)?.name);
+    const owned = collection(['Scyther', 'Scizor', 'Onix', 'Steelix']).map((mon) => ({ ...mon, id: `${mon.id}-${seed}` }));
+    const lines = collectionLines(owned, rng(seed)).map((mon) => speciesData(mon.finalID)?.name);
     assert.deepEqual(lines.sort(), ['Scizor', 'Steelix'], `${seed}`);
   }
 });

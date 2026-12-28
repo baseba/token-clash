@@ -306,7 +306,7 @@ const canStillEvolve = (target: Pick<RewardTarget, 'speciesId' | 'finalId'>): bo
   return path.indexOf(target.speciesId) < path.length - 1;
 };
 
-function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], seen: ReadonlySet<string>, random: Random): string {
+function heldItemFor(tier: ItemTier, party: readonly RewardTarget[], seen: ReadonlySet<string | null>, random: Random): string {
   const attackTypes = [...new Set(party.flatMap((target) => target.known.filter(alwaysDamages).map((id) => moveData(id)?.type ?? '')))];
   const boosters = new Set(attackTypes.map((type) => boosterOf(type)));
   const options = Object.values(HELD_ITEMS).filter((item) => item.tier === tier && (!item.boosts || boosters.has(item.key)) && (!item.unevolved || party.some(canStillEvolve)));
@@ -419,7 +419,7 @@ function judged(party: readonly RewardTarget[], fitsWhy: (target: RewardTarget) 
   return { fits, reasons };
 }
 
-function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: RestContext, seen: ReadonlySet<string>, random: Random): Reward | null {
+function makeReward(kind: RewardKind, party: readonly RewardTarget[], context: RestContext, seen: ReadonlySet<string | null>, random: Random): Reward | null {
   const { floor, boss, cap, recruitable } = context;
   const base = <K extends RewardKind>(of: K, detail = '') => ({ id: `${floor}:${of}${detail}`, kind: of, tier: REWARD_TIERS[of] });
   const atCap = () => `Ya está en el tope (Nv ${cap})`;
@@ -572,9 +572,8 @@ export function restRewards(party: readonly RewardTarget[], context: RestContext
   const minIndex = Math.min(TIER_ORDER.indexOf(context.minTier), maxIndex);
   const rewards: Reward[] = [];
   const tried = new Set<RewardKind>();
-  const offered = context.offered ?? [];
-  const recentKinds = new Set(offered.filter(({ floor }) => floor >= context.floor - KIND_RETURNS_AFTER).map(({ kind }) => kind));
-  const seen = new Set(offered.flatMap(({ floor, detail }) => (detail && floor >= context.floor - DETAIL_RETURNS_AFTER ? [detail] : [])));
+  const recentKinds = new Set(context.offered?.filter(({ floor }) => floor >= context.floor - KIND_RETURNS_AFTER).map(({ kind }) => kind));
+  const seen = new Set(context.offered?.filter(({ floor }) => floor >= context.floor - DETAIL_RETURNS_AFTER).map(({ detail }) => detail));
   while (rewards.length < count) {
     const lastSlot = rewards.length === count - 1;
     const promised = rewards.some((reward) => TIER_ORDER.indexOf(reward.tier) >= minIndex);
@@ -595,8 +594,7 @@ export function restRewards(party: readonly RewardTarget[], context: RestContext
     const reward = makeReward(kind, party, context, seen, random);
     if (!reward) continue;
     rewards.push(reward);
-    const detail = detailOf(reward);
-    if (detail) seen.add(detail);
+    seen.add(detailOf(reward));
   }
   return rewards;
 }

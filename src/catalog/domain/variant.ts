@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fnv1a } from '../../shared/domain/random.js';
-import { distinctSpecies, finalForms, genderFor, hasShiny, ofRegularLine, speciesData, speciesOfGender, spriteOf } from './creatures.js';
+import { distinctSpecies, finalForms, genderFor, hasShiny, ofRegularLine, speciesData, speciesOfGender, spriteOf, type SpeciesData } from './creatures.js';
 import { standsAlone } from './pokedex.js';
 import { readCatalog } from './data-file.js';
 import { firstBy, type RosterEntry } from './roster-entry.js';
@@ -22,8 +22,8 @@ export function fullyEvolved(entry: RosterEntry): RosterEntry {
   const later = uniqueSpecies(evolved.map((finalID) => ({ finalID })));
   if (!later.length) return entry;
   const finalID = speciesOfGender(later[fnv1a(entry.id) % later.length].finalID, entry.gender);
-  const species = speciesData(finalID);
-  return { ...entry, finalID, stage: species?.stage, chainLen: species?.chainLen };
+  const { stage, chainLen } = speciesData(finalID) as SpeciesData;
+  return { ...entry, finalID, stage, chainLen };
 }
 
 export function collectible<T extends Pick<RosterEntry, 'finalID' | 'shiny'>>(roster: T[]): T[] {
