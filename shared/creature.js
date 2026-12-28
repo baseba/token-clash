@@ -43,6 +43,8 @@ export function spriteURL(mon, { back = false } = {}) {
 
 const isAnimated = (mon) => animatedSprites.has(spriteSlug(mon)) || spriteURL(mon).endsWith('.gif');
 
+const isMirrored = (mon, back) => Boolean(back) && spriteURL(mon) !== '' && spriteURL(mon, { back }) === spriteURL(mon);
+
 const preloaded = new Map();
 export function preloadSprites(list, opts) {
   for (const mon of list) {
@@ -56,8 +58,8 @@ export function preloadSprites(list, opts) {
   }
 }
 
-export const creatureClass = (mon) => ['creature', mon.shiny ? 'is-shiny' : '', mon.rarity === 'legendary' ? 'legendary' : '', isAnimated(mon) ? 'animated' : mon.floats ? 'floats' : ''].filter(Boolean).join(' ');
+export const creatureClass = (mon, { back = false } = {}) => ['creature', mon.shiny ? 'is-shiny' : '', mon.rarity === 'legendary' ? 'legendary' : '', isAnimated(mon) ? 'animated' : mon.floats ? 'floats' : '', isMirrored(mon, back) ? 'mirrored' : ''].filter(Boolean).join(' ');
 
 export function creatureHTML(mon, { back = false, eager = false } = {}) {
-  return `<div class="${creatureClass(mon)}"><img src="${spriteURL(mon, { back })}" alt="" crossorigin="anonymous" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></div>`;
+  return `<div class="${creatureClass(mon, { back })}"><img src="${spriteURL(mon, { back })}" alt="" crossorigin="anonymous" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></div>`;
 }

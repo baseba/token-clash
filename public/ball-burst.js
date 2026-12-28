@@ -908,6 +908,7 @@ function createReveal(img, host) {
   };
   const frame = surface();
   const frameCtx = frame.getContext('2d', { willReadFrequently: true });
+  if (holder.classList.contains('mirrored')) frameCtx.setTransform(-1, 0, 0, 1, width, 0);
   frameCtx.drawImage(img, 0, 0);
   const { blocks, box } = revealBlocks(opacityOf(frameCtx, width, height), width, height, REVEAL_BLOCK);
   if (!blocks.length) return null;

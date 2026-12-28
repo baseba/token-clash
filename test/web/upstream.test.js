@@ -122,6 +122,23 @@ test('a species whose animated sprite was converted at install loads it from the
   }
 });
 
+test('a back drawn with the front sprite is mirrored to face the foe, and every other sprite is not', async () => {
+  const { creatureHTML, loadSprites } = await import('../../shared/creature.js');
+  installed.sprites = { 1017: ['1017-front.png', '1017-front-shiny.png', '1017-back.png', '1017-front-shiny.png'] };
+  try {
+    await loadSprites();
+    const mirrored = (mon, back) => /class="[^"]*\bmirrored\b/.test(creatureHTML(mon, { back }));
+    assert.equal(mirrored({ sprite: '1017', shiny: true }, true), true);
+    assert.equal(mirrored({ sprite: '1017', shiny: true }, false), false);
+    assert.equal(mirrored({ sprite: '1017' }, true), false, 'a back that moves is kept');
+    assert.equal(mirrored({ sprite: 'pikachu-original-cap' }, true), true, 'a sprite with no back of its own');
+    assert.equal(mirrored({ sprite: 'missingno' }, true), false);
+  } finally {
+    installed.sprites = {};
+    await loadSprites();
+  }
+});
+
 test('a missing sprite falls back to the closest one: back shiny to front shiny, then back, then front', async () => {
   const candidates = { front: ['front'], frontShiny: ['front-shiny'], back: ['back'], backShiny: ['back-shiny'] };
   const upstreamHas = (...paths) => async (tried) => tried.find((path) => paths.includes(path)) ?? null;

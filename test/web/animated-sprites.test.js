@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { animationSpeeds, delaysOf, essentialsFileId, FORM_FILES, frameDelay, speciesIdsByDex, WRONG_SHINY_GIFS } from '../../scripts/essentials-sprites.mjs';
-import { encodeAnimatedPng, matchShinyScale, stripFrames } from '../../scripts/sync-animated-sprites.js';
+import { encodeAnimatedPng, frontForStillBacks, matchShinyScale, stripFrames } from '../../scripts/sync-animated-sprites.js';
 import { slugsWithFemaleSprite } from '../../scripts/sprites.mjs';
 import { decodePng } from '../../scripts/sync-trainers.js';
 
@@ -128,6 +128,14 @@ test('a shiny drawn at two or more times its normal size is shrunk back to it, a
   assert.deepEqual(backShiny[0].rgba, normal.rgba);
   assert.equal(front[0], normal);
   assert.equal(back[0], normal);
+});
+
+test('a back that stays still takes its front when the front moves, each color on its own', () => {
+  const files = ['front', 'front-shiny', 'back', 'back-shiny'];
+  assert.deepEqual(frontForStillBacks(files, [true, true, false, false]), ['front', 'front-shiny', 'front', 'front-shiny']);
+  assert.deepEqual(frontForStillBacks(files, [true, true, true, false]), ['front', 'front-shiny', 'back', 'front-shiny']);
+  assert.deepEqual(frontForStillBacks(files, [true, false, true, false]), files, 'a still front gives nothing');
+  assert.deepEqual(frontForStillBacks(files, [true, true, true, true]), files);
 });
 
 test('the server tells a female apart for the same species the web draws her for', () => {

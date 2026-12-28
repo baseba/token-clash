@@ -22,7 +22,7 @@ export function Sprite(props: { mon: SpriteView; back?: boolean; eager?: boolean
     const shown = size();
     return shown?.native ? { width: shown.width, height: shown.height } : undefined;
   };
-  const boxClass = () => (spritesReady(), creature.creatureClass(props.mon));
+  const boxClass = () => (spritesReady(), creature.creatureClass(props.mon, { back: props.back }));
   return (
     <div class={boxClass()}>
       <img
