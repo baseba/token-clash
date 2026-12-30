@@ -7623,7 +7623,7 @@ index c1d8a7e..e4468c2 100644
          ]
          for fixture in cases {
 
-From d569924f5af79ec79eef68bcbbe51cc14e2f4e93 Mon Sep 17 00:00:00 2001
+From dc59a91d5500c3cb3f84432845b68b6512a665df Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Tue, 29 Dec 2026 15:40:21 -0300
 Subject: [PATCH 21/21] feat(forms): retire Eternamax, and give its owners the
@@ -7634,8 +7634,10 @@ Subject: [PATCH 21/21] feat(forms): retire Eternamax, and give its owners the
  Sources/PokeTokenBar/Core/PokemonForm.swift   |  1 +
  .../PokeTokenBar/Core/PokemonProfile.swift    |  8 ++
  Sources/PokeTokenBar/Core/SaveTransfer.swift  |  1 +
+ .../CosmeticFormsTests.swift                  |  2 +-
  .../EternamaxRetirementTests.swift            | 86 +++++++++++++++++++
- 5 files changed, 161 insertions(+)
+ .../PokeTokenBarTests/PokemonFormTests.swift  |  2 +-
+ 7 files changed, 163 insertions(+), 2 deletions(-)
  create mode 100644 Sources/PokeTokenBar/Core/EternamaxRetirement.swift
  create mode 100644 Tests/PokeTokenBarTests/EternamaxRetirementTests.swift
 
@@ -7753,6 +7755,19 @@ index 8cb95ba..6bdfe06 100644
          s = GraduateEvolution.evolved(s)
          s.reconcileRepresentativeSelection()
          return s
+diff --git a/Tests/PokeTokenBarTests/CosmeticFormsTests.swift b/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+index 8a051a6..d711192 100644
+--- a/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
++++ b/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+@@ -75,7 +75,7 @@ final class CosmeticFormsTests: XCTestCase {
+             XCTAssertFalse(PokemonForm.isDefault(PokemonForm(parts[1]), speciesID: speciesID), name)
+             XCTAssertEqual(strip.files.count, 4, name)
+         }
+-        XCTAssertEqual(LateGenerationSprites.formStrips.count, 108)
++        XCTAssertEqual(LateGenerationSprites.formStrips.count, 107)
+     }
+ 
+     func testArchipelagoAndMeadowEachShowTheirOwnStaticPNG() {
 diff --git a/Tests/PokeTokenBarTests/EternamaxRetirementTests.swift b/Tests/PokeTokenBarTests/EternamaxRetirementTests.swift
 new file mode 100644
 index 0000000..06861e0
@@ -7845,3 +7860,16 @@ index 0000000..06861e0
 +        XCTAssertNil(migrated.pendingForm)
 +    }
 +}
+diff --git a/Tests/PokeTokenBarTests/PokemonFormTests.swift b/Tests/PokeTokenBarTests/PokemonFormTests.swift
+index 2e3d7e8..7a21160 100644
+--- a/Tests/PokeTokenBarTests/PokemonFormTests.swift
++++ b/Tests/PokeTokenBarTests/PokemonFormTests.swift
+@@ -93,7 +93,7 @@ final class PokemonFormTests: XCTestCase {
+     // MARK: Catalog
+ 
+     func testCatalogListsDefaultFirstWithinTheHatchableRange() {
+-        XCTAssertEqual(PokemonForm.catalog.count, 109)
++        XCTAssertEqual(PokemonForm.catalog.count, 108)
+         for (speciesID, entries) in PokemonForm.catalog {
+             XCTAssertTrue(PokemonAssets.animatedSpeciesIDs.contains(speciesID))
+             XCTAssertGreaterThanOrEqual(entries.count, 2, "#\(speciesID)")
