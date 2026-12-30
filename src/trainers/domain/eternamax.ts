@@ -31,7 +31,7 @@ export function eternamaxSuccessor(owned: readonly Owned[]): number {
   const species = new Set(owned.map(({ finalID }) => dexNumber(finalID)));
   if (!species.has(ETERNATUS)) return ETERNATUS;
   const order = (legendary: number) => fnv1a(`${legendary}:${seed}`);
-  return SUCCESSOR_LEGENDARIES.filter((legendary) => !species.has(legendary)).sort((a, b) => order(a) - order(b) || a - b)[0] ?? ETERNATUS;
+  return SUCCESSOR_LEGENDARIES.filter((legendary) => !species.has(legendary)).sort((a, b) => order(a) - order(b))[0] ?? ETERNATUS;
 }
 
 export function succeeded(entry: RosterEntry, successor: number): RosterEntry {

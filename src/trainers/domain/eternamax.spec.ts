@@ -72,3 +72,25 @@ test('a stored trainer without the original gets it, and its repeated and recycl
   assert.equal(trainer.recycledTokens, 600_000_000);
   assert.equal(holding([stored(original.id, ETERNATUS)]).replaceEternamax(), false);
 });
+
+test('only an Eternatus is read as Eternamax, whatever form another species says it has', () => {
+  assert.deepEqual(parse([saved(ID, 144, { form: 'eternamax' })]).roster.map((entry) => entry.finalID), [144]);
+});
+
+test('the legendary given depends only on the Eternamax, not on the order of the save nor on the ids of the rest', () => {
+  const owned = (id: string, finalID: number) => ({ id, finalID, rarity: 'legendary' as const });
+  const first = owned(ID, ETERNAMAX);
+  const second = owned('9f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b91', ETERNAMAX);
+  const before = owned('00000000-0000-0000-0000-000000000000', ETERNATUS);
+  assert.equal(eternamaxSuccessor([before, first]), GIVEN_TO_ID);
+  assert.equal(eternamaxSuccessor([before, first, second]), GIVEN_TO_ID);
+  assert.equal(eternamaxSuccessor([before, second, first]), GIVEN_TO_ID);
+  assert.notEqual(eternamaxSuccessor([before, second]), GIVEN_TO_ID, 'the other id alone gives another legendary');
+});
+
+test('a stored trainer never gets a legendary it only has among its repeated ones', () => {
+  const repeated = { id: 'r1', finalID: GIVEN_TO_ID, rarity: 'legendary', shiny: false, level: 100 };
+  const trainer = holding([stored(original.id, ETERNATUS), stored(ID, ETERNAMAX)], { duplicates: [repeated] });
+  trainer.replaceEternamax();
+  assert.ok(![GIVEN_TO_ID, ETERNATUS, ETERNAMAX].includes(trainer.entry(ID).finalID));
+});

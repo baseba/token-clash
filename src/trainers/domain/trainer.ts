@@ -429,10 +429,8 @@ export class Trainer implements TrainerState {
   }
 
   replaceEternamax(): boolean {
-    const owned = [...this.roster, ...(this.duplicates ?? [])];
-    const recycled = this.recycled ?? [];
-    if (![...owned, ...recycled].some(isEternamax)) return false;
-    const successor = eternamaxSuccessor(owned);
+    if (![this.roster, this.duplicates, this.recycled].some((records) => records?.some(isEternamax))) return false;
+    const successor = eternamaxSuccessor(this.duplicates ? [...this.roster, ...this.duplicates] : this.roster);
     const renumbered = <T extends { finalID: number }>(record: T): T => (isEternamax(record) ? { ...record, finalID: successor } : record);
     this.roster = this.roster.map((entry) => (isEternamax(entry) ? withValidChoices(succeeded(entry, successor)) : entry));
     this.duplicates = this.duplicates?.map(renumbered);
