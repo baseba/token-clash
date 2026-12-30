@@ -3,6 +3,7 @@ import { standsAlone } from '../../catalog/domain/pokedex.js';
 import { fnv1a } from '../../shared/domain/random.js';
 import { fullyEvolved, uniqueSpecies, variantKey } from '../../catalog/domain/variant.js';
 import type { Gender, Ivs, Rarity, RosterEntry } from '../../catalog/domain/roster-entry.js';
+import { asEternamax, eternamaxSuccessor, savedAsEternamax, succeeded } from './eternamax.js';
 import { toDuplicate, type Duplicate } from './recycling.js';
 import { invalid } from '../../shared/domain/errors.js';
 
@@ -157,13 +158,13 @@ export function parseSave(text: string): ParsedSave {
     throw invalid('No encontré tu colección. Exporta desde PokeTokenBar → Ajustes → Backup & Transfer.');
   }
 
-  const candidates: CaughtCandidate[] = [];
+  const saved: CaughtCandidate[] = [];
   const seenIds = new Set<string>();
   const add = (entry: RosterEntry | null, caughtAt: unknown) => {
     if (!entry || seenIds.has(entry.id)) return;
     seenIds.add(entry.id);
     const time = Date.parse(caughtAt as string);
-    candidates.push({ entry, caught: Number.isFinite(time) ? time : Infinity });
+    saved.push({ entry, caught: Number.isFinite(time) ? time : Infinity });
   };
 
   if (Array.isArray(state.dex)) state.dex.forEach((seen: unknown, i: number) => {
@@ -177,7 +178,7 @@ export function parseSave(text: string): ParsedSave {
       fallbackId: `dex-${i}-${seen.finalID}`,
       chain,
     });
-    add(entry && evolvedGraduate(entry, chain), seen.caughtAt);
+    add(entry && (savedAsEternamax(seen.finalID, form) ? asEternamax(entry) : evolvedGraduate(entry, chain)), seen.caughtAt);
   });
 
   const active = state.active;
@@ -198,10 +199,12 @@ export function parseSave(text: string): ParsedSave {
     });
     if (entry) {
       entry.active = true;
-      add(entry, null);
+      add(savedAsEternamax(current, form) ? asEternamax(entry) : entry, null);
     }
   }
 
+  const successor = eternamaxSuccessor(saved.map(({ entry }) => entry));
+  const candidates = saved.map(({ entry, caught: at }) => ({ entry: succeeded(entry, successor), caught: at }));
   const caught = firstOfEachSpecies(candidates);
   const kept = new Set(caught.map((entry) => entry.id));
   const duplicates = candidates

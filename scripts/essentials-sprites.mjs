@@ -212,7 +212,6 @@ export const FORM_FILES = {
   'pikachu-alola-cap': 'PIKACHU_13',
   'pichu-spiky-eared': 'PICHU_2',
   'greninja-battle-bond': 'GRENINJA',
-  'eternatus-eternamax': 'ETERNATUS_1',
   716: 'XERNEAS_1',
 };
 

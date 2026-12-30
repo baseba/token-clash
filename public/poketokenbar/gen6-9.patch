@@ -1,7 +1,7 @@
-From 84406c16c6e6dd47d78a8dd1589e44eb07da823f Mon Sep 17 00:00:00 2001
+From f1e3bfeeebca986c6143a966152c583724271965 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 01/20] feat(dex): open the National Dex to #1025, Kalos to
+Subject: [PATCH 01/21] feat(dex): open the National Dex to #1025, Kalos to
  Paldea
 
 Eggs hatch from every base species up to #1025 and evolution trees are no longer cut at #649. Evolutions that need a regional form this app does not raise (Obstagoon, Sirfetch'd, Clodsire, Sneasler, ...) stay out of the trees, as in Token Clash. The base index is cached under a name tied to the cap, so an index cached by the official build is not reused. The egg pool was measured again (540 bases): a rare egg still beats repeated uncommon eggs.
@@ -194,10 +194,10 @@ index 4f2c89a..ac106df 100644
          // 0.018 이라 재측정을 견디면서도 "부스트가 마진을 깎는다"는 성질은 그대로 잡는다.
          let boostedUncommon = weight[.uncommon]! * 0.70
 
-From e6214eed66f181b6d05a84bb58a763c7f7abd0f8 Mon Sep 17 00:00:00 2001
+From 4dd31c91dd53baf082ddb26bf584fee8be702e25 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 02/20] feat(sprites): animate #650 to #1025 like Token Clash
+Subject: [PATCH 02/21] feat(sprites): animate #650 to #1025 like Token Clash
 
 The Essentials Animated Pokemon System strips (pinned at rh-hideout-chinese/pokemon-engine) are sliced into GIFs when downloaded, cropped to what every frame shows, with the same frame delays as Token Clash. A shiny strip drawn at several times its normal's size is shrunk to match, and Xerneas's front comes from Showdown's gen5ani, since its strip is still.
 ---
@@ -873,10 +873,10 @@ index 0000000..a22a8b8
 +    }
 +}
 
-From 457da01f313c9d233c84d0c5ea93e92582f2f7c8 Mon Sep 17 00:00:00 2001
+From 5522004cba09270ae73d6243a85660c091f4f513 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 03/20] feat(save): graduates that stopped short of their final
+Subject: [PATCH 03/21] feat(save): graduates that stopped short of their final
  form evolve on load
 
 A level 100 graduate whose saved chain ends at a form that now evolves (Primeape, Bisharp, Ursaring, ...) moves to its final form when the save loads, keeping profile and rarity, and the new final is recorded. It follows Token Clash's rule: same table of later finals, same hash of the entry id to pick one, so the app and the game show the same species. A graduate already at its final, or whose next evolution needs a regional form (Linoone, Farfetch'd), keeps its form.
@@ -1018,10 +1018,10 @@ index 0000000..2cbeaa4
 +    }
 +}
 
-From c6e9fb0f43271224c9d82ae94b78165893c571fa Mon Sep 17 00:00:00 2001
+From 5c4e2c272b8217cb82dc74d9a9460af285a6ee05 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 12:00:00 +0000
-Subject: [PATCH 04/20] feat(update): offer only Token Clash's builds of the
+Subject: [PATCH 04/21] feat(update): offer only Token Clash's builds of the
  patch
 
 The installer bakes Token Clash's address and the patch version (the official version plus a build number) into Info.plist. The update check reads /poketokenbar/version.json from that address instead of the official releases, and its banner opens Collection with the install command, so an update never swaps this build for the official one.
@@ -1185,10 +1185,10 @@ index c4e7855..37ddf96 100644
                         "v1234567890.0.0", "v٢.٥.٥"]
          for bad in badTags {
 
-From 2a2983d75dab659e12070973d5bbae0911fd9f90 Mon Sep 17 00:00:00 2001
+From fc0e1017a2076ac8b5f74a3a6e09c276515b2d4d Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 05/20] feat(sync): sign in to Token Clash and the save uploads
+Subject: [PATCH 05/21] feat(sync): sign in to Token Clash and the save uploads
  itself
 
 Settings gets a Token Clash section: sign in with the trainer name and password and the app posts the save to /api/sync right away, which also checks the credentials, then again whenever the save changes, at most every five minutes. The password lives in the Keychain. The popover footer gets a button that opens Token Clash. Nothing to type in the Terminal, unlike the LaunchAgent sync.
@@ -1645,10 +1645,10 @@ index 0000000..f00e29b
 +    func add() { lock.withLock { count += 1 } }
 +}
 
-From 8f5c8159e69513bf7f0d481d4c98b0dff788110d Mon Sep 17 00:00:00 2001
+From 1e1d2473afee9e842ce49fd32d212f494876712e Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 06/20] feat(sync): pick up the sign-in of the Terminal sync
+Subject: [PATCH 06/21] feat(sync): pick up the sign-in of the Terminal sync
 
 When the Terminal sync is set up (its usuario file and the token-clash Keychain item), the app signs in with it at launch, once per name, so a player who already had the automatic save does not type anything. A failed or declined read is not retried until the name changes, and Settings offers to use it by hand. Signed in, Settings notes that the LaunchAgent is still on and no longer needed.
 ---
@@ -1896,10 +1896,10 @@ index f00e29b..91162bd 100644
  
  private final class CallCount: @unchecked Sendable {
 
-From db3e4ce7395d91bbbb779613d3fec77583a0823f Mon Sep 17 00:00:00 2001
+From 3f21a5c1c9ea6cdaa57d10f641930607385e1a7b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 12:00:00 +0000
-Subject: [PATCH 07/20] feat(update): the update button installs the new patch
+Subject: [PATCH 07/21] feat(update): the update button installs the new patch
  by itself
 
 Update runs Token Clash's installer in the background (the same command Collection shows, from the address saved at install), logging to ~/Library/Logs/TokenClash/update.log. The current app keeps running while it builds; the installer swaps it and reopens the new one. If it fails, this version is still there and the banner says so, with a button to the log.
@@ -2095,10 +2095,10 @@ index 0000000..f0de3cd
 +    func set(_ value: Int32) { lock.withLock { status = value } }
 +}
 
-From 5f17021683b753ef0513cbb61f54e5d7a9c94657 Mon Sep 17 00:00:00 2001
+From 54d34effd19f54627fc35b9cc4d85553d86bae5d Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 12:00:00 +0000
-Subject: [PATCH 08/20] feat(sync): sign in to Token Clash with GitHub
+Subject: [PATCH 08/21] feat(sync): sign in to Token Clash with GitHub
 
 When the server has GitHub login (GET /api/auth/github), Settings shows Sign in with GitHub under the password form. The app opens GitHub's authorize page itself in an ASWebAuthenticationSession, with PKCE (S256), the web's /auth/github/callback as redirect_uri and a state that starts with poketokenbar., which that page hands back to tokenclash-poketokenbar://github. The app checks the state, trades the code and its verifier at /api/login/github for a Token Clash session, and from then on uploads with Bearer instead of Basic. The stored sign-in is one Credential, a password or a session, with its secret in the Keychain: sessions under their own service, so existing password items and the Terminal sync pickup are untouched, and sign-ins saved by earlier builds still read as passwords. A 401 on upload with a session signs out and says the session was closed; signing out closes the session on the server and deletes the token. One sign-in runs at a time: while GitHub's page is open, Return in the password field and the Terminal pickup start nothing. The app comes to the front before opening the page, which attaches to a visible window of the app.
 
@@ -3108,10 +3108,10 @@ index 91162bd..4fe42ee 100644
 +    func add(_ request: URLRequest) { lock.withLock { requests.append(request) } }
  }
 
-From 3935f901d256b486174bd3168b9df05ef70f0c6f Mon Sep 17 00:00:00 2001
+From 4ee74fb3fbd18ce1acef2da0f32bc905fab896b9 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 12:00:00 +0000
-Subject: [PATCH 09/20] fix(update): quit and reopen the new build once the
+Subject: [PATCH 09/21] fix(update): quit and reopen the new build once the
  installer is done
 
 build-app.sh stops the running app with pkill, but macOS pkill skips its own ancestors, and the installer runs as a child of this app, so the old build kept running with the spinner on, and the installer's open only brought it forward. When the installer exits cleanly, the app now starts a small shell that waits for this process to end and opens /Applications/PokeTokenBar.app, then quits normally, so the login agent does not relaunch it and no crash is recorded.
@@ -3255,10 +3255,10 @@ index f0de3cd..5c2a86d 100644
          XCTAssertTrue(TokenClashInstaller.logFile().path.hasSuffix("Library/Logs/TokenClash/update.log"))
      }
 
-From deebd7a6aabfe7cb81547e8383e8067da19cae6e Mon Sep 17 00:00:00 2001
+From 061ac71bc21dd33ba45456f31ca6343b5594a4df Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 12:00:00 +0000
-Subject: [PATCH 10/20] feat(forms): hatch the regional forms Token Clash
+Subject: [PATCH 10/21] feat(forms): hatch the regional forms Token Clash
  raises
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4023,10 +4023,10 @@ index 8429926..f0de630 100644
          var seen = Set<PokemonForm>()
          for seed in UInt64(1)...24 {
 
-From ef0bfe848943f060563bb0c0a8e3f156d1b4b00c Mon Sep 17 00:00:00 2001
+From 433a843abb0b6f0417191005bd7e3fc99b501d5c Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 11/20] fix(details): learn moves from the game Token Clash
+Subject: [PATCH 11/21] fix(details): learn moves from the game Token Clash
  uses when Black 2/White 2 has none
 
 Moves were kept only from Black 2/White 2, which knows nothing past #649, so every species from Kalos on and every regional form showed an empty move list and learned nothing. The learnset now comes from the first version group with level-up moves, in Token Clash's order (Black 2/White 2, Scarlet/Violet, Sword/Shield, Ultra Sun/Ultra Moon, ...). Details are cached under new file names, so the empty lists cached before are fetched again.
@@ -4131,10 +4131,10 @@ index 5ef85ed..ba079e6 100644
  
  /// 이식 세이브는 다른 기기에서 온 파일이고 `PokemonProfile` 은 합성 디코더라 파일이 말하는 값을 그대로
 
-From 4bb159bfccbe54fe119a18c096713388392bdcdb Mon Sep 17 00:00:00 2001
+From f20e1cc41754a360c0f42a348af3969251920eff Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:00:00 +0000
-Subject: [PATCH 12/20] test: check the pruning of evolutions past the served
+Subject: [PATCH 12/21] test: check the pruning of evolutions past the served
  range with #1026
 
 Three tests pruned Annihilape (#979) and Farigiraf (#982) as species without an animated sprite, which stopped being true when the dex opened to #1025. They now use #1026, past the range.
@@ -4219,10 +4219,10 @@ index e4d3b10..e215308 100644
  }
  
 
-From efbbf2c71744356c97ff721d7fd5a64693c1ffbe Mon Sep 17 00:00:00 2001
+From 9c6ef45b70c6b205ca6f86a86b8d1c52bbd9e5fc Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 12:00:00 +0000
-Subject: [PATCH 13/20] feat(sprites): show a female with her own sprite, like
+Subject: [PATCH 13/21] feat(sprites): show a female with her own sprite, like
  Token Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4812,10 +4812,10 @@ index 0000000..3b14cfe
 +    }
 +}
 
-From 9fb1d0aa00878f4846543d6b28343d3ca53fd0d1 Mon Sep 17 00:00:00 2001
+From 1a19ffe8b678f2c6d35c7d1436a29970116ca94b Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 18:00:00 +0000
-Subject: [PATCH 14/20] feat(sprites): show the cosmetic forms, like Token
+Subject: [PATCH 14/21] feat(sprites): show the cosmetic forms, like Token
  Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4824,7 +4824,7 @@ Content-Transfer-Encoding: 8bit
 The looks Token Clash raises as variants of a species (Pikachu's caps and costumes, Spiky-eared Pichu, Vivillon's 20 patterns, the flower colors of Flabébé's line, Furfrou's trims, Alcremie's creams, Original Color Magearna, Dada Zarude, Maushold, Squawkabilly, Tatsugiri, Dudunsparce, and the authentic Sinistea and Poltchageist lines) join the form catalog, so an egg rolls one at hatch, the save keeps it with the Pokémon and the Pokédex lists them in the form picker with their PokéAPI names. Saves without one keep the usual look. Vivillon's usual look is Archipelago, the one its Essentials strip draws, and Meadow is a pattern of its own with PokéAPI's 666.png. The #650+ looks animate from the same Essentials strips Token Clash uses, the caps and costumes from their PokéAPI variety GIF, and the authentic Sinistea and Poltchageist lines, which have no animation of their own, play the usual one. An Artisan Poltchageist evolves into a Masterpiece Sinistcha.
 ---
  .../PokeTokenBar/Core/CompanionModel.swift    |   2 +-
- .../Core/LateGenerationSpriteTable.swift      | 111 +++++++++++
+ .../Core/LateGenerationSpriteTable.swift      | 110 +++++++++++
  .../PokeTokenBar/Core/LateGenerations.swift   |  14 ++
  Sources/PokeTokenBar/Core/PokemonForm.swift   | 150 +++++++++++++--
  Sources/PokeTokenBar/UI/SpriteLoader.swift    |  11 +-
@@ -4832,7 +4832,7 @@ The looks Token Clash raises as variants of a species (Pikachu's caps and costum
  .../PokeTokenBarTests/PokemonFormTests.swift  |  18 +-
  .../PokeTokenBarTests/SaveSnapshotTests.swift |   2 +-
  Tests/PokeTokenBarTests/UnownTests.swift      |   2 +-
- 9 files changed, 459 insertions(+), 27 deletions(-)
+ 9 files changed, 458 insertions(+), 27 deletions(-)
  create mode 100644 Tests/PokeTokenBarTests/CosmeticFormsTests.swift
 
 diff --git a/Sources/PokeTokenBar/Core/CompanionModel.swift b/Sources/PokeTokenBar/Core/CompanionModel.swift
@@ -4849,10 +4849,10 @@ index eab2615..6586a7f 100644
          })
      }
 diff --git a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
-index fa0d7cf..2a75517 100644
+index fa0d7cf..5e8fa4f 100644
 --- a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
 +++ b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
-@@ -409,4 +409,115 @@ extension LateGenerationSprites {
+@@ -409,4 +409,114 @@ extension LateGenerationSprites {
          902: .init(files: ["Front/BASCULEGION_1.png", "Front shiny/BASCULEGION_1.png", "Back/BASCULEGION_1.png", "Back shiny/BASCULEGION_1.png"], delays: (0.09, 0.09)),
          916: .init(files: ["Front/OINKOLOGNE_1.png", "Front shiny/OINKOLOGNE_1.png", "Back/OINKOLOGNE_1.png", "Back shiny/OINKOLOGNE_1.png"], delays: (0.09, 0.09)),
      ]
@@ -4948,7 +4948,6 @@ index fa0d7cf..2a75517 100644
 +        "931-white-plumage": .init(files: ["Front/SQUAWKABILLY_3.png", "Front shiny/SQUAWKABILLY_3.png", "Back/SQUAWKABILLY_3.png", "Back shiny/SQUAWKABILLY_3.png"], delays: (0.09, 0.09)),
 +        "999-roaming": .init(files: ["Front/GIMMIGHOUL_1.png", "Front shiny/GIMMIGHOUL_1.png", "Back/GIMMIGHOUL_1.png", "Back shiny/GIMMIGHOUL_1.png"], delays: (0.09, 0.09)),
 +        "670-eternal": .init(files: ["Front/FLOETTE_5.png", "Front shiny/FLOETTE_5.png", "Back/FLOETTE_5.png", "Back shiny/FLOETTE_5.png"], delays: (0.09, 0.135)),
-+        "890-eternamax": .init(files: ["Front/ETERNATUS_1.png", "Front shiny/ETERNATUS_1.png", "Back/ETERNATUS_1.png", "Back shiny/ETERNATUS_1.png"], delays: (0.09, 0.135)),
 +        "773-fighting": .init(files: ["Front/SILVALLY_1.png", "Front shiny/SILVALLY_1.png", "Back/SILVALLY_1.png", "Back shiny/SILVALLY_1.png"], delays: (0.09, 0.09)),
 +        "773-flying": .init(files: ["Front/SILVALLY_2.png", "Front shiny/SILVALLY_2.png", "Back/SILVALLY_2.png", "Back shiny/SILVALLY_2.png"], delays: (0.09, 0.09)),
 +        "773-poison": .init(files: ["Front/SILVALLY_3.png", "Front shiny/SILVALLY_3.png", "Back/SILVALLY_3.png", "Back shiny/SILVALLY_3.png"], delays: (0.09, 0.09)),
@@ -5547,10 +5546,10 @@ index b180cd5..a0c8bcb 100644
          XCTAssertEqual(s.currentNature, nature)
          XCTAssertEqual(s.state.active?.profile?.seed, profileSeed)
 
-From 008413697973b9dd92f0e37ab7f25a7ff0367d2e Mon Sep 17 00:00:00 2001
+From 2bec62dd277fe7f1f291d899e923f34b192d3cdd Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 19:33:23 -0300
-Subject: [PATCH 15/20] feat(sprites): animate the regional forms from after
+Subject: [PATCH 15/21] feat(sprites): animate the regional forms from after
  Black/White with Essentials, like Token Clash
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -5562,7 +5561,7 @@ The Alola, Galar, Hisui and Paldea forms that PokéAPI animates with a fan-made 
  1 file changed, 36 insertions(+)
 
 diff --git a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
-index 2a75517..799df80 100644
+index 5e8fa4f..ec78e3f 100644
 --- a/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
 +++ b/Sources/PokeTokenBar/Core/LateGenerationSpriteTable.swift
 @@ -378,28 +378,64 @@ extension LateGenerationSprites {
@@ -5631,10 +5630,10 @@ index 2a75517..799df80 100644
  
      static let femaleStrips: [Int: Strip] = [
 
-From 2302a70607257f3487cb07ca20d2fa8b7f8a6008 Mon Sep 17 00:00:00 2001
+From 853e582a74b516ac4512d11a737ddebb70fa4cda Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 10:00:44 -0300
-Subject: [PATCH 16/20] fix(sync): keep the Token Clash sign-in in a file
+Subject: [PATCH 16/21] fix(sync): keep the Token Clash sign-in in a file
  instead of the Keychain
 
 macOS gives an app without an Apple team its own Keychain partition per build (cdhash), so every update asked for the login password to read the sign-in again, however the app was signed. The password or session now lives in ~/Library/Application Support/TokenClash/poketokenbar-sign-in.json, readable only by the user (0600). A sign-in saved by an earlier build moves there the first time it is read, which asks once more, and leaves the Keychain. If it cannot be read, the app signs out instead of asking every minute. The Terminal sync's password stays in the Keychain, where its script keeps it.
@@ -5817,10 +5816,10 @@ index 4fe42ee..b550b23 100644
      func testAnEmptyNameOrPasswordNeverReachesTheServer() async {
          let sent = SentRequests()
 
-From 6229f1363524458867b11eac3d823f5d9177d999 Mon Sep 17 00:00:00 2001
+From 7cf4c69e0d71461efeda9007e7403bb67890ef21 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 10:50:51 -0300
-Subject: [PATCH 17/20] fix(sync): trade the password for a session and never
+Subject: [PATCH 17/21] fix(sync): trade the password for a session and never
  keep it
 
 Signing in with the trainer name and password now asks /api/login for a session and keeps only its token, the same as a GitHub sign-in: the upload goes with Bearer, signing out closes the session on the server, and the password never touches the disk. The Terminal sync pickup reads its password from the Keychain only to open that session. A password an earlier build saved is traded for a session on the next upload and deleted; if the server no longer takes it, the app signs out.
@@ -6050,10 +6049,10 @@ index b550b23..d3d4e2b 100644
          case "/api/logout": (Data(), 204)
          default: nil
 
-From 81d718ae8bfc9e1abaa18ef8d00017202e53aac9 Mon Sep 17 00:00:00 2001
+From 03b99750ef9c63640d3706b9d5eb7d8f6834e545 Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@localhost>
 Date: Mon, 21 Dec 2026 15:27:37 -0300
-Subject: [PATCH 18/20] fix(sync): never touch the Keychain, take the Terminal
+Subject: [PATCH 18/21] fix(sync): never touch the Keychain, take the Terminal
  sync's session from its file, read Token Clash's address from the preferences
 
 ---
@@ -6250,10 +6249,10 @@ index d3d4e2b..5c419c3 100644
          let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
          try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-From 3aee228f9bfd29b77f0a03d0e82dbd382239904b Mon Sep 17 00:00:00 2001
+From 68d01f7a99ae8f487b88b14413445f09154760ea Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Tue, 22 Dec 2026 15:48:50 -0300
-Subject: [PATCH 19/20] feat(forms): raise every variety as a form of its own,
+Subject: [PATCH 19/21] feat(forms): raise every variety as a form of its own,
  and tell males from females
 
 Origin Dialga and Palkia, the Zygarde, Necrozma, Calyrex and Ogerpon varieties, Oricorio, Lycanroc, Pumpkaboo and the rest hatch as forms of their species with their own types and stats, the same ones Token Clash raises. Silvally joins Arceus with one form per type, and both take the type of their form. The collection shows males and females apart when they are drawn differently.
@@ -6261,16 +6260,16 @@ Origin Dialga and Palkia, the Zygarde, Necrozma, Calyrex and Ogerpon varieties, 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 ---
  .../PokeTokenBar/Core/CompanionModel.swift    |   1 +
- .../PokeTokenBar/Core/CompanionStore.swift    |  26 ++--
+ .../PokeTokenBar/Core/CompanionStore.swift    |  26 +++--
  Sources/PokeTokenBar/Core/FemaleSprites.swift |   7 ++
  Sources/PokeTokenBar/Core/PokeAPIClient.swift |  10 +-
- Sources/PokeTokenBar/Core/PokemonForm.swift   | 111 +++++++++++++++++-
+ Sources/PokeTokenBar/Core/PokemonForm.swift   | 109 +++++++++++++++++-
  .../PokeTokenBar/Core/PokemonProfile.swift    |   5 +
  Sources/PokeTokenBar/UI/CompanionView.swift   |  43 +++++--
  .../CosmeticFormsTests.swift                  |   8 +-
  .../PokeTokenBarTests/PokemonFormTests.swift  |  10 +-
  .../PokeTokenBarTests/VarietyFormsTests.swift | 100 ++++++++++++++++
- 10 files changed, 285 insertions(+), 36 deletions(-)
+ 10 files changed, 283 insertions(+), 36 deletions(-)
  create mode 100644 Tests/PokeTokenBarTests/VarietyFormsTests.swift
 
 diff --git a/Sources/PokeTokenBar/Core/CompanionModel.swift b/Sources/PokeTokenBar/Core/CompanionModel.swift
@@ -6408,7 +6407,7 @@ index 583e282..e745710 100644
              if let data = try? JSONEncoder().encode(DetailSnapshot(fetchedAt: Date(), details: details)) {
                  try? data.write(to: file, options: .atomic)
 diff --git a/Sources/PokeTokenBar/Core/PokemonForm.swift b/Sources/PokeTokenBar/Core/PokemonForm.swift
-index b73e83c..f7e50e6 100644
+index b73e83c..d0f1f62 100644
 --- a/Sources/PokeTokenBar/Core/PokemonForm.swift
 +++ b/Sources/PokeTokenBar/Core/PokemonForm.swift
 @@ -54,6 +54,11 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
@@ -6434,7 +6433,7 @@ index b73e83c..f7e50e6 100644
      ) { catalog, species in
          let usualLook = Entry(regionalUsualLooks[species.key] ?? "normal", formID: species.key)
          catalog[species.key, default: [usualLook]] += species.value
-@@ -249,10 +256,82 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+@@ -249,10 +256,80 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
          1013: [.init("unremarkable", formID: 1013), .init("masterpiece", formID: 10448, hasOwnAnimation: false)],
      ]
  
@@ -6478,8 +6477,6 @@ index b73e83c..f7e50e6 100644
 +              .ownVariety("dawn", formID: 10315, pokemonID: 10156)],
 +        849: [.init("amped", formID: 849),
 +              .ownVariety("low-key", formID: 10343, pokemonID: 10184)],
-+        890: [.init("normal", formID: 890),
-+              .ownVariety("eternamax", formID: 10359, pokemonID: 10190)],
 +        892: [.init("single-strike", formID: 892),
 +              .ownVariety("rapid-strike", formID: 10360, pokemonID: 10191)],
 +        898: [.init("normal", formID: 898),
@@ -6517,7 +6514,7 @@ index b73e83c..f7e50e6 100644
          1013: [PokemonForm("counterfeit"): PokemonForm("unremarkable"),
                 PokemonForm("artisan"): PokemonForm("masterpiece")],
      ]
-@@ -267,6 +346,7 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+@@ -267,6 +344,7 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
          103: 102, 105: 104, 110: 109, 122: 439, 157: 155, 199: 79, 264: 263, 503: 501, 549: 548, 571: 570,
          628: 627, 705: 704, 706: 704, 713: 712, 724: 722,
          25: 172, 666: 664, 670: 669, 671: 669, 855: 854, 869: 868, 925: 924, 982: 206, 1013: 1012,
@@ -6525,7 +6522,7 @@ index b73e83c..f7e50e6 100644
      ]
  
      static func entries(speciesID: Int) -> [Entry] { catalog[speciesID] ?? [] }
-@@ -347,16 +427,34 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+@@ -347,16 +425,34 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
          return entries(speciesID: speciesID).first { $0.form == resolved && $0.isRegional }?.pokemonID
      }
  
@@ -6565,7 +6562,7 @@ index b73e83c..f7e50e6 100644
      }
  
      static func animatedAssetName(speciesID: Int, form: PokemonForm?) -> String {
-@@ -431,6 +529,7 @@ extension PokemonForm {
+@@ -431,6 +527,7 @@ extension PokemonForm {
      /// for their usual look: PokéAPI only says "Forme de Motisma" or nothing at all.
      private static let unnamedDefaultSpecies = Set([351, 479, 646, 649, 25, 172, 801, 893])
          .union(Set(regionalForms.keys).subtracting(officialCatalog.keys))
@@ -6887,10 +6884,10 @@ index 0000000..4dea151
 +    }
 +}
 
-From 980fc87f983b7b073dcd6814310f97a64e994191 Mon Sep 17 00:00:00 2001
+From a7a9f50681d17527f7bece0aad599b4b3e71ed1c Mon Sep 17 00:00:00 2001
 From: Token Clash <token-clash@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 12:27:17 -0300
-Subject: [PATCH 20/20] feat(forms): group the collection like Token Clash, and
+Subject: [PATCH 20/21] feat(forms): group the collection like Token Clash, and
  hatch the same forms it raises
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -7080,7 +7077,7 @@ index bf3dc2d..dda293c 100644
      func dexRegionProgressLabel(_ region: PokedexRegion, owned: Int, total: Int) -> String {
          "\(regionName(region)) \(owned)/\(total)"
 diff --git a/Sources/PokeTokenBar/Core/PokemonForm.swift b/Sources/PokeTokenBar/Core/PokemonForm.swift
-index f7e50e6..8a59cd5 100644
+index d0f1f62..355d007 100644
 --- a/Sources/PokeTokenBar/Core/PokemonForm.swift
 +++ b/Sources/PokeTokenBar/Core/PokemonForm.swift
 @@ -67,7 +67,9 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
@@ -7135,7 +7132,7 @@ index f7e50e6..8a59cd5 100644
      ]
  
      /// The forms of later games that Token Clash raises as species of their own.
-@@ -328,24 +322,22 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+@@ -326,24 +320,22 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
          670: [PokemonForm("eternal")],
      ]
  
@@ -7166,7 +7163,7 @@ index f7e50e6..8a59cd5 100644
          658: 656, 711: 710, 745: 744, 773: 772, 849: 848, 892: 891, 901: 216,
      ]
  
-@@ -356,6 +348,32 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+@@ -354,6 +346,32 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
  
      static func hasForms(speciesID: Int) -> Bool { catalog[speciesID] != nil }
  
@@ -7199,7 +7196,7 @@ index f7e50e6..8a59cd5 100644
      /// Species of the line that change appearance with the individual's form, in line order.
      static func formSpecies(baseID: Int) -> [Int] {
          catalog.keys.filter { (lineBaseIDs[$0] ?? $0) == baseID }.sorted()
-@@ -525,9 +543,9 @@ extension PokemonForm {
+@@ -523,9 +541,9 @@ extension PokemonForm {
  }
  
  extension PokemonForm {
@@ -7625,3 +7622,254 @@ index c1d8a7e..e4468c2 100644
              ("single", 1, "future", "form", nil),
          ]
          for fixture in cases {
+
+From dc59a91d5500c3cb3f84432845b68b6512a665df Mon Sep 17 00:00:00 2001
+From: Token Clash <token-clash@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 15:40:21 -0300
+Subject: [PATCH 21/21] feat(forms): retire Eternamax, and give its owners the
+ original or a legendary they lack, like Token Clash
+
+---
+ .../Core/EternamaxRetirement.swift            | 65 ++++++++++++++
+ Sources/PokeTokenBar/Core/PokemonForm.swift   |  1 +
+ .../PokeTokenBar/Core/PokemonProfile.swift    |  8 ++
+ Sources/PokeTokenBar/Core/SaveTransfer.swift  |  1 +
+ .../CosmeticFormsTests.swift                  |  2 +-
+ .../EternamaxRetirementTests.swift            | 86 +++++++++++++++++++
+ .../PokeTokenBarTests/PokemonFormTests.swift  |  2 +-
+ 7 files changed, 163 insertions(+), 2 deletions(-)
+ create mode 100644 Sources/PokeTokenBar/Core/EternamaxRetirement.swift
+ create mode 100644 Tests/PokeTokenBarTests/EternamaxRetirementTests.swift
+
+diff --git a/Sources/PokeTokenBar/Core/EternamaxRetirement.swift b/Sources/PokeTokenBar/Core/EternamaxRetirement.swift
+new file mode 100644
+index 0000000..db2bac8
+--- /dev/null
++++ b/Sources/PokeTokenBar/Core/EternamaxRetirement.swift
+@@ -0,0 +1,65 @@
++import Foundation
++
++enum EternamaxRetirement {
++    static let eternatusID = 890
++    static let form = PokemonForm("eternamax")
++
++    static let successorLegendaries = [
++        144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386,
++        480, 481, 482, 483, 484, 485, 486, 487, 488, 491, 492, 493, 494, 638, 639, 640, 641, 642, 643, 644, 645, 646, 647, 648, 649,
++        716, 717, 718, 719, 720, 721, 785, 786, 787, 788, 800, 801, 802, 807,
++        888, 889, 893, 894, 895, 896, 897, 898, 905,
++        1001, 1002, 1003, 1004, 1007, 1008, 1014, 1015, 1016, 1017, 1024, 1025,
++    ]
++
++    static func isRetired(speciesID: Int, form: PokemonForm?) -> Bool {
++        speciesID == eternatusID && form == self.form
++    }
++
++    static func successor(seeds: [String], owned: Set<Int>) -> Int {
++        guard owned.contains(eternatusID), let seed = seeds.map({ $0.lowercased() }).min() else { return eternatusID }
++        func order(_ id: Int) -> (UInt32, Int) { (GraduateEvolution.tokenClashHash("\(id):\(seed)"), id) }
++        return successorLegendaries.filter { !owned.contains($0) }.min { order($0) < order($1) } ?? eternatusID
++    }
++
++    static func retired(_ state: CompanionState) -> CompanionState {
++        var migrated = state
++        if isRetired(speciesID: state.pendingHatchID ?? 0, form: state.pendingForm) { migrated.pendingForm = nil }
++        let kept = state.dex.filter { !$0.isReleased }
++        let isActiveRetired = state.active.map { isRetired(speciesID: $0.currentID, form: $0.form) } ?? false
++        var owned = Set(kept.filter { !isRetired(speciesID: $0.finalID, form: $0.form) }.map(\.finalID))
++        var seeds = kept.filter { isRetired(speciesID: $0.finalID, form: $0.form) }.map(\.id)
++        if let active = state.active {
++            if isActiveRetired { seeds.append(active.profile?.instanceID ?? "active-\(active.baseID)") } else { owned.insert(active.currentID) }
++        }
++        let successor = successor(seeds: seeds, owned: owned)
++        for index in migrated.dex.indices where isRetired(speciesID: migrated.dex[index].finalID, form: migrated.dex[index].form) {
++            replace(&migrated.dex[index], with: migrated.dex[index].isReleased ? eternatusID : successor)
++            if !migrated.dex[index].isReleased { migrated.collectedFinals.insert("\(successor):\(successor)") }
++        }
++        if isActiveRetired, var active = migrated.active {
++            active.form = PokemonForm.resolved(baseID: successor, form: nil)
++            if successor != eternatusID {
++                active.baseID = successor
++                active.pathIDs = [successor]
++                active.plannedPathIDs = [successor]
++                active.stageIndex = 0
++                active.totalForms = 1
++                active.profile?.forgetSpecies()
++            }
++            migrated.active = active
++        }
++        return migrated
++    }
++
++    private static func replace(_ entry: inout DexEntry, with successor: Int) {
++        entry.form = PokemonForm.resolved(baseID: successor, form: nil)
++        guard successor != eternatusID else { return }
++        entry.baseID = successor
++        entry.finalID = successor
++        entry.chainOrder = [successor]
++        entry.names = nil
++        entry.namesVersion = nil
++        entry.profile?.forgetSpecies()
++    }
++}
+diff --git a/Sources/PokeTokenBar/Core/PokemonForm.swift b/Sources/PokeTokenBar/Core/PokemonForm.swift
+index 355d007..5f48ef6 100644
+--- a/Sources/PokeTokenBar/Core/PokemonForm.swift
++++ b/Sources/PokeTokenBar/Core/PokemonForm.swift
+@@ -402,6 +402,7 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
+     /// Normalizes the form an individual stores: nil for lines without forms, and the line default
+     /// for records written before this line had forms (older Unown saves keep their A).
+     static func resolved(baseID: Int, form: PokemonForm?) -> PokemonForm? {
++        if EternamaxRetirement.isRetired(speciesID: baseID, form: form) { return form }
+         let forms = lineForms(baseID: baseID)
+         guard let first = forms.first else { return nil }
+         return form.flatMap { forms.contains($0) ? $0 : nil } ?? first
+diff --git a/Sources/PokeTokenBar/Core/PokemonProfile.swift b/Sources/PokeTokenBar/Core/PokemonProfile.swift
+index b6e84b3..f293d50 100644
+--- a/Sources/PokeTokenBar/Core/PokemonProfile.swift
++++ b/Sources/PokeTokenBar/Core/PokemonProfile.swift
+@@ -145,6 +145,14 @@ struct PokemonProfile: Codable, Sendable, Equatable {
+         advanceGrowth(to: rebasedGrowth, rarity: rarity)
+     }
+ 
++    mutating func forgetSpecies() {
++        gender = nil
++        abilitySlot = nil
++        abilityName = nil
++        abilityIsHidden = false
++        moves = []
++    }
++
+     mutating func enrich(with details: PokemonDetails) {
+         var random = ProfileRNG(seed: seed ^ 0xA11B_1E5D_9EED)
+         if gender == nil {
+diff --git a/Sources/PokeTokenBar/Core/SaveTransfer.swift b/Sources/PokeTokenBar/Core/SaveTransfer.swift
+index 8cb95ba..6bdfe06 100644
+--- a/Sources/PokeTokenBar/Core/SaveTransfer.swift
++++ b/Sources/PokeTokenBar/Core/SaveTransfer.swift
+@@ -188,6 +188,7 @@ enum SaveTransfer {
+             s.dex[index].chainOrder = deduped(s.dex[index].chainOrder)
+             s.dex[index].profile?.sanitize()
+         }
++        s = EternamaxRetirement.retired(s)
+         s = GraduateEvolution.evolved(s)
+         s.reconcileRepresentativeSelection()
+         return s
+diff --git a/Tests/PokeTokenBarTests/CosmeticFormsTests.swift b/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+index 8a051a6..d711192 100644
+--- a/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
++++ b/Tests/PokeTokenBarTests/CosmeticFormsTests.swift
+@@ -75,7 +75,7 @@ final class CosmeticFormsTests: XCTestCase {
+             XCTAssertFalse(PokemonForm.isDefault(PokemonForm(parts[1]), speciesID: speciesID), name)
+             XCTAssertEqual(strip.files.count, 4, name)
+         }
+-        XCTAssertEqual(LateGenerationSprites.formStrips.count, 108)
++        XCTAssertEqual(LateGenerationSprites.formStrips.count, 107)
+     }
+ 
+     func testArchipelagoAndMeadowEachShowTheirOwnStaticPNG() {
+diff --git a/Tests/PokeTokenBarTests/EternamaxRetirementTests.swift b/Tests/PokeTokenBarTests/EternamaxRetirementTests.swift
+new file mode 100644
+index 0000000..06861e0
+--- /dev/null
++++ b/Tests/PokeTokenBarTests/EternamaxRetirementTests.swift
+@@ -0,0 +1,86 @@
++import XCTest
++@testable import PokeTokenBar
++
++final class EternamaxRetirementTests: XCTestCase {
++    private let eternamaxID = "3F2A9C1E-5B7D-4E8A-9C21-7D4E5F6A8B90"
++
++    private func legendary(_ id: Int, form: PokemonForm? = nil, instance: String = UUID().uuidString, releasedAt: Date? = nil) -> DexEntry {
++        var profile = PokemonProfile.generate(seed: 7, instanceID: instance)
++        profile.level = 100
++        profile.abilityName = "pressure"
++        profile.abilitySlot = 1
++        return DexEntry(id: instance, baseID: id, finalID: id, chainOrder: [id], rarity: .legendary, caughtAt: nil, isShiny: true,
++                        nature: .bold, profile: profile, names: [id: ["en": "mon"]], releasedAt: releasedAt, form: form)
++    }
++
++    private func eternamax(_ instance: String? = nil, releasedAt: Date? = nil) -> DexEntry {
++        legendary(890, form: EternamaxRetirement.form, instance: instance ?? eternamaxID, releasedAt: releasedAt)
++    }
++
++    private func loaded(_ state: CompanionState) throws -> CompanionState {
++        SaveTransfer.sanitized(try JSONDecoder().decode(CompanionState.self, from: JSONEncoder().encode(state)))
++    }
++
++    func testNoEggHatchesAnEternamax() {
++        XCTAssertFalse(PokemonForm.hasForms(speciesID: 890))
++        XCTAssertNil(LateGenerationSprites.formStrips["890-eternamax"])
++    }
++
++    func testAPlayerWithoutTheOriginalGetsIt() throws {
++        var state = CompanionState()
++        state.dex = [eternamax()]
++        let entry = try XCTUnwrap(loaded(state).dex.first)
++        XCTAssertEqual(entry.finalID, 890)
++        XCTAssertNil(entry.form)
++        XCTAssertEqual(entry.profile, state.dex[0].profile)
++    }
++
++    func testAPlayerWithBothGetsTheSameMissingLegendaryAsInTokenClash() throws {
++        var state = CompanionState()
++        state.dex = [legendary(890), eternamax()]
++        let migrated = try loaded(state)
++        let entry = migrated.dex[1]
++        XCTAssertEqual(entry.finalID, 721)
++        XCTAssertEqual(entry.chainOrder, [entry.finalID])
++        XCTAssertEqual(entry.id, eternamaxID)
++        XCTAssertTrue(entry.isShiny)
++        XCTAssertEqual(entry.profile?.ivs, state.dex[1].profile?.ivs)
++        XCTAssertEqual(entry.profile?.level, 100)
++        XCTAssertNil(entry.profile?.abilityName)
++        XCTAssertTrue(entry.needsNamesRefresh)
++        XCTAssertTrue(migrated.collectedFinals.contains("\(entry.finalID):\(entry.finalID)"))
++        XCTAssertEqual(try loaded(migrated).dex.map(\.finalID), migrated.dex.map(\.finalID))
++    }
++
++    func testALegendaryAlreadyOwnedIsNeverGiven() throws {
++        var state = CompanionState()
++        let missing = 1025
++        state.dex = [legendary(890), eternamax()] + EternamaxRetirement.successorLegendaries.filter { $0 != missing }.map { legendary($0) }
++        XCTAssertEqual(try loaded(state).dex[1].finalID, missing)
++        state.dex.append(legendary(missing))
++        XCTAssertEqual(try loaded(state).dex[1].finalID, 890)
++    }
++
++    func testTheOneBeingRaisedKeepsItsGrowth() throws {
++        var state = CompanionState()
++        state.dex = [legendary(890)]
++        state.active = MonState(baseID: 890, pathIDs: [890], stageIndex: 0, usedAtStage: 1234, rarity: .legendary, totalForms: 1,
++                                profile: PokemonProfile.generate(seed: 7, instanceID: eternamaxID), form: EternamaxRetirement.form)
++        let active = try XCTUnwrap(loaded(state).active)
++        XCTAssertEqual(active.currentID, 721)
++        XCTAssertEqual(active.baseID, 721)
++        XCTAssertEqual(active.usedAtStage, 1234)
++    }
++
++    func testAReleasedOneIsTheOriginalAndAnEggHatchesTheOriginal() throws {
++        var state = CompanionState()
++        state.dex = [legendary(890), eternamax(releasedAt: Date(timeIntervalSince1970: 1))]
++        state.pendingHatchID = 890
++        state.pendingForm = EternamaxRetirement.form
++        let migrated = try loaded(state)
++        XCTAssertEqual(migrated.dex.map(\.finalID), [890, 890])
++        XCTAssertNil(migrated.dex[1].form)
++        XCTAssertEqual(migrated.pendingHatchID, 890)
++        XCTAssertNil(migrated.pendingForm)
++    }
++}
+diff --git a/Tests/PokeTokenBarTests/PokemonFormTests.swift b/Tests/PokeTokenBarTests/PokemonFormTests.swift
+index 2e3d7e8..7a21160 100644
+--- a/Tests/PokeTokenBarTests/PokemonFormTests.swift
++++ b/Tests/PokeTokenBarTests/PokemonFormTests.swift
+@@ -93,7 +93,7 @@ final class PokemonFormTests: XCTestCase {
+     // MARK: Catalog
+ 
+     func testCatalogListsDefaultFirstWithinTheHatchableRange() {
+-        XCTAssertEqual(PokemonForm.catalog.count, 109)
++        XCTAssertEqual(PokemonForm.catalog.count, 108)
+         for (speciesID, entries) in PokemonForm.catalog {
+             XCTAssertTrue(PokemonAssets.animatedSpeciesIDs.contains(speciesID))
+             XCTAssertGreaterThanOrEqual(entries.count, 2, "#\(speciesID)")
