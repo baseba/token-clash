@@ -15,6 +15,7 @@ import { DrizzleChallengeRepository } from './drizzle-arena.repositories.js';
 const INITIAL = '20261117022843_initial';
 const BACKFILL = '20261117123258_challenge_mode_visibility_backfill';
 const FORMAT = '20261204135546_challenge_format_partners';
+const ETERNAMAX_RETIRED = '20261229183701_eternamax_retired';
 const { roster } = parseSave(readFileSync(join(PROJECT_ROOT, 'test', 'fixtures', 'export.json'), 'utf8'));
 const team = JSON.stringify(roster.slice(0, 2));
 const final = JSON.stringify({ winner: 0, sides: [{ team: [{ speciesName: 'Pikachu' }] }, { team: [{ hidden: true }] }] });
@@ -101,4 +102,20 @@ test('a duo challenge keeps its partners across a save and a read', () => {
   );
   assert.deepEqual(new DrizzleChallengeRepository(openDatabase(file)).findById('duo')?.lineup, lineup);
   assert.deepEqual(rawRows(file).map((row) => [row.format, JSON.parse(String(row.partners))]), [['duo', { host: caro, guest: dani }]]);
+});
+
+test('an Eternamax in a past or open battle becomes the original Eternatus, and no other number changes', () => {
+  const before = readdirSync(MIGRATIONS_DIR).filter((name) => name < ETERNAMAX_RETIRED);
+  const withSpecies = (id: number) => JSON.stringify([{ id: 'm1', finalID: id, baseID: id, level: 10190 }, { id: 'm2', finalID: 25, baseID: 172 }]);
+  const partners = (id: number) => JSON.stringify({ host: { id: 't3', name: 'Caro', team: JSON.parse(withSpecies(id)) }, guest: null });
+  const ended = (sprite: string, name: string) => JSON.stringify({ winner: 0, sides: [{ team: [{ name, speciesName: name, sprite, hp: 10190 }] }, { team: [{ name: 'Rayo', speciesName: 'Pikachu', sprite: '25' }] }] });
+  const file = databaseAt(before, [
+    { id: 'battle', status: 'finished', mode: 'team', visibility: 'private', host_team: withSpecies(10190), guest_team: withSpecies(10190), partners: partners(10190), final: ended('eternatus-eternamax', 'Eternatus Dinamax Infinito'), created_at: 1 },
+    { id: 'other', status: 'finished', mode: 'team', visibility: 'private', host_team: withSpecies(10191), final, created_at: 2 },
+  ]);
+  const untouched = rawRows(file)[1];
+  openDatabase(file);
+  const [battle, other] = rawRows(file);
+  assert.deepEqual([battle.host_team, battle.guest_team, battle.partners, battle.final], [withSpecies(890), withSpecies(890), partners(890), ended('890', 'Eternatus')]);
+  assert.deepEqual(other, untouched);
 });

@@ -55,7 +55,9 @@ Arceus o un Silvally por tipo…) como formas de su especie, con sus propios tip
 cualquier otra forma, y las evoluciones que solo alcanza una forma regional (Perrserker, Obstagoon…) quedan abiertas
 solo para ella. La colección muestra aparte al macho y a la hembra cuando se dibujan distinto. También agrupa como el juego: una forma
 regional es otro Pokémon, con su propio lugar, y no salen las formas que el juego no cría (las de combate de Castform,
-Cherrim y Darmanitan, ni las que no cambian nada, como Sinistea Genuina). El job
+Cherrim y Darmanitan, ni las que no cambian nada, como Sinistea Genuina). Eternatus Dinamax Infinito ya no existe: quien lo
+tenía pasa al Eternatus original o, si tenía los dos, a un legendario que le falte, el mismo en la app
+(`EternamaxRetirement.swift`) y en el juego (`src/trainers/domain/eternamax.ts`). El job
 `poketokenbar` de `.github/workflows/ci.yml` corre `scripts/build-poketokenbar.sh`, que clona el tag oficial, revisa su
 commit, aplica el parche, compila la app universal (Apple Silicon e Intel) y la comprime. En los PRs que tocan
 `public/poketokenbar/` o el script, la compila y corre `swift test`; en cada push a `main` publica el release

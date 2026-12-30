@@ -336,3 +336,10 @@ test('the installer downloads only over HTTPS, redirects included, except the ve
   assert.doesNotMatch(installer, /download "\$PROTOCOL" "\$RELEASES/);
   assert.match(installer, /^PROTOCOL="=https"\n\[\[ "\$ORIGIN" == https:\/\/\* \]\] \|\| PROTOCOL="=http"$/m);
 });
+
+test('PokeTokenBar replaces an Eternamax with the same legendaries Token Clash does', async () => {
+  const { SUCCESSOR_LEGENDARIES } = await import('../../dist/src/trainers/domain/eternamax.js');
+  const table = /static let successorLegendaries = \[\n((?:\+ .*\n)+?)\+ {4}\]/.exec(patch)?.[1] ?? '';
+  assert.deepEqual(table.match(/\d+/g)?.map(Number), SUCCESSOR_LEGENDARIES);
+  assert.doesNotMatch(patch, /ownVariety\("eternamax"/);
+});

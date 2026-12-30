@@ -123,7 +123,6 @@ export const SPECIES_FORMS = [
   { name: 'pikachu-starter', from: 172, form: 'starter', title: 'Pikachu Compañero' },
   { name: 'eevee-starter', form: 'starter', title: 'Eevee Compañero' },
   { name: 'greninja-battle-bond', from: 657, at: 36, form: 'battle-bond', title: 'Greninja Fuerte Afecto' },
-  { name: 'eternatus-eternamax', form: 'eternamax', title: 'Eternatus Dinamax Infinito' },
 ];
 
 const EVOLVE_FROM_FORM = {

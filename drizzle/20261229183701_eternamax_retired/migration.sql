@@ -1,0 +1,7 @@
+UPDATE `challenges` SET `host_team` = replace(replace(`host_team`, '"finalID":10190', '"finalID":890'), '"baseID":10190', '"baseID":890') WHERE `host_team` LIKE '%:10190%';--> statement-breakpoint
+UPDATE `challenges` SET `guest_team` = replace(replace(`guest_team`, '"finalID":10190', '"finalID":890'), '"baseID":10190', '"baseID":890') WHERE `guest_team` LIKE '%:10190%';--> statement-breakpoint
+UPDATE `challenges` SET `partners` = replace(replace(`partners`, '"finalID":10190', '"finalID":890'), '"baseID":10190', '"baseID":890') WHERE `partners` LIKE '%:10190%';--> statement-breakpoint
+UPDATE `challenges` SET `final` = replace(replace(`final`, '"sprite":"eternatus-eternamax"', '"sprite":"890"'), '"Eternatus Dinamax Infinito"', '"Eternatus"') WHERE `final` LIKE '%eternatus-eternamax%';--> statement-breakpoint
+UPDATE `tower_runs` SET `party` = replace(replace(replace(`party`, '"finalID":10190', '"finalID":890'), '"baseID":10190', '"baseID":890'), '"speciesId":10190', '"speciesId":890') WHERE `party` LIKE '%:10190%';--> statement-breakpoint
+UPDATE `tower_runs` SET `offers` = replace(replace(replace(`offers`, '"finalID":10190', '"finalID":890'), '"baseID":10190', '"baseID":890'), '"speciesId":10190', '"speciesId":890') WHERE `offers` LIKE '%:10190%';--> statement-breakpoint
+UPDATE `tower_runs` SET `last_result` = replace(replace(`last_result`, '"fromSpecies":10190', '"fromSpecies":890'), '"toSpecies":10190', '"toSpecies":890') WHERE `last_result` LIKE '%:10190%';

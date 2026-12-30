@@ -7,6 +7,7 @@ import { PARTY_SIZE } from '../../combat/domain/team-preview.js';
 import { conflict, forbidden, invalid, notFound } from '../../shared/domain/errors.js';
 import { isShopTrainer, isTrainerSprite, STARTER_SPRITES, trainerSpriteFor } from '../../catalog/domain/trainer-sprites.js';
 import { DEFAULT_BALL, isFreeItem, paidItemId, shopItem, shopItemOf, type ShopItem } from '../../catalog/domain/shop.js';
+import { eternamaxSuccessor, isEternamax, succeeded } from './eternamax.js';
 import { carryChosen, type ParsedSave } from './save-file.js';
 import { recycledTokens, recycleReward, withoutReturned, type Duplicate, type RecycledRecord } from './recycling.js';
 
@@ -425,6 +426,18 @@ export class Trainer implements TrainerState {
 
   recordLoss(): void {
     this.losses += 1;
+  }
+
+  replaceEternamax(): boolean {
+    const owned = [...this.roster, ...(this.duplicates ?? [])];
+    const recycled = this.recycled ?? [];
+    if (![...owned, ...recycled].some(isEternamax)) return false;
+    const successor = eternamaxSuccessor(owned);
+    const renumbered = <T extends { finalID: number }>(record: T): T => (isEternamax(record) ? { ...record, finalID: successor } : record);
+    this.roster = this.roster.map((entry) => (isEternamax(entry) ? withValidChoices(succeeded(entry, successor)) : entry));
+    this.duplicates = this.duplicates?.map(renumbered);
+    this.recycled = this.recycled?.map(renumbered);
+    return true;
   }
 
   dropRepeatedSpecies(): boolean {
